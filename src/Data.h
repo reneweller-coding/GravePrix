@@ -213,6 +213,7 @@ struct TrackDef
     bool                    m_reverse = false, m_mirror = false, m_arena = false;
     float                   m_density = 1.0f;   ///< the venue's scattered props
     bool                    m_shortcuts = true, m_ramps = true;   ///< the track may look for a side way and ramps
+    bool                    m_piece = true;                       ///< and for a place where something breaks
     std::string             m_where;
     std::string             m_weatherTo;      ///< the weather turns to (rain, fog) ...
     int                     m_weatherLap = 0; ///< ... when the leader starts this lap (0 never)

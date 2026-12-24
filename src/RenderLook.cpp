@@ -426,12 +426,12 @@ void Renderer::skyTest( int kind )
     m_skyTest = kind;
 }
 
-void Renderer::strike( bool inView )
+void Renderer::strike( bool inView, const Vector2 *where )
 {
     m_flashTimer = m_rng.range( 6.0f, 16.0f );
     m_flashPeak = m_rng.range( 0.75f, 1.1f );
     m_flashT = 0.0f;
-    if ( !inView )
+    if ( !inView && !where )
     {
         m_thunderNear = false;
         m_thunderIn = m_rng.range( 1.2f, 4.0f );
@@ -441,6 +441,7 @@ void Renderer::strike( bool inView )
     Vector2 focus = m_view.m_focus;
     float   a = m_rng.range( 0.0f, 2.0f * Pi ), d = m_rng.range( 16.0f, 40.0f );
     Vector2 at = { focus.x + std::cos( a ) * d, focus.y + std::sin( a ) * d * 0.6f };
+    if ( where ) at = *where;
     m_bolt = Bolt();
     m_bolt.m_t = 0.0f;
     m_bolt.m_at = at;

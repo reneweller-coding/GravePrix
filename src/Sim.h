@@ -285,6 +285,7 @@ enum class EvE : int
     SHOT, HIT, RICOCHET, FLAME, CRASH, WALL, SCRAPE, EXPLODE, WRECK, PICKUP, MINE_DROP, MINE_ARM, ROCKET, NITRO, OIL,
     SPIKES, SMOKE, TIRE_BURST, LAP, FINAL_LAP, FINISH, OVERTAKE, BARREL, COUNTDOWN, GO, HORN, WRONG_WAY, SAY,
     TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, JUMP,
+    PIECE,     ///< something large breaks (Track::m_pieces): m_kind 0 it begins (m_text what is shouted), 1 it goes, 2 it is down
     HARPOON,   ///< m_kind 0 fired, 1 hooked (m_other the hooked car), 2 the rope let go
     WREATH,    ///< m_kind 0 thrown, 1 stuck to m_car, 2 its fuse ticks, 3 passed on to m_car by m_other
     COFFIN,    ///< m_kind 0 rolled out, 1 broke apart (m_car whom it hit, -1 none)
@@ -318,6 +319,15 @@ struct Rock
     Vector2 m_pos = { 0, 0 };
     float   m_r = 1.3f;
     float   m_age = 0.0f;   ///< < 0: still falling (seconds to the ground)
+    bool    m_piece = false;   ///< part of what broke (Track::m_pieces): not drawn, it stays
+};
+
+/** @brief How far a track's large thing is with breaking. */
+struct Piece
+{
+    enum PhaseE : int { IDLE, WARN, FALL, DOWN } m_phase = IDLE;
+    float m_t = 0.0f;                        ///< seconds in this phase
+    static constexpr float Warn = 2.2f;      ///< seconds it creaks before it goes
 };
 
 /** @brief One thing that happened. */
@@ -370,6 +380,13 @@ public:
     float rut( int sample, float lat ) const;
     static constexpr float RutGrip = 0.12f;      ///< how much more a firm track holds
 
+    /** @return where to drive at a place of the lap instead of a lane that something broken blocks (Setpieces.cpp) */
+    float pieceLane( float s, float lat ) const;
+    /** @return the ground at a point, or what ran over it when something broke */
+    SurfaceE spilled( Vector2 p, SurfaceE under ) const;
+    /** @return how far what runs out has spread, 0..1, that many seconds after */
+    static float spillShare( float t ) { return t >= 3.0f ? 1.0f : t <= 0 ? 0.0f : 1.0f - ( 1.0f - t / 3.0f ) * ( 1.0f - t / 3.0f ); }
+
     /** @return a mover's phase in its period at a time */
     float moverPhase( const MoverSpot &m, float t ) const;
     /**
@@ -401,7 +418,7 @@ public:
     static constexpr float TowAfter = 10.0f;    ///< seconds a wreck lies before Graves & Sons' hook comes (not in a derby)
     /** @brief What the simulations leave out, to see what it does to the balance (--without draft,gear,cuts,ramps), and
      *         a side way taken every lap (--cuts always). */
-    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16 };
+    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16, NO_PIECES = 32 };
     static inline int s_without = 0;
     static constexpr int   Sacks = 12;         ///< a heist: sacks the truck loses on the way to a wreck
     static constexpr int   SacksBurst = 5;     ///< a heist: sacks that burst out of the wreck
@@ -449,6 +466,8 @@ public:
     std::vector<Pickup>   m_pickups;
     std::vector<Barrel>   m_barrels;
     std::vector<Rock>     m_rocks;               ///< from rockfalls: falling (age < 0) or lying on the road
+    std::vector<Piece>    m_pieces;              ///< what breaks, one per Track::m_pieces
+    bool                  m_noPieces = false;    ///< nothing breaks (lessons)
     std::vector<Loose>    m_loose;               ///< the shoulders' small things
     std::vector<int>      m_moverCycle;          ///< each rockfall's last rock
     static constexpr int  RutLanes = 10;         ///< how many lanes across the road and its shoulders the ground remembers
@@ -484,6 +503,7 @@ private:
     void hazards();
     void pickups();
     void movers();
+    void pieces();
     void looseThings();
     void vertical( int i );   ///< ramps, leaps, coming down (on the road or on a roof)
     /** @return the height of what a car stands on at a point (a ramp, a drawbridge's raised leaf); way: its slope */

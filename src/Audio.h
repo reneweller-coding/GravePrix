@@ -31,7 +31,7 @@ enum class SfxE : int
     // the roadside
     BIRDS_UP, DOG_BARK,
     // the sky (the storm's lightning)
-    THUNDER_NEAR, THUNDER_FAR,
+    THUNDER_NEAR, THUNDER_FAR, CREAK,
     // pickups
     PICK_CASH, PICK_WRENCH, PICK_AMMO, PICK_NITRO, PICK_WEAPON, PICK_MYSTERY,
     // horns (one per horn kind in the car data)

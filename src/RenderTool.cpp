@@ -251,6 +251,13 @@ int toolShot( const Options &opt )
         }
         r.events( world );
         r.update( world, Dt );
+        // --piece SECONDS: what breaks on this track began that long before the picture.
+        if ( opt.has( "--piece" ) && k == (int)( ( seconds - opt.num( "--piece", 3.0f ) ) * 60 ) && !t.m_pieces.empty() )
+        {
+            if ( world.m_pieces.empty() ) world.m_pieces.assign( t.m_pieces.size(), Piece() );
+            world.m_pieces[0].m_phase = Piece::WARN;
+            printf( "piece at s %.0f (%s), open %.1f\n", t.m_pieces[0].m_s, t.m_pieces[0].m_model.c_str(), t.m_pieces[0].m_free );
+        }
     }
     View v;
     // --free YAW TILT: the photo mode's camera (degrees).
@@ -264,6 +271,7 @@ int toolShot( const Options &opt )
         v.m_focus = t.pointAt( opt.num( "--at", 0 ), 0 );
     else
         v.m_focus = world.m_cars[(size_t)( world.m_truck >= 0 ? world.m_truck : world.m_leader )].m_pos;
+    if ( opt.has( "--piece" ) && !t.m_pieces.empty() ) v.m_focus = t.pointAt( t.m_pieces[0].m_s, 0 );
     v.m_height = opt.num( "--height", 80.0f );
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).
     if ( opt.has( "--near" ) )

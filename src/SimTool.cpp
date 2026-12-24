@@ -198,6 +198,7 @@ int toolSim( const Options &opt )
     std::string mode = opt.value( "--mode", "" );
     // --cuts always|never: every driver takes the side way every lap, or none does (what it is worth).
     std::string cutsMode = opt.value( "--cuts", "" );
+    if ( opt.value( "--without" ).find( "pieces" ) != std::string::npos ) World::s_without |= World::NO_PIECES;
     World::s_without |= cutsMode == "always" ? World::ALL_CUTS : cutsMode == "never" ? World::NO_CUTS : 0;
     g_mode = mode == "last" ? ModeE::LAST : mode == "heist" ? ModeE::HEIST : ModeE::RACE;
     g_assist = opt.has( "--assist" ) ? std::clamp( (int)opt.num( "--assist", 1.0f ), 0, 2 ) : 0;
@@ -209,7 +210,7 @@ int toolSim( const Options &opt )
         names = g_data.m_trackOrder;
     else
         names.push_back( opt.value( "--sim" ) );
-    int    bad = 0, stuckAll = 0, wallsAll = 0, races = 0, cutsAll = 0, jumpsAll = 0, waysAll = 0, rampsAll = 0;
+    int    bad = 0, stuckAll = 0, wallsAll = 0, races = 0, cutsAll = 0, jumpsAll = 0, waysAll = 0, rampsAll = 0, piecesAll = 0;
     double paceAll = 0;
     for ( const std::string &name : names )
     {
@@ -246,6 +247,8 @@ int toolSim( const Options &opt )
             for ( const RampSpot &rp : t.m_ramps ) printf( " %.0f", rp.m_s );
             printf( ", leaps %d", r.m_jumps );
         }
+        if ( !t.m_pieces.empty() ) printf( "  breaks at %.0f (%s, free %.1f)", t.m_pieces[0].m_s, t.m_pieces[0].m_model.c_str(), t.m_pieces[0].m_free );
+        piecesAll += (int)t.m_pieces.size();
         cutsAll += r.m_cuts;
         jumpsAll += r.m_jumps;
         waysAll += t.m_cuts.empty() ? 0 : 1;
@@ -271,8 +274,8 @@ int toolSim( const Options &opt )
             printf( "heist: sacks lost %d caught %d, trucks cracked %d, winners' sacks %d\n", g_heist[0], g_heist[1], g_heist[2], g_heist[3] );
         printf( "gear: harpoons %d hooked %d, wreaths %d stuck %d handed on %d, coffins %d hit %d missed %d\n", g_gear[0], g_gear[1], g_gear[2],
                 g_gear[3], g_gear[4], g_gear[5], g_gear[6], g_gear[7] );
-        printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d, side ways on %d tracks taken %d times, %d ramps, %d leaps\n",
-                races, races ? paceAll / races : 0.0, stuckAll, wallsAll, waysAll, cutsAll, rampsAll, jumpsAll );
+        printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d, side ways on %d tracks taken %d times, %d ramps, %d leaps, %d tracks with something that breaks\n",
+                races, races ? paceAll / races : 0.0, stuckAll, wallsAll, waysAll, cutsAll, rampsAll, jumpsAll, piecesAll );
     float total = 0;
     for ( float d : g_dmg ) total += d;
     if ( total > 0 )

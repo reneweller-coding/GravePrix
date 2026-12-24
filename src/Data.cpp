@@ -388,6 +388,7 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
         else if ( k == "density" ) t.m_density = l.argNum( 0, 1 );
         else if ( k == "shortcuts" ) t.m_shortcuts = l.argNum( 0, 1 ) != 0;
         else if ( k == "ramps" ) t.m_ramps = l.argNum( 0, 1 ) != 0;
+        else if ( k == "piece" ) t.m_piece = l.argNum( 0, 1 ) != 0;
         else if ( k == "pickup" || k == "hazard" || k == "obstacle" || k == "patch" || k == "prop" || k == "row" ||
                   k == "place" || k == "lamps" || k == "bridge" || k == "train" || k == "drawbridge" || k == "rockfall" ||
                   k == "gate" )
@@ -402,7 +403,7 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
             t.m_medals[0] = l.num( "bronze", 0 );
             t.m_medals[1] = l.num( "silver", 0 );
             t.m_medals[2] = l.num( "gold", 0 );
-            t.m_shortcuts = t.m_ramps = false;   // an exercise is timed against its medals
+            t.m_shortcuts = t.m_ramps = t.m_piece = false;   // an exercise is timed against its medals
         }
         else if ( k == "desc" || k == "desc_en" )
             ;

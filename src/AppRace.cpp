@@ -164,6 +164,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_player = player;
     int difficulty = m_inCareer ? m_career.m_difficulty : m_qDiff;
     m_world.init( m_track, m_field, mode, difficulty, (uint32_t)( GetTime() * 1000 ) + 13 );
+    m_world.m_noPieces = m_schoolOn || m_tutorialOn;
     m_hot = false;
     m_tricks.clear();
     m_potShown = 0.0f;
@@ -558,7 +559,7 @@ void App::racingLine( Renderer &view, int player )
         Color              c = t < 0.5f ? mixColor( go, lift, t * 2.0f ) : mixColor( lift, stop, t * 2.0f - 1.0f );
         float              a = clampf( ( d - 4.0f ) / 6.0f, 0, 1 ) * clampf( ( look - d ) / ( look * 0.3f ), 0, 1 );
         c.a = (unsigned char)( 215 * a );
-        view.m_guide.push_back( { m_track.pointAt( s, ts.m_line ), c } );
+        view.m_guide.push_back( { m_track.pointAt( s, m_world.pieceLane( s, ts.m_line ) ), c } );
     }
 }
 
@@ -979,6 +980,31 @@ void App::raceEvents()
                 play( SfxE::EXPLOSION_SMALL, e.m_pos, 0.6f, 0.5f );
             }
             break;
+        case EvE::PIECE:
+        {
+            // Something large breaks ahead: it groans, everyone shouts, then it comes down.
+            if ( e.m_kind == 0 )
+            {
+                m_center = T( e.m_text.c_str() );
+                m_centerTime = 3.0f;
+                play( SfxE::CREAK, e.m_pos, 1.0f );
+                crowdGasp( e.m_pos );
+            }
+            else if ( e.m_kind == 1 )
+                play( SfxE::CREAK, e.m_pos, 0.8f, 1.35f );
+            else
+            {
+                play( SfxE::EXPLOSION_BIG, e.m_pos, 0.8f, 0.7f );
+                play( SfxE::METAL_CRUNCH, e.m_pos, 1.0f, 0.75f );
+                float d = len( sub( e.m_pos, me.m_pos ) );
+                if ( d < 110 )
+                {
+                    m_shake += 0.8f * ( 1.0f - d / 110.0f );
+                    m_rumbleLow += 1.0f * ( 1.0f - d / 110.0f );
+                }
+            }
+            break;
+        }
         case EvE::WEATHER:
         {
             if ( e.m_kind <= 1 ) speak( e.m_kind == 0 ? "rain" : "fog" );

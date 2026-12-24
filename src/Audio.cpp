@@ -48,7 +48,7 @@ const char *const SfxNames[] = {
     "mine_drop",    "mine_arm",    "spikes_drop", "oil_drop",     "smoke_drop", "nitro",           "tire_burst",
     "crash_light",  "crash_heavy", "crash_wall",  "metal_crunch", "glass",      "explosion_small", "explosion_big",
     "wreck",        "barrel",      "count_beep",  "count_go",     "lap",        "final_lap",       "finish",
-    "wrong_way",    "bell",        "funeral_march", "cheer", "gasp", "applause", "birds_up",   "dog_bark",    "thunder_near", "thunder_far", "pick_cash",   "pick_wrench",  "pick_ammo",  "pick_nitro",      "pick_weapon",
+    "wrong_way",    "bell",        "funeral_march", "cheer", "gasp", "applause", "birds_up",   "dog_bark",    "thunder_near", "thunder_far", "creak", "pick_cash",   "pick_wrench",  "pick_ammo",  "pick_nitro",      "pick_weapon",
     "pick_mystery", "horn_plain",  "horn_truck",  "horn_dixie",   "horn_ice",   "horn_funeral",    "horn_siren",
     "horn_klaxon",  "ui_move",     "ui_ok",       "ui_back",      "ui_buy",     "ui_deny",         "ui_cash",
     "ui_paper",     "ui_stamp"
@@ -1577,6 +1577,22 @@ std::vector<float> makeSfx( SfxE e )
         s.filter( Flt::BP, 850, 0.8f );
         s.saturate( 2.2f );
         return s.finish( -20 );
+    }
+    case SfxE::CREAK:
+    {
+        // Something large gives way: steel groaning slowly downwards, rivets popping, the ground trembling.
+        Fx s( 2.6f, 97 );
+        for ( int k = 0; k < 7; ++k )
+        {
+            float t = 0.05f + k * 0.31f, f = 210.0f - k * 14.0f + ( k % 3 ) * 37.0f;
+            s.modal( t, 0.16f + k * 0.03f, { { f, 0.5f, 1 }, { f * 1.47f, 0.4f, 0.8f }, { f * 2.09f, 0.3f, 0.6f }, { f * 3.4f, 0.15f, 0.35f } } );
+            s.grains( t, 0.26f, 60 + k * 14, 40, 0.35f, 300, 1500, 0.004f, 0.02f, 1.2f );
+        }
+        for ( float t : { 0.5f, 1.1f, 1.45f, 1.9f, 2.05f } ) s.modal( t, 0.3f, { { 1250, 0.05f, 1 }, { 2900, 0.03f, 0.7f } } );
+        s.noise( 0, 2.4f, 0.5f, { 0.5f, 0.8f, 0.9f }, Flt::LP, 140, 90, 0.2f );
+        s.saturate( 2.2f );
+        s.reverb( 0.2f, 0.8f, 0.6f, 0.4f );
+        return s.finish( -15, -2 );
     }
     case SfxE::THUNDER_NEAR:
     {

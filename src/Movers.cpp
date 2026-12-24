@@ -212,7 +212,7 @@ void World::movers()
             }
         }
     }
-    m_rocks.erase( std::remove_if( m_rocks.begin(), m_rocks.end(), []( const Rock &r ) { return r.m_age > 12.0f; } ), m_rocks.end() );
+    m_rocks.erase( std::remove_if( m_rocks.begin(), m_rocks.end(), []( const Rock &r ) { return r.m_age > 12.0f && !r.m_piece; } ), m_rocks.end() );
 }
 
 }   // namespace grave

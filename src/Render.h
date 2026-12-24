@@ -225,6 +225,13 @@ private:
     void shadowPass( const World &w );
     void lampShadows( const World &w );   ///< what the headlights, the searchlight and the strongest fire throw
     void drawScene( const World &w, bool shadow );
+    /**
+     * @brief What breaks on this track (World::m_pieces): standing, going, lying there.
+     * @param[in] w    the race
+     * @param[in] mat  the material (the picture's or a shadow's)
+     */
+    void drawPieces( const World &w, const Material &mat );
+    void pieceEffects( const World &w, float dt );   ///< its dust, its fire, its warning light
     void drawCar( const World &w, int i, bool shadow );
     void drawDecals( const World &w );
     void drawParticles();
@@ -246,6 +253,7 @@ private:
     Mesh                    m_ground = {}, m_road = {};
     bool                    m_hasScene = false;
     std::vector<Chunk>      m_chunks;
+    std::vector<Mesh>       m_spills;      ///< per Track::m_pieces: what runs over the road (its middle at the origin)
     std::vector<StaticLight> m_lamps;
     std::vector<Particle>   m_parts;
     std::vector<GlowLight>  m_glows;
@@ -410,7 +418,7 @@ private:
     void miniaturePasses( bool tilt );
     void setPostUniforms( Shader &f, bool tilt );
     void sky( const World &w, float dt );
-    void strike( bool inView );
+    void strike( bool inView, const Vector2 *where = nullptr );
     void spawnFlyer( const World &w, int kind, float at );
     void skyLights( const World &w );
     void drawFlyer( bool shadow );

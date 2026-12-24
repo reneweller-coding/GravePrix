@@ -299,6 +299,7 @@ CarInput World::ai( int i )
         }
         for ( const Rock &r : m_rocks )
         {
+            if ( r.m_piece ) continue;
             TrackPos rp = T.locate( r.m_pos, c.m_hint );
             float    ds = T.delta( c.m_s, rp.m_s );
             if ( ds < -c.m_len - r.m_r || ds > 45 ) continue;   // also beside it: else it backs out and drives in again
@@ -314,6 +315,13 @@ CarInput World::ai( int i )
             float lineLat = here.m_line + a.m_lane;
             if ( std::fabs( op.m_lat - lineLat ) < o.m_r + 2.5f )
                 goal = ( op.m_lat > 0 ? op.m_lat - o.m_r - 3.0f : op.m_lat + o.m_r + 3.0f ) - here.m_line;
+        }
+        // Something large broke ahead: over to the side that stayed open.
+        if ( !m_pieces.empty() )
+        {
+            float lineLat = here.m_line + goal, lane = pieceLane( c.m_s, lineLat );
+            for ( size_t k = 0; k < m_pieces.size(); ++k )
+                if ( m_pieces[k].m_phase != Piece::IDLE && lane != lineLat ) goal = T.m_pieces[k].m_free - here.m_line;
         }
         // A ramp ahead: straight over its middle or well round it, never half on.
         if ( !T.m_ramps.empty() && !( s_without & NO_RAMPS ) )

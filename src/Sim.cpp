@@ -180,6 +180,10 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     m_cars.clear();
     m_bullets.clear();
     m_ruts.clear();
+    m_rocks.clear();
+    m_ropes.clear();
+    m_moverCycle.clear();
+    m_pieces.clear();
     m_rockets.clear();
     m_hazards.clear();
     m_pickups.clear();
@@ -390,6 +394,7 @@ void World::step( const std::vector<CarInput> &inputs )
     hazards();
     pickups();
     movers();
+    pieces();
     looseThings();
     for ( size_t i = 0; i < m_cars.size(); ++i ) style( (int)i );
     for ( size_t i = 0; i < m_cars.size(); ++i ) progress( (int)i );
@@ -462,7 +467,7 @@ void World::stepCar( int i, const CarInput &inRaw )
         *t = std::max( 0.0f, *t - Dt );
     c.m_hitFlash = std::max( 0.0f, c.m_hitFlash - Dt * 4 );
     c.m_scrape = std::max( 0.0f, c.m_scrape - Dt * 6 );
-    c.m_surface = m_track->surfaceAt( c.m_pos, c.m_hint );
+    c.m_surface = spilled( c.m_pos, m_track->surfaceAt( c.m_pos, c.m_hint ) );
     {
         TrackPos           tp = m_track->locate( c.m_pos, c.m_hint );
         const TrackSample &t = m_track->m_s[tp.m_i];

@@ -1516,6 +1516,9 @@ void Renderer::clearTrack()
         UnloadMesh( m_ground );
         UnloadMesh( m_road );
         for ( Chunk &c : m_chunks ) UnloadMesh( c.m_mesh );
+        for ( Mesh &m : m_spills )
+            if ( m.vertexCount ) UnloadMesh( m );
+        m_spills.clear();
     }
     if ( m_contact.id ) UnloadRenderTexture( m_contact );
     if ( m_ruts.id ) UnloadRenderTexture( m_ruts );
@@ -1713,6 +1716,29 @@ void Renderer::buildRoad()
         }
     }
     m_road = mb.mesh( true );
+    // What runs over the road when something breaks: a round patch, drawn growing.
+    for ( const PieceSpot &p : t.m_pieces )
+    {
+        MeshBuilder pool;
+        pool.m_withUv = true;
+        if ( p.m_spill == SurfaceE::COUNT )
+        {
+            m_spills.push_back( {} );
+            continue;
+        }
+        Color c = surfaceColor( p.m_spill, m_venue, t.sampleAt( p.m_s ).m_surface == p.m_spill ? 0 : 3 );
+        c.a = (unsigned char)p.m_spill;
+        float r1 = p.m_spillR, r0 = std::max( 0.5f, r1 - 3.0f );
+        auto  v = [&]( Vector2 d, float r ) { pool.vert( { d.x * r, 0, d.y * r }, up, c, { d.x * r, d.y * r }, { 0, 3.0f + 0.13f * std::min( 3.0f, r1 - r ) } ); };
+        for ( int k = 0; k < 32; ++k )
+        {
+            Vector2 a = headingDir( k * PI / 16 ), b = headingDir( ( k + 1 ) * PI / 16 );
+            v( a, 0 ), v( b, r0 ), v( a, r0 );
+            v( a, r0 ), v( b, r0 ), v( b, r1 );
+            v( a, r0 ), v( b, r1 ), v( a, r1 );
+        }
+        m_spills.push_back( pool.mesh( true ) );
+    }
 }
 
 void Renderer::buildWalls()
@@ -3425,6 +3451,22 @@ void Renderer::events( const World &w )
                 puff( { at.x, 0.4f, at.z }, 4, 2.5f, 0.6f, { 120, 110, 95, 160 }, { 120, 110, 95, 0 }, 0.8f, T_SMOKE, false );
             break;
         }
+        case EvE::PIECE:
+        {
+            const PieceSpot *p = m_track && !m_track->m_pieces.empty() ? &m_track->m_pieces[0] : nullptr;
+            if ( !p ) break;
+            // The old tree: lightning strikes it.
+            if ( e.m_kind == 0 && p->m_fire && p->m_spill == SurfaceE::COUNT ) strike( true, &p->m_foot );
+            if ( e.m_kind != 2 ) break;
+            bool  snow = p->m_spill == SurfaceE::SNOW, wet = p->m_spill == SurfaceE::MUD || p->m_spill == SurfaceE::WATER;
+            Color c = snow ? Color{ 240, 245, 255, 240 } : wet ? Color{ 190, 205, 220, 220 } : Color{ 150, 140, 125, 220 };
+            Color c1 = { c.r, c.g, c.b, 0 };
+            for ( auto &[q, r] : p->m_blocks ) puff( { q.x, 0.8f, q.y }, 9, 6.5f, 1.8f, c, c1, 1.9f, T_SMOKE, false );
+            puff( { p->m_land.x, 1.0f, p->m_land.y }, 14, 9.0f, wet || snow ? 0.7f : 0.35f, c, c1, 1.0f, wet || snow ? T_SOFT : T_CHIP, false );
+            if ( !snow && !wet ) puff( { p->m_land.x, 0.6f, p->m_land.y }, 20, 10.0f, 0.35f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.6f, T_SPARK, true );
+            m_waves.push_back( { { p->m_land.x, 0.5f, p->m_land.y }, 5.0f, 0.0f, 0.5f } );
+            break;
+        }
         case EvE::ROCK:
             if ( e.m_kind == 1 )
                 puff( { at.x, 0.8f, at.z }, 16, 5.0f, 2.2f, { 150, 140, 125, 230 }, { 170, 160, 145, 0 }, 2.2f, T_SMOKE, false );
@@ -3543,6 +3585,7 @@ void Renderer::update( const World &w, float dt )
 {
     m_time += dt;
     ageDebris( w, dt );
+    if ( m_track ) pieceEffects( w, dt );
     m_wetRace = w.m_wetness;
     m_fogRace = w.m_fogAdd;
     life( w, dt );
@@ -4264,6 +4307,12 @@ void Renderer::lampShadows( const World &w )
                 const ModelMesh &m = modelOf( g_data.model( "barrel_explosive" ) ? "barrel_explosive" : "_barrel" );
                 if ( m.m_hasBase ) DrawMesh( m.m_base, mat, place( b.m_pos, 0 ) );
             }
+        for ( const PieceSpot &broken : m_track->m_pieces )
+            if ( seen( broken.m_land, 16.0f ) )
+            {
+                drawPieces( w, mat );
+                break;
+            }
         if ( m_quality > 0 )
             for ( const Loose &l : w.m_loose )
             {
@@ -4302,6 +4351,123 @@ void Renderer::lampShadows( const World &w )
     rlSetMatrixProjection( keepP );
     rlSetMatrixModelview( keepV );
     EndTextureMode();
+}
+
+void Renderer::drawPieces( const World &w, const Material &mat )
+{
+    for ( size_t k = 0; k < m_track->m_pieces.size(); ++k )
+    {
+        const PieceSpot &p = m_track->m_pieces[k];
+        if ( dist2( p.m_foot, m_view.m_focus ) > 150.0f * 150.0f ) continue;
+        Piece q = k < w.m_pieces.size() ? w.m_pieces[k] : Piece();
+        float head = headingOf( p.m_dir ), fall = p.fallTime(), t = q.m_t;
+        float shiver = q.m_phase == Piece::WARN ? std::sin( w.m_time * 31.0f ) * t / Piece::Warn : 0.0f;
+        if ( !p.m_stand.empty() && g_data.model( p.m_stand ) )
+        {
+            const ModelMesh &m = modelOf( p.m_stand );
+            float            turn = p.m_how == PieceSpot::ROLL ? head - 0.5f * PI : head;
+            if ( m.m_hasBase ) DrawMesh( m.m_base, mat, place( p.m_foot, turn, 0, p.m_how == PieceSpot::ROLL ? p.m_scale : 1.0f ) );
+        }
+        const ModelMesh &m = modelOf( p.m_model );
+        if ( !m.m_hasBase ) continue;
+        Vector3 over = { p.m_dir.y, 0, -p.m_dir.x };   // up turns towards where it goes
+        Matrix  size = MatrixScale( p.m_scale, p.m_scale, p.m_scale );
+        if ( p.m_how == PieceSpot::TOPPLE )
+        {
+            // Over the edge of its foot, slowly, then faster and faster; it bounces once and lies.
+            float last = 0.5f * PI + 0.09f, a = shiver * 0.02f;
+            if ( q.m_phase == Piece::FALL ) a = last * std::pow( clampf( t / fall, 0, 1 ), 2.6f );
+            else if ( q.m_phase == Piece::DOWN ) a = last - 0.12f * std::exp( -t * 4.0f ) * std::fabs( std::sin( t * 9.0f ) );
+            Matrix xf = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( -head ) ), MatrixTranslate( -p.m_dir.x * p.m_edge, 0, -p.m_dir.y * p.m_edge ) );
+            xf = MatrixMultiply( MatrixMultiply( xf, MatrixRotate( over, a ) ),
+                                 MatrixTranslate( p.m_foot.x + p.m_dir.x * p.m_edge, 0, p.m_foot.y + p.m_dir.y * p.m_edge ) );
+            DrawMesh( m.m_base, mat, xf );
+        }
+        else if ( p.m_how == PieceSpot::DROP )
+        {
+            float y = p.m_tall, tilt = shiver * 0.05f + 0.03f * std::sin( w.m_time * 1.3f );
+            if ( q.m_phase == Piece::FALL ) y = std::max( 0.0f, p.m_tall - 4.9f * t * t ), tilt = 0.16f * t / fall;
+            else if ( q.m_phase == Piece::DOWN ) y = 0.5f * std::exp( -t * 5.0f ) * std::fabs( std::sin( t * 10.0f ) ), tilt = 0.04f;
+            // Its long side across the road.
+            float  turn = p.m_model == "container" ? head - 0.5f * PI : head;
+            Matrix xf = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( -turn ) ), MatrixRotate( over, tilt ) );
+            DrawMesh( m.m_base, mat, MatrixMultiply( xf, MatrixTranslate( p.m_land.x, y, p.m_land.y ) ) );
+        }
+        else
+        {
+            float x = q.m_phase == Piece::FALL ? std::min( p.m_way, 0.5f * PieceSpot::RollAccel * t * t ) : q.m_phase == Piece::DOWN ? p.m_way : 0.0f;
+            if ( q.m_phase == Piece::DOWN && !p.m_rest.empty() )
+            {
+                const ModelMesh &rest = modelOf( p.m_rest );
+                float            up = std::min( 1.0f, 0.55f + t * 2.5f );
+                if ( rest.m_hasBase )
+                    DrawMesh( rest.m_base, mat, MatrixMultiply( MatrixScale( p.m_scale, p.m_scale * up, p.m_scale ), MatrixTranslate( p.m_land.x, 0, p.m_land.y ) ) );
+                continue;
+            }
+            // Its axle along the road; at the end it falls flat on its side.
+            float  flat = q.m_phase == Piece::DOWN ? 0.5f * PI * clampf( t * t / 1.2f, 0, 1 ) : 0.0f, R = p.m_tall;
+            float  thick = p.m_model == "piece_ferris_wheel" ? 1.2f * p.m_scale : 1.1f;
+            Vector2 at = add( p.m_foot, mul( p.m_dir, x ) );
+            Matrix  xf = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( -( head - 0.5f * PI ) ) ), MatrixRotate( over, x / R + shiver * 0.02f ) );
+            xf = MatrixMultiply( xf, MatrixTranslate( 0, R, 0 ) );
+            xf = MatrixMultiply( xf, MatrixRotate( { p.m_dir.x, 0, p.m_dir.y }, flat ) );
+            DrawMesh( m.m_base, mat, MatrixMultiply( xf, MatrixTranslate( at.x, thick * std::sin( flat ), at.y ) ) );
+            // The ferris wheel sheds gondolas on its way.
+            if ( p.m_model == "piece_ferris_wheel" && q.m_phase == Piece::DOWN && g_data.model( "piece_gondola" ) )
+            {
+                const ModelMesh &gondola = modelOf( "piece_gondola" );
+                for ( size_t b = 0; b < p.m_blocks.size(); ++b )
+                    DrawMesh( gondola.m_base, mat, MatrixMultiply( MatrixRotateX( b ? 1.4f : -1.2f ), place( p.m_blocks[b].first, 0.7f + b * 1.9f, 0.7f ) ) );
+            }
+        }
+    }
+}
+
+void Renderer::pieceEffects( const World &w, float dt )
+{
+    for ( size_t k = 0; k < w.m_pieces.size(); ++k )
+    {
+        const PieceSpot &p = m_track->m_pieces[k];
+        const Piece     &q = w.m_pieces[k];
+        if ( q.m_phase == Piece::IDLE ) continue;
+        bool blink = std::fmod( w.m_time, 0.5f ) < 0.25f;
+        if ( q.m_phase != Piece::DOWN )
+        {
+            // Red lamps where it will come down, dust trickling from its foot.
+            if ( blink )
+                for ( float u : { -1.0f, 1.0f } )
+                {
+                    Vector2 at = add( p.m_land, mul( p.m_along, u * 5.0f ) );
+                    m_glows.push_back( { { at.x, 1.2f, at.y }, { 255, 50, 30, 255 }, 11.0f, 3.5f, 0, dt * 1.5f } );
+                }
+            if ( m_rng.chance( std::min( 1.0f, dt * 26.0f ) ) )
+                puff( { p.m_foot.x + m_rng.range( -1.5f, 1.5f ), 0.5f, p.m_foot.y + m_rng.range( -1.5f, 1.5f ) }, 1, 1.2f, 1.0f, { 150, 140, 125, 170 }, { 160, 150, 135, 0 }, 1.4f, T_SMOKE, false );
+        }
+        if ( p.m_how == PieceSpot::ROLL && q.m_phase == Piece::FALL )
+        {
+            // It ploughs over the road: dirt flies, on loose ground a furrow stays.
+            float   x = 0.5f * PieceSpot::RollAccel * q.m_t * q.m_t;
+            Vector2 at = add( p.m_foot, mul( p.m_dir, x ) );
+            bool    snow = p.m_spill == SurfaceE::SNOW;
+            puff( { at.x, 0.3f, at.y }, 2, 4.0f, 1.0f, snow ? Color{ 236, 242, 255, 210 } : Color{ 150, 140, 125, 170 }, snow ? Color{ 236, 242, 255, 0 } : Color{ 150, 140, 125, 0 }, 1.1f,
+                  T_SMOKE, false );
+            m_digs.push_back( { at, sub( at, mul( p.m_dir, 1.2f ) ), 0.9f, 0.4f } );
+        }
+        if ( p.m_fire && ( q.m_phase == Piece::DOWN || ( q.m_phase == Piece::WARN && p.m_spill == SurfaceE::COUNT ) ) )
+        {
+            // What burns: the fallen flare's mouth, the tree the lightning hit.
+            bool    lies = q.m_phase == Piece::DOWN;
+            float   back = p.m_spill == SurfaceE::OIL ? -3.2f : m_rng.range( -3.5f, 3.5f );
+            Vector2 at = lies ? sub( p.m_land, mul( p.m_dir, back ) ) : p.m_foot;
+            float   y = lies ? 0.9f : m_rng.range( 6.0f, 10.0f );
+            if ( m_rng.chance( std::min( 1.0f, dt * 30.0f ) ) )
+            {
+                puff( { at.x, y, at.y }, 1, 1.4f, 1.3f, { 255, 170, 70, 255 }, { 255, 60, 10, 0 }, 0.6f, T_FLAME, true );
+                if ( m_rng.chance( 0.5f ) ) puff( { at.x, y + 1.2f, at.y }, 1, 1.1f, 1.6f, { 34, 31, 28, 190 }, { 44, 42, 40, 0 }, 2.6f, T_SMOKE, false );
+            }
+            m_glows.push_back( { { p.m_land.x, 2.0f, p.m_land.y }, { 255, 135, 45, 255 }, 17.0f, 2.2f + 0.5f * std::sin( m_time * 15.0f ), 0, dt * 1.5f } );
+        }
+    }
 }
 
 void Renderer::drawCar( const World &w, int i, bool shadow )
@@ -4565,6 +4731,7 @@ void Renderer::drawScene( const World &w, bool shadow )
         const ModelMesh &rm = modelOf( rockModel );
         for ( const Rock &r : w.m_rocks )
         {
+            if ( r.m_piece ) continue;
             float y = r.m_age < 0 ? 30.0f * ( r.m_age / -1.8f ) * ( r.m_age / -1.8f ) : 0.0f;
             if ( rm.m_hasBase ) DrawMesh( rm.m_base, lit, place( r.m_pos, r.m_r * 2.3f, y, r.m_r / 1.3f ) );
         }
@@ -4630,6 +4797,7 @@ void Renderer::drawScene( const World &w, bool shadow )
     }
     for ( size_t i = 0; i < w.m_cars.size(); ++i ) drawCar( w, (int)i, shadow );
     drawTow( w, shadow );
+    drawPieces( w, lit );
     if ( !shadow )
     {
         // The ground after all that stands on it, the road before the land under it: its shader is the dearest, and what
@@ -4641,6 +4809,13 @@ void Renderer::drawScene( const World &w, bool shadow )
             rlEnableTexture( slot == 14 ? g.m_noise.id : g.m_fbm.texture.id );
         }
         rlActiveTextureSlot( 0 );
+        for ( size_t k = 0; k < w.m_pieces.size() && k < m_spills.size(); ++k )
+            if ( w.m_pieces[k].m_phase == Piece::DOWN && m_spills[k].vertexCount )
+            {
+                const PieceSpot &p = m_track->m_pieces[k];
+                float            s = std::max( 0.05f, World::spillShare( w.m_pieces[k].m_t ) );
+                DrawMesh( m_spills[k], g.m_surfMat, MatrixMultiply( MatrixScale( s, 1, s ), MatrixTranslate( p.m_land.x, 0.05f, p.m_land.y ) ) );
+            }
         DrawMesh( m_road, g.m_surfMat, MatrixIdentity() );
         DrawMesh( m_ground, g.m_surfMat, MatrixIdentity() );
         gpuClock().mark( "decals" );
