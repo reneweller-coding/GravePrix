@@ -33,6 +33,7 @@ constexpr float LockRate = 4.0f;      ///< how quickly held steering counts for 
 constexpr float DraftTop = 0.08f;     ///< the top speed it adds
 constexpr float DraftReach = 24.0f;   ///< metres behind the other car's tail
 constexpr float ChainHold = 6.0f;     ///< seconds a chain of tricks waits for the next one
+constexpr float LeapFall = 13.0f;     ///< a leap's (m/s²): a little more than the real one, so nobody flies for ever
 
 /** @return the share of the steering rate at a speed: quick at low speed, only a little calmer at full speed */
 float steerShare( float sp, float top )
@@ -55,6 +56,9 @@ float fullLock( const Car &c, float speed )
 
 namespace
 {
+
+/** @brief The car comes apart as its armour goes: at every one of these shares a panel flies off. */
+constexpr float PanelOff[PanelCount] = { 0.82f, 0.66f, 0.51f, 0.38f, 0.25f, 0.12f };
 
 /** @return the first gear of a kind (nullptr none) */
 const GearDef *gearOf( GearE kind )
@@ -201,6 +205,9 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
         c.m_offroad = st.m_offroad;
         c.m_maxHp = st.m_hp;
         c.m_hp = st.m_hp * clampf( c.m_setup.m_hpShare, 0.05f, 1.0f );
+        // A car that comes unrepaired has lost its panels already.
+        static const int gone[PanelCount] = { 0, 3, 2, 1, 4, 5 };
+        while ( c.m_partsLost < PanelCount && c.m_hp < PanelOff[c.m_partsLost] * c.m_maxHp ) c.m_panels |= 1 << gone[c.m_partsLost++];
         c.m_maxAmmo = c.m_ammo = st.m_ammo;
         c.m_mass = st.m_mass > 0 ? st.m_mass : c.m_def->m_mass;
         c.m_slip = st.m_slip;
@@ -233,7 +240,7 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
         c.m_ai.m_think = m_rng.range( 0.5f, 2.0f );
         m_cars.push_back( c );
     }
-    for ( const PickupSpot &p : track.m_pickups ) m_pickups.push_back( { p.m_kind, p.m_pos, 0.0f, m_rng.range( 0, 6 ) } );
+    for ( const PickupSpot &p : track.m_pickups ) m_pickups.push_back( { p.m_kind, p.m_pos, 0.0f, m_rng.range( 0, 6 ), p.m_air } );
     for ( const HazardSpot &h : track.m_hazards )
     {
         if ( h.m_kind == "barrel" )
@@ -401,6 +408,7 @@ void World::stepCar( int i, const CarInput &inRaw )
         c.m_pos = add( c.m_pos, mul( c.m_vel, Dt ) );
         c.m_head = wrapRad( c.m_head + c.m_yaw * Dt );
         walls( c, i );
+        vertical( i );
         c.m_rpm *= 0.95f;
         c.m_load = 0;
         c.m_skid = 0;
@@ -416,7 +424,8 @@ void World::stepCar( int i, const CarInput &inRaw )
     {
         TrackPos           tp = m_track->locate( c.m_pos, c.m_hint );
         const TrackSample &t = m_track->m_s[tp.m_i];
-        c.m_offRoad = std::fabs( tp.m_lat ) > t.m_half + 0.3f;
+        c.m_offRoad = tp.m_cut < 0 && std::fabs( tp.m_lat ) > t.m_half + 0.3f;
+        c.m_cut = tp.m_cut;
     }
     draft( i );
     for ( int k = 0; k < 2; ++k )
@@ -425,7 +434,108 @@ void World::stepCar( int i, const CarInput &inRaw )
         walls( c, i );
         obstacles( c, i );
     }
+    vertical( i );
     weapons( i, in );
+}
+
+float World::groundAt( Vector2 p, Vector2 &way ) const
+{
+    float g = m_track->rampAt( p, way );
+    if ( g > 0 ) return g;
+    for ( const MoverSpot &m : m_track->m_movers )
+    {
+        // A drawbridge on its way up or down: its leaves are ramps that meet in the middle.
+        if ( m.m_kind != "drawbridge" ) continue;
+        Vector2 d = sub( p, m.m_pos );
+        float   half = m.m_len * 0.5f, u = dot( d, m.m_dir ), v = dot( d, m.m_right );
+        if ( std::fabs( u ) >= half || std::fabs( v ) > m.m_half + 1.0f ) continue;
+        float amount;
+        if ( moverState( m, amount ) != 2 || amount <= 0 ) continue;
+        float slope = std::tan( std::min( amount * 70.0f, 48.0f ) * Deg );
+        way = mul( m.m_dir, u < 0 ? slope : -slope );
+        return ( half - std::fabs( u ) ) * slope;
+    }
+    return 0.0f;
+}
+
+void World::vertical( int i )
+{
+    Car    &c = m_cars[i];
+    Vector2 way;
+    float   g = groundAt( c.m_pos, way );
+    if ( !c.m_air )
+    {
+        float climb = g - c.m_y, v = len( c.m_vel );
+        if ( climb > 0.6f && v > 4.0f )
+        {
+            // The side of a ramp or its high end: a wall. (A slow car shoved into it is heaved up instead: it must never
+            // be held fast in there.)
+            c.m_pos = sub( c.m_pos, mul( c.m_vel, Dt * 1.6f ) );
+            c.m_vel = mul( c.m_vel, -0.25f );
+            if ( v > 7.0f && !c.m_wrecked )
+            {
+                m_source = 3;
+                damage( i, ( v - 7.0f ) * 0.5f, -1, c.m_pos );
+                event( EvE::WALL, i, c.m_pos, v );
+            }
+            return;
+        }
+        if ( climb < -0.3f && c.m_vy > 1.0f )
+        {
+            // Over the edge.
+            c.m_air = true;
+            c.m_airTime = 0.0f;
+            event( EvE::JUMP, i, c.m_pos, c.m_vy, 0 );
+        }
+        else
+        {
+            c.m_y = g;
+            c.m_vy = dot( c.m_vel, way );
+            c.m_vel = sub( c.m_vel, mul( way, 9.8f * Dt ) );   // uphill costs speed
+            return;
+        }
+    }
+    c.m_airTime += Dt;
+    c.m_vy -= LeapFall * Dt;
+    c.m_y += c.m_vy * Dt;
+    // Down on another car's roof: bad for the roof.
+    if ( c.m_vy < 0 && c.m_y > 0.4f && c.m_y < 1.7f )
+        for ( size_t k = 0; k < m_cars.size(); ++k )
+        {
+            Car &o = m_cars[k];
+            if ( (int)k == i || o.m_gone || o.m_y > c.m_y - 0.3f || dist2( o.m_pos, c.m_pos ) > 25.0f ) continue;
+            Vector2 q = local( o, c.m_pos );
+            if ( std::fabs( q.x ) > ( o.m_wid + c.m_wid ) * 0.5f || std::fabs( q.y ) > ( o.m_len + c.m_len ) * 0.42f ) continue;
+            float hard = -c.m_vy;
+            c.m_vy = 4.2f;
+            if ( !o.m_wrecked )
+            {
+                m_source = 2;
+                damage( (int)k, 22.0f + hard * 2.5f, i, c.m_pos );
+                o.m_vel = mul( o.m_vel, 0.75f );
+                if ( !c.m_wrecked ) applaud( i, StyleE::LANDED, 180.0f );
+            }
+            event( EvE::CRASH, i, c.m_pos, 12.0f + hard, 0, (int)k );
+            return;
+        }
+    if ( c.m_y > g ) return;
+    // Down again: the springs take it, a heavy landing costs a little armour and some speed.
+    float drop = -c.m_vy + dot( c.m_vel, way );
+    c.m_y = g;
+    c.m_vy = 0.0f;
+    c.m_air = false;
+    c.m_vel = mul( c.m_vel, 0.97f );
+    c.m_yaw *= 0.5f;
+    event( EvE::JUMP, i, c.m_pos, std::max( 0.0f, drop ), 1 );
+    if ( !c.m_wrecked )
+    {
+        if ( drop > 7.5f )
+        {
+            m_source = 3;
+            damage( i, ( drop - 7.5f ) * 1.5f, -1, c.m_pos );
+        }
+        if ( c.m_airTime > 0.45f ) applaud( i, StyleE::JUMP, 110.0f * std::min( c.m_airTime, 2.0f ) );
+    }
 }
 
 void World::draft( int i )
@@ -507,6 +617,20 @@ void World::style( int i )
 
 void World::physics( Car &c, const CarInput &in, float dt )
 {
+    if ( c.m_air )
+    {
+        // In the air nothing holds: the car flies on as it left, the driver only turns the nose a little.
+        c.m_yaw += ( clampf( in.m_steer, -1, 1 ) * 0.8f - c.m_yaw ) * std::min( 1.0f, dt * 1.5f );
+        c.m_head = wrapRad( c.m_head + c.m_yaw * dt );
+        c.m_pos = add( c.m_pos, mul( c.m_vel, dt ) );
+        c.m_skid = c.m_gripUse = 0.0f;
+        c.m_brakeLight = c.m_reverseLight = 0.0f;
+        c.m_rpm += ( ( in.m_throttle > 0.1f ? 1.0f : 0.5f ) - c.m_rpm ) * std::min( 1.0f, dt * 8 );
+        c.m_load = in.m_throttle;
+        c.m_lean *= std::max( 0.0f, 1.0f - dt * 2.0f );
+        c.m_wheelTurn += ( in.m_throttle > 0.1f ? 40.0f : 15.0f ) * dt / 0.33f;
+        return;
+    }
     Vector2 f = c.fwd(), r = c.right();
     float   vl = dot( c.m_vel, f ), vlat = dot( c.m_vel, r );
     float   gS = surfaceGrip( c.m_surface );
@@ -694,6 +818,7 @@ void World::walls( Car &c, int i )
 
 void World::obstacles( Car &c, int i )
 {
+    if ( c.m_y > 1.1f ) return;   // over it
     Vector2 f = c.fwd(), r = c.right();
     float   hl = c.m_len * 0.5f, hw = c.m_wid * 0.5f;
     auto resolve = [&]( Vector2 o, float rad ) {
@@ -839,6 +964,7 @@ void World::collide( int ia, int ib )
 {
     Car &A = m_cars[ia], &B = m_cars[ib];
     if ( dist2( A.m_pos, B.m_pos ) > 64.0f || m_time < A.m_ghostUntil || m_time < B.m_ghostUntil ) return;
+    if ( std::fabs( A.m_y - B.m_y ) > 0.9f ) return;   // one flies over the other
     Vector2 fa = A.fwd(), ra = A.right(), fb = B.fwd(), rb = B.right();
     Vector2 d = sub( B.m_pos, A.m_pos );
     float   ha = A.m_len * 0.5f, wa = A.m_wid * 0.5f, hb = B.m_len * 0.5f, wb = B.m_wid * 0.5f;
@@ -1090,7 +1216,7 @@ void World::bullets()
         for ( size_t k = 0; k < m_cars.size() && !gone; ++k )
         {
             Car &c = m_cars[k];
-            if ( (int)k == b.m_owner ) continue;
+            if ( (int)k == b.m_owner || c.m_y > 1.5f ) continue;
             if ( dist2( c.m_pos, to ) > 60.0f && dist2( c.m_pos, from ) > 60.0f ) continue;
             float t = segBox( local( c, from ), local( c, to ), c.m_wid * 0.5f, c.m_len * 0.5f );
             if ( t < 0 ) continue;
@@ -1215,7 +1341,7 @@ void World::hazards()
         for ( size_t k = 0; k < m_cars.size() && !h.m_gone; ++k )
         {
             Car &c = m_cars[k];
-            if ( c.m_wrecked && h.m_kind != Hazard::MINE ) continue;
+            if ( ( c.m_wrecked && h.m_kind != Hazard::MINE ) || c.m_y > 0.5f ) continue;
             float d = len( sub( c.m_pos, h.m_pos ) );
             switch ( h.m_kind )
             {
@@ -1274,6 +1400,7 @@ void World::pickups()
         {
             Car &c = m_cars[k];
             if ( c.m_wrecked || dist2( c.m_pos, p.m_pos ) > 2.8f * 2.8f ) continue;
+            if ( p.m_air ? c.m_y < 0.6f : c.m_y > 1.6f ) continue;
             p.m_respawn = 20.0f;
             std::string kind = p.m_kind;
             if ( kind == "mystery" )
@@ -1359,7 +1486,7 @@ void World::progress( int i )
         }
     }
     // Driving the wrong way round.
-    Vector2 dir = m_track->m_s[tp.m_i].m_dir;
+    Vector2 dir = m_track->wayAt( tp );
     if ( dot( c.m_vel, dir ) < -3.0f )
     {
         c.m_wrongWay += Dt;
@@ -1418,13 +1545,9 @@ void World::damage( int victim, float amount, int by, Vector2 at )
     c.m_damage += amount;
     m_dmgBy[std::clamp( m_source, 0, 5 )] += amount;
     c.m_lastSource = std::clamp( m_source, 0, 5 );
-    // Below two thirds, half and a quarter of its armour a part comes off and stays on the road.
+    // The panel nearest to the hit flies off when the armour falls below the next of these shares.
     float share = c.m_maxHp > 0 ? c.m_hp / c.m_maxHp : 1.0f;
-    while ( c.m_partsLost < 3 && share < ( c.m_partsLost == 0 ? 0.66f : c.m_partsLost == 1 ? 0.5f : 0.25f ) )
-    {
-        event( EvE::PART, victim, c.m_pos, 1, c.m_partsLost, -1 );
-        ++c.m_partsLost;
-    }
+    while ( c.m_partsLost < PanelCount && share < PanelOff[c.m_partsLost] ) losePanel( victim, at );
     c.m_hitFlash = 1.0f;
     if ( by >= 0 && by != victim )
     {
@@ -1436,6 +1559,31 @@ void World::damage( int victim, float amount, int by, Vector2 at )
         int killer = by >= 0 && by != victim ? by : ( m_time - c.m_lastHitTime < 6.0f ? c.m_lastHitBy : -1 );
         wreck( victim, killer );
     }
+}
+
+void World::losePanel( int i, Vector2 at )
+{
+    // Where each panel sits, in shares of the half length forwards and the half width to the right.
+    static const Vector2 where[PanelCount] = { { 0, 1.0f }, { 0, -1.0f }, { 0, 0.55f }, { -1.0f, 0.05f }, { 1.0f, 0.05f }, { 0, -0.75f } };
+    Car    &c = m_cars[i];
+    Vector2 q = local( c, at );
+    q = { q.x / std::max( 0.5f, c.m_wid * 0.5f ), q.y / std::max( 0.5f, c.m_len * 0.5f ) };
+    int   pick = -1;
+    float best = 1e9f;
+    for ( int k = 0; k < PanelCount; ++k )
+    {
+        if ( c.m_panels & ( 1 << k ) ) continue;
+        float d = dist2( q, where[k] );
+        if ( d < best )
+        {
+            best = d;
+            pick = k;
+        }
+    }
+    ++c.m_partsLost;
+    if ( pick < 0 ) return;
+    c.m_panels |= 1 << pick;
+    event( EvE::PART, i, c.m_pos, 1, pick, -1 );
 }
 
 void World::explode( Vector2 at, float radius, float dmg, int by )
@@ -1565,6 +1713,9 @@ bool World::resetCar( int i )
     c.m_yaw = 0;
     c.m_head = headingOf( T.sampleAt( bestS ).m_dir );
     c.m_steerVis = c.m_skid = c.m_lean = c.m_pitch = 0;
+    c.m_y = c.m_vy = 0;
+    c.m_air = false;
+    c.m_ai.m_cut = -1;
     c.m_oilSlip = 0;
     c.m_wrongWay = 0;
     c.m_ai.m_stuck = c.m_ai.m_reverse = 0;

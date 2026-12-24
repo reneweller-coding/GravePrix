@@ -169,12 +169,22 @@ int toolShot( const Options &opt )
     if ( opt.has( "--sky" ) ) r.skyTest( (int)opt.num( "--sky", 0 ) );   // 0 the airship, 1 the helicopter, 2 lightning
     World                 world;
     std::vector<CarSetup> field = testField( opt.value( "--car" ) );
+    for ( CarSetup &s : field ) s.m_hpShare = opt.num( "--hurt", 1.0f );   // every car this damaged from the start
     world.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, 2, 11 );
     float seconds = opt.num( "--time", 6.0f );
     std::vector<CarInput> none( field.size() );
     for ( int k = 0; k < (int)( seconds * 60 ); ++k )
     {
         world.step( none );
+        // --smash SECONDS: that long before the picture the leading cars are hit hard from all sides, the first wrecked.
+        if ( opt.has( "--smash" ) && k == (int)( ( seconds - opt.num( "--smash", 0.6f ) ) * 60 ) )
+            for ( int i = 0; i < 4 && i < (int)world.m_cars.size(); ++i )
+            {
+                Car &c = world.m_cars[(size_t)i];
+                for ( int n = 0; n < 8; ++n )
+                    world.hurt( i, c.m_maxHp * ( i == 0 ? 0.2f : 0.03f * ( i + 1 ) ),
+                                add( c.m_pos, mul( headingDir( n * 0.785f + i ), 2.0f ) ) );
+            }
         r.events( world );
         r.update( world, Dt );
     }
@@ -215,7 +225,7 @@ int toolShot( const Options &opt )
         v.m_focus = c.m_pos;
         for ( int k = 0; k < 20; ++k ) r.update( world, Dt );
     }
-    r.render( world, v );
+    for ( int k = 0; k < 3; ++k ) r.render( world, v );   // the wet road mirrors the picture before
     Image img = LoadImageFromTexture( r.texture() );
     ImageFlipVertical( &img );
     std::error_code ec;

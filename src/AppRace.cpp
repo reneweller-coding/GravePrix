@@ -476,7 +476,7 @@ void App::racingLine( Renderer &view, int player )
     view.m_guide.clear();
     if ( ( !m_set.m_racingLine && !m_schoolOn ) || m_mode == ModeE::DERBY || m_track.m_arena || m_track.m_s.empty() ) return;
     const Car &me = m_world.m_cars[player];
-    if ( !me.racing() || me.m_wrongWay > 0.0f || m_world.m_phase == World::PhaseE::DONE ) return;
+    if ( !me.racing() || me.m_wrongWay > 0.0f || me.m_cut >= 0 || m_world.m_phase == World::PhaseE::DONE ) return;
     int slot = player == m_player ? 0 : 1;
     std::vector<float> &plan = m_plan[slot];
     if ( plan.size() != m_track.m_s.size() || std::fabs( m_planWet[slot] - m_world.m_wetness ) > 0.05f )
@@ -934,6 +934,17 @@ void App::raceEvents()
                 if ( const RivalDef *d = g_data.rival( m_world.m_cars[e.m_car].m_setup.m_rival ) )
                     bubble( d->m_name, d->line( "win", (uint32_t)GetRandomValue( 0, 999 ) ), d->m_colors[0] );
             break;
+        case EvE::JUMP:
+            if ( e.m_kind == 1 )
+            {
+                play( SfxE::CRASH_LIGHT, e.m_pos, clampf( e.m_power / 9.0f, 0.15f, 0.8f ), 0.6f );
+                if ( mine )
+                {
+                    m_shake += clampf( e.m_power * 0.05f, 0.0f, 0.5f );
+                    m_rumbleLow += clampf( e.m_power * 0.09f, 0.1f, 0.9f );
+                }
+            }
+            break;
         case EvE::STYLE:
             if ( mine )
             {
@@ -1299,6 +1310,9 @@ void App::miniMap( Rectangle box )
         const TrackSample &a = m_track.m_s[i], &c = m_track.m_s[( i + 2 ) % ns];
         DrawLineEx( P( a.m_pos ), P( c.m_pos ), std::max( 3.0f, a.m_half * 2 * sc ), { 200, 190, 178, 235 } );
     }
+    for ( const Shortcut &c : m_track.m_cuts )
+        for ( size_t i = 0; i + 2 < c.m_p.size(); i += 2 )
+            DrawLineEx( P( c.m_p[i] ), P( c.m_p[i + 2] ), std::max( 1.5f, c.m_half * sc ), { 226, 180, 40, 220 } );
     DrawCircleV( P( m_track.m_s[0].m_pos ), 4 * k, WHITE );
     for ( size_t i = 0; i < m_world.m_cars.size(); ++i )
     {
@@ -1394,6 +1408,9 @@ void App::raceHudPanels()
             const TrackSample &a = m_track.m_s[i], &c = m_track.m_s[( i + 2 ) % ns];
             DrawLineEx( P( a.m_pos ), P( c.m_pos ), std::max( 2.0f, a.m_half * 2 * sc ), { 150, 140, 130, 200 } );
         }
+        for ( const Shortcut &c : m_track.m_cuts )   // the side way
+            for ( size_t i = 0; i + 2 < c.m_p.size(); i += 2 )
+                DrawLineEx( P( c.m_p[i] ), P( c.m_p[i + 2] ), std::max( 1.5f, c.m_half * sc ), { 226, 180, 40, 200 } );
         Vector2 s0 = P( m_track.m_s[0].m_pos );
         DrawCircleV( s0, 4 * k, WHITE );
         for ( size_t i = 0; i < m_world.m_cars.size(); ++i )

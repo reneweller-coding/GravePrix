@@ -95,14 +95,17 @@ bool Track::build( const TrackDef &def, const VenueDef *venue, bool reverse, boo
     }
     for ( const TrackSample &t : m_s ) m_reach = std::max( m_reach, t.m_half + t.m_shoulder );
     buildGrid();
+    findShortcuts();
     clipWalls();
     racingLine();
     check( warnings );
     place( def, g_data );
+    findRamps();
     scenes( g_data );
     scatter( g_data );
     litter( g_data );
     loose( g_data );
+    dressShortcuts( g_data );
     // The slalom's gates: a cone on either side, knocked flying when hit.
     for ( const GateSpot &g : m_gates )
         for ( int side = -1; side <= 1; side += 2 )
@@ -346,6 +349,16 @@ float Track::outside( Vector2 p, Vector2 &push ) const
             }
         }
     }
+    if ( !m_cuts.empty() )
+    {
+        Vector2 at;
+        float   d = outsideCuts( p, at );
+        if ( d < best )
+        {
+            best = d;
+            bestC = at;
+        }
+    }
     if ( best > 1e8f )
     {
         // Far from everything: back towards the nearest sample.
@@ -395,6 +408,22 @@ TrackPos Track::locate( Vector2 p, int hint ) const
     r.m_i = bi;
     r.m_s = wrap( a.m_s + bt * m_step );
     r.m_lat = dot( sub( p, c ), a.m_right );
+    // On a side way: its share of the lap between its mouths, so a car in it runs on along the lap.
+    // (The road's shoulder still is the road: at the fork a car must be past it.)
+    if ( !m_cuts.empty() && std::fabs( r.m_lat ) > a.m_half + a.m_shoulder - 0.2f )
+    {
+        float u, lat;
+        int   k = cutAt( p, u, lat );
+        if ( k >= 0 )
+        {
+            const Shortcut &cut = m_cuts[(size_t)k];
+            r.m_cut = k;
+            r.m_u = u;
+            r.m_lat = lat;
+            r.m_s = wrap( cut.m_s0 + ( cut.m_s1 - cut.m_s0 ) * u / std::max( 1.0f, cut.m_len ) );
+            r.m_i = indexAt( r.m_s );
+        }
+    }
     return r;
 }
 
@@ -402,6 +431,7 @@ SurfaceE Track::surfaceAt( Vector2 p, int hint ) const
 {
     TrackPos           w = locate( p, hint );
     const TrackSample &t = m_s[w.m_i];
+    if ( w.m_cut >= 0 ) return m_cuts[(size_t)w.m_cut].m_surface;
     if ( std::fabs( w.m_lat ) > t.m_half + t.m_shoulder + 0.5f ) return m_venue ? m_venue->m_ground : SurfaceE::GRASS;
     if ( std::fabs( w.m_lat ) > t.m_half ) return m_venue ? m_venue->m_shoulder : SurfaceE::GRAVEL;
     for ( const PatchSpot &pa : m_patches )
@@ -456,6 +486,12 @@ void Track::clipWalls()
         {
             float   sg = side == 0 ? -1.0f : 1.0f;
             Vector2 w = add( t.m_pos, mul( t.m_right, sg * ( t.m_half + t.m_shoulder + 0.6f ) ) );
+            Vector2 cutPt;
+            if ( !m_cuts.empty() && outsideCuts( w, cutPt ) < 0.7f )   // a side way's mouth
+            {
+                ( side == 0 ? t.m_wallL : t.m_wallR ) = false;
+                continue;
+            }
             int     cx = (int)std::floor( ( w.x - m_origin.x ) / m_cell ), cy = (int)std::floor( ( w.y - m_origin.y ) / m_cell );
             if ( cx < 0 || cy < 0 || cx >= m_gw || cy >= m_gh ) continue;
             for ( int j : m_cells[(size_t)cy * m_gw + cx] )

@@ -16,6 +16,7 @@
 
 #include <raylib.h>
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -205,6 +206,7 @@ private:
     void buildGround();
     void buildRoad();
     void buildWalls();
+    void buildWays( MeshBuilder &mb );   ///< the side ways' fences, the ramps
     void buildProps();
     void buildSticker();
     std::string     m_sticker;
@@ -258,8 +260,43 @@ private:
         Vector3     m_pos, m_vel;
         float       m_rot = 0, m_spin = 0, m_age = 0;
         Color       m_paint = WHITE;
+        // A panel of a car (m_model empty): whose, which (Panels: a wheel), how it tumbles and comes to lie.
+        const CarDef *m_car = nullptr;
+        Paint         m_paints;
+        int           m_panel = -1;
+        float         m_air = 0.5f, m_flips = 1.0f, m_rest = 0.0f;   ///< seconds in the air, turns over, the roll it ends with
+        Vector2       m_wheel = { 0.2f, 0.33f };                     ///< a wheel's width and radius
+        float         m_roll = 0.0f, m_fall = 0.0f;                  ///< how far it rolled (radians), tipped over (0..1)
+        bool          m_slide = false, m_kicked = false;
     };
     std::vector<Debris> m_debris;   ///< parts that came off the cars: thrown, then lying on the road
+    /** @brief A car's panel as a mesh of its own. */
+    struct Panel
+    {
+        Mesh    m_mesh = {};
+        Vector3 m_mid = { 0, 0, 0 };
+        bool    m_ok = false;
+    };
+    static constexpr int         Panels = PanelCount;
+    std::map<std::string, Panel> m_panelMeshes;   ///< by car model, panel and paint
+    static int     panelAt( Vector3 l, Vector4 box );
+    static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
+    const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
+    void           throwPanel( const Car &c, int panel );
+    void           throwWheel( const Car &c );
+    void           ageDebris( const World &w, float dt );
+    void           drawDebris( bool shadow );
+    // What is painted on the road.
+    struct RoadAd
+    {
+        float m_s = 0, m_len = 20, m_lat = 0, m_wid = 4;
+        int   m_row = 0, m_up = 0;
+    };
+    std::vector<RoadAd> m_roadAds;
+    RenderTexture2D     m_paintTex = {};
+    void                placeRoadAds();
+    void                buildPaint();
+    void                paintUniforms();
     std::vector<std::pair<Vector3, float>> m_fountains;   ///< broken hydrants: where, seconds left
     // Life by the road (docs/DESIGN.md "Life by the road"): only pictures, the race knows nothing of it.
     struct Person

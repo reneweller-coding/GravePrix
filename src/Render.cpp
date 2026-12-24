@@ -126,12 +126,14 @@ out vec3 fragNormal;
 out vec4 fragColor;
 out vec2 fragUV;
 out vec2 fragUV2;
+out vec3 fragLocal;      // the point in the model's own space (a car's panels, its dents)
 )";
 
 const char *LitVsMain = R"(
 void main()
 {
     vec3 p = vertexPosition, n = vertexNormal;
+    fragLocal = vertexPosition;
     animate( p, n );
     fragPos = ( matModel * vec4( p, 1.0 ) ).xyz;
     fragNormal = normalize( ( matNormal * vec4( n, 0.0 ) ).xyz );
@@ -241,6 +243,18 @@ const char *LitFsBody = R"(
 in vec3 fragPos;
 in vec3 fragNormal;
 in vec4 fragColor;
+in vec3 fragLocal;
+// A car's panels (Renderer::panelAt): the ones lost are not drawn on the car; a part lying on the road is one alone.
+uniform int partLost;      // a bit for each panel gone
+uniform int partOnly;      // 0 the whole model, k + 1: only panel k
+uniform vec4 carBox;       // half width, roof height, half length, where the bonnet ends (z)
+// The reflections on paint and glass (docs/DESIGN.md "Paint, glass and the wet road").
+uniform float gloss;       // 0 none .. 1 polished
+uniform vec3 envTop;       // the sky overhead
+uniform vec3 envSide;      // what stands around
+uniform vec3 envLampA;     // the lights over the road: they glide across the roof as the car passes under them
+uniform vec3 envLampB;
+uniform vec4 envWay;       // the way the rows of lights run (x, z), their distance, how sharp
 uniform vec4 tint;
 uniform float emitBoost;
 uniform float specular;
@@ -253,8 +267,36 @@ vec3 hash33( vec3 p )
     p += dot( p, p.yxz + 33.33 );
     return fract( ( p.xxy + p.yxx ) * p.zyx );
 }
+int panelOf( vec3 l )
+{
+    float xn = l.x / carBox.x, zn = l.z / carBox.z, h = l.y / carBox.y;
+    if ( zn < -0.85 && h < 0.5 ) return 0;                                                  // the front bumper
+    if ( zn > 0.87 && h < 0.5 ) return 1;                                                   // the rear bumper
+    if ( l.z < carBox.w && h > 0.34 && abs( xn ) < 0.8 ) return 2;                          // the bonnet
+    if ( abs( xn ) > 0.7 && zn > -0.27 && zn < 0.14 && h > 0.2 && h < 0.6 ) return xn < 0.0 ? 3 : 4;   // the doors
+    if ( zn > 0.66 && h > 0.52 && h < 0.92 ) return 5;                                      // the boot lid
+    return -1;
+}
+vec3 mirrored( vec3 p, vec3 n, vec3 v )
+{
+    // What the reflected ray meets: the sky, the surroundings low down, and rows of lights fourteen metres up that
+    // stand still in the world, so they glide over a car driving under them.
+    vec3 r = reflect( -v, n );
+    vec3 env = mix( envSide, envTop, smoothstep( -0.05, 0.75, r.y ) );
+    vec2 q = p.xz + r.xz / max( r.y, 0.18 ) * 14.0;
+    float along = dot( q, envWay.xy ) / envWay.z, cell = floor( along );
+    float d = abs( fract( along ) - 0.5 );
+    float lamp = exp( -d * d * envWay.w ) * smoothstep( 0.0, 0.3, r.y );
+    env += mix( envLampA, envLampB, step( 0.5, fract( cell * 0.5 + 0.25 ) ) ) * lamp;
+    return env;
+}
 void main()
 {
+    if ( partOnly > 0 || partLost > 0 )
+    {
+        int k = panelOf( fragLocal );
+        if ( partOnly > 0 ? k != partOnly - 1 : k >= 0 && ( partLost & ( 1 << k ) ) != 0 ) discard;
+    }
     vec3 n = normalize( fragNormal );
     vec3 albedo = fragColor.rgb * tint.rgb;
     if ( dent > 0.0 && fragColor.a < 0.5 )
@@ -270,6 +312,16 @@ void main()
     float em = fragColor.a;
     vec3 col = lighting( fragPos, n, albedo, specular, 40.0 );
     col += fragColor.rgb * em * emitBoost;
+    if ( gloss > 0.0 && em < 0.5 )
+    {
+        float code = em * 255.0;
+        float how = code > 3.5 ? 0.75 : code > 1.5 ? 0.55 : 0.13 + 0.12 * max( albedo.r, max( albedo.g, albedo.b ) );
+        vec3  v = normalize( camPos - fragPos );
+        float edge = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
+        vec3  env = mirrored( fragPos, n, v );
+        if ( code > 3.5 ) env *= albedo * 1.6;
+        col += env * gloss * ( how + ( 1.0 - how ) * 0.5 * edge );
+    }
     col = mix( col, vec3( 2.2, 2.1, 2.0 ), tint.a );
     finalColor = vec4( fogged( col, fragPos ), 1.0 );
 }
@@ -287,6 +339,12 @@ uniform vec3 lineColor;
 uniform vec3 groundA;
 uniform vec3 groundB;
 uniform float wet;
+uniform sampler2D reflMap; // the last picture's bright parts, blurred: the wet road mirrors them
+uniform vec4 reflK;        // how much (0 dry), 1 / the picture's size, the streaks' length (share of its height)
+uniform vec4 roadK;        // the lap's length, the starting places (0 none), rubber on the line, repairs
+uniform sampler2D paintMap;   // what is painted on the road: rows of text, white on black
+uniform vec4 adAt[4];      // where along the lap, its length, its middle across, its width
+uniform vec4 adRow[4];     // the row's top and height in the texture, which way up (0..3), on
 uniform float landStyle;   // the venue's ground: 1 junk, 2 desert, 3 cemetery, 4 docks, 5 snow, 6 swamp, 7 refinery, 8 city, 9 fair, 10 proving, 11 estate
 uniform float time;
 out vec4 finalColor;
@@ -326,7 +384,7 @@ vec2 cells( vec2 p )
 void main()
 {
     int kind = int( fragColor.a * 255.0 + 0.5 );
-    int role = int( fragUV2.y + 0.5 );   // 0 road, 1 shoulder, 2 land, 3 patch
+    int role = int( fragUV2.y + 0.5 );   // 0 road (+ the racing line's place, 0..0.45), 1 shoulder, 2 land, 3 patch
     vec2 w = fragPos.xz;
     float s = fragUV.x, lat = fragUV.y, halfW = fragUV2.x;
     vec3 base = fragColor.rgb;
@@ -557,6 +615,54 @@ void main()
             col *= 1.0 + 0.15 * rim;
         }
     }
+    if ( role == 0 && kind <= 2 && roadK.z > 0.0 )
+    {
+        // The road lives: repairs with their tar seams, rubber laid down along the racing line, what is painted on it.
+        float id = floor( s / 13.0 ), h1 = hash( vec2( id, 5.0 ) );
+        if ( kind == 0 && h1 < roadK.w )
+        {
+            vec2  mid = vec2( ( id + 0.5 ) * 13.0 + ( hash( vec2( id, 7.0 ) ) - 0.5 ) * 5.0, ( hash( vec2( id, 9.0 ) ) - 0.5 ) * halfW * 1.3 );
+            vec2  half2 = vec2( 1.2 + 2.6 * hash( vec2( id, 11.0 ) ), 0.7 + 1.5 * hash( vec2( id, 13.0 ) ) );
+            vec2  d2 = abs( vec2( s, lat ) - mid ) - half2 + ( noise( w * 2.3 ) - 0.5 ) * 0.12;
+            float in2 = max( d2.x, d2.y );
+            col *= 1.0 - 0.26 * smoothstep( 0.02, -0.04, in2 );
+            col *= 1.0 - 0.45 * smoothstep( 0.07, 0.02, abs( in2 ) );
+        }
+        float line = ( fragUV2.y / 0.45 * 2.0 - 1.0 ) * halfW, off = abs( lat - line );
+        float tracks = smoothstep( 0.6, 0.12, abs( off - 0.8 ) ) + 0.55 * smoothstep( 2.1, 0.4, off );
+        float rub = min( tracks, 1.0 ) * ( 0.55 + 0.45 * noise( vec2( s * 0.06, lat * 0.7 ) ) ) * ( 0.8 + 0.4 * noise( vec2( s * 0.9, lat * 5.0 ) ) );
+        col *= 1.0 - roadK.z * rub * ( kind == 0 ? 1.0 : 0.6 );
+        spec += 0.10 * rub;
+        for ( int i = 0; i < 4; ++i )
+        {
+            if ( adRow[i].w < 0.5 ) continue;
+            vec2 a = vec2( ( s - adAt[i].x ) / adAt[i].y, ( lat - adAt[i].z ) / adAt[i].w + 0.5 );
+            if ( a.x < 0.0 || a.x > 1.0 || a.y < 0.0 || a.y > 1.0 ) continue;
+            int up = int( adRow[i].z + 0.5 );
+            vec2 t = up == 0 ? vec2( a.x, a.y ) : up == 1 ? vec2( 1.0 - a.x, 1.0 - a.y ) : up == 2 ? vec2( a.y, 1.0 - a.x ) : vec2( 1.0 - a.y, a.x );
+            float ink = texture( paintMap, vec2( t.x, 1.0 - ( adRow[i].x + t.y * adRow[i].y ) ) ).r;
+            float wear = smoothstep( 0.25, 0.6, noise( w * 1.7 ) + 0.35 ) * ( 0.75 + 0.25 * fine ) * ( 1.0 - 0.6 * rub );
+            col = mix( col, lineColor * 0.85, ink * wear * 0.8 );
+        }
+        if ( roadK.y > 0.0 )
+        {
+            // The starting places before the line, and the line itself, chequered.
+            float back = roadK.x - s;
+            if ( back < 46.0 )
+                for ( int k = 0; k < int( roadK.y ); ++k )
+                {
+                    float at = 4.2 + float( k / 2 ) * 9.0 + float( k % 2 ) * 4.5, side = ( k % 2 == 0 ? -0.42 : 0.42 ) * halfW;
+                    float dl = abs( lat - side ), nose = smoothstep( 0.11, 0.07, abs( back - at ) ) * step( dl, 1.35 );
+                    float legs = smoothstep( 0.1, 0.06, abs( dl - 1.35 ) ) * step( at - 0.1, back ) * step( back, at + 1.7 );
+                    col = mix( col, lineColor, max( nose, legs ) * ( 0.6 + 0.4 * mid ) );
+                }
+            if ( s < 1.6 && abs( lat ) < halfW - 0.4 )
+            {
+                float sq = mod( floor( s / 0.8 ) + floor( ( lat + 40.0 ) / 0.8 ), 2.0 );
+                col = mix( col, sq > 0.5 ? vec3( 0.78 ) : vec3( 0.05 ), 0.85 * ( 0.75 + 0.25 * mid ) );
+            }
+        }
+    }
     if ( role == 0 && ( kind == 0 || kind == 1 ) )
     {
         float worn = 0.65 + 0.35 * noise( w * 0.9 );
@@ -590,6 +696,22 @@ void main()
     else if ( wet > 0.0 )
         col *= 1.0 - 0.15 * wet;
     vec3 lit = lighting( fragPos, n, col, spec, rough );
+    if ( reflK.x > 0.0 && role != 2 && hard > 0.0 )
+    {
+        // The wet road mirrors what shines: from here up the screen (away from the eye) stands what the eye sees in the
+        // water, drawn out into long streaks; strong in the puddles, broken by the rain.
+        float pud = smoothstep( 0.6, 0.7, fbm( w * 0.11 + 3.0 ) );
+        vec2  uv = gl_FragCoord.xy * reflK.yz;
+        float wob = ( noise( w * 2.1 + vec2( time * 0.6, 0.0 ) ) - 0.5 ) * 0.014;
+        vec3  sum = vec3( 0.0 );
+        for ( int i = 1; i <= 7; ++i )
+        {
+            float t = float( i ) / 7.0;
+            sum += texture( reflMap, uv + vec2( wob * t, t * t * reflK.w ) ).rgb * ( 1.0 - 0.8 * t );
+        }
+        sum = min( sum * 0.26, vec3( 1.6 ) );
+        lit += sum * reflK.x * hard * mix( 0.45, 1.0, pud );
+    }
     finalColor = vec4( fogged( lit, fragPos ), 1.0 );
 }
 )";
@@ -1144,6 +1266,11 @@ void Renderer::shutdown()
     if ( m_bannerTex.id ) UnloadRenderTexture( m_bannerTex );
     m_bannerTex = {};
     m_bannerDirty = true;
+    if ( m_paintTex.id ) UnloadRenderTexture( m_paintTex );
+    m_paintTex = {};
+    for ( auto &[key, p] : m_panelMeshes )
+        if ( p.m_ok ) UnloadMesh( p.m_mesh );
+    m_panelMeshes.clear();
     UnloadRenderTexture( m_out );
     rlUnloadFramebuffer( m_shadow.id );
     rlUnloadTexture( m_shadow.depth.id );
@@ -1213,6 +1340,7 @@ void Renderer::setTrack( const Track &t )
     buildWalls();
     buildProps();
     buildLife();
+    placeRoadAds();
     lookTrack();
     bakeContact();
     m_marks.assign( m_quality == 0 ? 3000 : 6000, Mark{ { 0, 0 }, { 0, 0 }, 0, 0, BLANK } );
@@ -1288,6 +1416,11 @@ void Renderer::buildRoad()
         Vector3 p00 = P( a, la0, ya ), p01 = P( a, la1, ya ), p10 = P( b, lb0, yb ), p11 = P( b, lb1, yb );
         Vector2 ua0 = { sa, la0 }, ua1 = { sa, la1 }, ub0 = { sb, lb0 }, ub1 = { sb, lb1 };
         Vector2 qa = { a.m_half, (float)role }, qb = { b.m_half, (float)role };
+        if ( role == 0 )   // where the racing line runs, for the rubber on it (the shader rounds the role)
+        {
+            qa.y += 0.45f * clampf( a.m_line / std::max( 1.0f, a.m_half ) * 0.5f + 0.5f, 0, 1 );
+            qb.y += 0.45f * clampf( b.m_line / std::max( 1.0f, b.m_half ) * 0.5f + 0.5f, 0, 1 );
+        }
         mb.vert( p00, up, ca, ua0, qa );
         mb.vert( p10, up, ca, ub0, qb );
         mb.vert( p11, up, ca, ub1, qb );
@@ -1302,6 +1435,24 @@ void Renderer::buildRoad()
         strip( i, 0, 100, 1, sh, 0.02f );
         strip( i, 0, 0, 0, t.m_s[i].m_surface, 0.035f );
     }
+    // The side ways: a strip of their own ground, above the shoulders and under the road (role 3: no markings).
+    for ( const Shortcut &c : t.m_cuts )
+        for ( size_t i = 0; i + 1 < c.m_p.size(); ++i )
+        {
+            auto way = [&]( size_t k ) { return perp( norm( sub( c.m_p[std::min( k + 1, c.m_p.size() - 1 )], c.m_p[k > 0 ? k - 1 : 0] ) ) ); };
+            Vector2 ra = mul( way( i ), c.m_half + 0.7f ), rb = mul( way( i + 1 ), c.m_half + 0.7f );
+            Vector2 A = sub( c.m_p[i], ra ), B = add( c.m_p[i], ra ), C = add( c.m_p[i + 1], rb ), D = sub( c.m_p[i + 1], rb );
+            Color   col = surfaceColor( c.m_surface, m_venue, 1 );
+            col.a = (unsigned char)c.m_surface;
+            float   w = c.m_half + 0.7f, y = 0.028f, u0 = c.m_u[i], u1 = c.m_u[i + 1];
+            Vector2 q = { w, 3 };
+            mb.vert( { A.x, y, A.y }, up, col, { u0, -w }, q );
+            mb.vert( { D.x, y, D.y }, up, col, { u1, -w }, q );
+            mb.vert( { C.x, y, C.y }, up, col, { u1, w }, q );
+            mb.vert( { A.x, y, A.y }, up, col, { u0, -w }, q );
+            mb.vert( { C.x, y, C.y }, up, col, { u1, w }, q );
+            mb.vert( { B.x, y, B.y }, up, col, { u0, w }, q );
+        }
     // Patches: quads over the road.
     for ( const PatchSpot &pa : t.m_patches )
     {
@@ -1588,7 +1739,84 @@ void Renderer::buildWalls()
             if ( on && k < n ) run.push_back( i );
         }
     }
+    buildWays( mb );
     m_walls = mb.mesh( true );
+}
+
+void Renderer::buildWays( MeshBuilder &mb )
+{
+    // A side way's sides: a low fence of rough planks on posts, where it runs outside the road's own walls.
+    const Track &t = *m_track;
+    Rng          rng;
+    rng.seed( 99 );
+    Color wood = { 118, 84, 54, 0 }, post = { 74, 54, 38, 0 };
+    for ( const Shortcut &c : t.m_cuts )
+        for ( int side = -1; side <= 1; side += 2 )
+            for ( size_t i = 1; i + 2 < c.m_p.size(); ++i )
+            {
+                Vector2 d = sub( c.m_p[i + 1], c.m_p[i] );
+                float   l = len( d );
+                if ( l < 0.2f ) continue;
+                Vector2 f = mul( d, 1.0f / l ), r = perp( f );
+                Vector2 m = add( mul( add( c.m_p[i], c.m_p[i + 1] ), 0.5f ), mul( r, side * ( c.m_half + 0.55f ) ) );
+                // Only where neither the road nor its shoulder is.
+                TrackPos           tp = t.locate( m, t.indexAt( c.m_s0 + ( c.m_s1 - c.m_s0 ) * c.m_u[i] / c.m_len ) );
+                const TrackSample &ts = t.m_s[(size_t)tp.m_i];
+                if ( tp.m_cut < 0 && std::fabs( tp.m_lat ) < ts.m_half + ts.m_shoulder + 0.9f ) continue;
+                float h = headingOf( f );
+                mb.box( { m.x, 0.34f, m.y }, { 0.05f, 0.11f, l * 0.55f }, h, scaleColor( wood, rng.range( 0.75f, 1.15f ) ) );
+                mb.box( { m.x, 0.66f, m.y }, { 0.05f, 0.11f, l * 0.55f }, h + rng.range( -0.03f, 0.03f ), scaleColor( wood, rng.range( 0.75f, 1.15f ) ) );
+                if ( i % 2 == 0 ) mb.box( { m.x, 0.45f, m.y }, { 0.09f, 0.45f, 0.09f }, h, post );
+            }
+    // The ramps: a wedge of planks on beams, yellow arrows up it, its edge striped.
+    for ( const RampSpot &rp : t.m_ramps )
+    {
+        float   yaw = headingOf( rp.m_dir );
+        auto    P = [&]( float v, float y, float u ) {
+            Vector2 q = add( rp.m_pos, add( mul( rp.m_right, v ), mul( rp.m_dir, u ) ) );
+            return Vector3{ q.x, y, q.y };
+        };
+        float    w = rp.m_w * 0.5f, k = rp.m_h / rp.m_len;
+        Vector3  in = P( 0, 0.1f, rp.m_len * 0.6f );
+        int      planks = (int)( rp.m_len / 0.5f );
+        for ( int i = 0; i < planks; ++i )
+        {
+            float u0 = rp.m_len * i / planks, u1 = rp.m_len * ( i + 1 ) / planks - 0.03f;
+            Color col = scaleColor( { 134, 96, 60, 0 }, rng.range( 0.8f, 1.15f ) );
+            if ( i == planks - 1 ) col = { 226, 180, 40, 0 };
+            mb.quad( P( -w, u0 * k + 0.05f, u0 ), P( w, u0 * k + 0.05f, u0 ), P( w, u1 * k + 0.05f, u1 ), P( -w, u1 * k + 0.05f, u1 ), col, in );
+            // The arrows: two chevrons painted across the planks.
+            float mid = std::fmod( ( u0 + u1 ) * 0.5f, 3.0f );
+            if ( i < planks - 1 && mid < 1.5f )
+                for ( int s = -1; s <= 1; s += 2 )
+                {
+                    float a = w * 0.72f * ( 1.0f - mid / 1.5f ), b = std::max( 0.0f, a - 0.55f );
+                    float y0 = u0 * k + 0.065f, y1 = u1 * k + 0.065f;
+                    mb.quad( P( s * b, y0, u0 ), P( s * a, y0, u0 ), P( s * a, y1, u1 ), P( s * b, y1, u1 ), { 232, 190, 48, 0 }, in );
+                }
+        }
+        // Its sides and the open back with two beams, black and yellow.
+        for ( int s = -1; s <= 1; s += 2 )
+            for ( int i = 0; i < 7; ++i )
+            {
+                float u0 = rp.m_len * i / 7.0f, u1 = rp.m_len * ( i + 1 ) / 7.0f;
+                mb.quad( P( s * w, 0, u0 ), P( s * w, 0, u1 ), P( s * w, u1 * k + 0.05f, u1 ), P( s * w, u0 * k + 0.05f, u0 ),
+                         i % 2 ? Color{ 226, 180, 40, 0 } : Color{ 26, 24, 24, 0 }, in );
+            }
+        mb.quad( P( -w, 0, rp.m_len ), P( w, 0, rp.m_len ), P( w, rp.m_h, rp.m_len ), P( -w, rp.m_h, rp.m_len ), { 40, 30, 24, 0 }, in );
+        for ( int s = -1; s <= 1; s += 2 )
+        {
+            Vector3 b = P( s * w * 0.6f, rp.m_h * 0.5f, rp.m_len + 0.06f );
+            mb.box( b, { 0.12f, rp.m_h * 0.5f, 0.06f }, yaw, { 90, 66, 44, 0 } );
+        }
+        // A flag at its high end on either side, so it is seen from afar.
+        for ( int s = -1; s <= 1; s += 2 )
+        {
+            Vector3 b = P( s * ( w + 0.25f ), 1.3f, rp.m_len - 0.3f );
+            mb.box( b, { 0.05f, 1.3f, 0.05f }, yaw, { 60, 56, 54, 0 } );
+            mb.box( { b.x, 2.4f, b.z }, { 0.05f, 0.22f, 0.45f }, yaw, s < 0 ? Color{ 200, 40, 34, 0 } : Color{ 236, 232, 224, 0 } );
+        }
+    }
 }
 
 void Renderer::setSticker( const std::string &text, Color back, Color ink, int car )
@@ -2050,10 +2278,17 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
         setFloat( g.m_lit, "specular", pc.m_wreck ? 0.05f : 0.6f );
         setFloat( g.m_lit, "dent", pc.m_wreck ? 1.0f : 0.0f );
         setVec4( g.m_lit, "dentFrame", { stepX[i], 0, std::cos( yaw ), std::sin( yaw ) } );
+        setVec3( g.m_lit, "envTop", { 0.10f, 0.10f, 0.16f } );
+        setVec3( g.m_lit, "envSide", { 0.06f, 0.05f, 0.06f } );
+        setVec3( g.m_lit, "envLampA", { 1.3f, 1.1f, 0.85f } );
+        setVec3( g.m_lit, "envLampB", { 0.5f, 0.6f, 1.0f } );
+        setVec4( g.m_lit, "envWay", { 0.3f, 0.95f, 9.0f, 40.0f } );
+        setFloat( g.m_lit, "gloss", pc.m_wreck ? 0.0f : 0.9f );
         if ( m.m_hasBase ) DrawMesh( m.m_base, g.m_litMat, xf );
         if ( m.m_hasHead ) DrawMesh( m.m_head, g.m_litMat, xf );
         if ( m.m_hasSpin ) DrawMesh( m.m_spin, g.m_litMat, xf );
         setFloat( g.m_lit, "dent", 0.0f );
+        setFloat( g.m_lit, "gloss", 0.0f );
         for ( const WheelSpot &ws : m.m_wheels )
         {
             Matrix wm = MatrixMultiply( MatrixScale( ws.m_w, ws.m_r, ws.m_r ), MatrixTranslate( ws.m_pos.x, ws.m_pos.y, ws.m_pos.z ) );
@@ -2620,6 +2855,258 @@ void Renderer::puff( Vector3 at, int n, float speed, float size, Color c0, Color
     }
 }
 
+int Renderer::panelAt( Vector3 l, Vector4 box )
+{
+    // As the lit shader's panelOf().
+    float xn = l.x / box.x, zn = l.z / box.z, h = l.y / box.y;
+    if ( zn < -0.85f && h < 0.5f ) return 0;
+    if ( zn > 0.87f && h < 0.5f ) return 1;
+    if ( l.z < box.w && h > 0.34f && std::fabs( xn ) < 0.8f ) return 2;
+    if ( std::fabs( xn ) > 0.7f && zn > -0.27f && zn < 0.14f && h > 0.2f && h < 0.6f ) return xn < 0.0f ? 3 : 4;
+    if ( zn > 0.66f && h > 0.52f && h < 0.92f ) return 5;
+    return -1;
+}
+
+Vector4 Renderer::carBox( const CarDef &d )
+{
+    // The bonnet ends a little behind the gun standing on it; a gun on the roof means there is no bonnet to lose.
+    float roof = std::max( 1.0f, d.m_mountRoof.y );
+    bool  bonnet = d.m_mountFront.y < roof * 0.85f && d.m_mountFront.z < -0.2f * d.m_length;
+    return { d.m_width * 0.5f, roof, d.m_length * 0.5f, bonnet ? d.m_mountFront.z + 0.3f : -1e6f };
+}
+
+const Renderer::Panel &Renderer::panelMesh( const CarDef &d, const Paint &paint, int panel )
+{
+    // The car's own triangles that reach into the panel, in the car's space (the shader cuts them at its outline).
+    char key[96];
+    snprintf( key, sizeof key, "%s/%d/%02x%02x%02x%02x%02x%02x%02x%02x%02x", d.m_model.c_str(), panel, paint.m_c[0].r, paint.m_c[0].g,
+              paint.m_c[0].b, paint.m_c[1].r, paint.m_c[1].g, paint.m_c[1].b, paint.m_c[2].r, paint.m_c[2].g, paint.m_c[2].b );
+    auto it = m_panelMeshes.find( key );
+    if ( it != m_panelMeshes.end() ) return it->second;
+    Panel           &p = m_panelMeshes[key];
+    const ModelMesh &m = g.m_forge.get( g_data, d.m_model, paint );
+    Vector4          box = carBox( d );
+    MeshBuilder      mb;
+    Vector3          sum = { 0, 0, 0 };
+    int              n = 0;
+    const Mesh      &b = m.m_base;
+    for ( int v = 0; m.m_hasBase && b.vertices && v + 2 < b.vertexCount; v += 3 )
+    {
+        bool in = false;
+        for ( int k = 0; k < 3; ++k )
+        {
+            Vector3 q = { b.vertices[( v + k ) * 3], b.vertices[( v + k ) * 3 + 1], b.vertices[( v + k ) * 3 + 2] };
+            if ( panelAt( q, box ) != panel ) continue;
+            in = true;
+            sum = Vector3Add( sum, q );
+            ++n;
+        }
+        if ( !in ) continue;
+        for ( int k = 0; k < 3; ++k )
+        {
+            int i = v + k;
+            mb.vert( { b.vertices[i * 3], b.vertices[i * 3 + 1], b.vertices[i * 3 + 2] },
+                     { b.normals[i * 3], b.normals[i * 3 + 1], b.normals[i * 3 + 2] },
+                     { b.colors[i * 4], b.colors[i * 4 + 1], b.colors[i * 4 + 2], b.colors[i * 4 + 3] } );
+        }
+    }
+    if ( n < 6 ) return p;
+    p.m_mid = Vector3Scale( sum, 1.0f / n );
+    p.m_mesh = mb.mesh( true );
+    p.m_ok = true;
+    return p;
+}
+
+void Renderer::throwPanel( const Car &c, int panel )
+{
+    // A bumper, a door, the bonnet, the boot lid: the car's own, torn off to its side and tumbling, then lying where
+    // it fell until a car drives into it.
+    const Panel &p = panelMesh( *c.m_def, c.m_setup.m_paint, panel );
+    if ( !p.m_ok ) return;
+    static const Vector2 away[Panels] = { { 0.2f, 1.0f }, { 0.2f, -1.0f }, { 0.0f, -0.3f }, { -1.0f, 0.0f }, { 1.0f, 0.0f }, { 0.0f, -1.0f } };
+    Vector2 f = c.fwd(), r = c.right(), a = away[panel];
+    a.x += m_rng.range( -0.5f, 0.5f );
+    Debris d;
+    d.m_model = "";
+    d.m_car = c.m_def;
+    d.m_paints = c.m_setup.m_paint;
+    d.m_panel = panel;
+    Vector2 at = add( c.m_pos, add( mul( r, p.m_mid.x ), mul( f, -p.m_mid.z ) ) );
+    d.m_pos = { at.x, p.m_mid.y, at.y };
+    float up = panel == 2 ? 7.5f : m_rng.range( 3.5f, 5.5f );
+    d.m_vel = { c.m_vel.x * 0.65f + ( r.x * a.x + f.x * a.y ) * 5.0f, up, c.m_vel.y * 0.65f + ( r.y * a.x + f.y * a.y ) * 5.0f };
+    d.m_rot = c.m_head;
+    d.m_spin = m_rng.range( -5.0f, 5.0f );
+    d.m_air = 2.0f * up / 18.0f;
+    d.m_flips = ( m_rng.chance( 0.5f ) ? 1.0f : -1.0f ) * ( panel == 2 ? 2.0f : 1.0f );
+    d.m_rest = panel == 3 ? -1.5708f : panel == 4 ? 1.5708f : 0.0f;   // a door ends up on its flat side
+    if ( m_debris.size() > 60 ) m_debris.erase( m_debris.begin() );
+    m_debris.push_back( d );
+    puff( { at.x, 0.9f, at.y }, 7, 6.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.4f, T_SPARK, true );
+}
+
+void Renderer::throwWheel( const Car &c )
+{
+    // The wreck's front left wheel rolls on by itself, wobbles and falls over.
+    const ModelMesh &m = g.m_forge.get( g_data, c.m_def->m_model, c.m_setup.m_paint );
+    for ( const WheelSpot &ws : m.m_wheels )
+    {
+        if ( !ws.m_front || ws.m_pos.x >= 0 ) continue;
+        Vector2 f = c.fwd(), r = c.right(), at = add( c.m_pos, add( mul( r, ws.m_pos.x - 0.3f ), mul( f, -ws.m_pos.z ) ) );
+        Debris  d;
+        d.m_model = "";
+        d.m_panel = Panels;
+        d.m_wheel = { ws.m_w, ws.m_r };
+        d.m_paint = ws.m_hub;
+        d.m_pos = { at.x, ws.m_r, at.y };
+        float h = c.m_head + m_rng.range( -0.5f, 0.2f ), v = std::max( 7.0f, len( c.m_vel ) * 1.1f );
+        d.m_rot = h;
+        d.m_vel = { headingDir( h ).x * v, 2.5f, headingDir( h ).y * v };
+        d.m_spin = m_rng.range( -0.5f, 0.5f );
+        if ( m_debris.size() > 60 ) m_debris.erase( m_debris.begin() );
+        m_debris.push_back( d );
+        return;
+    }
+}
+
+void Renderer::ageDebris( const World &w, float dt )
+{
+    for ( Debris &d : m_debris )
+    {
+        d.m_age += dt;
+        bool  wheel = d.m_panel == Panels;
+        float floor = wheel ? lerpf( d.m_wheel.y, d.m_wheel.x * 0.5f, std::min( 1.0f, d.m_fall ) ) : 0.05f;
+        if ( wheel )
+        {
+            float v = len( { d.m_vel.x, d.m_vel.z } );
+            d.m_roll += v * dt / std::max( 0.1f, d.m_wheel.y );
+            d.m_rot += d.m_spin * dt;
+            Vector2 way = headingDir( d.m_rot );
+            v *= std::max( 0.0f, 1.0f - 0.55f * dt );
+            d.m_vel.x = way.x * v;
+            d.m_vel.z = way.y * v;
+            if ( v < 2.2f ) d.m_fall += dt * 1.6f;
+            if ( d.m_fall >= 1.0f ) d.m_vel.x = d.m_vel.z = 0.0f;
+            // The track's walls send it back.
+            Vector2 push;
+            if ( m_track && v > 0.5f && m_track->outside( { d.m_pos.x, d.m_pos.z }, push ) > -0.3f )
+            {
+                float vn = d.m_vel.x * push.x + d.m_vel.z * push.y;
+                if ( vn < 0 )
+                {
+                    Vector2 nv = { d.m_vel.x - 1.7f * vn * push.x, d.m_vel.z - 1.7f * vn * push.y };
+                    d.m_rot = headingOf( nv );
+                    d.m_vel.x = nv.x * 0.7f;
+                    d.m_vel.z = nv.y * 0.7f;
+                }
+            }
+        }
+        // Cars kick what lies about.
+        if ( d.m_age > 0.8f && d.m_pos.y < floor + 0.15f )
+            for ( const Car &c : w.m_cars )
+            {
+                if ( c.m_gone || len( c.m_vel ) < 5.0f || dist2( c.m_pos, { d.m_pos.x, d.m_pos.z } ) > 16.0f ) continue;
+                Vector2 q = { d.m_pos.x - c.m_pos.x, d.m_pos.z - c.m_pos.y };
+                if ( std::fabs( dot( q, c.right() ) ) > c.m_wid * 0.5f + 0.2f || std::fabs( dot( q, c.fwd() ) ) > c.m_len * 0.5f + 0.3f ) continue;
+                float side = dot( q, c.right() ) >= 0 ? 1.0f : -1.0f;
+                d.m_vel = { c.m_vel.x * 0.8f + c.right().x * side * m_rng.range( 2.0f, 5.0f ), m_rng.range( 2.0f, 4.5f ),
+                            c.m_vel.y * 0.8f + c.right().y * side * m_rng.range( 2.0f, 5.0f ) };
+                d.m_spin = m_rng.range( -7.0f, 7.0f );
+                d.m_age = 0.5f;
+                d.m_kicked = true;
+                if ( wheel )
+                {
+                    d.m_fall = 0.0f;
+                    d.m_rot = headingOf( { d.m_vel.x, d.m_vel.z } );
+                    d.m_spin *= 0.2f;
+                }
+                puff( { d.m_pos.x, 0.3f, d.m_pos.z }, 3, 4.0f, 0.25f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.3f, T_SPARK, true );
+                break;
+            }
+        if ( d.m_pos.y > floor || d.m_vel.y > 0 || wheel )
+        {
+            d.m_vel.y -= 18.0f * dt;
+            d.m_pos = Vector3Add( d.m_pos, Vector3Scale( d.m_vel, dt ) );
+            if ( !wheel ) d.m_rot += d.m_spin * dt;
+            if ( d.m_pos.y <= floor )
+            {
+                d.m_pos.y = floor;
+                if ( wheel ) d.m_vel.y = d.m_vel.y < -1.5f ? -d.m_vel.y * 0.45f : 0.0f;
+                else
+                {
+                    // It slides a little further, throwing sparks.
+                    d.m_vel = { d.m_vel.x * 0.45f, 0, d.m_vel.z * 0.45f };
+                    d.m_slide = true;
+                    d.m_spin *= 0.5f;
+                }
+            }
+        }
+        if ( d.m_slide && !wheel )
+        {
+            float v = len( { d.m_vel.x, d.m_vel.z } );
+            d.m_pos.x += d.m_vel.x * dt;
+            d.m_pos.z += d.m_vel.z * dt;
+            d.m_rot += d.m_spin * dt;
+            float k = std::max( 0.0f, 1.0f - 3.2f * dt );
+            d.m_vel.x *= k;
+            d.m_vel.z *= k;
+            d.m_spin *= k;
+            if ( v > 4.0f && !d.m_model.size() && m_rng.chance( std::min( 1.0f, dt * 25.0f ) ) )
+                puff( { d.m_pos.x, 0.1f, d.m_pos.z }, 1, 3.0f, 0.2f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.25f, T_SPARK, true );
+            if ( v < 0.4f || d.m_vel.y != 0.0f ) d.m_slide = false;
+        }
+    }
+}
+
+void Renderer::drawDebris( bool shadow )
+{
+    Material &lit = shadow ? g.m_depthMat : g.m_litMat;
+    for ( const Debris &d : m_debris )
+    {
+        if ( dist2( { d.m_pos.x, d.m_pos.z }, m_view.m_focus ) > 90.0f * 90.0f ) continue;
+        if ( d.m_panel == Panels )
+        {
+            // A wheel: rolling upright, then tipping onto its side.
+            Matrix xf = MatrixMultiply( MatrixScale( d.m_wheel.x, d.m_wheel.y, d.m_wheel.y ), MatrixRotateX( -d.m_roll ) );
+            xf = MatrixMultiply( MatrixMultiply( xf, MatrixRotateZ( std::min( 1.0f, d.m_fall ) * 1.5708f ) ),
+                                 MatrixMultiply( MatrixRotateY( -d.m_rot ), MatrixTranslate( d.m_pos.x, d.m_pos.y, d.m_pos.z ) ) );
+            if ( !shadow ) setVec4( g.m_lit, "tint", { d.m_paint.r / 255.0f * 0.6f, d.m_paint.g / 255.0f * 0.6f, d.m_paint.b / 255.0f * 0.6f, 0 } );
+            DrawMesh( g.m_forge.wheel(), lit, xf );
+            continue;
+        }
+        if ( d.m_panel >= 0 && d.m_car )
+        {
+            const Panel &p = panelMesh( *d.m_car, d.m_paints, d.m_panel );
+            if ( !p.m_ok ) continue;
+            float t = d.m_kicked ? 1.0f : clampf( d.m_age / std::max( 0.1f, d.m_air ), 0, 1 );
+            Matrix xf = MatrixMultiply( MatrixTranslate( -p.m_mid.x, -p.m_mid.y, -p.m_mid.z ),
+                                        MatrixMultiply( MatrixRotateZ( d.m_rest * t ), MatrixRotateX( d.m_flips * 2.0f * Pi * t ) ) );
+            float y = d.m_pos.y + ( d.m_rest != 0.0f ? 0.05f : d.m_panel <= 1 ? 0.16f : 0.05f ) * t;
+            xf = MatrixMultiply( xf, MatrixMultiply( MatrixRotateY( -d.m_rot ), MatrixTranslate( d.m_pos.x, y, d.m_pos.z ) ) );
+            if ( !shadow )
+            {
+                setVec4( g.m_lit, "tint", { 0.8f, 0.78f, 0.76f, 0 } );
+                setVec4( g.m_lit, "carBox", carBox( *d.m_car ) );
+                setInt( g.m_lit, "partOnly", d.m_panel + 1 );
+                setFloat( g.m_lit, "gloss", 0.5f );
+                setFloat( g.m_lit, "dent", 0.35f );
+            }
+            DrawMesh( p.m_mesh, lit, xf );
+            if ( !shadow )
+            {
+                setInt( g.m_lit, "partOnly", 0 );
+                setFloat( g.m_lit, "gloss", 0.0f );
+                setFloat( g.m_lit, "dent", 0.0f );
+            }
+            continue;
+        }
+        const ModelMesh &dm = modelOf( d.m_model );
+        if ( !shadow ) setVec4( g.m_lit, "tint", { d.m_paint.r / 255.0f * 1.4f, d.m_paint.g / 255.0f * 1.4f, d.m_paint.b / 255.0f * 1.4f, 0 } );
+        if ( dm.m_hasBase ) DrawMesh( dm.m_base, lit, place( { d.m_pos.x, d.m_pos.z }, d.m_rot, d.m_pos.y - 0.04f ) );
+    }
+    if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
+}
+
 void Renderer::events( const World &w )
 {
     for ( const Event &e : w.m_events )
@@ -2679,24 +3166,7 @@ void Renderer::events( const World &w )
             puff( at, 2, 6.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 90, 10, 0 }, 0.3f, T_SPARK, true );
             break;
         case EvE::PART:
-            if ( e.m_car >= 0 && e.m_car < (int)w.m_cars.size() )
-            {
-                // A bumper, a door, a bonnet: thrown off sideways, then lying where it fell.
-                const Car &c = w.m_cars[e.m_car];
-                static const char *parts[] = { "hubcap", "car_door", "car_door" };
-                Debris d;
-                d.m_model = parts[std::clamp( e.m_kind, 0, 2 )];
-                float side = m_rng.chance( 0.5f ) ? 1.0f : -1.0f;
-                Vector2 r = c.right();
-                d.m_pos = { c.m_pos.x, 0.8f, c.m_pos.y };
-                d.m_vel = { c.m_vel.x * 0.5f + r.x * side * 5.0f, 4.0f, c.m_vel.y * 0.5f + r.y * side * 5.0f };
-                d.m_rot = m_rng.range( 0, 6.28f );
-                d.m_spin = m_rng.range( -8.0f, 8.0f );
-                d.m_paint = c.m_setup.m_paint.m_c[0];
-                if ( m_debris.size() > 60 ) m_debris.erase( m_debris.begin() );
-                m_debris.push_back( d );
-                puff( { c.m_pos.x, 0.9f, c.m_pos.y }, 6, 6.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.4f, T_SPARK, true );
-            }
+            if ( e.m_car >= 0 && e.m_car < (int)w.m_cars.size() ) throwPanel( w.m_cars[e.m_car], std::clamp( e.m_kind, 0, Panels - 1 ) );
             break;
         case EvE::LOOSE:
         {
@@ -2746,7 +3216,8 @@ void Renderer::events( const World &w )
             if ( e.m_car >= 0 && e.m_car < (int)w.m_cars.size() )
             {
                 Color p = w.m_cars[e.m_car].m_setup.m_paint.m_c[0];
-                puff( { at.x, 1.2f, at.z }, 10, 9.0f, 0.35f, p, { p.r, p.g, p.b, 0 }, 1.4f, T_SOFT, false );   // the bonnet and doors
+                puff( { at.x, 1.2f, at.z }, 10, 9.0f, 0.35f, p, { p.r, p.g, p.b, 0 }, 1.4f, T_SOFT, false );   // splinters of paint
+                throwWheel( w.m_cars[e.m_car] );
             }
             break;
         case EvE::PICKUP:
@@ -2774,6 +3245,16 @@ void Renderer::events( const World &w )
             puff( at, 8, 5.0f, 0.3f, { 30, 30, 30, 255 }, { 30, 30, 30, 0 }, 0.6f, T_SOFT, false );
             puff( at, 3, 2.0f, 1.0f, { 200, 200, 200, 120 }, { 200, 200, 200, 0 }, 1.0f, T_SMOKE, false );
             break;
+        case EvE::JUMP:
+            // Down again: dust all round and sparks from the floor pan.
+            if ( e.m_kind == 1 )
+            {
+                Color d = m_venue ? m_venue->m_shoulderColor : Color{ 140, 130, 115, 255 };
+                puff( { at.x, 0.3f, at.z }, 8, 5.0f, 1.0f, { d.r, d.g, d.b, 150 }, { d.r, d.g, d.b, 0 }, 0.9f, T_SMOKE, false );
+                if ( e.m_power > 4.0f )
+                    puff( { at.x, 0.25f, at.z }, 9, 7.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.4f, T_SPARK, true );
+            }
+            break;
         case EvE::FINISH:
             // The winner, and the player whatever their place: confetti and fireworks at the line, the stands cheer.
             if ( e.m_kind == 1 || ( e.m_car >= 0 && e.m_car < (int)w.m_cars.size() && w.m_cars[e.m_car].m_setup.m_player ) )
@@ -2792,21 +3273,7 @@ void Renderer::events( const World &w )
 void Renderer::update( const World &w, float dt )
 {
     m_time += dt;
-    for ( Debris &d : m_debris )
-    {
-        d.m_age += dt;
-        if ( d.m_pos.y > 0.05f || d.m_vel.y > 0 )
-        {
-            d.m_vel.y -= 18.0f * dt;
-            d.m_pos = Vector3Add( d.m_pos, Vector3Scale( d.m_vel, dt ) );
-            d.m_rot += d.m_spin * dt;
-            if ( d.m_pos.y <= 0.05f )
-            {
-                d.m_pos.y = 0.05f;
-                d.m_vel = { 0, 0, 0 };
-            }
-        }
-    }
+    ageDebris( w, dt );
     m_wetRace = w.m_wetness;
     m_fogRace = w.m_fogAdd;
     life( w, dt );
@@ -2905,7 +3372,7 @@ void Renderer::update( const World &w, float dt )
         {
             Vector2 wheel = add( c.m_pos, add( mul( f, -c.m_len * 0.32f ), mul( r, ( k ? 1.0f : -1.0f ) * c.m_wid * 0.4f ) ) );
             Vector2 &last = m_lastWheel[i * 2 + k];
-            float    mark = c.m_wrecked ? 0.0f : std::max( c.m_skid, loose && sp > 3 ? 0.35f : 0.0f );
+            float    mark = c.m_wrecked || c.m_y > 0.1f ? 0.0f : std::max( c.m_skid, loose && sp > 3 ? 0.35f : 0.0f );
             if ( mark > 0.12f && last.x < 1e8f )
             {
                 if ( dist2( last, wheel ) > 0.35f * 0.35f )
@@ -3137,7 +3604,7 @@ void Renderer::lights( const World &w )
             Vector2 fw = c.fwd();
             Vector2 at = add( c.m_pos, mul( fw, c.m_len * 0.45f ) );
             Vector3 dir = Vector3Normalize( { fw.x, -0.22f, fw.y } );
-            m_spotPos.push_back( { at.x, 1.0f, at.y, 48.0f } );
+            m_spotPos.push_back( { at.x, 1.0f + c.m_y, at.y, 48.0f } );
             m_spotDir.push_back( { dir.x, dir.y, dir.z, std::cos( 26.0f * Deg ) } );
             m_spotCol.push_back( { 1.0f, 0.93f, 0.8f, 3.2f } );
         }
@@ -3202,9 +3669,142 @@ void Renderer::setLookUniforms()
             if ( v && v->m_name == styles[k] ) style = (float)k;
         setFloat( g.m_surface, "landStyle", style );
     }
+    paintUniforms();
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
     setFloat( g.m_lit, "emitBoost", m_dark ? 3.0f : 2.0f );
     setFloat( g.m_lit, "specular", 0.25f );
+}
+
+void Renderer::paintUniforms()
+{
+    // What paint, glass and the wet road mirror (docs/DESIGN.md "Paint, glass and the wet road").
+    const VenueDef *v = m_venue;
+    setInt( g.m_lit, "partLost", 0 );
+    setInt( g.m_lit, "partOnly", 0 );
+    setFloat( g.m_lit, "gloss", 0.0f );
+    Vector3 sky = v ? Vector3Scale( v3( v->m_ambient ), 1.1f + v->m_ambientPower ) : Vector3{ 0.5f, 0.55f, 0.65f };
+    Vector3 side = v ? Vector3Scale( v3( v->m_groundColor ), m_dark ? 0.25f : 0.7f ) : Vector3{ 0.12f, 0.12f, 0.14f };
+    Vector3 lampA = { 0.9f, 0.88f, 0.82f }, lampB = lampA;
+    Vector4 way = { 0.8f, 0.6f, 26.0f, 16.0f };   // by day: broad soft clouds
+    if ( v && m_dark )
+    {
+        // By night: the lamps' own colour in narrow bars; downtown's neon, the fair's coloured bulbs.
+        Color c = m_lamps.empty() ? Color{ 255, 220, 170, 255 } : m_lamps[0].m_color;
+        lampA = v3( c, 1.5f );
+        lampB = Vector3Scale( lampA, 0.55f );
+        way = { 0.8f, 0.6f, 11.0f, 60.0f };
+        if ( v->m_name == "downtown" ) lampA = { 1.7f, 0.25f, 1.3f }, lampB = { 0.15f, 1.25f, 1.6f };
+        if ( v->m_name == "fairground" ) lampA = { 1.7f, 1.1f, 0.35f }, lampB = { 1.5f, 0.3f, 0.45f };
+        if ( v->m_name == "cemetery" || v->m_name == "estate" ) lampA = { 0.75f, 0.85f, 1.15f }, lampB = { 0.3f, 0.35f, 0.5f };
+    }
+    else if ( v )
+        lampA = lampB = Vector3Scale( v3( v->m_sunColor ), 0.55f + 0.35f * v->m_sunPower );
+    setVec3( g.m_lit, "envTop", sky );
+    setVec3( g.m_lit, "envSide", side );
+    setVec3( g.m_lit, "envLampA", lampA );
+    setVec3( g.m_lit, "envLampB", lampB );
+    setVec4( g.m_lit, "envWay", way );
+    // The road: how wet, the last picture's bright parts, what is painted on it.
+    float wet = v ? std::max( m_wet, m_wetRace ) : 0.0f;
+    setVec4( g.m_surface, "reflK", { m_bloom.empty() ? 0.0f : wet * ( m_dark ? 1.0f : 0.45f ), 1.0f / std::max( 1, m_hdr.texture.width ),
+                                     1.0f / std::max( 1, m_hdr.texture.height ), 0.17f } );
+    bool race = m_track && !m_track->m_arena && v;
+    setVec4( g.m_surface, "roadK", { m_track ? m_track->m_length : 0.0f, race ? 8.0f : 0.0f, v ? 0.34f : 0.0f, 0.4f } );
+    Vector4 at[4] = {}, row[4] = {};
+    for ( size_t i = 0; i < m_roadAds.size() && i < 4 && v; ++i )
+    {
+        const RoadAd &a = m_roadAds[i];
+        at[i] = { a.m_s, a.m_len, a.m_lat, a.m_wid };
+        row[i] = { a.m_row * 0.25f, 0.25f, (float)a.m_up, m_paintTex.id ? 1.0f : 0.0f };
+    }
+    SetShaderValueV( g.m_surface, GetShaderLocation( g.m_surface, "adAt" ), at, SHADER_UNIFORM_VEC4, 4 );
+    SetShaderValueV( g.m_surface, GetShaderLocation( g.m_surface, "adRow" ), row, SHADER_UNIFORM_VEC4, 4 );
+    int refl = 12, paint = 13;
+    SetShaderValue( g.m_surface, GetShaderLocation( g.m_surface, "reflMap" ), &refl, SHADER_UNIFORM_INT );
+    SetShaderValue( g.m_surface, GetShaderLocation( g.m_surface, "paintMap" ), &paint, SHADER_UNIFORM_INT );
+    if ( !m_bloom.empty() )
+    {
+        rlActiveTextureSlot( 12 );
+        rlEnableTexture( m_bloom[0].texture.id );
+    }
+    if ( m_paintTex.id )
+    {
+        rlActiveTextureSlot( 13 );
+        rlEnableTexture( m_paintTex.texture.id );
+    }
+    rlActiveTextureSlot( 0 );
+}
+
+void Renderer::placeRoadAds()
+{
+    // Up to four painted words on the lap's straights, each lying so that it reads upright on the screen: along an
+    // east-west road, across a north-south one.
+    m_roadAds.clear();
+    if ( !m_track || m_track->m_arena ) return;
+    const Track &t = *m_track;
+    int          n = (int)t.m_s.size(), wins = (int)( 34.0f / t.m_step );
+    float        last = -1e9f, apart = std::max( 120.0f, t.m_length / 4.6f );
+    for ( int i = (int)( 50.0f / t.m_step ); i + wins < n - (int)( 60.0f / t.m_step ) && m_roadAds.size() < 4; ++i )
+    {
+        const TrackSample &a = t.m_s[(size_t)i], &m = t.m_s[(size_t)( i + wins / 2 )];
+        if ( a.m_s - last < apart ) continue;
+        bool ok = (int)a.m_surface <= 2 && !a.m_bridge;
+        for ( int k = 0; k <= wins && ok; k += 2 )
+        {
+            const TrackSample &q = t.m_s[(size_t)( i + k )];
+            ok = std::fabs( q.m_curv ) < 0.0012f && q.m_surface == a.m_surface && !q.m_bridge;
+        }
+        for ( const MoverSpot &mv : t.m_movers ) ok = ok && std::fabs( t.delta( mv.m_s, m.m_s ) ) > mv.m_len * 0.5f + 26.0f;
+        if ( !ok ) continue;
+        Vector2 d = m.m_dir;
+        RoadAd  ad;
+        ad.m_row = (int)m_roadAds.size() % 4;
+        if ( std::fabs( d.x ) > std::fabs( d.y ) )
+        {
+            ad.m_up = d.x > 0 ? 0 : 1;
+            ad.m_wid = std::min( 5.6f, m.m_half * 0.9f );
+            ad.m_len = ad.m_wid * 5.0f;
+        }
+        else
+        {
+            ad.m_up = d.y < 0 ? 2 : 3;
+            ad.m_wid = m.m_half * 1.7f;
+            ad.m_len = ad.m_wid / 5.0f;
+        }
+        ad.m_s = m.m_s - ad.m_len * 0.5f;
+        ad.m_lat = 0.0f;
+        m_roadAds.push_back( ad );
+        last = a.m_s;
+    }
+}
+
+void Renderer::buildPaint()
+{
+    // Four rows of 1280 x 256, white on black: what is painted on the road.
+    if ( m_paintTex.id ) UnloadRenderTexture( m_paintTex );
+    m_paintTex = LoadRenderTexture( 1280, 1024 );
+    std::string rows[4] = { "GRAVES & SONS", m_sticker.empty() ? "REST IN SPEED" : m_sticker, "GRAVE PRIX", m_slogan.empty() ? "R.I.P." : m_slogan };
+    BeginTextureMode( m_paintTex );
+    ClearBackground( BLACK );
+    Font f = ui::font();
+    if ( !f.texture.id ) f = GetFontDefault();
+    for ( int k = 0; k < 4; ++k )
+    {
+        float   y0 = k * 256.0f, size = 190;
+        Vector2 m = MeasureTextEx( f, rows[k].c_str(), size, 0 );
+        while ( m.x > 1180 && size > 40 )
+        {
+            size -= 5;
+            m = MeasureTextEx( f, rows[k].c_str(), size, 0 );
+        }
+        DrawTextEx( f, rows[k].c_str(), { 640 - m.x * 0.5f, y0 + 128 - m.y * 0.5f }, size, 0, WHITE );
+        // A bar above and below, as wide as the words.
+        DrawRectangleRec( { 640 - m.x * 0.5f, y0 + 16, m.x, 9 }, WHITE );
+        DrawRectangleRec( { 640 - m.x * 0.5f, y0 + 231, m.x, 9 }, WHITE );
+    }
+    EndTextureMode();
+    GenTextureMipmaps( &m_paintTex.texture );
+    SetTextureFilter( m_paintTex.texture, TEXTURE_FILTER_TRILINEAR );
 }
 
 void Renderer::shadowPass( const World &w )
@@ -3250,13 +3850,29 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     else if ( c.m_gone )
         return;
     const ModelMesh &m = g.m_forge.get( g_data, c.m_def->m_model, c.m_setup.m_paint );
+    // On a ramp and in the air the nose follows the way it goes.
+    lift += c.m_y;
+    float nose = c.m_y > 0.02f ? clampf( std::atan2( c.m_vy, std::max( 8.0f, len( c.m_vel ) ) ), -0.4f, 0.5f ) : 0.0f;
     Matrix base = MatrixMultiply( MatrixMultiply( MatrixRotateZ( c.m_lean * 0.07f + ( c.m_wrecked ? 0.12f : 0.0f ) ),
-                                                  MatrixRotateX( c.m_pitch * 0.04f + ( c.m_wrecked ? 0.05f : 0.0f ) ) ),
+                                                  MatrixRotateX( c.m_pitch * 0.04f + ( c.m_wrecked ? 0.05f : 0.0f ) + nose ) ),
                                   place( spot, c.m_head + turn, ( c.m_wrecked ? -0.08f : 0.0f ) + lift ) );
     Material &mat = shadow ? g.m_depthMat : g.m_litMat;
     float     hp = c.m_maxHp > 0 ? clampf( c.m_hp / c.m_maxHp, 0, 1 ) : 1.0f;
+    Vector4 box = carBox( *c.m_def );
     if ( !shadow )
     {
+        setVec4( g.m_lit, "carBox", box );
+        if ( c.m_panels )
+        {
+            // Where panels are gone the car's insides show: the body once more, a little smaller, nearly black.
+            setVec4( g.m_lit, "tint", { 0.05f, 0.045f, 0.04f, 0 } );
+            setFloat( g.m_lit, "specular", 0.02f );
+            Matrix in = MatrixMultiply( MatrixMultiply( MatrixTranslate( 0, -box.y * 0.45f, 0 ), MatrixScale( 0.93f, 0.9f, 0.965f ) ),
+                                        MatrixMultiply( MatrixTranslate( 0, box.y * 0.45f, 0 ), base ) );
+            if ( m.m_hasBase ) DrawMesh( m.m_base, mat, in );
+            setInt( g.m_lit, "partLost", c.m_panels );
+        }
+        setFloat( g.m_lit, "gloss", c.m_wrecked ? 0.0f : 0.35f + 0.65f * hp );
         float k = c.m_wrecked ? 0.22f : 0.55f + 0.45f * std::sqrt( hp );
         setVec4( g.m_lit, "tint", { k, k * ( c.m_wrecked ? 0.9f : 1.0f ), k * ( c.m_wrecked ? 0.85f : 1.0f ), c.m_hitFlash * 0.35f } );
         setFloat( g.m_lit, "specular", c.m_wrecked ? 0.05f : 0.6f * ( 0.4f + 0.6f * hp ) );
@@ -3266,9 +3882,14 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     if ( m.m_hasBase ) DrawMesh( m.m_base, mat, base );
     if ( m.m_hasHead ) DrawMesh( m.m_head, mat, base );
     if ( m.m_hasSpin ) DrawMesh( m.m_spin, mat, base );
-    if ( !shadow ) setFloat( g.m_lit, "dent", 0.0f );
+    if ( !shadow )
+    {
+        setFloat( g.m_lit, "dent", 0.0f );
+        setFloat( g.m_lit, "gloss", 0.0f );
+        if ( c.m_panels ) setInt( g.m_lit, "partLost", 0 );
+    }
     const Mesh &wheel = g.m_forge.wheel();
-    bool lost = false;   // a wreck has lost its front left wheel
+    bool lost = false;   // a wreck has lost its front left wheel (it rolls on by itself: EvE::WRECK)
     for ( const WheelSpot &ws : m.m_wheels )
     {
         if ( c.m_wrecked && !lost && ws.m_front && ws.m_pos.x < 0 )
@@ -3354,14 +3975,7 @@ void Renderer::drawScene( const World &w, bool shadow )
         if ( c.m_anim ) setAnimOn( shadow, false );
     }
     if ( !shadow ) drawBanners();
-    // Parts that came off the cars: tinted in their car's paint.
-    for ( const Debris &d : m_debris )
-    {
-        const ModelMesh &dm = modelOf( d.m_model );
-        if ( !shadow ) setVec4( g.m_lit, "tint", { d.m_paint.r / 255.0f * 1.4f, d.m_paint.g / 255.0f * 1.4f, d.m_paint.b / 255.0f * 1.4f, 0 } );
-        if ( dm.m_hasBase ) DrawMesh( dm.m_base, lit, place( { d.m_pos.x, d.m_pos.z }, d.m_rot, d.m_pos.y - 0.04f ) );
-    }
-    if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
+    drawDebris( shadow );   // parts that came off the cars
     // Obstacles, barrels, pickups, mines, spikes.
     for ( const ObstacleSpot &o : m_track->m_obstacles )
         if ( !o.m_model.empty() )
@@ -3462,10 +4076,10 @@ void Renderer::drawScene( const World &w, bool shadow )
     for ( const Pickup &p : w.m_pickups )
     {
         if ( p.m_respawn > 0 ) continue;
-        std::string name = "pickup_" + p.m_kind;
+        std::string name = "pickup_" + ( p.m_kind == "cash3" ? std::string( "cash" ) : p.m_kind );
         if ( !g_data.model( name ) ) name = p.m_kind == "mystery" ? "_coffin" : "_pickup";
         const ModelMesh &m = modelOf( name );
-        float bob = 0.35f + 0.25f * std::sin( p.m_spin * 3.0f );
+        float bob = ( p.m_air ? 2.3f : 0.35f ) + 0.25f * std::sin( p.m_spin * 3.0f );
         if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0.12f + 0.1f * std::sin( p.m_spin * 6.0f ) } );
         if ( m.m_hasBase ) DrawMesh( m.m_base, lit, place( p.m_pos, p.m_spin * 1.6f, bob ) );
     }
@@ -3600,6 +4214,19 @@ void Renderer::drawDecals( const World &w )
         rlTexCoord2f( 1.0f, 0.5f ); rlVertex3f( mk.m_b.x + s.x, 0.055f, mk.m_b.y + s.y );
         rlTexCoord2f( 0.0f, 0.5f ); rlVertex3f( mk.m_b.x - s.x, 0.055f, mk.m_b.y - s.y );
     }
+    // The shadow right under a car in the air (and under what hangs behind a ramp): how high it is, at night too.
+    auto under = [&]( Vector2 p, Vector2 f, float len2, float wid2, float a ) {
+        Vector2 r = perp( f ), x = mul( r, wid2 ), z = mul( f, len2 );
+        rlColor4ub( 0, 0, 0, (unsigned char)( 255 * clampf( a, 0, 1 ) ) );
+        rlTexCoord2f( 0, 0 ); rlVertex3f( p.x - x.x - z.x, 0.068f, p.y - x.y - z.y );
+        rlTexCoord2f( 0, 1 ); rlVertex3f( p.x - x.x + z.x, 0.068f, p.y - x.y + z.y );
+        rlTexCoord2f( 1, 1 ); rlVertex3f( p.x + x.x + z.x, 0.068f, p.y + x.y + z.y );
+        rlTexCoord2f( 1, 0 ); rlVertex3f( p.x + x.x - z.x, 0.068f, p.y + x.y - z.y );
+    };
+    for ( const Car &c : w.m_cars )
+        if ( c.m_y > 0.15f ) under( c.m_pos, c.fwd(), c.m_len * 0.62f, c.m_wid * 0.7f, 0.8f - c.m_y * 0.08f );
+    for ( const Pickup &p : w.m_pickups )
+        if ( p.m_air && p.m_respawn <= 0 ) under( p.m_pos, { 1, 0 }, 1.1f, 1.1f, 0.5f );
     // Oil slicks.
     for ( const Hazard &h : w.m_hazards )
     {
@@ -3736,6 +4363,7 @@ void Renderer::drawBullets( const World &w )
     {
         if ( c.m_wrecked ) continue;
         Vector2 f = c.fwd(), r = c.right();
+        float   high = 0.8f + c.m_y;
         for ( float sd : { -1.0f, 1.0f } )
         {
             if ( c.m_brakeLight > 0 || c.m_reverseLight > 0 )
@@ -3743,19 +4371,19 @@ void Renderer::drawBullets( const World &w )
                 Vector2 p = add( c.m_pos, add( mul( f, -c.m_len * 0.5f ), mul( r, sd * c.m_wid * 0.33f ) ) );
                 if ( c.m_reverseLight > 0 ) rlColor4ub( 255, 250, 235, 255 );
                 else rlColor4ub( 255, 40, 20, 255 );
-                rlTexCoord2f( 0, 0 ); rlVertex3f( p.x - 0.35f, 0.8f, p.y );
-                rlTexCoord2f( 0, 1 ); rlVertex3f( p.x, 0.8f, p.y + 0.35f );
-                rlTexCoord2f( 1, 1 ); rlVertex3f( p.x + 0.35f, 0.8f, p.y );
-                rlTexCoord2f( 1, 0 ); rlVertex3f( p.x, 0.8f, p.y - 0.35f );
+                rlTexCoord2f( 0, 0 ); rlVertex3f( p.x - 0.35f, high, p.y );
+                rlTexCoord2f( 0, 1 ); rlVertex3f( p.x, high, p.y + 0.35f );
+                rlTexCoord2f( 1, 1 ); rlVertex3f( p.x + 0.35f, high, p.y );
+                rlTexCoord2f( 1, 0 ); rlVertex3f( p.x, high, p.y - 0.35f );
             }
             if ( m_dark )
             {
                 Vector2 p = add( c.m_pos, add( mul( f, c.m_len * 0.5f ), mul( r, sd * c.m_wid * 0.33f ) ) );
                 rlColor4ub( 255, 240, 200, 200 );
-                rlTexCoord2f( 0, 0 ); rlVertex3f( p.x - 0.4f, 0.8f, p.y );
-                rlTexCoord2f( 0, 1 ); rlVertex3f( p.x, 0.8f, p.y + 0.4f );
-                rlTexCoord2f( 1, 1 ); rlVertex3f( p.x + 0.4f, 0.8f, p.y );
-                rlTexCoord2f( 1, 0 ); rlVertex3f( p.x, 0.8f, p.y - 0.4f );
+                rlTexCoord2f( 0, 0 ); rlVertex3f( p.x - 0.4f, high, p.y );
+                rlTexCoord2f( 0, 1 ); rlVertex3f( p.x, high, p.y + 0.4f );
+                rlTexCoord2f( 1, 1 ); rlVertex3f( p.x + 0.4f, high, p.y );
+                rlTexCoord2f( 1, 0 ); rlVertex3f( p.x, high, p.y - 0.4f );
             }
         }
     }
@@ -3780,6 +4408,7 @@ void Renderer::render( const World &w, const View &v )
     lookFrame( w );
     lights( w );
     if ( m_stickerDirty ) buildSticker();
+    if ( ( m_bannerDirty || !m_paintTex.id ) && !m_roadAds.empty() ) buildPaint();
     if ( m_bannerDirty && !m_banners.empty() ) buildBanners();
     setAnimUniforms( &w, m_joy * 1.5f );
     if ( m_track ) shadowPass( w );
@@ -3846,9 +4475,16 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     rlDisableBackfaceCulling();
     const ModelMesh &m = modelOf( model, paint );
     Matrix           xf = MatrixRotateY( yaw );
+    setVec3( g.m_lit, "envTop", { 0.16f, 0.17f, 0.22f } );   // the garage's tubes run over the paint as the car turns
+    setVec3( g.m_lit, "envSide", { 0.05f, 0.05f, 0.06f } );
+    setVec3( g.m_lit, "envLampA", { 1.2f, 1.15f, 1.05f } );
+    setVec3( g.m_lit, "envLampB", { 0.6f, 0.7f, 0.95f } );
+    setVec4( g.m_lit, "envWay", { std::cos( yaw * 0.5f ), std::sin( yaw * 0.5f ), 8.0f, 45.0f } );
+    setFloat( g.m_lit, "gloss", 0.9f );
     if ( m.m_hasBase ) DrawMesh( m.m_base, g.m_litMat, xf );
     if ( m.m_hasHead ) DrawMesh( m.m_head, g.m_litMat, xf );
     if ( m.m_hasSpin ) DrawMesh( m.m_spin, g.m_litMat, xf );
+    setFloat( g.m_lit, "gloss", 0.0f );
     for ( const WheelSpot &ws : m.m_wheels )
     {
         Matrix wm = MatrixMultiply( MatrixScale( ws.m_w, ws.m_r, ws.m_r ), MatrixTranslate( ws.m_pos.x, ws.m_pos.y, ws.m_pos.z ) );

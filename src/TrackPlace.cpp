@@ -416,6 +416,35 @@ std::pair<float, float> footprint( const ModelDef &m )
 
 }   // namespace
 
+void Track::dressShortcuts( const Catalog &cat )
+{
+    // A side way shows itself: an arrow at its mouth, sawhorses and boxes across it that fly when a car comes through.
+    for ( const Shortcut &c : m_cuts )
+    {
+        const TrackSample &a = sampleAt( c.m_s0 );
+        std::string        arrow = c.m_side > 0 ? "sign_arrow_right" : "sign_arrow_left";
+        if ( cat.model( arrow ) )
+            m_props.push_back( { arrow, pointAt( c.m_s0 - 6.0f, c.m_side * ( a.m_half + a.m_shoulder + 1.6f ) ),
+                                 headingOf( a.m_dir ) / Deg + 180.0f, 1.0f } );
+        static const char *things[] = { "sawhorse", "box_cardboard", "sawhorse", "crate" };
+        for ( int k = 0; k < 4; ++k )
+        {
+            const ModelDef *md = cat.model( things[k] );
+            float           u = c.m_from + 7.0f + ( k % 2 ) * 1.6f;
+            if ( !md || u > c.m_to - 8.0f ) continue;
+            Vector2 p = cutPoint( 0, u ), f = norm( sub( cutPoint( 0, u + 1.5f ), cutPoint( 0, u - 1.5f ) ) );
+            auto [r, top] = footprint( *md );
+            LooseSpot l;
+            l.m_model = things[k];
+            l.m_pos = add( p, mul( perp( f ), -2.2f + 1.45f * k ) );
+            l.m_rot = headingOf( f ) / Deg + ( k % 2 ? 20.0f : -8.0f );
+            l.m_r = std::min( r, 0.8f );
+            l.m_h = top;
+            m_loose.push_back( l );
+        }
+    }
+}
+
 void Track::loose( const Catalog &cat )
 {
     // Small things on the shoulders, inside the walls, where a car that runs wide or cuts a corner knocks them over:
@@ -524,6 +553,12 @@ bool Track::map( const std::string &path, const Catalog &cat ) const
             ImageDrawLineEx( &img, P( pointAt( ss, lo ) ), P( pointAt( ss, hi ) ), (int)std::max( 2.0f, m_step * px ), c );
             if ( s > m_length * 2 ) break;
         }
+    // The side ways and the ramps.
+    for ( const Shortcut &c : m_cuts )
+        for ( size_t i = 0; i + 1 < c.m_p.size(); ++i )
+            ImageDrawLineEx( &img, P( c.m_p[i] ), P( c.m_p[i + 1] ), (int)std::max( 3.0f, c.m_half * 2 * px ), Color{ 200, 140, 50, 255 } );
+    for ( const RampSpot &r : m_ramps )
+        ImageDrawLineEx( &img, P( r.m_pos ), P( add( r.m_pos, mul( r.m_dir, r.m_len ) ) ), (int)std::max( 3.0f, r.m_w * px ), Color{ 255, 90, 200, 255 } );
     // Walls, the racing line, the start, the distances.
     for ( int i = 0; i < n; ++i )
     {

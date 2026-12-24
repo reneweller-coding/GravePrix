@@ -123,7 +123,7 @@ void World::movers()
                 Vector2 d = sub( c.m_pos, m.m_pos );
                 float   u = dot( d, m.m_dir ), v = dot( d, m.m_right );
                 if ( std::fabs( u ) > 1.6f + c.m_len * 0.45f || v > front + c.m_wid || v < front - TrainLength - c.m_wid ) continue;
-                if ( m_time - c.m_moverHit < 2.0f ) continue;
+                if ( m_time - c.m_moverHit < 2.0f || c.m_y > 3.2f ) continue;
                 c.m_moverHit = m_time;
                 c.m_vel = add( mul( m.m_right, TrainSpeed * 0.9f ), mul( m.m_dir, dot( c.m_vel, m.m_dir ) * 0.3f ) );
                 c.m_yaw += m_rng.range( -3.0f, 3.0f );
@@ -134,7 +134,9 @@ void World::movers()
         }
         else if ( m.m_kind == "drawbridge" && st == 2 )
         {
-            // A raised leaf: a wall for whoever comes, a slope that tips off whoever is on it.
+            // A leaf half way up is a ramp (World::groundAt): who comes fast enough leaps the gap. Higher it is a wall
+            // for whoever comes, and a slope that tips off whoever is on it.
+            constexpr float Leap = 0.62f;   // up to 43 degrees
             float half = m.m_len * 0.5f;
             for ( size_t i = 0; i < m_cars.size(); ++i )
             {
@@ -143,13 +145,14 @@ void World::movers()
                 float   u = dot( d, m.m_dir ), v = dot( d, m.m_right );
                 if ( std::fabs( v ) > m.m_half + 2.0f ) continue;
                 float edge = c.m_len * 0.5f;
-                if ( std::fabs( u ) < half && amount > 0.1f )
+                if ( c.m_y > 0.6f && c.m_air ) continue;
+                if ( std::fabs( u ) < half && amount > Leap )
                 {
                     float side = u < 0 ? -1.0f : 1.0f;
                     c.m_vel = add( c.m_vel, mul( m.m_dir, side * 9.0f * amount * Dt ) );
                     continue;
                 }
-                if ( amount < 0.15f ) continue;
+                if ( amount < Leap ) continue;
                 float out = std::fabs( u ) - half;
                 if ( out > edge + 0.2f || out < -0.5f ) continue;
                 float   side = u < 0 ? -1.0f : 1.0f;

@@ -1286,6 +1286,9 @@ bool Forge::readGlb( const std::string &file, Glb &out )
             if ( name.rfind( "paint", 0 ) == 0 )
                 slot = (signed char)( name.size() > 5 && name[5] >= '0' && name[5] <= '2' ? name[5] - '0' : 0 );
             if ( name.rfind( "light", 0 ) == 0 ) col.a = name.find( "_dim" ) != std::string::npos ? 150 : 255;
+            // What mirrors most, for the lit shader's reflections (an alpha far below any glow).
+            if ( name == "glass" ) col.a = 2;
+            if ( name.rfind( "chrome", 0 ) == 0 || name.rfind( "gilt", 0 ) == 0 || name.rfind( "brass", 0 ) == 0 ) col.a = 4;
             cgltf_size count = prim.indices ? prim.indices->count : pos->count;
             for ( cgltf_size k = 0; k < count; ++k )
             {

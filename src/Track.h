@@ -45,6 +45,30 @@ struct PickupSpot
     std::string m_kind;   ///< cash wrench ammo nitro mine rocket mystery
     Vector2     m_pos = { 0, 0 };
     float       m_s = 0.0f;
+    bool        m_air = false;   ///< hangs in the air behind a ramp: only a leap reaches it
+};
+
+/** @brief A ramp on the road (Shortcuts.cpp). */
+struct RampSpot
+{
+    float   m_s = 0.0f, m_lat = 0.0f;
+    Vector2 m_pos = { 0, 0 };              ///< the middle of its foot
+    Vector2 m_dir = { 0, -1 }, m_right = { 1, 0 };
+    float   m_w = 4.6f, m_len = 7.0f, m_h = 1.3f;
+};
+
+/** @brief A narrow side way that cuts a bend (Shortcuts.cpp). */
+struct Shortcut
+{
+    float                m_s0 = 0.0f, m_s1 = 0.0f;       ///< where along the lap it leaves and joins
+    std::vector<Vector2> m_p;                            ///< its middle, a point every two metres
+    std::vector<float>   m_u;                            ///< how far along each one is
+    float                m_len = 0.0f, m_half = 4.2f;
+    float                m_from = 0.0f, m_to = 0.0f;     ///< where along it the road is left and reached again
+    float                m_tight = 100.0f;               ///< its tightest radius
+    float                m_side = 1.0f;                  ///< it leaves to the right (1) or the left (-1)
+    SurfaceE             m_surface = SurfaceE::DIRT;
+    Rectangle            m_box = { 0, 0, 0, 0 };
 };
 
 /** @brief A hazard placed on the road (an oil slick, an explosive barrel, a live mine). */
@@ -131,7 +155,9 @@ struct TrackPos
 {
     int   m_i = 0;        ///< the sample before it
     float m_s = 0.0f;     ///< metres from the start line
-    float m_lat = 0.0f;   ///< metres right of the centre line
+    float m_lat = 0.0f;   ///< metres right of the centre line (on a side way: of its middle)
+    int   m_cut = -1;     ///< the side way it lies on (m_s then runs from its mouth to its end), or -1
+    float m_u = 0.0f;     ///< and how far along that
 };
 
 /** @brief A built track. */
@@ -172,6 +198,15 @@ public:
 
     /** @return the surface at a point (the road's, a patch's, the shoulder's) */
     SurfaceE surfaceAt( Vector2 p, int hint ) const;
+
+    /** @return the side way a point lies on (-1 none), how far along it and to its right (Shortcuts.cpp) */
+    int cutAt( Vector2 p, float &u, float &lat ) const;
+    /** @return a point of a side way's middle */
+    Vector2 cutPoint( int k, float u ) const;
+    /** @return the way of travel at a place (the side way's on one) */
+    Vector2 wayAt( const TrackPos &tp ) const;
+    /** @return a ramp's height under a point (0 none); way: its slope upwards along the road */
+    float rampAt( Vector2 p, Vector2 &way ) const;
 
     /** @return the point at a distance along the track and metres to the right of the centre */
     Vector2 pointAt( float s, float lat ) const;
@@ -221,6 +256,8 @@ public:
     std::vector<PatchSpot>    m_patches;
     std::vector<PropSpot>     m_props;
     std::vector<LooseSpot>    m_loose;          ///< what stands on the shoulders and falls over
+    std::vector<Shortcut>     m_cuts;           ///< side ways (at most one a track)
+    std::vector<RampSpot>     m_ramps;
     std::vector<GateSpot>     m_gates;          ///< the driving school's slalom gates (their cones are in m_loose)
     std::vector<Vector2>      m_problems;       ///< where the checks found something (drawn on the map)
     int                       m_crossings = 0;
@@ -239,6 +276,10 @@ private:
     void scenes( const Catalog &cat );
     void litter( const Catalog &cat );
     void loose( const Catalog &cat );
+    void findShortcuts();
+    void findRamps();
+    void dressShortcuts( const Catalog &cat );
+    float outsideCuts( Vector2 p, Vector2 &nearest ) const;   ///< metres outside every side way
     float segDist( int i, Vector2 p, float &t ) const;
 
     struct Raw

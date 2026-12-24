@@ -43,6 +43,9 @@ struct CarInput
     bool  m_horn = false;      ///< pressed
 };
 
+/** @brief A car's panels that come off: front bumper, rear bumper, bonnet, left door, right door, boot lid. */
+constexpr int PanelCount = 6;
+
 /** @brief The rear gear a car can drop. */
 enum class RearE : int
 {
@@ -92,6 +95,11 @@ struct AiState
     int   m_target = -1;         ///< the car it is after (derby, ramming)
     float m_mistake = 0.0f;      ///< a late brake
     float m_gearWait = 0.0f;     ///< seconds before it drops or fires gear again
+    int   m_cut = -1;            ///< the side way it means to take (-1 none)
+    bool  m_cutAsked = false;    ///< it has made up its mind about the one ahead
+    int   m_rampFor = -1;        ///< the ramp it means to take, or (-2) none this time
+    int   m_stuckRow = 0;        ///< how often in a row it had to back out
+    float m_stuckLast = -100.0f; ///< the race time of the last one
     CarInput m_late[32];         ///< the hands: what the eyes decided, played back a reaction time later
     int      m_lateAt = 0;
     float    m_tapOwed = 0.0f;    ///< the keys: steering owed, tapped out in tenths of a second
@@ -113,6 +121,10 @@ struct Car
     // Where it is.
     Vector2 m_pos = { 0, 0 }, m_vel = { 0, 0 };
     float   m_head = 0.0f, m_yaw = 0.0f;   ///< heading (radians, 0 north, clockwise) and its rate
+    float   m_y = 0.0f, m_vy = 0.0f;       ///< metres over the road (a ramp, a leap) and their rate
+    bool    m_air = false;                 ///< in the air: the tyres do nothing
+    float   m_airTime = 0.0f;              ///< seconds of this leap
+    int     m_cut = -1;                    ///< the side way it is on (Track::m_cuts), -1 the road
     // The race.
     float m_hp = 100.0f;
     bool  m_wrecked = false;
@@ -155,7 +167,8 @@ struct Car
     float m_lastHitTime = -100.0f;
     int   m_wreckedBy = -1;
     float m_moverHit = -100.0f;      ///< when a train last threw it
-    int   m_partsLost = 0;         ///< bumper, door, bonnet: what fell off so far
+    int   m_partsLost = 0;         ///< how many panels came off so far
+    int   m_panels = 0;            ///< which ones, a bit each (PanelCount)
     int   m_lastSource = -1;       ///< what did the last damage: 0 guns, 1 explosions, 2 crashes, 3 walls, 4 spikes, 5 other
     int   m_wrecks = 0;            ///< cars it wrecked
     int   m_shots = 0, m_hits = 0;
@@ -222,6 +235,7 @@ struct Pickup
     Vector2     m_pos = { 0, 0 };
     float       m_respawn = 0.0f;   ///< > 0: gone for so long
     float       m_spin = 0.0f;
+    bool        m_air = false;      ///< hangs behind a ramp: only a car in the air reaches it
 };
 
 /** @brief An explosive barrel. */
@@ -237,7 +251,7 @@ enum class EvE : int
 {
     SHOT, HIT, RICOCHET, FLAME, CRASH, WALL, SCRAPE, EXPLODE, WRECK, PICKUP, MINE_DROP, MINE_ARM, ROCKET, NITRO, OIL,
     SPIKES, SMOKE, TIRE_BURST, LAP, FINAL_LAP, FINISH, OVERTAKE, BARREL, COUNTDOWN, GO, HORN, WRONG_WAY, SAY,
-    TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, COUNT
+    TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, JUMP, COUNT
 };
 
 /** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
@@ -333,6 +347,9 @@ public:
      */
     void drive( int i, const CarInput &in );
 
+    /** @brief Hurts a car as a hit at a point would (the pictures' tests). */
+    void hurt( int i, float amount, Vector2 at ) { damage( i, amount, -1, at ); }
+
     static constexpr float TowAfter = 10.0f;    ///< seconds a wreck lies before Graves & Sons' hook comes (not in a derby)
     static constexpr float TowLift = 3.5f;      ///< seconds from the hook to the wreck leaving the ground
     static constexpr float ResetWait = 5.0f;    ///< seconds between two resets of a car
@@ -401,6 +418,9 @@ private:
     void pickups();
     void movers();
     void looseThings();
+    void vertical( int i );   ///< ramps, leaps, coming down (on the road or on a roof)
+    /** @return the height of what a car stands on at a point (a ramp, a drawbridge's raised leaf); way: its slope */
+    float groundAt( Vector2 p, Vector2 &way ) const;
     void draft( int i );    ///< the slipstream behind another car
     void style( int i );    ///< what the stands applaud: slides, near misses
     /** @brief The stands applaud a car: the points go into its pot, times its chain. */
@@ -411,6 +431,7 @@ private:
     void damage( int victim, float amount, int by, Vector2 at );
     void explode( Vector2 at, float radius, float damage, int by );
     void wreck( int i, int by );
+    void losePanel( int i, Vector2 at );   ///< the panel nearest to a hit comes off
     void event( EvE type, int car, Vector2 pos, float power = 1.0f, int kind = 0, int other = -1,
                 const std::string &text = "" );
     CarInput ai( int i );
