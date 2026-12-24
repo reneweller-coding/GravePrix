@@ -3545,8 +3545,8 @@ void Renderer::events( const World &w )
             bool  snow = p->m_spill == SurfaceE::SNOW, wet = p->m_spill == SurfaceE::MUD || p->m_spill == SurfaceE::WATER;
             Color c = snow ? Color{ 240, 245, 255, 240 } : wet ? Color{ 190, 205, 220, 220 } : Color{ 150, 140, 125, 220 };
             Color c1 = { c.r, c.g, c.b, 0 };
-            for ( auto &[q, r] : p->m_blocks ) puff( { q.x, 0.8f, q.y }, 9, 6.5f, 1.8f, c, c1, 1.9f, T_SMOKE, false );
-            puff( { p->m_land.x, 1.0f, p->m_land.y }, 14, 9.0f, wet || snow ? 0.7f : 0.35f, c, c1, 1.0f, wet || snow ? T_SOFT : T_CHIP, false );
+            for ( auto &[q, r] : p->m_blocks ) puff( { q.x, 0.8f, q.y }, 7, 6.5f, 1.7f, { c.r, c.g, c.b, (unsigned char)( wet ? 130 : 190 ) }, c1, 1.9f, T_SMOKE, false );
+            puff( { p->m_land.x, 1.0f, p->m_land.y }, 22, 11.0f, wet || snow ? 0.35f : 0.3f, c, c1, 1.0f, wet || snow ? T_SOFT : T_CHIP, false );
             if ( !snow && !wet ) puff( { p->m_land.x, 0.6f, p->m_land.y }, 20, 10.0f, 0.35f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.6f, T_SPARK, true );
             m_waves.push_back( { { p->m_land.x, 0.5f, p->m_land.y }, 5.0f, 0.0f, 0.5f } );
             break;

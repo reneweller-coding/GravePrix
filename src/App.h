@@ -105,6 +105,9 @@ private:
     void jobHud();
     int  m_jobState = 0;                      ///< 0 open, 1 done, -1 failed
     int  m_jobCar = -1;                       ///< the debtor or the hearse
+    float m_heat = 0.0f;       ///< what the race does to the music's drums (musicHeat), 0..1
+    float m_heatHold = 0.0f;   ///< seconds a kill keeps them up
+    void  musicHeat( float dt );
     bool  m_hot = false;
     float m_closeTime = 0.0f, m_lastQuip = -10.0f;
     bool m_saidTrain = false, m_saidBridge = false;

@@ -100,7 +100,7 @@ Image captureScreen()
 int App::quality() const
 {
     if ( m_set.m_quality >= 0 ) return std::clamp( m_set.m_quality, 0, 3 );
-    return m_deck ? 0 : 2;
+    return 2;   // the Steam Deck too: 4 to 6 ms a picture there (docs/DESIGN.md "The benchmark and the automatic miniature look")
 }
 
 bool App::init( const Options &o )

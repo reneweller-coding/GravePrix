@@ -167,6 +167,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_world.init( m_track, m_field, mode, difficulty, (uint32_t)( GetTime() * 1000 ) + 13 );
     m_world.m_noPieces = m_schoolOn || m_tutorialOn;
     m_hot = false;
+    m_heat = m_heatHold = 0.0f;
     m_tricks.clear();
     m_potShown = 0.0f;
     m_replayHead = m_replayCount = 0;
@@ -301,6 +302,31 @@ void App::bubble( const std::string &who, const std::string &text, Color c )
         if ( b.m_who == who ) return;
     if ( m_bubbles.size() >= 3 ) m_bubbles.erase( m_bubbles.begin() );
     m_bubbles.push_back( { who, text, c, 3.6f } );
+}
+
+void App::musicHeat( float dt )
+{
+    // Alone on the road the drums stay back; a car alongside, a hit taken, nitro, the last lap bring them on, and after
+    // a kill they stop for a breath and come back full (docs/DESIGN.md "Music that follows").
+    const Car &me = m_world.m_cars[m_player];
+    m_heatHold = std::max( 0.0f, m_heatHold - dt );
+    float want = 1.0f;
+    if ( m_world.m_phase == World::PhaseE::COUNTDOWN ) want = 0.1f;
+    else if ( me.racing() )
+    {
+        float near = 1e9f;
+        for ( const Car &c : m_world.m_cars )
+            if ( &c != &me && !c.m_wrecked && !c.m_gone ) near = std::min( near, dist2( c.m_pos, me.m_pos ) );
+        want = 0.3f + 0.45f * clampf( 1.35f - std::sqrt( near ) / 40.0f, 0, 1 );
+        if ( m_mode == ModeE::DERBY ) want += 0.2f;
+        if ( m_mode != ModeE::TRIAL && me.m_lap >= m_world.m_laps - 1 ) want += 0.25f;
+        if ( me.m_nitroTime > 0 ) want += 0.2f;
+        if ( me.m_hitFlash > 0.5f ) m_heatHold = std::max( m_heatHold, 2.5f );
+        if ( m_heatHold > 0 ) want = 1.0f;
+    }
+    m_heat += clampf( clampf( want, 0, 1 ) - m_heat, -dt * 0.5f, dt * 2.0f );
+    float slow = m_slowTime > 0 ? clampf( m_slowTime / 0.3f, 0, 1 ) : 0.0f;
+    m_audio.drive( m_heat, 1.0f - 0.16f * slow );
 }
 
 void App::goHot()
@@ -826,6 +852,11 @@ void App::raceEvents()
         case EvE::WRECK:
         {
             play( SfxE::WRECK, e.m_pos, 1.0f );
+            if ( e.m_other == m_player && e.m_car != m_player )
+            {
+                m_audio.drop( 0.55f );
+                m_heatHold = 7.0f;
+            }
             crowdGasp( e.m_pos );
             const Car  &victim = m_world.m_cars[e.m_car];
             std::string killer = e.m_other >= 0 ? m_world.m_cars[e.m_other].m_setup.m_driver : std::string( "" );
@@ -1277,6 +1308,7 @@ void App::jobHud()
 
 void App::raceSound( float dt )
 {
+    musicHeat( dt );
     if ( m_paused ) return;
     const VenueDef *v = m_track.m_venue;
     float skid = 0, skidLoose = 0, fire = 0;

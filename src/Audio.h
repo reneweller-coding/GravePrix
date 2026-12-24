@@ -136,6 +136,17 @@ public:
      */
     void duck( float seconds, float depth );
 
+    /**
+     * @brief Drives the music (pieces in two layers, <name>.ogg and <name>.drums.ogg): called every frame of a race;
+     *        without a call the piece sounds as it was made.
+     * @param[in] heat   0 (the drums far back) .. 1 (up front)
+     * @param[in] pitch  1 as made, less in slow motion
+     */
+    void drive( float heat, float pitch );
+
+    /** @brief Takes the drums away for a moment; they come back with the beat. @param[in] seconds how long */
+    void drop( float seconds );
+
     /** @return whether a piece of music exists in assets/music (any of its takes) */
     bool hasMusic( const std::string &name ) const;
 

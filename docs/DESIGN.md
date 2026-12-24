@@ -718,6 +718,11 @@ drivers, the frame limit lifted; 2 s to settle and 8 s measured with the look, t
 the average holds 97 % of the target and the slowest 5 % of the frames 80 % (a hitch or two must not decide); else it goes (automatic, dropped), and
 when even without it the frame rate does not hold the graphics go one step down.
 
+Frame times on the Steam Deck (`--deckcheck`, 24.12.2026, hidden, five tracks, average): fast 2.4-3.0 ms, balanced
+3.3-4.5, fine 4.3-6.3, ultra 7.4-11.0; before the shadows of the lamps and the faster ground, walls and lamps it was
+3.7-4.8 (fast) and 5.9-8.1 (balanced). So the Deck starts in "fine": the work of the old "fast" at full resolution. The game's own benchmark there (1600 x 900,
+fine, no vertical sync): 128 frames a second with the miniature look, the slowest 5 % at 113; before, 67 and 62.
+
 ## Seeing the road, and getting back on it
 
 The user (13.11.2026): "Die Kurvensteuerung ist immer noch unterirdisch." One reason was that the bends came into
@@ -854,6 +859,58 @@ advertisements (they keep clear of the start and the ramps, no centre dashes in 
 Cars lose six panels (`PanelCount`, `PanelOff` the armour at which each goes, `World::losePanel` picks the one nearest to
 the hit). The shader cuts the panel out of the body by the car's box, the body once more a little smaller and black
 shows the inside, and the piece lies on the road as debris.
+
+## What the headlights throw (`Renderer::lampShadows`)
+
+One depth picture (`m_lampMap`, unit 9) in tiles: up to eight spots (headlights nearest to the view first, the
+helicopter's searchlight) and the four sides of the strongest fire. Tile size and count go by the quality: 2 x 1 of
+512 at 0, 2 x 2 of 768 at 1, 4 x 3 of 1024 at 2, 4 x 3 of 1536 at 3 (*Ultra*, which also draws the picture 1.5 times as
+large). Fires throw shadows from quality 2. A car never stands in its own lamps' way.
+
+## Smoke with a body (`SmokeVs`)
+
+Puffs of smoke are lit at their four corners as if each were a ball: sun and its shadow, every lamp, every headlight
+with its shadow. Light close to a puff has no side, so an explosion glows through it from inside. Where a puff meets
+the ground it fades. Cars part the smoke in front of them and draw it in behind (`Stirrer` in `Renderer::update`).
+
+## Weight (`App::pace`, `Renderer::gatherWarp`)
+
+Up to eight places bend the finished picture: rings running out from explosions, heat over fires and nitro. The game
+stops for five to ten hundredths of a second on a hard hit of the player's and runs slowly for about a second after a
+kill. `src/Blend.cpp` draws the cars between two steps of the race, so slow motion and fast screens stay smooth. The
+option "Impact" has off, picture only and on; two players share one time, so there it is the picture only.
+
+## The ground's memory (`World::m_ruts`, `Renderer::digRuts`)
+
+The race keeps a grid of ten lanes per track sample: each car presses its lane down, and on loose ground a firm lane
+grips up to 12 % more (`RutGrip`) and slows up to 30 % less. The computer drivers' corner plans know the grid. The
+picture has its own map (unit 8, a tenth of a metre a point) into which wheels, skids and explosions are stamped; the
+surface shader turns it into furrows with lit edges.
+
+## Tracks that break (`src/Setpieces.cpp`)
+
+`Kinds` has one thing per venue. It topples (tower, statue, tree, flare), drops from a crane, or rolls across the road
+(tyre, snowball, doughnut, Ferris wheel). `Track::findPiece` looks for a straight stretch away from the start, ramps,
+side ways and crossings where at least one lane stays free (`PieceSpot::m_free`). `World::pieces` runs it once a race,
+in the second lap at the earliest, timed so that the player sees it come: 2.2 s of warning, the fall, then blocks that
+stay (`Rock` with `m_piece`) and what runs over the road (`World::spilled`: mud, water, oil, snow). The computer
+drivers take `m_free`. `piece 0` in a track's file leaves it out, `--without pieces` in the simulations. Not in time
+trials, derbies and lessons. A picture of it: `--shot TRACK out.png --time 12 --piece 8`.
+
+## A wheel off (`Car::m_wheelOff`)
+
+Below 35 % of its armour (`WheelAt`) a single blow of more than 7 % from an explosion, a crash or a wall costs the car
+the wheel nearest to it; guns never do. What is left: 84 % of the grip, 90 % of the top speed and a pull of 0.085 rad/s
+towards that side. A wrench or a full repair puts a new one on. `--without wheels` in the simulations, `--wheel CORNER`
+for a picture.
+
+## The day passes (`Renderer::passDay`)
+
+The race's progress (`World::progress`, its leader's) runs the light through five stations: golden evening, sun on the
+horizon, blue hour (twice, once under the sun's direction and once under the moon's, both without direct light, so no
+shadow ever jumps) and night. Venues of the night and the dawn run it backwards into the sunrise
+(`VenueDef::dawns`). Lamps and headlights come on one by one, flickering (`lampOn`). In the career about one race in
+three with three laps or more (`Career::dayPasses`, written on the offer), in the quick race the row "Light".
 
 ## The miniature look, the sky and contact shadows (`src/RenderLook.cpp`)
 
@@ -1072,6 +1129,11 @@ ambience per venue) and engine voices (up to 8 cars at once, `EngineE` kinds as 
 following rpm and load). Music is streamed from
 `assets/music/<name>.ogg`. `GraveSfx <dir>` writes every effect, loop and engine sample as WAV.
 
+**Music that follows** (`App::musicHeat`, `Audio::drive`). The race pieces come in two layers, `<name>.ogg` without
+its drums and `<name>.drums.ogg`, made by `tools/split_music.py` (Demucs, on the processor); both together are the
+piece as it was. Heat 0..1 sets the drums from 18 % to 130 %: a car nearby, a hit taken, nitro, the last lap. A kill
+takes them away for half a second and holds them up for seven. In slow motion the pitch drops with it.
+
 ## Voice and pictures
 
 Ricky Rattle speaks his own name-free lines (`character announcer_voice` in data/characters.txt) at the player's
@@ -1101,7 +1163,7 @@ ends, so a mistyped test never opens the game with sound on somebody's screen. N
 - `--careersim [--days N] [--seed N] [--skill 0..1] [--hands 0..1] [--novice 0..1] [--assist 0|1|2] [--jobs]` — a career
   played by the computer (the economy's test); a race lost also tells how far behind the winner. `--final CAR`
   starts at the final against Graves in that car with every upgrade and races it until it is won (the final's balance).
-- `--deckcheck [TRACK] [--frames N] [--miniature 0]` — frame times at the Steam Deck's 1280 x 800 and quality 0 and 1
+- `--deckcheck [TRACK] [--frames N] [--miniature 0]` — frame times at the Steam Deck's 1280 x 800 and quality 0 and 1 (`--quality Q`: that one)
   (hidden window).
 - `--aim [--car NAME] [--level N]` — the stick that points the way, tried on open ground (see "Seeing the road").
 - `--resets` — a car put back on the track every 6 s on every track, both ways; exits 1 when one lands badly.

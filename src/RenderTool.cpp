@@ -88,7 +88,7 @@ int toolDeckCheck( const Options &opt )
     // night, rain, neon and the most props, the hardest pictures.
     std::vector<std::string> tracks = { "dwn_welle", "cem_overcoat", "ref_oelung", "fair_lastride", "est_finale" };
     if ( opt.has( "--deckcheck" ) && !opt.value( "--deckcheck" ).empty() ) tracks = { opt.value( "--deckcheck" ) };
-    static const float scale[] = { 0.67f, 0.85f, 1.0f };   // App.cpp's QualityScale
+    static const float scale[] = { 0.67f, 0.85f, 1.0f, 1.5f };   // App.cpp's QualityScale
     int                frames = (int)opt.num( "--frames", 600 );
     hiddenWindow( opt, 1280, 800 );
     SetTargetFPS( 0 );
@@ -100,7 +100,7 @@ int toolDeckCheck( const Options &opt )
         std::vector<std::string> errors, warnings;
         Track                    t;
         if ( !t.build( *def, g_data.venue( def->m_venue ), false, false, errors, warnings ) ) continue;
-        for ( int q = 0; q <= 1; ++q )
+        for ( int q = opt.has( "--quality" ) ? std::clamp( (int)opt.num( "--quality", 0 ), 0, 3 ) : 0; q <= ( opt.has( "--quality" ) ? (int)opt.num( "--quality", 0 ) : 1 ); ++q )
         {
             Renderer r;
             r.init( (int)( 1280 * scale[q] ), (int)( 800 * scale[q] ), q );

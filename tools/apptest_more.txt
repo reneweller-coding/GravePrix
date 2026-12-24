@@ -28,10 +28,11 @@ accept
 expect school
 back
 expect options
-# The benchmark: the picture tab's last row before Back.
+# The benchmark: the picture tab's last row before Back. Both pictures fall into the two seconds of settling: saving one
+# takes long enough to count as a slow frame.
 nexttab up up accept
 expect bench
-wait 150 shot more_bench_on
+wait 40 shot more_bench_on
 wait 300 shot more_bench_off
 wait 300 shot more_bench_result
 accept

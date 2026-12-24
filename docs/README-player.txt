@@ -74,7 +74,14 @@ Text size, race display size, colour vision (red-green or blue-yellow: other col
 above the cars, frame rate (30, 40, 60 or unlimited; 40 saves battery on the Deck), vibration, camera height,
 screen shake, the announcer's lines. With a pad the hints and the controls screen show its buttons. With a colour
 vision setting the rivals race in colours that stay apart for red-green and blue-yellow eyes. On the Steam Deck the
-game starts in the fast graphics setting (smaller shadow map, lighter bloom, 67 % resolution); 40 frames save battery.
+game starts in the fine graphics setting (full resolution); 40 frames save battery, and so does a coarser setting.
+Graphics "Ultra" draws a larger picture and lets every light throw shadows: for strong graphics cards.
+Impact (Options > Picture): shock waves, shimmering heat, a blink of stillness on hard hits and slow motion for your
+kills. "Picture only" leaves time alone, "off" takes all of it away.
+Tracks break: once in a race something big may give way (a call, creaking, red lamps); one side of the road stays free.
+A wheel off: a heavy blow on a battered car can cost a wheel; the car pulls to that side and is slower until you pick
+up a wrench. Tyres dig tracks into snow, mud and sand, and the driven line grips best.
+Light (quick race): the day passes while you race, from evening into night or from night into the sunrise.
 Corner arrows (on by default): the next bend at the top of the screen, its shape seen from above, how far it is and
 how sharp (one to four marks, green to red), and the bend right after it. While you drive down the screen they move
 to the bottom, so they never cover your car. The camera looks ahead the way you drive.
