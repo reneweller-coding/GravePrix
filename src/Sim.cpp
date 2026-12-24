@@ -29,6 +29,10 @@ constexpr float Scrub = 1.0f;         ///< slowing (m/s²) per m/s² of held tur
 constexpr float ScrubMost = 1.0f;     ///< the most that slowing takes (times the side grip)
 constexpr float ScrubDrive = 1.0f;    ///< the share of the drive lost: this times the share of the turn not carried
 constexpr float LockRate = 4.0f;      ///< how quickly held steering counts for the scrub (1/s): taps barely do
+// The slipstream (World::draft): behind another car the air is thin.
+constexpr float DraftTop = 0.08f;     ///< the top speed it adds
+constexpr float DraftReach = 24.0f;   ///< metres behind the other car's tail
+constexpr float ChainHold = 6.0f;     ///< seconds a chain of tricks waits for the next one
 
 /** @return the share of the steering rate at a speed: quick at low speed, only a little calmer at full speed */
 float steerShare( float sp, float top )
@@ -340,6 +344,7 @@ void World::step( const std::vector<CarInput> &inputs )
     pickups();
     movers();
     looseThings();
+    for ( size_t i = 0; i < m_cars.size(); ++i ) style( (int)i );
     for ( size_t i = 0; i < m_cars.size(); ++i ) progress( (int)i );
     places();
     if ( m_phase == PhaseE::RACE )
@@ -413,6 +418,7 @@ void World::stepCar( int i, const CarInput &inRaw )
         const TrackSample &t = m_track->m_s[tp.m_i];
         c.m_offRoad = std::fabs( tp.m_lat ) > t.m_half + 0.3f;
     }
+    draft( i );
     for ( int k = 0; k < 2; ++k )
     {
         physics( c, in, Dt * 0.5f );
@@ -420,6 +426,83 @@ void World::stepCar( int i, const CarInput &inRaw )
         obstacles( c, i );
     }
     weapons( i, in );
+}
+
+void World::draft( int i )
+{
+    // The tow: close behind a car going the same way at speed, in its tracks. It builds up in about half a second and
+    // tears off quicker; pulling out to pass keeps it for a moment.
+    Car  &c = m_cars[i];
+    float want = 0.0f;
+    if ( m_mode != ModeE::DERBY && c.speed() > 14.0f && !c.m_offRoad )
+        for ( size_t k = 0; k < m_cars.size(); ++k )
+        {
+            const Car &o = m_cars[k];
+            if ( (int)k == i || o.m_wrecked || o.m_gone || o.speed() < 14.0f || dist2( o.m_pos, c.m_pos ) > 1000.0f ) continue;
+            if ( dot( c.fwd(), o.fwd() ) < 0.85f ) continue;
+            Vector2 q = local( o, c.m_pos );
+            float   gap = -q.y - ( c.m_len + o.m_len ) * 0.5f;
+            if ( gap < -0.5f || gap > DraftReach ) continue;
+            float wide = 1.4f + gap * 0.06f, side = clampf( std::fabs( q.x ) / wide, 0, 1 );
+            want = std::max( want, ( 1.0f - side * side ) * ( 1.0f - 0.7f * clampf( ( gap - 6.0f ) / ( DraftReach - 6.0f ), 0, 1 ) ) );
+        }
+    c.m_draft += ( want - c.m_draft ) * std::min( 1.0f, Dt * ( want > c.m_draft ? 2.2f : 1.6f ) );
+}
+
+void World::applaud( int i, StyleE what, float points )
+{
+    Car &c = m_cars[i];
+    if ( !( c.m_setup.m_human || c.m_setup.m_player ) || m_mode == ModeE::TRIAL || c.m_wrecked || c.m_finished ) return;
+    // Tricks close together make a chain, each one worth more; the same trick again is old hat.
+    bool again = c.m_chainTime > 0 && c.m_lastTrick == (int)what;
+    if ( c.m_chainTime <= 0 ) c.m_chain = 1.0f;
+    else if ( !again ) c.m_chain = std::min( 5.0f, c.m_chain + 0.5f );
+    c.m_chainTime = ChainHold;
+    c.m_lastTrick = (int)what;
+    points *= c.m_chain * ( again ? 0.5f : 1.0f );
+    c.m_pot += points;
+    event( EvE::STYLE, i, c.m_pos, points, (int)what );
+}
+
+void World::style( int i )
+{
+    Car &c = m_cars[i];
+    if ( !( c.m_setup.m_human || c.m_setup.m_player ) || m_mode == ModeE::TRIAL || c.m_wrecked || c.m_finished ) return;
+    c.m_chainTime = std::max( 0.0f, c.m_chainTime - Dt );
+    // A slide: the longer and the faster the better, paid when the tyres have held again for a moment.
+    float sp = len( c.m_vel ), across = std::fabs( dot( c.m_vel, c.right() ) );
+    if ( sp > 12.0f && across > 3.5f && c.m_oilSlip <= 0 && m_time - c.m_lastHitTime > 0.6f )
+    {
+        c.m_driftPts += Dt * 60.0f * clampf( sp / 25.0f, 0.5f, 1.4f ) * clampf( across / 6.0f, 0.4f, 1.3f );
+        c.m_driftGap = 0.0f;
+    }
+    else if ( c.m_driftPts > 0 )
+    {
+        c.m_driftGap += Dt;
+        if ( c.m_driftGap > 0.35f )
+        {
+            if ( c.m_driftPts >= 25.0f ) applaud( i, StyleE::DRIFT, std::min( c.m_driftPts, 150.0f ) );
+            c.m_driftPts = c.m_driftGap = 0.0f;
+        }
+    }
+    // A near miss: past another car (a wreck, too) with a hand's breadth between the doors and no touch.
+    for ( size_t k = 0; k < m_cars.size() && k < c.m_passed.size(); ++k )
+    {
+        const Car &o = m_cars[k];
+        if ( (int)k == i ) continue;
+        float ahead = 1e9f;
+        if ( !o.m_gone && dist2( o.m_pos, c.m_pos ) < 400.0f )
+        {
+            Vector2 q = local( c, o.m_pos );
+            ahead = q.y;
+            float before = c.m_passed[k], rel = len( sub( c.m_vel, o.m_vel ) );
+            float side = std::fabs( q.x ) - ( c.m_wid + o.m_wid ) * 0.5f;
+            if ( before > 0.0f && before < 1e8f && ahead <= 0.0f && rel > 8.0f && sp > 12.0f && side > -0.2f && side < 1.1f &&
+                 m_time - c.m_touched[k] > 1.0f )
+                applaud( i, StyleE::NEAR_MISS, 30.0f + 2.5f * std::min( rel, 30.0f ) );
+        }
+        c.m_passed[k] = ahead;
+    }
 }
 
 void World::physics( Car &c, const CarInput &in, float dt )
@@ -433,7 +516,7 @@ void World::physics( Car &c, const CarInput &in, float dt )
     if ( c.m_spiked > 0 ) gS *= 0.55f;
     float drag = surfaceDrag( c.m_surface ) + ( c.m_spiked > 0 ? 0.12f : 0.0f );
     bool  nitro = c.m_nitroTime > 0;
-    float top = c.m_top * ( nitro ? 1.18f : 1.0f ) * ( c.m_spiked > 0 ? 0.8f : 1.0f );
+    float top = c.m_top * ( nitro ? 1.18f : 1.0f ) * ( c.m_spiked > 0 ? 0.8f : 1.0f ) * ( 1.0f + DraftTop * c.m_draft );
     float a = 0;
     float thr = clampf( in.m_throttle, 0, 1 ), brk = clampf( in.m_brake, 0, 1 );
     float sp = std::fabs( vl );
@@ -775,6 +858,8 @@ void World::collide( int ia, int ib )
             n = dd >= 0 ? ax : mul( ax, -1.0f );
         }
     }
+    if ( ib < (int)A.m_touched.size() ) A.m_touched[ib] = m_time;
+    if ( ia < (int)B.m_touched.size() ) B.m_touched[ia] = m_time;
     // The contact: between B's corner deepest in A and A's corner deepest in B.
     auto corner = [&]( const Car &c, Vector2 f, Vector2 r, float h, float w, float sign ) {
         Vector2 bestC = c.m_pos;
@@ -835,6 +920,11 @@ void World::collide( int ia, int ib )
     if ( A.m_wrecked && A.m_wreckTime < 25.0f && !B.m_wrecked ) damage( ib, 4.0f, -1, cp );
     if ( B.m_wrecked && B.m_wreckTime < 25.0f && !A.m_wrecked ) damage( ia, 4.0f, -1, cp );
     event( EvE::CRASH, ia, cp, impact, 0, ib );
+    if ( impact > 9.0f )
+    {
+        if ( frontA && !frontB && !B.m_wrecked ) applaud( ia, StyleE::RAM, std::min( 120.0f, impact * 5.0f ) );
+        if ( frontB && !frontA && !A.m_wrecked ) applaud( ib, StyleE::RAM, std::min( 120.0f, impact * 5.0f ) );
+    }
 }
 
 void World::weapons( int i, const CarInput &in )
@@ -1307,9 +1397,12 @@ void World::places()
     {
         Car &c = m_cars[o[p]];
         int  place = (int)p + 1;
-        if ( c.m_setup.m_human && c.m_place > 0 && place < c.m_place && m_phase == PhaseE::RACE && !c.m_wrecked &&
-             p + 1 < o.size() )
-            event( EvE::OVERTAKE, o[p], c.m_pos, 1, 0, o[p + 1] );
+        if ( ( c.m_setup.m_human || c.m_setup.m_player ) && c.m_place > 0 && place < c.m_place && m_phase == PhaseE::RACE &&
+             !c.m_wrecked && p + 1 < o.size() )
+        {
+            if ( c.m_setup.m_human ) event( EvE::OVERTAKE, o[p], c.m_pos, 1, 0, o[p + 1] );
+            if ( m_time > 6.0f && !m_cars[o[p + 1]].m_wrecked ) applaud( o[p], StyleE::OVERTAKE, 40.0f );
+        }
         c.m_place = place;
     }
     if ( !o.empty() ) m_leader = o[0];
@@ -1388,6 +1481,12 @@ void World::wreck( int i, int by )
     c.m_firing = false;
     if ( by >= 0 && by != i ) ++m_cars[by].m_wrecks;
     event( EvE::WRECK, i, c.m_pos, 1, 0, by );
+    if ( by >= 0 && by != i ) applaud( by, StyleE::WRECK, 200.0f );
+    if ( c.m_pot > 0 )
+    {
+        event( EvE::STYLE, i, c.m_pos, c.m_pot, (int)StyleE::LOST );
+        c.m_pot = 0.0f;
+    }
     explode( c.m_pos, 5.0f, 8.0f, by );
 }
 

@@ -155,7 +155,13 @@ int toolCareerSim( const Options &opt )
         World world;
         world.init( t, field, o.m_derby ? ModeE::DERBY : ModeE::RACE, difficulty, seed + (uint32_t)c.m_day * 77 );
         std::vector<CarInput> none( field.size() );
-        while ( world.m_phase != World::PhaseE::DONE && world.m_time < 600 ) world.step( none );
+        float styled[(int)StyleE::COUNT] = {};   // the applause by its kinds
+        while ( world.m_phase != World::PhaseE::DONE && world.m_time < 600 )
+        {
+            world.step( none );
+            for ( const Event &ev : world.m_events )
+                if ( ev.m_type == EvE::STYLE && ev.m_car == player ) styled[std::clamp( ev.m_kind, 0, (int)StyleE::COUNT - 1 )] += ev.m_power;
+        }
         int        before = c.m_league;
         RaceReport r = c.finish( o, world, player );
         dead += (int)r.m_dead.size();
@@ -176,6 +182,9 @@ int toolCareerSim( const Options &opt )
                     return 0;
                 }(), kind.c_str(), o.m_track.c_str(), r.m_place, r.m_wrecked ? " (wrecked)" : "", r.m_dead.empty() ? "" : " +dead", r.m_total );
         if ( gap > 0 ) printf( "  %.1f s behind", gap );
+        printf( "  applause %d (pot %.0f:", r.m_applause, me.m_pot );
+        for ( float s : styled ) printf( " %.0f", s );
+        printf( ")" );
         printf( "\n" );
         if ( c.m_league != lastLeague )
         {

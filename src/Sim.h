@@ -13,6 +13,7 @@
 #include "Forge.h"
 #include "Track.h"
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -160,6 +161,15 @@ struct Car
     int   m_shots = 0, m_hits = 0;
     float m_damage = 0.0f;         ///< damage taken
     int   m_cash = 0;              ///< cash picked up
+    float m_draft = 0.0f;          ///< 0..1: in another car's slipstream (less drag: a higher top speed, more pull)
+    // The applause (humans and the player's car): the stands pay for a show at the finish, a wreck loses it all.
+    float m_pot = 0.0f;            ///< the points waiting
+    float m_chain = 1.0f;          ///< 1..5: tricks close together count more
+    float m_chainTime = 0.0f;      ///< seconds the chain still holds
+    int   m_lastTrick = -1;        ///< the last trick (StyleE): the same again counts less and does not lengthen the chain
+    float m_driftPts = 0.0f, m_driftGap = 0.0f;   ///< the slide going on, seconds since the tyres last slid
+    std::array<float, 12> m_passed = {};   ///< per car: how far ahead of it (metres, its frame) a step ago
+    std::array<float, 12> m_touched = {};  ///< per car: the race time of the last contact
     int   m_wreaths = 0;           ///< wreaths picked up (Graves' job)
     AiState m_ai;
     CarInput m_in;                 ///< the last input
@@ -227,7 +237,13 @@ enum class EvE : int
 {
     SHOT, HIT, RICOCHET, FLAME, CRASH, WALL, SCRAPE, EXPLODE, WRECK, PICKUP, MINE_DROP, MINE_ARM, ROCKET, NITRO, OIL,
     SPIKES, SMOKE, TIRE_BURST, LAP, FINAL_LAP, FINISH, OVERTAKE, BARREL, COUNTDOWN, GO, HORN, WRONG_WAY, SAY,
-    TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, COUNT
+    TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, COUNT
+};
+
+/** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
+enum class StyleE : int
+{
+    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, LOST, COUNT
 };
 
 /** @brief A small thing from the shoulders (Track::m_loose): standing, knocked flying, lying. */
@@ -385,6 +401,10 @@ private:
     void pickups();
     void movers();
     void looseThings();
+    void draft( int i );    ///< the slipstream behind another car
+    void style( int i );    ///< what the stands applaud: slides, near misses
+    /** @brief The stands applaud a car: the points go into its pot, times its chain. */
+    void applaud( int i, StyleE what, float points );
     void knock( Loose &l, Vector2 vel, Vector2 away, int by );
     void progress( int i );
     void places();

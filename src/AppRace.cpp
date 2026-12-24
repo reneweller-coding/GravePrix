@@ -139,6 +139,8 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     int difficulty = m_inCareer ? m_career.m_difficulty : m_qDiff;
     m_world.init( m_track, m_field, mode, difficulty, (uint32_t)( GetTime() * 1000 ) + 13 );
     m_hot = false;
+    m_tricks.clear();
+    m_potShown = 0.0f;
     m_replayHead = m_replayCount = 0;
     m_replayFreeze = -1;
     m_standCheer.clear();
@@ -390,6 +392,8 @@ void App::race( float dt )
         m_view.m_hurt = std::max( m_view.m_hurt - dt * 1.5f, me.m_hitFlash * 0.4f + ( me.m_hp < me.m_maxHp * 0.25f && !me.m_wrecked ? 0.25f + 0.1f * std::sin( m_time * 6 ) : 0.0f ) );
         for ( Bubble &b : m_bubbles ) b.m_time -= dt;
         m_bubbles.erase( std::remove_if( m_bubbles.begin(), m_bubbles.end(), []( const Bubble &b ) { return b.m_time <= 0; } ), m_bubbles.end() );
+        for ( Trick &t : m_tricks ) t.m_time -= dt;
+        m_tricks.erase( std::remove_if( m_tricks.begin(), m_tricks.end(), []( const Trick &t ) { return t.m_time <= 0; } ), m_tricks.end() );
         for ( auto &f : m_feed ) f.second -= dt;
         m_feed.erase( std::remove_if( m_feed.begin(), m_feed.end(), []( const auto &f ) { return f.second <= 0; } ), m_feed.end() );
         m_announceTime -= dt;
@@ -930,6 +934,24 @@ void App::raceEvents()
                 if ( const RivalDef *d = g_data.rival( m_world.m_cars[e.m_car].m_setup.m_rival ) )
                     bubble( d->m_name, d->line( "win", (uint32_t)GetRandomValue( 0, 999 ) ), d->m_colors[0] );
             break;
+        case EvE::STYLE:
+            if ( mine )
+            {
+                static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
+                                               "Applaus verspielt" };
+                StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
+                Trick  tr;
+                tr.m_time = 2.2f;
+                tr.m_text = what == StyleE::LOST ? std::string( T( names[e.m_kind] ) )
+                            : me.m_chain > 1.0f  ? tf( "%s  +%d  ·  Kette x%.1f", T( names[e.m_kind] ), (int)e.m_power, me.m_chain )
+                                                 : tf( "%s  +%d", T( names[e.m_kind] ), (int)e.m_power );
+                tr.m_color = what == StyleE::LOST ? ui::Warn : me.m_chain >= 3.0f ? ui::Accent : ui::Gold;
+                m_tricks.push_back( tr );
+                if ( m_tricks.size() > 4 ) m_tricks.erase( m_tricks.begin() );
+                if ( what != StyleE::LOST && e.m_power >= 90.0f && m_view.standCount() > 0 )
+                    m_audio.play( SfxE::CHEER, 0, clampf( e.m_power / 500.0f, 0.2f, 0.6f ), 1.0f );
+            }
+            break;
         case EvE::WRONG_WAY:
             if ( mine )
             {
@@ -1356,6 +1378,7 @@ void App::raceHudPanels()
     float kmh = len( me.m_vel ) * 3.6f;
     ui::text( TextFormat( "%d", (int)kmh ), W - 140 * k, H - 150 * k, 96, ui::Ink, ui::AlignE::RIGHT );
     ui::text( "km/h", W - 40 * k, H - 90 * k, 28, ui::Dim, ui::AlignE::RIGHT );
+    applauseHud();
     // Top right: the map.
     {
         float     size = 270 * k;
@@ -1450,6 +1473,40 @@ void App::raceHudPanels()
         float w = ui::width( m_announce, 28 ) + 60 * k;
         DrawRectangle( (int)( W * 0.5f - w * 0.5f ), (int)( H - 90 * k ), (int)w, (int)( 50 * k ), { 0, 0, 0, (unsigned char)( 150 * a ) } );
         ui::text( m_announce, W * 0.5f, H - 82 * k, 28, { ui::Gold.r, ui::Gold.g, ui::Gold.b, (unsigned char)( 255 * a ) }, ui::AlignE::CENTER );
+    }
+}
+
+void App::applauseHud()
+{
+    // Over the speed: the slipstream, the applause waiting (in a career the money it is worth now) and the last tricks.
+    float      k = ui::k(), right = GetScreenWidth() - 40 * k, y = GetScreenHeight() - 176 * k;
+    const Car &me = m_world.m_cars[m_player];
+    if ( m_mode == ModeE::TRIAL || m_tutorialOn ) return;
+    m_potShown += ( me.m_pot - m_potShown ) * std::min( 1.0f, GetFrameTime() * 6.0f );
+    if ( me.m_pot <= 0.0f ) m_potShown = 0.0f;
+    if ( m_potShown > 1.0f )
+    {
+        std::string s = m_inCareer ? tf( "Applaus %s", formatMoney( applausePay( m_offer.m_purse, m_potShown ) ).c_str() )
+                                   : tf( "Applaus %d", (int)std::lround( m_potShown ) );
+        ui::text( s, right, y, 30, ui::Gold, ui::AlignE::RIGHT );
+        // The chain: how long the next trick may still take to count more.
+        if ( me.m_chainTime > 0 )
+        {
+            float w = 150 * k * clampf( me.m_chainTime / 6.0f, 0, 1 );
+            DrawRectangleRec( { right - w, y + 38 * k, w, 4 * k }, faded( ui::Gold, 0.8f ) );
+        }
+        y -= 40 * k;
+    }
+    if ( me.m_draft > 0.35f && me.racing() )
+    {
+        ui::text( T( "WINDSCHATTEN" ), right, y, 26, faded( ui::Accent, clampf( ( me.m_draft - 0.35f ) * 3.0f, 0, 1 ) ), ui::AlignE::RIGHT );
+        y -= 36 * k;
+    }
+    for ( size_t i = m_tricks.size(); i-- > 0; )
+    {
+        const Trick &t = m_tricks[i];
+        ui::text( t.m_text, right, y, 26, faded( t.m_color, std::min( 1.0f, t.m_time * 2.0f ) ), ui::AlignE::RIGHT );
+        y -= 32 * k;
     }
 }
 
@@ -1977,6 +2034,7 @@ void App::results()
         row( "Kopfgeld", m_report.m_bounty );
         row( "Aufgesammelt", m_report.m_cash );
         row( "Schnellste Runde", m_report.m_lap );
+        row( "Applaus", m_report.m_applause );
         row( "Sponsor", m_report.m_sponsor );
         row( "Aufstiegsprämie von Graves", m_report.m_promoBonus );
         row( "Auftrag von Graves", m_report.m_jobPay );

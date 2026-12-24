@@ -292,10 +292,8 @@ def subdivide(ob, levels):
     bpy.data.meshes.remove(old)
 
 
-def paint_glass(spec, body, ob, mats):
-    """Flush glazing on the one-piece body: faces above the belt line in the cabin are glass, the roof and the
-    pillars stay paint, the B pillar is black."""
-    g = spec["glass"]
+def material_slots(ob, mats):
+    """A function from a material's name (and colour) to its slot on the object, made when first asked for."""
     me = ob.data
     names = [m.name for m in me.materials]
 
@@ -306,64 +304,104 @@ def paint_glass(spec, body, ob, mats):
             names.append(mat.name)
         return names.index(mat.name)
 
-    glass, trim = slot("glass", g.get("color")), slot("trim", g.get("pillar_b", "#141416"))
-    roof = slot(spec["paint"]["roof"])
-    well = names.index("well") if "well" in names else -1
+    return slot, names
+
+
+def glass_class(spec, body, c):
+    """What the flush glazing makes of a point of the one-piece body: above the belt line in the cabin it is glass,
+    the roof and the pillars stay paint, the B pillar is black; None below and outside."""
+    g, b = spec["glass"], body.b
     zA, zC = g["from"], g["to"]
-    b = body.b
-    for p in me.polygons:
+    if not (zA < c.z < zC):
+        return None
+    belt = catmull(b["belt"], c.z)
+    top = max(catmull(b["top"], c.z), belt + 0.02)
+    qy = (c.y - belt) / (top - belt)
+    if qy < g.get("sill", 0.06):
+        return None
+    # Where round the section the point sits: 0 deg the side, 90 deg the top centre line.
+    tg = max(0.0, catmull(b["green"], c.z))
+    wq = body.half_width(c.z) * (1 - tg * max(0.0, min(1.0, qy)) ** 0.75)
+    phi = math.degrees(math.atan2(max(0.0, min(1.0, qy)), min(1.0, abs(c.x) / max(0.05, wq))))
+    r0, r1 = g["roof"]
+    if r0 <= c.z <= r1:
+        if phi < g.get("side", 52):
+            return "trim" if abs(c.z - g["b"]) < g.get("bwidth", 0.05) else "glass"
+        return "roof"
+    # Windscreen (before the roof) or rear window (after it): the pane in the middle, the pillars beside, the quarter
+    # lights below the pillars.
+    if phi > g.get("pillar_hi", 50):
+        return "glass"
+    # The side windows' upper edge runs on from the roof's into the pillar's without a step.
+    lo, away = g.get("pillar_lo", 38), max(r0 - c.z, c.z - r1) / 0.45
+    if away < 1.0:
+        lo += (g.get("side", 52) - lo) * (1.0 - away * away * (3.0 - 2.0 * away))
+    if phi < lo and zA + g.get("frame", 0.06) < c.z < zC - g.get("frame", 0.06):
+        return "glass"
+    return "roof"
+
+
+def cut_along(ob, classify, skip):
+    """Cuts the faces along the lines where classify(point, normal) changes: every edge between two classes gets a
+    vertex where the change lies (bisected), and each face is split between its new vertices. The borders become as
+    smooth as the surface instead of following its faces in steps."""
+    me = ob.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.normal_update()
+    cls = {v: classify(v.co, v.normal) for v in bm.verts}
+    new = set()
+    for e in list(bm.edges):
+        if all(f.material_index in skip for f in e.link_faces):
+            continue
+        v0, v1 = e.verts
+        if cls[v0] == cls[v1]:
+            continue
+        lo, hi = 0.0, 1.0
+        for _ in range(14):
+            mid = (lo + hi) * 0.5
+            n = v0.normal.lerp(v1.normal, mid)
+            if classify(v0.co.lerp(v1.co, mid), n.normalized() if n.length > 1e-6 else v0.normal) == cls[v0]:
+                lo = mid
+            else:
+                hi = mid
+        at = (lo + hi) * 0.5
+        if at < 0.03 or at > 0.97:   # next to a vertex: the vertex itself takes the border
+            v = v0 if at < 0.03 else v1
+            new.add(v)
+            continue
+        _, v = bmesh.utils.edge_split(e, v0, at)
+        new.add(v)
+    for f in list(bm.faces):
+        if f.material_index in skip:
+            continue
+        ring = [v for v in f.verts if v in new]
+        while len(ring) >= 2:
+            p, q = ring[0], ring[1]
+            ring = ring[2:]
+            if p not in f.verts or q not in f.verts or any(q in e.verts for e in p.link_edges):
+                continue
+            made = bmesh.utils.face_split(f, p, q)
+            if made and made[0] and ring and not all(v in f.verts for v in ring):
+                f = made[0]
+    bm.to_mesh(me)
+    bm.free()
+
+
+def paint_glass(spec, body, ob, mats):
+    """Flush glazing on the one-piece body (glass_class), the panes cut out of it along their exact outline."""
+    g = spec["glass"]
+    slot, names = material_slots(ob, mats)
+    index = {"glass": slot("glass", g.get("color")), "trim": slot("trim", g.get("pillar_b", "#141416")),
+             "roof": slot(spec["paint"]["roof"])}
+    well = names.index("well") if "well" in names else -1
+    cut_along(ob, lambda c, n: glass_class(spec, body, c), {well})
+    for p in ob.data.polygons:
         if p.material_index == well:
             continue
-        c = p.center
-        if not (zA < c.z < zC):
-            continue
-        belt = catmull(b["belt"], c.z)
-        top = max(catmull(b["top"], c.z), belt + 0.02)
-        qy = (c.y - belt) / (top - belt)
-        if qy < g.get("sill", 0.06):
-            continue
-        # Where round the section the face sits: 0 deg the side, 90 deg the top centre line.
-        tg = max(0.0, catmull(b["green"], c.z))
-        wq = body.half_width(c.z) * (1 - tg * max(0.0, min(1.0, qy)) ** 0.75)
-        phi = math.degrees(math.atan2(max(0.0, min(1.0, qy)), min(1.0, abs(c.x) / max(0.05, wq))))
-        r0, r1 = g["roof"]
-        if r0 <= c.z <= r1:
-            if phi < g.get("side", 52):
-                p.material_index = trim if abs(c.z - g["b"]) < g.get("bwidth", 0.05) else glass
-            else:
-                p.material_index = roof
-        else:
-            # Windscreen (before the roof) or rear window (after it): the pane in the middle, the pillars beside,
-            # the quarter lights below the pillars.
-            if phi > g.get("pillar_hi", 50):
-                p.material_index = glass
-            elif phi < g.get("pillar_lo", 38) and zA + g.get("frame", 0.06) < c.z < zC - g.get("frame", 0.06):
-                p.material_index = glass
-            else:
-                p.material_index = roof
-
-
-def refine_glass(spec, body, ob, mats, rounds=2):
-    """The glass's edges finer: the faces along a border between the glass (or the B pillar) and the rest are cut into
-    four and painted again by their middles, twice, so the steps of the per-face glazing are a ninth as big."""
-    me = ob.data
-    names = [m.name for m in me.materials]
-    special = {names.index(n) for n in ("glass", "trim") if n in names}
-    if not special:
-        return
-    for _ in range(rounds):
-        bm = bmesh.new()
-        bm.from_mesh(me)
-        border = [e for e in bm.edges if len(e.link_faces) == 2
-                  and e.link_faces[0].material_index != e.link_faces[1].material_index
-                  and {e.link_faces[0].material_index, e.link_faces[1].material_index} & special]
-        faces = {f for e in border for f in e.link_faces}
-        cut = list({e for f in faces for e in f.edges})
-        if cut:
-            bmesh.ops.subdivide_edges(bm, edges=cut, cuts=1, use_grid_fill=True)
-        bm.to_mesh(me)
-        bm.free()
-        paint_glass(spec, body, ob, mats)
+        k = glass_class(spec, body, p.center)
+        if k:
+            p.material_index = index[k]
 
 
 def build_strips(spec, target, mats):
@@ -496,46 +534,49 @@ def apply_boolean(ob, cutter_obs):
         bpy.data.objects.remove(c)
 
 
+def region_of(regions, noise, rng, c, n):
+    """The last region a point of the body lies in (None: none): primer bonnet, rotten sills, the odd door."""
+    hit = None
+    for i, r in enumerate(regions):
+        if not (r["z"][0] <= c.z <= r["z"][1]):
+            continue
+        if "up" in r and n.y < r["up"]:
+            continue
+        if "x" in r and not (r["x"][0] <= c.x <= r["x"][1]):
+            continue
+        if "side" in r and abs(n.x) < r["side"]:
+            continue
+        if "xsign" in r and c.x * r["xsign"] <= 0:
+            continue
+        if "y" in r:
+            hi = r["y"][1]
+            if "ragged" in r:
+                key = round(c.z * 7.0)
+                noise.setdefault(key, rng.uniform(-1, 1))
+                hi += r["ragged"] * noise[key]
+            if not (r["y"][0] <= c.y <= hi):
+                continue
+        hit = i
+    return hit
+
+
 def paint_regions(spec, ob, mats, rng):
-    """Faces of the body coloured by region: primer bonnet, rotten sills, the odd door, shut lines."""
-    me = ob.data
-    names = [m.name for m in me.materials]
-
-    def slot(name, color):
-        mat = mats.get(name, color)
-        if mat.name not in names:
-            me.materials.append(mat)
-            names.append(mat.name)
-        return names.index(mat.name)
-
+    """The body coloured by region, cut out along the regions' outlines, and its shut lines."""
+    slot, names = material_slots(ob, mats)
     well = names.index("well") if "well" in names else -1
+    keep = {well} | {names.index(k) for k in ("glass", "trim") if k in names}
     regions = spec.get("regions", [])
     shut = spec.get("shutlines")
     noise = {}
-    for p in me.polygons:
+    if regions:
+        cut_along(ob, lambda c, n: region_of(regions, noise, rng, c, n), keep)
+    for p in ob.data.polygons:
         if p.material_index == well:
             continue
         c, n = p.center, p.normal
-        for r in regions:
-            if not (r["z"][0] <= c.z <= r["z"][1]):
-                continue
-            if "up" in r and n.y < r["up"]:
-                continue
-            if "x" in r and not (r["x"][0] <= c.x <= r["x"][1]):
-                continue
-            if "side" in r and abs(n.x) < r["side"]:
-                continue
-            if "xsign" in r and c.x * r["xsign"] <= 0:
-                continue
-            if "y" in r:
-                hi = r["y"][1]
-                if "ragged" in r:
-                    key = round(c.z * 7.0)
-                    noise.setdefault(key, rng.uniform(-1, 1))
-                    hi += r["ragged"] * noise[key]
-                if not (r["y"][0] <= c.y <= hi):
-                    continue
-            p.material_index = slot(r["mat"], r.get("color"))
+        i = region_of(regions, noise, rng, c, n)
+        if i is not None:
+            p.material_index = slot(regions[i]["mat"], regions[i].get("color"))
         if shut and abs(n.x) > 0.5 and shut["y"][0] <= c.y <= shut["y"][1]:
             for z in shut["z"]:
                 if abs(c.z - z) < 0.007:
@@ -968,6 +1009,9 @@ def main():
         extra += [z - 0.006, z + 0.006]
     for r in spec.get("regions", []):
         extra += list(r["z"])
+    if "glass" in spec:   # rings where the glazing changes along the car, so that no thin pillar falls between two
+        g = spec["glass"]
+        extra += [g["from"], g["to"], g["b"] - g.get("bwidth", 0.05), g["b"] + g.get("bwidth", 0.05)] + list(g["roof"])
     B = Builder(mats)
     body.build(B, extra)
     body_ob = B.object("body")
@@ -976,7 +1020,6 @@ def main():
     apply_boolean(body_ob, cutters(spec, mats))
     if modern:
         paint_glass(spec, body, body_ob, mats)
-        refine_glass(spec, body, body_ob, mats)
     paint_regions(spec, body_ob, mats, rng)
     smooth(body_ob.data, spec["body"].get("smooth", 38))
 

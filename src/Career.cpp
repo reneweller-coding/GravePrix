@@ -21,6 +21,7 @@ namespace grave
 namespace
 {
 
+constexpr float ApplausePerPurse = 20000.0f;   ///< points of applause worth a whole purse
 const float PrizeShare[6] = { 1.0f, 0.6f, 0.4f, 0.25f, 0.15f, 0.1f };
 
 int rearOfGear( GearE k )
@@ -121,6 +122,8 @@ float Career::rivalStrength( const std::string &key ) const
     const RivalDef *d = g_data.rival( key );
     return d ? d->m_skill * 0.6f + d->m_aggression * 0.15f + d->m_weapons * 0.25f + ( d->m_champion ? 0.2f : 0.0f ) : 0.5f;
 }
+
+int applausePay( int purse, float pot ) { return (int)( purse * std::min( 0.25f, pot / ApplausePerPurse ) ); }
 
 int Career::purse() const
 {
@@ -528,6 +531,8 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     rep.m_bounty = (int)( me.m_wrecks * o.m_purse * 0.1f * bountyMul );
     rep.m_cash = (int)( me.m_cash * o.m_purse * 0.04f );
     rep.m_lap = w.m_bestLapCar == player ? (int)( o.m_purse * 0.1f ) : 0;
+    // The stands pay for the show, at most a quarter of the purse (a wreck has lost its pot already).
+    rep.m_applause = applausePay( o.m_purse, me.m_pot );
     if ( const SponsorDef *sp = g_data.sponsor( m_sponsor ) )
     {
         auto bonus = [&]( const char *k ) { auto it = sp->m_bonus.find( k ); return it != sp->m_bonus.end() ? it->second : 0; };
@@ -546,7 +551,7 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
         if ( rep.m_jobDone ) ++m_jobsDone;
         news( std::string( rep.m_jobDone ? "job_done_" : "job_failed_" ) + jobKey( o.m_job ), o.m_target, trackTitle, rep.m_place, o.m_pay );
     }
-    rep.m_total = rep.m_prize + rep.m_bounty + rep.m_cash + rep.m_lap + rep.m_sponsor + rep.m_jobPay;
+    rep.m_total = rep.m_prize + rep.m_bounty + rep.m_cash + rep.m_lap + rep.m_applause + rep.m_sponsor + rep.m_jobPay;
     m_money += rep.m_total;
     m_earned += rep.m_total;
     for ( RivalState &s : m_rivals )

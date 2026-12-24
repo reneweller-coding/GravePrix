@@ -2925,6 +2925,25 @@ void Renderer::update( const World &w, float dt )
             else
                 last = mark > 0.12f ? wheel : Vector2{ 1e9f, 1e9f };
         }
+        // The slipstream: thin streaks of air rushing past the car in the tow.
+        if ( c.m_draft > 0.3f && !c.m_wrecked && m_rng.chance( std::min( 1.0f, dt * 34.0f * c.m_draft ) ) )
+        {
+            float    side = ( m_rng.chance( 0.5f ) ? 1.0f : -1.0f ) * c.m_wid * m_rng.range( 0.55f, 0.95f );
+            Vector2  at = add( c.m_pos, add( mul( f, c.m_len * m_rng.range( 0.2f, 1.1f ) ), mul( r, side ) ) );
+            Particle p;
+            p.m_pos = { at.x, m_rng.range( 0.7f, 1.4f ), at.y };
+            p.m_vel = { c.m_vel.x * 0.45f, 0, c.m_vel.y * 0.45f };
+            p.m_size0 = 1.5f;
+            p.m_size1 = 1.1f;
+            p.m_c0 = { 215, 230, 255, (unsigned char)( 90 * c.m_draft ) };
+            p.m_c1 = { 215, 230, 255, 0 };
+            p.m_life = 0.28f;
+            p.m_tex = T_STREAK;
+            // The streak lies along the way it goes, seen from above (the picture's right is the world's x).
+            p.m_rot = std::atan2( -c.m_vel.y, c.m_vel.x );
+            p.m_boost = 1.0f;
+            spawn( p );
+        }
         // Smoke from tyres, dust from loose ground, smoke and fire from damage.
         float &st = m_smokeTimer[i];
         st -= dt;

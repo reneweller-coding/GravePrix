@@ -90,6 +90,7 @@ struct RaceReport
     int                      m_place = 0;
     bool                     m_wrecked = false;
     int                      m_prize = 0, m_bounty = 0, m_cash = 0, m_lap = 0, m_sponsor = 0, m_points = 0;
+    int                      m_applause = 0;         ///< what the stands threw for the show
     int                      m_total = 0;            ///< all the money it brought
     std::vector<std::string> m_dead;                 ///< rivals who died
     bool                     m_promoted = false;
@@ -101,6 +102,9 @@ struct RaceReport
     bool                     m_jobDone = false;
     int                      m_jobPay = 0;
 };
+
+/** @return what the stands pay for a pot of applause: a share of the purse, at most a quarter */
+int applausePay( int purse, float pot );
 
 /** @brief A piece of the tabloid. */
 struct NewsItem

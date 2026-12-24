@@ -182,6 +182,16 @@ private:
     void               crowdGasp( Vector2 at );   ///< a crash there: the stands near it gasp
     std::vector<float> m_standCheer;   ///< per stand: seconds until it may cheer again
     float              m_lastGasp = -10.0f;
+    /** @brief A trick the stands applauded, shown over the speed for a moment. */
+    struct Trick
+    {
+        std::string m_text;
+        float       m_time = 0.0f;
+        Color       m_color = WHITE;
+    };
+    std::vector<Trick>  m_tricks;
+    float               m_potShown = 0.0f;   ///< the pot in the display, counting up
+    void                applauseHud();
     float              m_gripSing = 0.0f;   ///< the tyres' warning this frame (0..1)
 
     // The replay (AppRace.cpp): the last seconds of the race kept, the finish played again in slow motion from
