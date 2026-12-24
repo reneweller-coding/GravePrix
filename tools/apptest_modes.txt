@@ -1,0 +1,30 @@
+# The additions of 24.12.2026 (ctest app_modes): the burial fund heist, the photo mode out of the pause, and the race
+# whose last car is collected every lap.
+expect title
+down accept
+expect quick
+left wait 10 shot modes_quick
+up accept wait 5
+expect race
+drive wait 700 shot modes_heist
+pause wait 5 shot modes_pause
+down down down accept wait 20 shot modes_photo
+accept wait 30 shot modes_photo_saved
+back wait 5
+back wait 5
+expect race
+race wait 5
+expect results
+wait 90 shot modes_heist_results
+accept wait 2
+expect quick
+down left up accept wait 5
+expect race
+drive wait 1500 shot modes_last
+race wait 5
+expect results
+wait 90 shot modes_last_results
+accept wait 2
+expect quick
+back
+expect title
