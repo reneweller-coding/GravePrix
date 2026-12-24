@@ -23,7 +23,8 @@ Steer               Left/Right, A/D     left stick (turns the wheels; or points 
 Handbrake           Ctrl / B            B
 Front gun           Space / J           A
 Drop rear gear      E / K               X
-Rocket              Q / L               Y
+Front gear          Q / L               Y                (rocket, harpoon, wreath)
+Next front gear     F / O               D-pad up
 Nitro               Shift / I           RB
 Next rear gear      Tab / R             LB
 Horn                H                   L3
@@ -42,8 +43,14 @@ Driving school   three timed exercises with medals (Options > Driving): a slalom
              costs 2 s, a cone 1 s), hairpins, esses; the racing line shows where to brake
 The crypt    65 epitaphs to earn over all your races and careers, each a gravestone (title screen and paddock)
 Three career slots; the credits from the title screen (and after the final).
-Quick race   any track and car; race, derby (last car driving wins) or time trial; or a random track.
+Quick race   any track and car; race, derby (last car driving wins), time trial or one of the two below; or a
+             random track.
              Two players: race or derby side by side on one screen; the second player needs a pad
+Last One Gets Collected   from the second lap on, Graves' airship hooks up whoever crosses the line last, one car
+             every lap, until one is left. No clock.
+Burial Fund Heist   a cash van drives ahead: shoot money sacks off it and collect them, the most sacks win. Wreck
+             it and the rest bursts out; a wrecked rival drops theirs.
+             Both also turn up among the career's offers.
 Endless tournament   a new random track every round; finish in the top three to race on
 Daily challenge      the same random track and car for everyone today, a time trial against your ghost
 
@@ -102,6 +109,26 @@ Upgrades have a price on the road
 A stronger engine makes the rear twitchy on full throttle (lift off and it bites again), soft tyres cost a little
 top speed, armour weighs (slower off the line and on the brakes, but harder in a crash). The garage shows what the
 next level gives and takes.
+
+Weapons with manners
+--------------------
+Front and rear gear come from the garage; the "next gear" keys choose what is fired.
+- Last Escort: a harpoon on a winch. It hooks the car in front, which then tows you.
+- Deepest Sympathy: a funeral wreath with a fuse. It sticks to a roof; whoever wears it hands it on by ramming.
+- Coach Class: a coffin on wheels, out of the tailgate towards the car behind.
+
+Tricks, slipstream and side ways
+--------------------------------
+Drifts, close shaves, rams, wrecks, passes, jumps, hooks and wreaths handed on fill the applause pot; tricks close
+together multiply it up to five times. In the career it is paid out at the finish, and lost if you end as a wreck.
+Close behind another car the air tows you. Ramps lead to things that hang in the air; a dashed edge line marks a side
+way that cuts the bend: narrow, loose ground, about half a second a lap.
+
+Photo mode (pause menu, not with two players)
+---------------------------------------------
+Move with WASD or the left stick, turn with Q/E and tilt with R/F (right stick), zoom with the wheel or LT/RT. Enter
+or A takes the picture, M or X switches the miniature look, H or Y hides the help. The pictures are PNG files in the
+folder "photos" beside your savegames.
 
 Tips
 ----
