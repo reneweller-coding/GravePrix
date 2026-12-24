@@ -1,6 +1,7 @@
 # The drivers of the Grave Prix: 25 at the start (five per league, one champion each), 20 rookies who take the
 # seats of the dead, and the boss. "say" lines are German, "say_en" English; several per event.
-# Events: start overtake wreck_player wrecked_by_player hit win lose dead (last words; champions never die).
+# Events: start overtake wreck_player wrecked_by_player hit win lose dead (last words; champions never die); a champion's
+# stage2 and stage3: their monster has lost its first and second stage in the showdown (cars/bosses.txt).
 
 # ------------------------------------------------------------------------------------------------ league 5
 
@@ -28,6 +29,10 @@ rival barry
   say_en wrecked_by_player "No matter, I always dig my way out." "Ring-a-ding! Get me out of here!"
   say hit "He! Ich bin noch nicht tot!" "Das gibt Schwielen."
   say_en hit "Oi! I'm not dead yet!" "That'll leave calluses."
+  say stage2 "Die Presse war geliehen. Vom Schrottplatz. Der weiß nichts davon."
+  say_en stage2 "The press was borrowed. The scrap yard doesn't know."
+  say stage3 "Jetzt grab ich dich mit bloßen Händen ein!"
+  say_en stage3 "Now I'll bury you with my bare hands!"
   say win "Wer gräbt, der findet. Diesmal den Sieg." "Wieder oben. Ich bleib nie lange unten."
   say_en win "Dig deep enough and you strike a win." "On top again. I never stay down long."
   say lose "Kein Grund zur Trauer. Na gut, ein kleiner." "Da grab ich mich auch wieder raus."
@@ -313,6 +318,10 @@ rival jack
   say_en wrecked_by_player "Mayday, mayday ... Jack's going off air." "Well, that's what I call an emergency stop."
   say hit "Kitzelt." "Hast du gerade auf einen Laster geschossen?"
   say_en hit "Tickles." "Did you just shoot at a truck?"
+  say stage2 "Sensen ab? Dann nimm die Ersatzreifen, Kollege!"
+  say_en stage2 "Scythes gone? Have the spare tyres then, good buddy!"
+  say stage3 "Breaker, breaker: Jetzt wird's persönlich."
+  say_en stage3 "Breaker, breaker: now it's personal."
   say win "Zehn-vier, Ladung zugestellt." "Der Brummi brummt ganz vorne."
   say_en win "Ten-four, delivery complete." "The big rig rolls in first."
   say lose "Stau. Muss am Wetter liegen." "Der Tacho geht wohl nach."
@@ -598,6 +607,10 @@ rival petra
   say_en wrecked_by_player "Outrageous. I shall sue the road." "Fetch my chauffeur."
   say hit "Das war ein Original!" "Wissen Sie überhaupt, wer ich bin?"
   say_en hit "That was an original!" "Do you have any idea who I am?"
+  say stage2 "Ach, der Tank leckt. Haben Sie zufällig Feuer?"
+  say_en stage2 "Oh dear, the tank is leaking. Got a light?"
+  say stage3 "Ohne Anhänger bin ich viel schneller, Schätzchen."
+  say_en stage3 "I'm much faster without the trailer, sweetie."
   say win "Wie erwartet. Champagner, bitte." "Öl schwimmt immer oben."
   say_en win "As expected. Champagne, please." "Oil always rises to the top."
   say lose "Dann kaufe ich eben das Ergebnis." "Der Ölpreis ist schuld."
@@ -883,6 +896,10 @@ rival gloria
   say_en wrecked_by_player "My hair! My reputation!" "A scandal! Finally, another one!"
   say hit "Nicht ins Gesicht!" "Das ist versichert, Darling. Mit Millionen."
   say_en hit "Not the face!" "That's insured, darling. For millions."
+  say stage2 "Der Champagner ist alle. Bruno, das Dach!"
+  say_en stage2 "We're out of champagne. Bruno, the roof!"
+  say stage3 "Die Hälfte vom Wagen, die doppelte Show!"
+  say_en stage3 "Half the car, twice the show!"
   say win "Zugabe! Zugabe!" "Eine Legende verliert nicht."
   say_en win "Encore! Encore!" "Legends don't lose."
   say lose "Das war Playback. Zählt nicht." "Schlechter Abend. Schlechtes Jahrzehnt."
@@ -1168,6 +1185,10 @@ rival major
   say_en wrecked_by_player "Medic! MEDIC!" "Old soldiers never die. They just slow down."
   say hit "Nur ein Kratzer! Weiterkämpfen!" "Feind an Steuerbord!"
   say_en hit "Merely a scratch! Fight on!" "Hostile to starboard!"
+  say stage2 "Turm verloren! Sanitäter! Ach so, das bin ja ich."
+  say_en stage2 "Turret lost! Medic! Oh – that's me."
+  say stage3 "Keine Reserven mehr. Zum Angriff!"
+  say_en stage3 "No reserves left. Charge!"
   say win "Sieg! Orden für alle! Also für mich." "Auftrag erfüllt. Ab in die Kantine!"
   say_en win "Victory! Medals all round! For me." "Mission accomplished. To the mess hall!"
   say lose "Taktischer Rückzug. Von langer Hand geplant." "Die Aufklärung hat versagt!"
@@ -1452,6 +1473,10 @@ rival mortimer_graves
   say_en wrecked_by_player "How ... improper." "That will cost you ... dearly."
   say hit "Etwas mehr Respekt vor dem Gewerbe, bitte." "Dieser Lack, mein Bester, war handpoliert."
   say_en hit "A little respect for the trade, please." "That paint, my friend, was hand-polished."
+  say stage2 "Das war Blattgold. Ich setze es auf Ihre Rechnung."
+  say_en stage2 "That was gold leaf. I shall put it on your bill."
+  say stage3 "Nun gut. Dann eben Feuerbestattung."
+  say_en stage3 "Very well. Cremation it is."
   say win "Wie zu erwarten. Mein Beileid." "Die Firma dankt für Ihr Vertrauen."
   say_en win "As anticipated. My condolences." "The firm thanks you for your custom."
   say lose "Bemerkenswert. Ich bin ... beeindruckt." "Nun. Jede Firma braucht einen Nachfolger."

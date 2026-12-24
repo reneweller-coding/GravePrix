@@ -52,8 +52,8 @@ int main( int argc, char **argv )
     SetTraceLogLevel( LOG_WARNING );
     // An option nobody knows (or --help) prints the list; it never opens the game with its window and its sound.
     static const char *known[] = {
-        "--aim", "--apptest", "--assist", "--at", "--bust", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck",
-        "--cuts", "--difficulty", "--dist", "--final", "--find", "--flatout", "--force", "--forge-cars", "--duels", "--free", "--from", "--frames", "--fullscreen", "--gallery", "--h",
+        "--aim", "--apptest", "--assist", "--at", "--boss", "--bust", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck", "--fall", "--stage",
+        "--cuts", "--difficulty", "--dist", "--fight", "--final", "--trace", "--find", "--flatout", "--force", "--forge-cars", "--duels", "--free", "--from", "--frames", "--fullscreen", "--gallery", "--h",
         "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--laps", "--level", "--lineup", "--miniature", "--mirror", "--mode",
         "--mute", "--near", "--novice", "--oldpeople", "--paint", "--on", "--day", "--wheel", "--passes", "--piece", "--peaceful", "--podium", "--quality", "--resets", "--reverse", "--seed",
         "--shot", "--showroom", "--sim", "--simall", "--skill", "--sky", "--smash", "--spot", "--time", "--tow", "--tracks", "--trackshot", "--trackshots",

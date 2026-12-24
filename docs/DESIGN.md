@@ -147,7 +147,7 @@ tyre, sphere, cone, poly), `regions` (faces recoloured by place: a primer bonnet
 paint2, paint3), `light*` glows (`light_dim*` less), `glass`, `chrome*`, `rubber` and anything else keep the colour
 they are given. Keep a car at about 8,000–12,000 triangles (the game draws them unindexed).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
+    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
 
 `GravePrix --showroom rustbucket work/show.png [--yaws 240,60]` draws a car on the garage turntable (one view per
 yaw side by side); `--gallery` (no graphics card needed) shows the modelled cars too; `--forge-cars` ignores them
@@ -952,6 +952,33 @@ Slower cars are held, but every push counts; so do bullets (not through canvas) 
 earns `StyleE::THROUGH`. Drivers leave a shut side way alone unless they are heavy and hot-headed (`World::cutShut`);
 once it is open they use it as before. The map shows a shut way dashed. The picture tool: `--spot break|roof|across
 --bust SECONDS`.
+
+## Monsters in stages (`Boss.cpp`, `data/cars/bosses.txt`)
+
+A champion's monster in the showdown (and Graves in the final) fights in three stages (`CarSetup::m_boss`,
+`Car::m_stage`, `StageDef`). When its armour falls to a stage's `until`, `World::bossFalls` changes its model, gun, mass,
+length and habits, throws off what carried the old stage (`shed`: debris; `burst`: `World::m_lost` slides, burns 1.8 s
+and blows up), and leaves a crate of ammunition and a wrench behind it. One hit never takes two stages, and for 1.3 s
+after a fall hits count a quarter.
+
+| Monster | 1 | 2 | 3 |
+|---|---|---|---|
+| crusher | a press in front (15 % gets through), rams | throws cubes of scrap | light, leaks oil |
+| jackknife | scythes on the hubs | throws tyres | harpoon and nitro |
+| inferno | flame nozzle | leaks burning fuel | only the tractor, rockets |
+| sictransit | champagne bottles | a bodyguard in the roof | half a limousine, spikes |
+| triage | a turret | mends itself, stretchers | siren, ram, nitro |
+| undertaker | cannon and coffins | rockets | burns, a trail of fire |
+
+It hunts: `near` is where it likes to be (metres ahead of the player), `pass` where by turns, and `Car::m_hunt` makes it
+quicker (up to `chase`, more only out of sight) or slower to stay there; in the last half lap it only wants to win.
+Its engine, top speed and tyres are matched to the player's car (`bossMatch`), so a duel is one in any car. When it is
+wrecked the lap the player is on becomes the last.
+
+Measured with `--careersim --duels` (18 duels each, normal difficulty; `--fight` drives like somebody who wants to shoot
+it): before, the champion lost 0-17 % of its armour and the player won 91-100 %. Now a driver who only races wins 37-83 %
+and one who fights 88-100 %, in 60-100 % of the duels its last stage is reached (Petra's tanker 40 %). Pictures:
+`--shot ... --boss CAR --stage N [--fall SECONDS]`. The models come from `tools/cars3d/bosses.py`.
 
 ## The day passes (`Renderer::passDay`)
 

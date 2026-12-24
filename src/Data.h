@@ -79,6 +79,32 @@ struct GunDef
     Color       m_color = { 255, 210, 110, 255 };
 };
 
+/** @brief A stage of a champion's monster in the showdown (data/cars/bosses.txt, Boss.cpp). */
+struct StageDef
+{
+    struct Loss
+    {
+        std::string m_model;
+        Vector3     m_at = { 0, 0, 0 };
+        bool        m_burst = false;   ///< it lies there and blows up (else it is only thrown off)
+    };
+    std::string       m_name, m_car, m_model;
+    Text              m_title;
+    float             m_armor = 1.0f, m_until = 0.0f;                    ///< its armour (the first stage), down to which share it lasts
+    float             m_front = 1.0f, m_side = 1.0f, m_rear = 1.0f;      ///< the damage that gets through from there
+    float             m_near = 0.0f, m_chase = 1.0f, m_temper = -1.0f;   ///< metres ahead of the player it likes to be
+    float             m_pass = 0.0f;                                     ///< and where by turns, that the other gets a shot too (0 no turns)
+    std::string       m_gun, m_turret, m_look;                           ///< "" the car's own gun, "-" none
+    int               m_throw = -1, m_drop = -1;                         ///< FrontE, RearE
+    float             m_throwEvery = 6.0f, m_dropEvery = 4.0f, m_nitroEvery = 0.0f;
+    float             m_deal = 1.0f;                                     ///< its guns' and rockets' damage, times the usual
+    float             m_scythe = 0.0f, m_regen = 0.0f, m_mass = 0.0f, m_length = 0.0f;
+    bool              m_ram = false, m_trail = false, m_burning = false;
+    bool              m_hasFront = false, m_hasRoof = false;             ///< its own mounts
+    Vector3           m_mountFront = { 0, 0, 0 }, m_mountRoof = { 0, 0, 0 };
+    std::vector<Loss> m_losses;                                          ///< what falls off when it begins
+};
+
 /** @brief What the black market sells. */
 enum class GearE : int
 {
@@ -360,6 +386,7 @@ public:
     std::map<std::string, ModelDef>     m_models;
     std::map<std::string, CarDef>       m_cars;
     std::map<std::string, GunDef>       m_guns;
+    std::map<std::string, std::vector<StageDef>> m_stages;   ///< by car: its stages in the showdown
     std::map<std::string, GearDef>      m_gear;
     std::map<std::string, UpgradeDef>   m_upgrades;
     std::map<std::string, VenueDef>     m_venues;

@@ -384,6 +384,7 @@ std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
             s.m_car = d->m_boss;   // tuned as far as the champion's own car would be
             s.m_gun.clear();
         }
+        s.m_boss = ( o.m_showdown || o.m_final ) && d && d->m_champion;
         out.push_back( s );
     }
     int pos = (int)out.size();

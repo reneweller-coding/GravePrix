@@ -331,6 +331,7 @@ void World::ice()
         for ( size_t k = 0; k < m_ice.size(); ++k )
         {
             if ( !m_ice[k].m_open ) continue;
+            if ( c.m_stage >= 0 && m_ice[k].m_t < 2.0f ) continue;   // a monster's long wheelbase gets over what breaks under it
             const IceSpot &p = T.m_ice[k];
             float          r = p.m_r - 0.7f;
             if ( dist2( c.m_pos, p.m_pos ) > r * r ) continue;

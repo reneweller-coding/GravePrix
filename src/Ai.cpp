@@ -132,6 +132,7 @@ CarInput World::ai( int i )
     float trigger = clampf( c.m_setup.m_weapons * ( own ? 1.0f : dif.m_aiWeapons ), 0, 1 );
     bool  calm = c.m_finished;   // a lap of honour after the flag (also for the humans' cars)
     if ( calm ) skill = std::max( skill, 0.7f );
+    if ( c.m_stage >= 0 ) skill = std::max( skill, 0.85f );   // a champion
     float    v = c.speed();
     TrackPos tp = T.locate( c.m_pos, c.m_hint );
     const TrackSample &here = T.m_s[tp.m_i];
@@ -482,9 +483,19 @@ CarInput World::ai( int i )
     // Far off its line: slower.
     float off = std::fabs( tp.m_lat - ( here.m_line + a.m_lane ) );
     if ( off > 3 && a.m_cut < 0 ) want *= clampf( 1.0f - ( off - 3 ) * 0.04f, 0.6f, 1.0f );
+    if ( c.m_setup.m_fighter && m_boss >= 0 && !calm && m_cars[(size_t)m_boss].racing() )
+    {
+        // As a person who wants to shoot it: behind it, on its lane.
+        const Car &b = m_cars[(size_t)m_boss];
+        float      gap = b.m_dist - c.m_dist;
+        if ( gap < 9.0f && gap > -45.0f && c.m_dist < T.m_length * ( m_laps - 0.4f ) ) want *= 0.86f;
+        if ( gap > 5.0f && gap < 60.0f ) a.m_laneGoal = T.locate( b.m_pos, b.m_hint ).m_lat - here.m_line;
+    }
+    // A champion's monster stays where it wants to fight (Boss.cpp): never far ahead.
+    if ( c.m_stage >= 0 && c.m_hunt < 1.0f && !calm ) want *= 1.0f - ( 1.0f - c.m_hunt ) * 1.6f;
     // The field waits for the human a little, and chases them a little.
     for ( const Car &h : m_cars )
-        if ( h.m_setup.m_player && h.racing() && !calm && m_mode != ModeE::HEIST )
+        if ( h.m_setup.m_player && h.racing() && !calm && m_mode != ModeE::HEIST && c.m_stage < 0 )
         {
             float gap = c.m_dist - h.m_dist;
             want *= 1.0f - dif.m_rubber * clampf( gap / 160.0f, -1, 1 ) * 0.14f;

@@ -640,3 +640,7 @@ Der Mast des Geisterschiffs kippt! = The ghost ship's mast is coming down!
 Das Triebwerk reißt ab! = The engine has torn loose!
 %s reißt den Weg frei: Abkürzung offen! = %s smashes the way open: shortcut free!
 Mit dem Kopf durch die Wand = Head through the wall
+Monster zerlegt = Monster dismantled
+Zweite Etappe: %s = Second stage: %s
+Letzte Etappe: %s = Last stage: %s
+Erledigt = Finished

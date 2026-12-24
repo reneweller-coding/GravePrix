@@ -1,0 +1,191 @@
+# The champions' monsters in the showdown (docs/DESIGN.md "Monsters in stages"): each fights in three stages. When its
+# armour falls to "until" (a share of the whole), it loses what "shed" (thrown off) and "burst" (lies there and blows up)
+# name (model x y z on the car, z < 0 the nose) and goes on as the next one.
+#   armor         the monster's armour in the showdown, times the car's own (first stage only)
+#   front side rear   the share of guns' and explosions' damage that gets through from there
+#   near          where it likes to be: metres ahead of the player (< 0 behind); pass: and where by turns, 11 seconds each; chase: how much faster it can be to get there
+#   gun -         no gun; turret MODEL: the gun turns by itself, on the car's roof mount
+#   throw KIND SECONDS (rocket harpoon wreath), drop KIND SECONDS (mine spikes oil smoke coffin; look MODEL for a coffin)
+#   deal N        its guns' and rockets' damage, times the usual
+#   scythe N      damage per second to whoever drives beside it; trail 1: it leaves fire; nitro SECONDS; regen per second
+
+# ---------------------------------------------------------------------------------------------- Barry D. Alive, league 5
+stage crusher_1
+  car crusher
+  title "Die Pressplatte" title_en "The press plate"
+  model boss_crusher
+  armor 1.4
+  until 0.62
+  front 0.15 side 1.0 rear 1.0
+  near -8 chase 1.22
+  ram 1 temper 1.0
+
+stage crusher_2
+  car crusher
+  title "Schrott im Quadrat" title_en "Scrap, cubed"
+  model boss_crusher_2
+  shed shed_press 0 0.3 -2.8
+  until 0.30
+  near 15 chase 1.12
+  drop coffin 3.0 look haz_scrap
+
+stage crusher_3
+  car crusher
+  title "Nur noch der Motor" title_en "Nothing but engine"
+  model boss_crusher_3
+  shed shed_boom 0 1.0 2.1
+  burst shed_cube 0 1.0 1.2
+  near -5 chase 1.02
+  drop oil 5.0
+  temper 1.0
+
+# ------------------------------------------------------------------------------------------------- Jack Knife, league 4
+stage jackknife_1
+  car jackknife
+  title "Sensen an den Naben" title_en "Scythes on the hubs"
+  model boss_jackknife
+  armor 1.1
+  until 0.64
+  front 0.8 side 0.4 rear 1.0
+  near 0 chase 1.2 deal 0.55
+  scythe 10 temper 1.0
+
+stage jackknife_2
+  car jackknife
+  title "Reifenlager" title_en "The tyre store"
+  model boss_jackknife_2
+  shed shed_scythe 1.3 0.5 -1.95
+  shed shed_scythe -1.3 0.5 0.95
+  until 0.30
+  near 16 chase 1.1 deal 0.55
+  drop coffin 2.6 look haz_tyre
+
+stage jackknife_3
+  car jackknife
+  title "Messer raus" title_en "Knives out"
+  model boss_jackknife_3
+  shed shed_stack 0.9 0.9 -0.6
+  shed shed_knife 0 2.2 -1.7
+  near -12 chase 1.02 deal 0.7
+  throw harpoon 5.0
+  nitro 8.0 temper 0.9
+
+# ------------------------------------------------------------------------------------------------ Petra Leum, league 3
+stage inferno_1
+  car inferno
+  title "Die Flammendüse" title_en "The flame nozzle"
+  model boss_inferno
+  armor 0.85
+  until 0.64
+  front 0.7 side 1.0 rear 0.9
+  near -8 pass 14 chase 1.22 deal 0.6
+  gun flamer temper 0.9
+
+stage inferno_2
+  car inferno
+  title "Der Tank läuft aus" title_en "The tank is leaking"
+  model boss_inferno_2
+  shed shed_nozzle 0 0.7 -3.3
+  until 0.30
+  near 14 chase 1.1
+  gun - trail 1
+
+stage inferno_3
+  car inferno
+  title "Nur die Zugmaschine" title_en "Just the tractor"
+  model boss_inferno_3
+  burst shed_tank 0 0.8 1.0
+  length 4.0 mass 1700
+  front_mount 0 0.85 -2.05
+  near -10 pass 12 chase 1.03 deal 0.6
+  gun mg throw rocket 6.0 temper 0.9
+
+# ------------------------------------------------------------------------------------------------ Gloria Mundy, league 2
+stage sictransit_1
+  car sictransit
+  title "Champagner für alle" title_en "Champagne for everyone"
+  model boss_sictransit
+  armor 1.55
+  until 0.64
+  near 14 chase 1.16 deal 0.6
+  drop coffin 2.4 look haz_bottle
+
+stage sictransit_2
+  car sictransit
+  title "Der Leibwächter" title_en "The bodyguard"
+  model boss_sictransit_2
+  shed shed_crate 0 1.5 1.5
+  until 0.32
+  near 4 chase 1.1 deal 0.24
+  gun twinmg turret boss_gunner roof_mount 0 1.42 0.2
+
+stage sictransit_3
+  car sictransit
+  title "Die halbe Limousine" title_en "Half a limousine"
+  model boss_sictransit_3
+  burst shed_limo 0 0 1.8
+  length 4.2 mass 1200
+  front_mount 0 0.85 -1.4
+  near -6 chase 1.03 deal 0.7
+  drop spikes 7.0 nitro 7.0 temper 1.0
+
+# ---------------------------------------------------------------------------------------------- Major Casualty, league 1
+stage triage_1
+  car triage
+  title "Der Geschützturm" title_en "The gun turret"
+  model boss_triage
+  armor 1.0
+  until 0.66
+  front 0.45 side 0.9 rear 1.0
+  near 12 chase 1.14 deal 0.32
+  gun cannon turret boss_turret roof_mount 0 2.26 0.5
+
+stage triage_2
+  car triage
+  title "Selbstbehandlung" title_en "Physician, heal thyself"
+  model boss_triage_2
+  shed boss_turret 0 2.3 0.5
+  until 0.32
+  near 15 chase 1.1
+  gun - drop coffin 3.0 look haz_stretcher
+  regen 2.0
+
+stage triage_3
+  car triage
+  title "Notaufnahme" title_en "Casualty department"
+  model boss_triage_3
+  burst shed_ward 0 1.0 1.25
+  mass 2500
+  front_mount 0 1.05 -2.6
+  near -8 chase 1.03 deal 0.6
+  gun twinmg ram 1 nitro 8.0 temper 1.0
+
+# ---------------------------------------------------------------------------------------------- Mortimer Graves, the final
+stage undertaker_1
+  car undertaker
+  title "Der Trauerzug" title_en "The funeral procession"
+  model car_undertaker
+  armor 0.72
+  until 0.66
+  front 0.5 side 0.8 rear 1.0
+  near 13 chase 1.12 deal 0.4
+  gun cannon drop coffin 3.0
+
+stage undertaker_2
+  car undertaker
+  title "Das letzte Geleit" title_en "The last escort"
+  model boss_undertaker_2
+  shed shed_gilt 1.0 1.05 1.4
+  shed shed_gilt -1.0 1.05 1.4
+  until 0.32
+  near -14 pass 12 chase 1.08 deal 0.4
+  gun cannon throw rocket 6.0
+
+stage undertaker_3
+  car undertaker
+  title "Asche zu Asche" title_en "Ashes to ashes"
+  model boss_undertaker_3
+  shed shed_candles 0.8 1.8 1.4
+  shed shed_candles -0.8 1.8 1.4
+  near 6 chase 1.03 deal 0.45
+  gun cannon trail 1 burning 1 nitro 9.0 temper 1.0

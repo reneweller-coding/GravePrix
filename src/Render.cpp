@@ -1257,6 +1257,7 @@ Shader loadLit( const char *body )
 /** @return whether front gear stands on a car's roof */
 bool carriesPod( const Car &c )
 {
+    if ( c.m_stage >= 0 ) return false;   // a champion's monster has it built in
     for ( int n : c.m_front )
         if ( n > 0 ) return true;
     return false;
@@ -3450,7 +3451,7 @@ void Renderer::throwWheel( const Car &c, int corner )
 {
     // The wheel that came off (Car::m_wheelOff's corners) rolls on by itself, wobbles and falls over.
     float side = corner & 1 ? 1.0f : -1.0f;
-    const ModelMesh &m = g.m_forge.get( g_data, c.m_def->m_model, c.m_setup.m_paint );
+    const ModelMesh &m = g.m_forge.get( g_data, c.model(), c.m_setup.m_paint );
     for ( const WheelSpot &ws : m.m_wheels )
     {
         if ( ws.m_front != ( corner < 2 ) || ws.m_pos.x * side <= 0 ) continue;
@@ -3602,7 +3603,7 @@ void Renderer::drawDebris( bool shadow )
             }
             continue;
         }
-        const ModelMesh &dm = modelOf( d.m_model );
+        const ModelMesh &dm = d.m_car ? g.m_forge.get( g_data, d.m_model, d.m_paints ) : modelOf( d.m_model );   // a monster's part: its paint
         if ( !shadow ) setVec4( g.m_lit, "tint", { d.m_paint.r / 255.0f * 1.4f, d.m_paint.g / 255.0f * 1.4f, d.m_paint.b / 255.0f * 1.4f, 0 } );
         if ( !dm.m_hasBase ) continue;
         Matrix xf = place( { d.m_pos.x, d.m_pos.z }, d.m_rot, d.m_pos.y - 0.04f );
@@ -3713,6 +3714,7 @@ void Renderer::events( const World &w )
             if ( e.m_kind == 1 )
                 puff( { at.x, 0.8f, at.z }, 16, 5.0f, 2.2f, { 150, 140, 125, 230 }, { 170, 160, 145, 0 }, 2.2f, T_SMOKE, false );
             break;
+        case EvE::STAGE: stageEvent( e, w ); break;
         case EvE::EXPLODE:
         {
             float r = e.m_power;
@@ -3798,6 +3800,16 @@ void Renderer::events( const World &w )
                 celebrate();
             break;
         case EvE::COFFIN:
+            if ( e.m_kind == 1 && !e.m_text.empty() )
+            {
+                // Not a coffin, but what a monster threw: foam and glass, rubber, scrap.
+                bool  bottle = e.m_text == "haz_bottle", tyre = e.m_text == "haz_tyre";
+                Color bit = bottle ? Color{ 60, 120, 70, 255 } : tyre ? Color{ 30, 29, 28, 255 } : Color{ 168, 160, 150, 255 };
+                puff( { at.x, 0.8f, at.z }, 16, 8.0f, 0.26f, bit, { bit.r, bit.g, bit.b, 0 }, 1.1f, T_CHIP, false );
+                if ( bottle ) puff( { at.x, 0.8f, at.z }, 26, 7.0f, 0.7f, { 255, 246, 220, 230 }, { 255, 246, 220, 0 }, 1.0f, T_SOFT, false );
+                else if ( !tyre ) puff( { at.x, 0.8f, at.z }, 14, 9.0f, 0.22f, { 255, 225, 150, 255 }, { 255, 90, 10, 0 }, 0.5f, T_SPARK, true );
+                break;
+            }
             if ( e.m_kind == 1 )
             {
                 // Oak in splinters, a brass handle, lilies.
@@ -3880,6 +3892,7 @@ void Renderer::update( const World &w, float dt )
     }
     m_fountains.erase( std::remove_if( m_fountains.begin(), m_fountains.end(), []( const auto &f ) { return f.second <= 0; } ),
                        m_fountains.end() );
+    bossParticles( w, dt );    // the champions' monsters: fires, fuses (RenderPlaces.cpp)
     placeParticles( w, dt );   // jets, planes' lights, drops from the tunnel's roof (RenderPlaces.cpp)
     // The bells of crossings and bridges, and where a rock is about to land: blinking lights.
     bool blink = std::fmod( w.m_time, 0.9f ) < 0.45f;
@@ -4222,7 +4235,7 @@ void Renderer::lights( const World &w )
         for ( const Car &c : w.m_cars )
         {
             if ( c.m_wrecked || dist2( c.m_pos, m_view.m_focus ) > 70.0f * 70.0f ) continue;
-            const ModelMesh &m = g.m_forge.get( g_data, c.m_def->m_model, c.m_setup.m_paint );
+            const ModelMesh &m = g.m_forge.get( g_data, c.model(), c.m_setup.m_paint );
             Matrix           xf = place( c.m_pos, c.m_head );
             int              n = 0;
             for ( const LightSpot &l : m.m_lights )
@@ -4803,7 +4816,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     }
     else if ( c.m_gone )
         return;
-    const ModelMesh &m = g.m_forge.get( g_data, c.m_def->m_model, c.m_setup.m_paint );
+    const ModelMesh &m = g.m_forge.get( g_data, c.model(), c.m_setup.m_paint );
     // On a ramp and in the air the nose follows the way it goes.
     lift += c.m_y;
     float sunk = c.m_dunk > 0 ? clampf( ( 1.5f - c.m_dunk ) / 0.9f, 0.0f, 1.0f ) : 0.0f;   // in a hole in the ice, nose first
@@ -4883,7 +4896,16 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         Matrix           xf = MatrixMultiply( MatrixTranslate( at.x, at.y, at.z ), base );
         if ( gm.m_hasBase ) DrawMesh( gm.m_base, mat, xf );
     };
-    attach( gunModel, c.m_def->m_mountFront );
+    if ( c.m_st && !c.m_st->m_turret.empty() )
+    {
+        // A turret (or a bodyguard) that aims by itself.
+        const ModelMesh &gm = g.m_forge.get( g_data, c.m_st->m_turret, c.m_setup.m_paint );
+        Vector3          at = c.m_st->m_mountRoof;
+        if ( gm.m_hasBase )
+            DrawMesh( gm.m_base, mat, MatrixMultiply( MatrixMultiply( MatrixRotateY( -wrapRad( c.m_turret - c.m_head ) ), MatrixTranslate( at.x, at.y, at.z ) ), base ) );
+    }
+    else if ( !c.m_st || c.m_st->m_gun != "-" )
+        attach( gunModel, c.m_st && c.m_st->m_hasFront ? c.m_st->m_mountFront : c.m_def->m_mountFront );
     if ( carriesPod( c ) )
         attach( c.m_front[c.m_frontSel] <= 0 || c.m_frontSel == (int)FrontE::ROCKET ? "_pod" : c.m_frontSel == (int)FrontE::HARPOON ? "_harpoon_gun" : "_wreath",
                 c.m_def->m_mountRoof );
@@ -4927,7 +4949,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     if ( i == m_roofCoffin ) attach( "_coffin", { c.m_def->m_mountRoof.x, c.m_def->m_mountRoof.y + 0.05f, c.m_def->m_mountRoof.z + 0.3f } );
     int rear = 0;
     for ( int r = 0; r < (int)RearE::COUNT; ++r ) rear += c.m_rear[r];
-    if ( rear > 0 ) attach( "_rack", c.m_def->m_mountRear );
+    if ( rear > 0 && c.m_stage < 0 ) attach( "_rack", c.m_def->m_mountRear );
 }
 
 void Renderer::drawScene( const World &w, bool shadow )
@@ -5068,6 +5090,12 @@ void Renderer::drawScene( const World &w, bool shadow )
     }
     drawFloes( w, lit );
     drawBreaks( w, lit, shadow );
+    for ( const Lost &l : w.m_lost )
+    {
+        // What a monster lost, before it blows up (Boss.cpp).
+        const ModelMesh &m = g.m_forge.get( g_data, l.m_model, l.m_car >= 0 ? w.m_cars[(size_t)l.m_car].m_setup.m_paint : Paint() );
+        if ( m.m_hasBase ) DrawMesh( m.m_base, lit, place( l.m_pos, l.m_head, l.m_y ) );
+    }
     for ( const Barrel &b : w.m_barrels )
         if ( !b.m_gone )
         {
@@ -5089,9 +5117,16 @@ void Renderer::drawScene( const World &w, bool shadow )
     {
         if ( h.m_kind == Hazard::COFFIN )
         {
-            const ModelMesh &m = modelOf( "_bier" );
+            const ModelMesh &m = modelOf( h.m_look.empty() ? "_bier" : h.m_look );
             float            sway = 0.05f * std::sin( h.m_age * 9.0f );
-            if ( m.m_hasBase ) DrawMesh( m.m_base, lit, place( h.m_pos, headingOf( h.m_dir ) + sway, 0.0f ) );
+            Matrix           xf = place( h.m_pos, headingOf( h.m_dir ) + sway, 0.0f );
+            if ( h.m_look == "haz_tyre" || h.m_look == "haz_bottle" )
+            {
+                // They roll, about their own middle.
+                float r = h.m_look == "haz_tyre" ? 0.62f : 0.42f;
+                xf = MatrixMultiply( MatrixMultiply( MatrixTranslate( 0, -r, 0 ), MatrixRotateX( -h.m_roll / r ) ), MatrixMultiply( MatrixTranslate( 0, r, 0 ), xf ) );
+            }
+            if ( m.m_hasBase ) DrawMesh( m.m_base, lit, xf );
         }
         else if ( h.m_kind == Hazard::MINE )
         {

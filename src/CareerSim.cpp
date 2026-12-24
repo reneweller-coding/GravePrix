@@ -158,15 +158,24 @@ int toolCareerSim( const Options &opt )
         field[player].m_novice = (float)opt.num( "--novice", 0.0f );
         field[player].m_hands = (float)opt.num( "--hands", 0.0f );
         field[player].m_assist = std::clamp( (int)opt.num( "--assist", 1.0f ), 0, 2 );   // 0 off, 1 on, 2 brake help
+        field[player].m_fighter = opt.has( "--fight" );   // goes for the champion's monster instead of only racing it
         field[player].m_aggression = 0.5f;
         field[player].m_weapons = 0.7f;
         World world;
         world.init( t, field, o.m_mode, difficulty, seed + (uint32_t)c.m_day * 77 );
         std::vector<CarInput> none( field.size() );
+        float nearTime = 0.0f;   // how long a champion's monster was within sight
         float styled[(int)StyleE::COUNT] = {};   // the applause by its kinds
         while ( world.m_phase != World::PhaseE::DONE && world.m_time < 600 )
         {
             world.step( none );
+            if ( world.m_boss >= 0 && len( sub( world.m_cars[(size_t)world.m_boss].m_pos, world.m_cars[(size_t)player].m_pos ) ) < 40.0f ) nearTime += 1.0f / 60.0f;
+            if ( opt.has( "--trace" ) && world.m_boss >= 0 && world.m_time > 1.0f && std::fmod( world.m_time, (float)opt.num( "--trace", 6 ) ) < 1.0f / 60.0f )
+            {
+                const Car &b = world.m_cars[(size_t)world.m_boss], &p = world.m_cars[(size_t)player];
+                printf( "    %5.0fs gap %6.1f hunt %.2f v %4.1f/%4.1f top %4.1f/%4.1f grip %.2f/%.2f power %.1f/%.1f stage %d hp %.0f%% me %.0f%% s %.0f lat %.1f cut %d stuck %.1f back %.1f\n", world.m_time, b.m_dist - p.m_dist, b.m_hunt,
+                        b.speed(), p.speed(), b.m_top, p.m_top, b.m_grip, p.m_grip, b.m_power, p.m_power, b.m_stage + 1, 100 * b.m_hp / b.m_maxHp, 100 * p.m_hp / p.m_maxHp, b.m_s, world.m_track->locate( b.m_pos, b.m_hint ).m_lat, b.m_ai.m_cut, b.m_ai.m_stuck, b.m_ai.m_reverse );
+            }
             for ( const Event &ev : world.m_events )
                 if ( ev.m_type == EvE::STYLE && ev.m_car == player ) styled[std::clamp( ev.m_kind, 0, (int)StyleE::COUNT - 1 )] += ev.m_power;
         }
@@ -190,6 +199,12 @@ int toolCareerSim( const Options &opt )
                     return 0;
                 }(), kind.c_str(), o.m_track.c_str(), r.m_place, r.m_wrecked ? " (wrecked)" : "", r.m_dead.empty() ? "" : " +dead", r.m_total );
         if ( gap > 0 ) printf( "  %.1f s behind", gap );
+        if ( duel && world.m_cars.size() == 2 )
+        {
+            const Car &b = world.m_cars[(size_t)( 1 - player )];
+            printf( "  stage %d (at %.0f s) near %.0f%% ", b.m_stage + 1, b.m_stageAt, 100.0f * nearTime / std::max( 1.0f, world.m_time ) );
+            printf( "  boss %.0f%% in %.0f s, me %.0f%%", 100.0f * std::max( 0.0f, b.m_hp ) / b.m_maxHp, world.m_time, 100.0f * std::max( 0.0f, me.m_hp ) / me.m_maxHp );
+        }
         printf( "  applause %d (pot %.0f:", r.m_applause, me.m_pot );
         for ( float s : styled ) printf( " %.0f", s );
         printf( ")" );

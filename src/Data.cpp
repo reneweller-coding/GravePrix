@@ -101,7 +101,7 @@ std::string pickLine( const Says &de, const Says &en, const std::string &event, 
 
 const std::vector<std::string> BlockTypes = { "model",  "car",       "gun",   "gear",       "upgrade", "venue",
                                               "track",  "rival",     "character", "league", "difficulty",
-                                              "news",   "ad",        "story", "story_en",   "sponsor", "scene", "award" };
+                                              "news",   "ad",        "story", "story_en",   "sponsor", "scene", "award", "stage" };
 
 }   // namespace
 
@@ -416,6 +416,63 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
     if ( t.m_title.empty() ) t.m_title.m_de = t.m_name;
 }
 
+void readStage( const Block &b, StageDef &s, std::vector<std::string> &errors )
+{
+    // Several keys may stand on a line, words as values too ("gun twinmg turret boss_gunner").
+    static const char *rears[] = { "mine", "spikes", "oil", "smoke", "coffin" }, *fronts[] = { "rocket", "harpoon", "wreath" };
+    Props p( b );
+    s.m_title = p.text( "title" );
+    for ( const Line &l : b.m_lines )
+    {
+        std::vector<std::string> w = l.m_args;
+        w.insert( w.begin(), l.m_key );
+        if ( l.m_key == "title" ) continue;
+        auto num = [&]( size_t k, float def ) { return k < w.size() ? toNumber( w[k], def ) : def; };
+        auto word = [&]( size_t k ) { return k < w.size() ? w[k] : std::string(); };
+        for ( size_t k = 0; k < w.size(); ++k )
+        {
+            const std::string &key = w[k];
+            float              v = num( k + 1, 0.0f );
+            if ( key == "car" ) s.m_car = word( ++k );
+            else if ( key == "model" ) s.m_model = word( ++k );
+            else if ( key == "gun" ) s.m_gun = word( ++k );
+            else if ( key == "turret" ) s.m_turret = word( ++k );
+            else if ( key == "look" ) s.m_look = word( ++k );
+            else if ( key == "armor" ) s.m_armor = v, ++k;
+            else if ( key == "until" ) s.m_until = v, ++k;
+            else if ( key == "front" ) s.m_front = v, ++k;
+            else if ( key == "side" ) s.m_side = v, ++k;
+            else if ( key == "rear" ) s.m_rear = v, ++k;
+            else if ( key == "near" ) s.m_near = v, ++k;
+            else if ( key == "pass" ) s.m_pass = v, ++k;
+            else if ( key == "chase" ) s.m_chase = v, ++k;
+            else if ( key == "temper" ) s.m_temper = v, ++k;
+            else if ( key == "nitro" ) s.m_nitroEvery = v, ++k;
+            else if ( key == "deal" ) s.m_deal = v, ++k;
+            else if ( key == "scythe" ) s.m_scythe = v, ++k;
+            else if ( key == "regen" ) s.m_regen = v, ++k;
+            else if ( key == "mass" ) s.m_mass = v, ++k;
+            else if ( key == "length" ) s.m_length = v, ++k;
+            else if ( key == "ram" ) s.m_ram = v != 0, ++k;
+            else if ( key == "trail" ) s.m_trail = v != 0, ++k;
+            else if ( key == "burning" ) s.m_burning = v != 0, ++k;
+            else if ( key == "throw" || key == "drop" )
+            {
+                bool front = key == "throw";
+                int &kind = front ? s.m_throw : s.m_drop;
+                for ( int q = 0; q < ( front ? 3 : 5 ); ++q )
+                    if ( word( k + 1 ) == ( front ? fronts[q] : rears[q] ) ) kind = q;
+                ( front ? s.m_throwEvery : s.m_dropEvery ) = std::max( 1.0f, num( k + 2, 5.0f ) );
+                k += 2;
+            }
+            else if ( key == "front_mount" ) s.m_hasFront = true, s.m_mountFront = { v, num( k + 2, 0 ), num( k + 3, 0 ) }, k += 3;
+            else if ( key == "roof_mount" ) s.m_hasRoof = true, s.m_mountRoof = { v, num( k + 2, 0 ), num( k + 3, 0 ) }, k += 3;
+            else if ( key == "shed" || key == "burst" ) s.m_losses.push_back( { word( k + 1 ), { num( k + 2, 0 ), num( k + 3, 0 ), num( k + 4, 0 ) }, key == "burst" } ), k += 4;
+            else errors.push_back( l.where() + ": stage \"" + b.m_name + "\": unknown word \"" + key + "\"" );
+        }
+    }
+}
+
 void readRival( const Block &b, RivalDef &r )
 {
     Props p( b );
@@ -491,6 +548,13 @@ bool Catalog::load( const std::string &dir )
         {
             dup( b, m_cars.count( b.m_name ) > 0 );
             readCar( b, m_cars[b.m_name] );
+        }
+        else if ( t == "stage" )
+        {
+            StageDef s;
+            s.m_name = b.m_name;
+            readStage( b, s, m_errors );
+            m_stages[s.m_car].push_back( s );
         }
         else if ( t == "gun" )
         {
@@ -741,6 +805,18 @@ void Catalog::check()
         if ( !r.m_boss.empty() && !m_cars.count( r.m_boss ) )
             m_warnings.push_back( "rival " + n + ": no boss car \"" + r.m_boss + "\"" );
     }
+    for ( const auto &[n, list] : m_stages )
+        for ( const StageDef &s : list )
+        {
+            if ( !m_cars.count( n ) ) m_errors.push_back( "stage " + s.m_name + ": no car \"" + n + "\"" );
+            if ( !s.m_gun.empty() && s.m_gun != "-" && !m_guns.count( s.m_gun ) ) m_errors.push_back( "stage " + s.m_name + ": no gun \"" + s.m_gun + "\"" );
+            std::vector<std::string> models = { s.m_model };
+            if ( !s.m_turret.empty() ) models.push_back( s.m_turret );
+            if ( !s.m_look.empty() ) models.push_back( s.m_look );
+            for ( const StageDef::Loss &q : s.m_losses ) models.push_back( q.m_model );
+            for ( const std::string &m : models )
+                if ( !m_models.count( m ) ) m_errors.push_back( "stage " + s.m_name + ": no model \"" + m + "\"" );
+        }
     for ( const auto &[n, s] : m_scenes )
     {
         if ( !m_venues.count( s.m_venue ) ) m_warnings.push_back( "scene " + n + ": no venue \"" + s.m_venue + "\"" );

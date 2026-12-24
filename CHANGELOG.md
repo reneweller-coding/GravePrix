@@ -11,6 +11,10 @@ Eight more ideas:
 - **Walls to drive through:** gates, sheds, barns, greenhouses and tents now stand on many side ways, and on some tracks
   a hoarding right across the road. Drive fast enough and they burst into boards, bricks and glass that stay where they
   fall. Whoever makes the hole opens the shortcut for everybody, so choose your moment.
+- **Champions' monsters in stages:** a showdown is now a fight. Each champion's machine has three lives of its own: Barry's
+  crusher loses its press and throws scrap, Petra's tanker leaks fire and in the end only the tractor is left, half of
+  Gloria's limousine drives on without the other half. They hunt you, stay close and change what they do each time; what
+  falls off lies on the road, and with it ammunition and a wrench.
 
 Eight ideas for more weight, more light and a track that does not stay the same:
 

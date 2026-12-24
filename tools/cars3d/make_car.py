@@ -1,7 +1,7 @@
 """Models a Grave Prix car in Blender from its description in tools/cars3d/cars.json and exports a GLB the game loads
 instead of the Forge's parts (src/Forge.cpp, assets/cars/<model>.glb).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
+    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
     ... -- car_rustbucket --spec tools/cars3d/cars.json --out assets/cars/car_rustbucket.glb [--blend work/cars3d/rust.blend]
 
 Everything is built in game space (x right, y up, -z the nose, metres, y = 0 the ground) and turned into Blender's
@@ -751,6 +751,34 @@ def part_cone(p):
     return bm
 
 
+def part_lathe(p):
+    """A turned shape: profile points (radius, along) round the axis 'z' (default), 'x' or 'y'; closed at radius 0."""
+    bm = bmesh.new()
+    seg, rings = p.get("seg", 16), []
+    for r, t in p["profile"]:
+        if r < 1e-4:
+            rings.append([bm.verts.new((0, 0, t))])
+        else:
+            rings.append([bm.verts.new((r * math.cos(2 * math.pi * k / seg), r * math.sin(2 * math.pi * k / seg), t)) for k in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        for k in range(seg):
+            k1 = (k + 1) % seg
+            quad = [a[k % len(a)], a[k1 % len(a)], b[k1 % len(b)], b[k % len(b)]]
+            quad = [v for i, v in enumerate(quad) if v not in quad[:i]]
+            if len(quad) >= 3:
+                bm.faces.new(quad)
+    for ring in (rings[0], rings[-1]):
+        if len(ring) > 1:
+            bm.faces.new(ring)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    axis = p.get("axis", "z")
+    if axis == "y":
+        bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(-math.pi / 2, 3, "X"), verts=bm.verts[:])
+    elif axis == "x":
+        bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, "Y"), verts=bm.verts[:])
+    return bm
+
+
 def part_poly(p):
     """A flat plate: points (z, y) in the side plane, 'thick' along x."""
     bm = bmesh.new()
@@ -894,6 +922,8 @@ def build_parts(spec, body, B):
                 bm = part_cone(p)
             elif kind == "poly":
                 bm = part_poly(p)
+            elif kind == "lathe":
+                bm = part_lathe(p)
             else:
                 raise SystemExit("unknown part kind " + kind)
             at = Vector(p.get("at", (0, p.get("y", 0), 0)))
@@ -981,6 +1011,33 @@ Builder.face_from = face_from
 # ------------------------------------------------------------------------------------------------------------- main
 
 
+def export(name, out, blend, obs, mats):
+    # Into Blender's z-up frame (game (x, y, z) -> Blender (x, -z, y)), triangulated.
+    turn = Matrix.Rotation(math.pi / 2, 4, "X")
+    tris = 0
+    for ob in obs:
+        ob.data.transform(turn)
+        bm = bmesh.new()
+        bm.from_mesh(ob.data)
+        bmesh.ops.triangulate(bm, faces=bm.faces[:])
+        bm.to_mesh(ob.data)
+        bm.free()
+        tris += len(ob.data.polygons)
+        print("  %-8s %5d" % (ob.name, len(ob.data.polygons)))
+    print("%s: %d triangles, %d materials" % (name, tris, len(mats.mats)))
+
+    os.makedirs(os.path.dirname(out), exist_ok=True)
+    for ob in bpy.context.scene.objects:
+        ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_apply=True,
+                              export_normals=True, export_texcoords=False, export_materials="EXPORT",
+                              export_cameras=False, export_lights=False)
+    print("wrote", out)
+    if blend:
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend))
+
+
+
 def main():
     argv = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
     here = os.path.dirname(os.path.abspath(__file__))
@@ -999,6 +1056,11 @@ def main():
 
     bpy.ops.wm.read_factory_settings(use_empty=True)
     mats = Materials()
+    if "body" not in spec:   # a piece on its own (what a champion's monster loses)
+        P = Builder(mats)
+        build_parts(spec, None, P)
+        export(name, out, blend, [P.object("parts", 40)], mats)
+        return
     modern = spec["body"].get("style") == "modern"
     body = ModernBody(spec) if modern else Body(spec)
 
@@ -1018,7 +1080,7 @@ def main():
     if spec["body"].get("subsurf", 0):
         subdivide(body_ob, spec["body"]["subsurf"])
     apply_boolean(body_ob, cutters(spec, mats))
-    if modern:
+    if modern and "glass" in spec:
         paint_glass(spec, body, body_ob, mats)
     paint_regions(spec, body_ob, mats, rng)
     smooth(body_ob.data, spec["body"].get("smooth", 38))
@@ -1046,29 +1108,7 @@ def main():
     decals = build_decals(spec, {"body": body_ob, "cabin": cabin or body_ob}, mats, rng)
     decals += build_strips(spec, body_ob, mats)
 
-    # Into Blender's z-up frame (game (x, y, z) -> Blender (x, -z, y)), triangulated.
-    turn = Matrix.Rotation(math.pi / 2, 4, "X")
-    tris = 0
-    for ob in [o for o in (body_ob, lips, cabin, parts) if o] + decals:
-        ob.data.transform(turn)
-        bm = bmesh.new()
-        bm.from_mesh(ob.data)
-        bmesh.ops.triangulate(bm, faces=bm.faces[:])
-        bm.to_mesh(ob.data)
-        bm.free()
-        tris += len(ob.data.polygons)
-        print("  %-8s %5d" % (ob.name, len(ob.data.polygons)))
-    print("%s: %d triangles, %d materials" % (name, tris, len(mats.mats)))
-
-    os.makedirs(os.path.dirname(out), exist_ok=True)
-    for ob in bpy.context.scene.objects:
-        ob.select_set(True)
-    bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_apply=True,
-                              export_normals=True, export_texcoords=False, export_materials="EXPORT",
-                              export_cameras=False, export_lights=False)
-    print("wrote", out)
-    if blend:
-        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(blend))
+    export(name, out, blend, [o for o in (body_ob, lips, cabin, parts) if o] + decals, mats)
 
 
 main()

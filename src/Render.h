@@ -439,6 +439,8 @@ private:
     void drawFloes( const World &w, const Material &mat );
     void iceEvent( const Event &e, const World &w );
     void drawBreaks( const World &w, const Material &mat, bool shadow );   ///< walls, sheds and hoardings, and what is left of them
+    void bossParticles( const World &w, float dt );                     ///< burning fuel, a lost tank's fuse, a burning hearse
+    void stageEvent( const Event &e, const World &w );                  ///< a champion's monster loses its armour
     void breakEvent( const Event &e, const World &w );                     ///< one bursts: boards, bricks, dust
     void drawModel( const std::string &name, Matrix xf, const Material &mat );   ///< a model by its name
     void addLight( Vector3 p, Color c, float r, float power );           ///< a light of this picture, while there is room

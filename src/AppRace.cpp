@@ -968,7 +968,8 @@ void App::raceEvents()
             }
             break;
         case EvE::COFFIN:
-            play( e.m_kind == 0 ? SfxE::COFFIN_DROP : SfxE::COFFIN_BREAK, e.m_pos, 0.9f );
+            if ( e.m_text.empty() ) play( e.m_kind == 0 ? SfxE::COFFIN_DROP : SfxE::COFFIN_BREAK, e.m_pos, 0.9f );
+            else play( e.m_kind == 0 ? SfxE::COFFIN_DROP : e.m_text == "haz_bottle" ? SfxE::GLASS : e.m_text == "haz_tyre" ? SfxE::TIRE_BURST : SfxE::METAL_CRUNCH, e.m_pos, 0.9f, e.m_kind == 0 ? 1.4f : 1.0f );
             if ( mine && e.m_kind == 1 ) m_rumbleLow += 0.6f;
             break;
         case EvE::NITRO:
@@ -1033,6 +1034,27 @@ void App::raceEvents()
             }
             else if ( e.m_kind == 2 ) m_audio.play( SfxE::POWER_UP, 0, 0.7f );
             break;
+        case EvE::STAGE:
+        {
+            // The champion's monster loses its armour: a blast, a breath of silence, its words, what comes next.
+            play( SfxE::EXPLOSION_BIG, e.m_pos, 1.0f, 0.85f );
+            play( SfxE::METAL_CRUNCH, e.m_pos, 1.0f, 0.7f );
+            m_audio.duck( 0.75f, 0.6f );
+            m_shake += 0.8f;
+            m_rumbleLow += 0.9f;
+            m_bossFlash = 1.6f;
+            const Car      &b = m_world.m_cars[(size_t)e.m_car];
+            const RivalDef *d = g_data.rival( b.m_setup.m_rival );
+            if ( d )
+            {
+                for ( size_t q = m_bubbles.size(); q-- > 0; )
+                    if ( m_bubbles[q].m_who == d->m_name ) m_bubbles.erase( m_bubbles.begin() + (long long)q );
+                bubble( d->m_name, d->line( e.m_kind == 1 ? "stage2" : "stage3", 0 ), d->m_colors[0] );
+            }
+            if ( b.m_st ) m_feed.push_back( { tf( e.m_kind == 1 ? "Zweite Etappe: %s" : "Letzte Etappe: %s", b.m_st->m_title.get().c_str() ), 5.0f } );
+            speak( e.m_kind == 1 ? "boss2" : "boss3" );
+            break;
+        }
         case EvE::BREAK:
         {
             // A wall bursts: by what it is made of; the roof over it a little later and lower.
@@ -1235,7 +1257,8 @@ void App::raceEvents()
             if ( mine )
             {
                 static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
-                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch", "Mit dem Kopf durch die Wand" };
+                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch", "Mit dem Kopf durch die Wand",
+                                               "Monster zerlegt" };
                 StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
                 Trick  tr;
                 tr.m_time = 2.2f;
@@ -1510,6 +1533,31 @@ void App::raceHud()
             DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), w, 26 * ui::k() }, { 0, 0, 0, 150 } );
             DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), 4 * ui::k(), 26 * ui::k() }, c.m_setup.m_paint.m_c[0] );
             ui::text( tag, p.x, p.y - 29 * ui::k(), 20, ui::Ink, ui::AlignE::CENTER );
+        }
+    }
+    // The champion's monster: its armour in stages, across the top.
+    if ( m_world.m_boss >= 0 )
+    {
+        const Car &b = m_world.m_cars[(size_t)m_world.m_boss];
+        auto       it = g_data.m_stages.find( b.m_setup.m_car );
+        if ( b.m_st && it != g_data.m_stages.end() )
+        {
+            float     k = ui::k(), w = 620 * k, x = ( GetScreenWidth() - w ) * 0.5f, y = 18 * k;
+            Rectangle r = { x, y, w, 84 * k };
+            ui::panel( r, 0.62f );
+            m_bossFlash = std::max( 0.0f, m_bossFlash - GetFrameTime() );
+            ui::text( b.m_setup.m_driver, x + 18 * k, y + 8 * k, 28, ui::Ink );
+            ui::text( b.m_wrecked ? std::string( T( "Erledigt" ) ) : b.m_st->m_title.get(), x + w - 18 * k, y + 10 * k, 24, m_bossFlash > 0 ? ui::Warn : ui::Gold, ui::AlignE::RIGHT );
+            // One bar per stage, the last one left: each as wide as its share.
+            float full = w - 36 * k, at = x + 18 * k + full, gap = 5 * k, hp = b.m_maxHp > 0 ? b.m_hp / b.m_maxHp : 0.0f, top = 1.0f;
+            for ( size_t s = 0; s < it->second.size(); ++s )
+            {
+                float low = it->second[s].m_until, share = clampf( ( hp - low ) / std::max( 0.01f, top - low ), 0.0f, 1.0f ), wide = full * ( top - low );
+                at -= wide;
+                bool now = (int)s == b.m_stage;
+                ui::bar( { at, y + 48 * k, wide - ( s + 1 < it->second.size() ? 0.0f : 0.0f ) - gap, 20 * k }, share, now && m_bossFlash > 0 && std::fmod( m_bossFlash, 0.3f ) > 0.15f ? ui::Ink : now ? ui::Warn : Color{ 150, 60, 50, 255 } );
+                top = low;
+            }
         }
     }
     // The debtor or the hearse: always named.

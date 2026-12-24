@@ -188,10 +188,30 @@ int toolShot( const Options &opt )
     World                 world;
     std::vector<CarSetup> field = testField( opt.value( "--car" ) );
     for ( CarSetup &s : field ) s.m_hpShare = opt.num( "--hurt", 1.0f );   // every car this damaged from the start
+    if ( std::string boss = opt.value( "--boss" ); !boss.empty() )
+    {
+        field[0].m_car = boss;
+        field[0].m_boss = true;
+        field[0].m_gun.clear();
+        for ( const auto &[key, d] : g_data.m_rivals )
+            if ( d.m_boss == boss || d.m_car == boss )
+                for ( int q = 0; q < 3; ++q ) field[0].m_paint.m_c[q] = d.m_colors[q];
+        if ( field.size() > 1 ) field[1].m_player = true;
+    }
     std::string mode = opt.value( "--mode" ), weapon = opt.value( "--weapon" );
     if ( mode == "heist" ) field.insert( field.begin(), moneyTruck() );
     world.init( t, field, t.m_arena ? ModeE::DERBY : mode == "heist" ? ModeE::HEIST : mode == "last" ? ModeE::LAST : ModeE::RACE, 2, 11 );
     float seconds = opt.num( "--time", 6.0f );
+    // --boss CAR [--stage N] [--fall SECONDS]: a champion's monster among them in its N-th stage, which it reaches that
+    // long before the picture.
+    if ( int stage = (int)opt.num( "--stage", 1 ); world.m_boss >= 0 )
+        for ( int k = 1; k < stage - ( opt.has( "--fall" ) ? 1 : 0 ); ++k )
+        {
+            Car &c = world.m_cars[(size_t)world.m_boss];
+            c.m_hp = c.m_st->m_until * c.m_maxHp;
+            world.hurt( world.m_boss, 1.0f, c.m_pos );
+        }
+    world.m_lost.clear();
     std::vector<CarInput> none( field.size() );
     for ( int k = 0; k < (int)( seconds * 60 ); ++k )
     {
@@ -210,6 +230,12 @@ int toolShot( const Options &opt )
                     c.m_hint = t.locate( c.m_pos, -1 ).m_i;
                     break;
                 }
+        if ( opt.has( "--fall" ) && world.m_boss >= 0 && k == (int)( ( seconds - opt.num( "--fall", 0.5f ) ) * 60 ) )
+        {
+            Car &c = world.m_cars[(size_t)world.m_boss];
+            c.m_hp = c.m_st->m_until * c.m_maxHp;
+            world.hurt( world.m_boss, 1.0f, c.m_pos );
+        }
         // --smash SECONDS: that long before the picture the leading cars are hit hard from all sides, the first wrecked.
         if ( opt.has( "--smash" ) && k == (int)( ( seconds - opt.num( "--smash", 0.6f ) ) * 60 ) )
             for ( int i = 0; i < 4 && i < (int)world.m_cars.size(); ++i )
@@ -315,6 +341,7 @@ int toolShot( const Options &opt )
                 v.m_focus = t.m_ice[k].m_pos;
             }
     }
+    if ( world.m_boss >= 0 ) v.m_focus = world.m_cars[(size_t)world.m_boss].m_pos;
     if ( opt.has( "--on" ) ) v.m_focus = world.m_cars[(size_t)std::clamp( (int)opt.num( "--on", 0 ), 0, (int)world.m_cars.size() - 1 )].m_pos;   // a car
     v.m_height = opt.num( "--height", 80.0f );
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).

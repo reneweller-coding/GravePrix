@@ -20,7 +20,7 @@ namespace
 {
 
 // The particles' textures (Render.cpp's list).
-constexpr int TexSoft = 0, TexSmoke = 1, TexDrop = 7, TexChip = 8;
+constexpr int TexSoft = 0, TexSmoke = 1, TexSpark = 2, TexFlame = 6, TexDrop = 7, TexChip = 8;
 
 Matrix at( Vector2 p, float head, float y = 0.0f, float scale = 1.0f )
 {
@@ -250,6 +250,106 @@ void Renderer::breakEvent( const Event &e, const World &w )
     Color chips = { b.m_dust.r, b.m_dust.g, b.m_dust.b, 235 };
     puff( c, p.m_roof ? 26 : 12, 5.0f + sp * 0.12f, 0.16f, chips, clear, 0.8f, TexChip, false );
     if ( p.m_mat == BreakSpot::BRICK && !p.m_roof ) m_waves.push_back( { { c.x, 0.5f, c.z }, 2.5f, 0.0f, 0.3f } );
+}
+
+void Renderer::stageEvent( const Event &e, const World &w )
+{
+    // A blast at its flank, sparks and splinters of paint, and its parts tumble over the road and stay.
+    if ( e.m_car < 0 || e.m_car >= (int)w.m_cars.size() ) return;
+    const Car &c = w.m_cars[(size_t)e.m_car];
+    if ( !c.m_st ) return;
+    Color p = c.m_setup.m_paint.m_c[0];
+    size_t from = m_parts.size();
+    puff( { e.m_pos.x, 1.4f, e.m_pos.y }, 22, 9.0f, 1.9f, { 255, 236, 190, 255 }, { 255, 80, 14, 0 }, 0.6f, TexFlame, true );
+    puff( { e.m_pos.x, 1.4f, e.m_pos.y }, 26, 13.0f, 0.36f, { 255, 230, 160, 255 }, { 255, 90, 10, 0 }, 0.9f, TexSpark, true );
+    puff( { e.m_pos.x, 1.6f, e.m_pos.y }, 12, 4.0f, 2.6f, { 50, 46, 42, 220 }, { 72, 68, 62, 0 }, 2.4f, TexSmoke, false );
+    puff( { e.m_pos.x, 1.2f, e.m_pos.y }, 24, 10.0f, 0.3f, p, { p.r, p.g, p.b, 0 }, 1.4f, TexChip, false );
+    for ( size_t k = std::min( from, m_parts.size() ); k < m_parts.size(); ++k )
+    {
+        // It goes on with the car for a while.
+        m_parts[k].m_vel.x += c.m_vel.x * 0.7f;
+        m_parts[k].m_vel.z += c.m_vel.y * 0.7f;
+    }
+    m_glows.push_back( { { e.m_pos.x, 3.0f, e.m_pos.y }, { 255, 150, 60, 255 }, 32.0f, 4.0f, 0, 0.6f } );
+    m_waves.push_back( { { e.m_pos.x, 0.6f, e.m_pos.y }, 6.0f, 0.0f, 0.5f } );
+    for ( const StageDef::Loss &l : c.m_st->m_losses )
+    {
+        if ( l.m_burst ) continue;   // World::m_lost: it slides and blows up
+        Vector2 out = add( mul( c.right(), l.m_at.x ), mul( c.fwd(), -l.m_at.z ) ), at2 = add( e.m_pos, out );
+        Vector2 way = len( out ) > 0.3f ? norm( out ) : c.right();
+        Debris  d;
+        d.m_model = l.m_model;
+        d.m_car = c.m_def;
+        d.m_paints = c.m_setup.m_paint;
+        d.m_pos = { at2.x, std::max( 0.4f, l.m_at.y ), at2.y };
+        float up = m_rng.range( 6.0f, 8.0f ), push = m_rng.range( 3.0f, 6.0f );
+        d.m_vel = { c.m_vel.x * 0.75f + way.x * push, up, c.m_vel.y * 0.75f + way.y * push };
+        d.m_rot = c.m_head;
+        d.m_spin = m_rng.range( -4.0f, 4.0f );
+        d.m_tumble = true;
+        d.m_air = ( up + std::sqrt( up * up + 36.0f * d.m_pos.y ) ) / 18.0f;
+        d.m_flips = m_rng.chance( 0.5f ) ? 1.0f : -1.0f;
+        d.m_paint = { 182, 182, 182, 255 };
+        trimDebris();
+        m_debris.push_back( d );
+    }
+}
+
+void Renderer::bossParticles( const World &w, float dt )
+{
+    // Burning fuel on the road.
+    float often = dt * ( m_quality == 0 ? 9.0f : 17.0f );
+    for ( const Hazard &h : w.m_hazards )
+    {
+        if ( h.m_kind != Hazard::FIRE ) continue;
+        float left = clampf( h.m_life - h.m_age, 0.0f, 1.0f ), x = m_rng.range( -1.0f, 1.0f ) * h.m_r, z = m_rng.range( -1.0f, 1.0f ) * h.m_r;
+        if ( h.m_age < dt * 1.5f )
+        {
+            Mark mk;
+            mk.m_a = mk.m_b = h.m_pos;
+            mk.m_w = h.m_r * 1.5f;
+            mk.m_alpha = 0.6f;
+            mk.m_color = { 8, 6, 5, 255 };
+            m_marks[m_markNext] = mk;
+            m_markNext = ( m_markNext + 1 ) % m_marks.size();
+        }
+        if ( m_rng.chance( often * left ) )
+            puff( { h.m_pos.x + x, 0.35f, h.m_pos.y + z }, 1, 0.8f, 1.15f, { 255, 186, 80, 255 }, { 255, 52, 8, 0 }, 0.55f, TexFlame, true );
+        if ( m_rng.chance( often * 0.16f ) )
+            puff( { h.m_pos.x + x, 1.3f, h.m_pos.y + z }, 1, 0.8f, 1.3f, { 38, 35, 32, 150 }, { 60, 56, 52, 0 }, 2.0f, TexSmoke, false );
+        if ( m_rng.chance( dt * 4.0f ) ) m_glows.push_back( { { h.m_pos.x, 1.2f, h.m_pos.y }, { 255, 130, 40, 255 }, 9.0f, 1.5f * left, 0, 0.35f } );
+    }
+    // What it lost lies there with its fuse burning: flames, faster and higher as the time runs out.
+    for ( const Lost &l : w.m_lost )
+    {
+        float hot = clampf( 1.0f - l.m_fuse / 1.8f, 0.0f, 1.0f );
+        for ( int k = 0; k < ( hot > 0.5f ? 2 : 1 ); ++k )
+            puff( { l.m_pos.x + m_rng.range( -1.0f, 1.0f ), l.m_y + 1.2f, l.m_pos.y + m_rng.range( -1.0f, 1.0f ) }, 1, 1.4f + 2.0f * hot, 1.0f + hot, { 255, 190, 90, 255 }, { 255, 60, 10, 0 },
+                  0.45f, TexFlame, true );
+        puff( { l.m_pos.x, l.m_y + 2.0f, l.m_pos.y }, 1, 1.0f, 1.5f, { 40, 37, 34, 190 }, { 66, 62, 58, 0 }, 1.8f, TexSmoke, false );
+        if ( m_rng.chance( dt * 12.0f ) ) m_glows.push_back( { { l.m_pos.x, 2.0f, l.m_pos.y }, { 255, 140, 50, 255 }, 12.0f + 8.0f * hot, 1.5f + 2.0f * hot, 0, 0.12f } );
+    }
+    for ( const Car &c : w.m_cars )
+    {
+        if ( c.m_stage < 0 || c.m_wrecked || c.m_gone ) continue;
+        Vector2 f = c.fwd(), r = c.right();
+        auto    flame = [&]( float x, float z, float y, float size ) {
+            puff( { c.m_pos.x + r.x * x - f.x * z, y, c.m_pos.y + r.y * x - f.y * z }, 1, 0.9f, size, { 255, 186, 86, 255 }, { 255, 54, 8, 0 }, 0.42f, TexFlame, true );
+            Vector3 &v = m_parts.back().m_vel;   // it stays with the car, torn back by the wind
+            v = { v.x + c.m_vel.x * 0.82f, v.y + 1.2f, v.z + c.m_vel.y * 0.82f };
+        };
+        if ( c.m_st->m_burning )
+        {
+            // Ashes to ashes: the whole back burns.
+            for ( int k = 0; k < ( m_quality == 0 ? 1 : 2 ); ++k ) flame( m_rng.range( -0.8f, 0.8f ), m_rng.range( -0.2f, 2.6f ), 1.5f, m_rng.range( 0.8f, 1.5f ) );
+            if ( m_rng.chance( 0.4f ) ) puff( { c.m_pos.x - f.x * 2.0f, 2.4f, c.m_pos.y - f.y * 2.0f }, 1, 1.0f, 1.6f, { 36, 33, 31, 190 }, { 60, 57, 54, 0 }, 2.0f, TexSmoke, false );
+            if ( m_rng.chance( dt * 10.0f ) ) m_glows.push_back( { { c.m_pos.x, 2.2f, c.m_pos.y }, { 255, 130, 44, 255 }, 16.0f, 2.0f, 0, 0.15f } );
+        }
+        else if ( c.m_st->m_trail && m_rng.chance( 0.6f ) )
+            flame( m_rng.range( -0.3f, 0.3f ), c.m_len * 0.5f, 0.7f, 0.7f );   // the leak at its back
+        if ( c.m_st->m_regen > 0 && w.m_time - c.m_lastHitTime > 1.5f && c.m_hp < c.m_maxHp && m_rng.chance( dt * 9.0f ) )
+            puff( { c.m_pos.x + m_rng.range( -1.0f, 1.0f ), 2.4f, c.m_pos.y + m_rng.range( -1.0f, 1.0f ) }, 1, 0.6f, 0.45f, { 120, 255, 150, 255 }, { 120, 255, 150, 0 }, 0.9f, TexSpark, true );   // it mends itself
+    }
 }
 
 void Renderer::placeParticles( const World &w, float dt )
