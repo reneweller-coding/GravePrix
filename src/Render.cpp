@@ -871,6 +871,79 @@ void main()
 }
 )";
 
+// Smoke, dust, steam (docs/DESIGN.md "Smoke with a body"): each puff a ball, its corners lit by the sun, the lamps and
+// the fires about it, so that a headlight stands in it and an explosion glows through it from inside.
+const char *SmokeVs = R"(
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+in vec3 vertexNormal;
+in vec4 vertexColor;
+uniform mat4 mvp;
+out vec2 fragTexCoord;
+out vec4 fragColor;
+out vec3 fragLight;
+out vec3 fragPos;
+void main()
+{
+    vec3 p = vertexPosition, n = normalize( vertexNormal );
+    // Light goes a good way into smoke: the far side still gets a third of it.
+    float sh = shadowAt( p, vec3( 0.0, 1.0, 0.0 ) );
+    vec3 l = ambient * ( 0.75 + 0.25 * n.y ) + sunColor * sh * ( 0.32 + 0.38 * max( dot( n, -sunDir ) * 0.6 + 0.4, 0.0 ) );
+    for ( int i = 0; i < lightCount; ++i )
+    {
+        vec3  L = lightPos[i].xyz - p;
+        float d2 = dot( L, L ), R = lightPos[i].w;
+        if ( d2 >= R * R ) continue;
+        float d = sqrt( d2 ), att = 1.0 - d / R;
+        // Inside the smoke the light has no side.
+        float side = mix( 1.0, dot( n, L / max( d, 0.001 ) ) * 0.45 + 0.55, clamp( d * 0.35, 0.0, 1.0 ) );
+        l += lightCol[i].rgb * lightCol[i].a * att * att * side * 0.9;
+    }
+    for ( int i = 0; i < spotCount; ++i )
+    {
+        vec3  L = spotPos[i].xyz - p;
+        float d = length( L );
+        if ( d >= spotPos[i].w ) continue;
+        vec3  Ld = L / max( d, 0.001 );
+        float cone = dot( -Ld, spotDir[i].xyz );
+        float edge = smoothstep( spotDir[i].w - 0.04, spotDir[i].w + 0.12, cone );
+        if ( edge <= 0.0 ) continue;
+        float att = 1.0 - d / spotPos[i].w;
+        if ( lampOn[i] > 0.0 ) att *= mix( 1.0, lampShadow( i, p, vec3( 0.0, 1.0, 0.0 ) ), lampOn[i] );
+        l += spotCol[i].rgb * spotCol[i].a * edge * att * ( dot( n, Ld ) * 0.35 + 0.65 ) * 0.8;
+    }
+    l += flash * vec3( 0.7, 0.75, 1.0 ) * 0.7;
+    fragLight = l;
+    fragTexCoord = vertexTexCoord;
+    fragColor = vertexColor;
+    fragPos = p;
+    gl_Position = mvp * vec4( p, 1.0 );
+}
+)";
+
+const char *SmokeFs = R"(#version 330
+in vec2 fragTexCoord;
+in vec4 fragColor;
+in vec3 fragLight;
+in vec3 fragPos;
+uniform sampler2D texture0;
+uniform vec3 fogColor;
+uniform float fogDensity;
+uniform vec2 focus;
+out vec4 finalColor;
+void main()
+{
+    float a = texture( texture0, fragTexCoord ).a;
+    // Its own body: thicker towards the middle, and the lumps shade each other a little.
+    float lump = texture( texture0, fragTexCoord * 0.55 + 0.2 ).a;
+    // No hard edge where it meets the ground.
+    a *= smoothstep( 0.0, 0.7, fragPos.y );
+    vec3  c = fragColor.rgb * fragLight * ( 0.72 + 0.42 * lump );
+    float f = 1.0 - exp( -length( fragPos.xz - focus ) * fogDensity );
+    finalColor = vec4( mix( c, fogColor, clamp( f, 0.0, 0.97 ) ), a * fragColor.a );
+}
+)";
+
 const char *PrefilterFs = R"(#version 330
 in vec2 fragTexCoord;
 uniform sampler2D texture0;
@@ -1026,7 +1099,7 @@ struct Shared
 {
     AnimLoc   m_anim[2];   ///< the lit shader's, the depth shader's
     int       m_users = 0;
-    Shader    m_lit = {}, m_surface = {}, m_depth = {}, m_sprite = {}, m_prefilter = {}, m_down = {}, m_up = {}, m_final = {};
+    Shader    m_lit = {}, m_surface = {}, m_depth = {}, m_sprite = {}, m_smoke = {}, m_prefilter = {}, m_down = {}, m_up = {}, m_final = {};
     Material  m_litMat = {}, m_surfMat = {}, m_depthMat = {};
     Texture2D m_tex[T_COUNT] = {};
     Texture2D       m_noise = {};   ///< the ground shader's random values
@@ -1145,6 +1218,7 @@ void makeShared()
         l.m_joy = GetShaderLocation( s, "crowdJoy" );
     }
     g.m_sprite = LoadShaderFromMemory( nullptr, SpriteFs );
+    g.m_smoke = LoadShaderFromMemory( ( std::string( "#version 330\n" ) + LightGlsl + SmokeVs ).c_str(), SmokeFs );
     g.m_prefilter = LoadShaderFromMemory( nullptr, PrefilterFs );
     g.m_down = LoadShaderFromMemory( nullptr, DownFs );
     g.m_up = LoadShaderFromMemory( nullptr, UpFs );
@@ -1173,7 +1247,7 @@ void makeShared()
         rlEnableColorBlend();
         EndTextureMode();
         UnloadShader( s );
-        for ( Shader q : { g.m_lit, g.m_surface } ) {
+        for ( Shader q : { g.m_lit, g.m_surface, g.m_smoke } ) {
             setInt( q, "shadowMap", 10 );
             setInt( q, "lampMap", 9 );
             setInt( q, "rutMap", 8 );
@@ -1501,7 +1575,7 @@ void Renderer::shutdown()
     {
         g.m_forge.clear();
         people().unload();
-        for ( Shader s : { g.m_lit, g.m_surface, g.m_depth, g.m_sprite, g.m_prefilter, g.m_down, g.m_up, g.m_final } ) UnloadShader( s );
+        for ( Shader s : { g.m_lit, g.m_surface, g.m_depth, g.m_sprite, g.m_smoke, g.m_prefilter, g.m_down, g.m_up, g.m_final } ) UnloadShader( s );
         for ( Texture2D &t : g.m_tex ) UnloadTexture( t );
         UnloadTexture( g.m_noise );
         UnloadRenderTexture( g.m_fbm );
@@ -3648,9 +3722,37 @@ void Renderer::update( const World &w, float dt )
         }
     for ( const Rock &r : w.m_rocks )
         if ( r.m_age < 0 && blink ) m_glows.push_back( { { r.m_pos.x, 0.5f, r.m_pos.y }, { 255, 120, 30, 255 }, 5.0f, 2.0f, 0, dt * 1.5f } );
+    // Cars drive through the smoke: it parts before them and is drawn into the wake, curling to both sides.
+    struct Stirrer
+    {
+        Vector2 m_at, m_dir, m_right;
+        float   m_speed;
+    };
+    std::vector<Stirrer> stirrers;
+    for ( const Car &c : w.m_cars )
+        if ( float sp = len( c.m_vel ); sp > 5.0f && dist2( c.m_pos, m_view.m_focus ) < 6400.0f )
+        {
+            Vector2 d = mul( c.m_vel, 1.0f / sp );
+            stirrers.push_back( { c.m_pos, d, { -d.y, d.x }, std::min( sp, 40.0f ) } );
+        }
     for ( Particle &p : m_parts )
     {
         p.m_age += dt;
+        if ( !p.m_add && p.m_tex == T_SMOKE && p.m_pos.y < 3.0f )
+            for ( const Stirrer &q : stirrers )
+            {
+                Vector2 o = { p.m_pos.x - q.m_at.x, p.m_pos.z - q.m_at.y };
+                float   along = o.x * q.m_dir.x + o.y * q.m_dir.y;
+                if ( along > 4.0f || along < -6.5f ) continue;
+                float   side = o.x * q.m_right.x + o.y * q.m_right.y;
+                if ( std::fabs( side ) > 3.2f ) continue;
+                float   k = ( 1.0f - std::fabs( side ) / 3.2f ) * dt * q.m_speed, s = side < 0 ? -1.0f : 1.0f;
+                float   out = along > 0 ? 1.1f : -0.5f, with = along > 0 ? 0.35f : 0.75f;   // parted in front, drawn in behind
+                p.m_vel.x += ( q.m_right.x * s * out + q.m_dir.x * with ) * k;
+                p.m_vel.z += ( q.m_right.y * s * out + q.m_dir.y * with ) * k;
+                p.m_vel.y += 0.25f * k;
+                p.m_spin = clampf( p.m_spin - s * k * 1.4f, -6.0f, 6.0f );
+            }
         p.m_vel = Vector3Scale( p.m_vel, std::max( 0.0f, 1.0f - p.m_drag * dt ) );
         p.m_vel.y += p.m_rise * dt;
         p.m_pos = Vector3Add( p.m_pos, Vector3Scale( p.m_vel, dt ) );
@@ -3738,30 +3840,42 @@ void Renderer::update( const World &w, float dt )
         st = m_quality == 0 ? 0.07f : 0.04f;
         float hp = c.m_maxHp > 0 ? c.m_hp / c.m_maxHp : 1.0f;
         Vector3 rear = { c.m_pos.x - f.x * c.m_len * 0.4f, 0.4f, c.m_pos.y - f.y * c.m_len * 0.4f };
+        // A trail, not a string of beads: anywhere on the way since the last one, under one wheel or the other.
+        auto behind = [&]() {
+            float back = m_rng.range( 0.0f, sp * st ), side = m_rng.range( -0.7f, 0.7f );
+            return Vector3{ rear.x - c.m_vel.x / std::max( sp, 1.0f ) * back - f.y * side, m_rng.range( 0.3f, 0.7f ), rear.z - c.m_vel.y / std::max( sp, 1.0f ) * back + f.x * side };
+        };
+        int thick = m_quality > 0 && sp > 18.0f ? 2 : 1;
         if ( c.m_skid > 0.4f && !loose && sp > 5 )
-            puff( rear, 1, 1.5f, 1.0f, { 200, 200, 200, 110 }, { 220, 220, 220, 0 }, 1.2f, T_SMOKE, false );
+            for ( int n = 0; n < thick; ++n ) puff( behind(), 1, 1.5f, 1.0f, { 200, 200, 200, 110 }, { 220, 220, 220, 0 }, 1.2f, T_SMOKE, false );
         if ( loose && sp > 8 )
         {
             Color d = c.m_surface == SurfaceE::SNOW ? Color{ 240, 244, 255, 130 } : m_venue ? m_venue->m_groundColor : Color{ 140, 120, 90, 130 };
             d.a = 120;
-            puff( rear, 1, 2.0f, 1.2f, d, { d.r, d.g, d.b, 0 }, 1.0f, T_SMOKE, false );
+            for ( int n = 0; n < thick; ++n ) puff( behind(), 1, 2.0f, 1.2f, d, { d.r, d.g, d.b, 0 }, 1.0f, T_SMOKE, false );
         }
         Vector3 hood = { c.m_pos.x + f.x * c.m_len * 0.25f, 1.0f, c.m_pos.y + f.y * c.m_len * 0.25f };
+        float   since = m_rng.range( 0.0f, st );
+        Vector3 plume = { hood.x - c.m_vel.x * since, 1.0f + since * 2.0f, hood.z - c.m_vel.y * since };
         if ( c.m_wrecked )
         {
             if ( c.m_wreckTime < 25.0f )
             {
-                puff( { c.m_pos.x, 1.0f, c.m_pos.y }, 1, 1.2f, 0.9f, { 255, 160, 60, 255 }, { 255, 60, 10, 0 }, 0.5f, T_FLAME, true );
-                puff( { c.m_pos.x, 1.8f, c.m_pos.y }, 1, 1.0f, 1.4f, { 30, 28, 26, 200 }, { 40, 38, 36, 0 }, 2.5f, T_SMOKE, false );
+                // Tongues of flame, yellow at the foot and red where they tear off, a column of smoke over them.
+                float ox = m_rng.range( -0.7f, 0.7f ), oz = m_rng.range( -0.7f, 0.7f );
+                puff( { c.m_pos.x + ox, 0.9f, c.m_pos.y + oz }, 1, 1.2f, 1.0f, { 255, 190, 90, 255 }, { 255, 50, 8, 0 }, 0.55f, T_FLAME, true );
+                puff( { c.m_pos.x + ox, 2.0f, c.m_pos.y + oz }, 1, 0.9f, 1.5f, { 46, 42, 39, 210 }, { 74, 70, 66, 0 }, m_quality == 0 ? 2.4f : 3.4f, T_SMOKE, false );
             }
         }
         else if ( hp < 0.25f )
         {
-            puff( hood, 1, 1.0f, 0.6f, { 255, 150, 50, 255 }, { 255, 60, 10, 0 }, 0.35f, T_FLAME, true );
-            puff( hood, 1, 1.0f, 1.0f, { 30, 28, 26, 180 }, { 40, 38, 36, 0 }, 1.6f, T_SMOKE, false );
+            puff( hood, 1, 1.0f, 0.75f, { 255, 170, 70, 255 }, { 255, 60, 10, 0 }, 0.35f, T_FLAME, true );
+            Vector3 &fv = m_parts.back().m_vel;   // the flames stay with the car, torn back by the wind
+            fv = { fv.x + c.m_vel.x * 0.8f, fv.y + 1.0f, fv.z + c.m_vel.y * 0.8f };
+            puff( plume, thick, 1.0f, 1.0f, { 40, 37, 34, 180 }, { 60, 57, 54, 0 }, 1.8f, T_SMOKE, false );
         }
         else if ( hp < 0.5f )
-            puff( hood, 1, 1.0f, 0.8f, { 120, 120, 120, 140 }, { 140, 140, 140, 0 }, 1.4f, T_SMOKE, false );
+            puff( plume, thick, 1.0f, 1.0f, { 120, 120, 120, 110 }, { 140, 140, 140, 0 }, 1.4f, T_SMOKE, false );
         if ( c.m_nitroTime > 0 )
         {
             Particle p;
@@ -3799,7 +3913,7 @@ void Renderer::update( const World &w, float dt )
     for ( const Rocket &r : w.m_rockets )
     {
         if ( r.m_kind != FrontE::ROCKET ) continue;
-        Vector2 back = sub( r.m_pos, mul( headingDir( r.m_head ), 0.6f ) );
+        Vector2 back = sub( r.m_pos, mul( headingDir( r.m_head ), 0.6f + m_rng.range( 0.0f, 1.0f ) ) );
         puff( { back.x, 0.9f, back.y }, 1, 0.5f, 0.5f, { 200, 196, 190, 160 }, { 200, 196, 190, 0 }, 0.9f, T_SMOKE, false );
         puff( { back.x, 0.9f, back.y }, 1, 0.5f, 0.4f, { 255, 200, 100, 255 }, { 255, 80, 10, 0 }, 0.1f, T_FLARE, true );
     }
@@ -3852,7 +3966,7 @@ void Renderer::update( const World &w, float dt )
                 p.m_vel = { m_rng.range( 1.0f, 3.0f ), 0.1f, m_rng.range( -0.5f, 0.5f ) };
                 p.m_size0 = 6.0f;
                 p.m_size1 = 9.0f;
-                Color fc = m_venue->m_fog;
+                Color fc = mixColor( m_venue->m_fog, WHITE, 0.6f );   // the lamps light it (SmokeVs)
                 p.m_c0 = { fc.r, fc.g, fc.b, 0 };
                 p.m_c1 = { fc.r, fc.g, fc.b, 0 };
                 p.m_c0.a = 60;
@@ -3972,7 +4086,7 @@ void Renderer::setLookUniforms()
     float ambP = v ? v->m_ambientPower : 0.6f;
     Color fog = v ? v->m_fog : Color{ 120, 130, 140, 255 };
     float fogD = v ? v->m_fogDensity : 0.004f;
-    for ( Shader s : { g.m_lit, g.m_surface } )
+    for ( Shader s : { g.m_lit, g.m_surface, g.m_smoke } )
     {
         setVec3( s, "sunDir", m_sunDir );
         setVec3( s, "sunColor", v3( sun, sunP * 1.6f ) );
@@ -5007,7 +5121,7 @@ void Renderer::drawParticles()
     {
         bool additive = pass == 1;
         BeginBlendMode( additive ? BLEND_ADDITIVE : BLEND_ALPHA );
-        BeginShaderMode( g.m_sprite );
+        Vector3 toCam = { view.m2, view.m6, view.m10 };
         for ( int tex = 0; tex < T_COUNT; ++tex )
         {
             bool any = false;
@@ -5018,8 +5132,9 @@ void Renderer::drawParticles()
                     break;
                 }
             if ( !any ) continue;
-            float boost = additive ? 1.6f : 1.0f;
-            setFloat( g.m_sprite, "boost", boost );
+            bool smoke = !additive && tex == T_SMOKE;   // a body the lamps light, not a flat picture
+            BeginShaderMode( smoke ? g.m_smoke : g.m_sprite );
+            if ( !smoke ) setFloat( g.m_sprite, "boost", additive ? 1.6f : 1.0f );
             rlSetTexture( g.m_tex[tex].id );
             rlBegin( RL_QUADS );
             for ( const Particle &p : m_parts )
@@ -5052,16 +5167,25 @@ void Renderer::drawParticles()
                 Vector3 b = Vector3Add( Vector3Subtract( p.m_pos, u2 ), r2 );
                 Vector3 c2 = Vector3Add( Vector3Add( p.m_pos, r2 ), u2 );
                 Vector3 d = Vector3Subtract( Vector3Add( p.m_pos, u2 ), r2 );
-                rlTexCoord2f( 0, 1 ); rlVertex3f( a.x, a.y, a.z );
-                rlTexCoord2f( 1, 1 ); rlVertex3f( b.x, b.y, b.z );
-                rlTexCoord2f( 1, 0 ); rlVertex3f( c2.x, c2.y, c2.z );
-                rlTexCoord2f( 0, 0 ); rlVertex3f( d.x, d.y, d.z );
+                auto corner = [&]( float u, float v, Vector3 q ) {
+                    if ( smoke )
+                    {
+                        Vector3 o = Vector3Scale( Vector3Subtract( q, p.m_pos ), 0.75f / std::max( 0.01f, s ) );
+                        rlNormal3f( o.x + toCam.x * 0.6f, o.y + toCam.y * 0.6f, o.z + toCam.z * 0.6f );
+                    }
+                    rlTexCoord2f( u, v );
+                    rlVertex3f( q.x, q.y, q.z );
+                };
+                corner( 0, 1, a );
+                corner( 1, 1, b );
+                corner( 1, 0, c2 );
+                corner( 0, 0, d );
             }
             rlEnd();
             rlDrawRenderBatchActive();
+            EndShaderMode();
         }
         rlSetTexture( 0 );
-        EndShaderMode();
         EndBlendMode();
     }
     rlEnableDepthMask();

@@ -272,6 +272,7 @@ int toolShot( const Options &opt )
     else
         v.m_focus = world.m_cars[(size_t)( world.m_truck >= 0 ? world.m_truck : world.m_leader )].m_pos;
     if ( opt.has( "--piece" ) && !t.m_pieces.empty() ) v.m_focus = t.pointAt( t.m_pieces[0].m_s, 0 );
+    if ( opt.has( "--on" ) ) v.m_focus = world.m_cars[(size_t)std::clamp( (int)opt.num( "--on", 0 ), 0, (int)world.m_cars.size() - 1 )].m_pos;   // a car
     v.m_height = opt.num( "--height", 80.0f );
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).
     if ( opt.has( "--near" ) )
