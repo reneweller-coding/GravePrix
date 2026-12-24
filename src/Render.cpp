@@ -3288,21 +3288,22 @@ void Renderer::throwPanel( const Car &c, int panel )
     puff( { at.x, 0.9f, at.y }, 7, 6.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.4f, T_SPARK, true );
 }
 
-void Renderer::throwWheel( const Car &c )
+void Renderer::throwWheel( const Car &c, int corner )
 {
-    // The wreck's front left wheel rolls on by itself, wobbles and falls over.
+    // The wheel that came off (Car::m_wheelOff's corners) rolls on by itself, wobbles and falls over.
+    float side = corner & 1 ? 1.0f : -1.0f;
     const ModelMesh &m = g.m_forge.get( g_data, c.m_def->m_model, c.m_setup.m_paint );
     for ( const WheelSpot &ws : m.m_wheels )
     {
-        if ( !ws.m_front || ws.m_pos.x >= 0 ) continue;
-        Vector2 f = c.fwd(), r = c.right(), at = add( c.m_pos, add( mul( r, ws.m_pos.x - 0.3f ), mul( f, -ws.m_pos.z ) ) );
+        if ( ws.m_front != ( corner < 2 ) || ws.m_pos.x * side <= 0 ) continue;
+        Vector2 f = c.fwd(), r = c.right(), at = add( c.m_pos, add( mul( r, ws.m_pos.x + 0.3f * side ), mul( f, -ws.m_pos.z ) ) );
         Debris  d;
         d.m_model = "";
         d.m_panel = Panels;
         d.m_wheel = { ws.m_w, ws.m_r };
         d.m_paint = ws.m_hub;
         d.m_pos = { at.x, ws.m_r, at.y };
-        float h = c.m_head + m_rng.range( -0.5f, 0.2f ), v = std::max( 7.0f, len( c.m_vel ) * 1.1f );
+        float h = c.m_head + side * m_rng.range( -0.2f, 0.5f ), v = std::max( 7.0f, len( c.m_vel ) * 1.1f );
         d.m_rot = h;
         d.m_vel = { headingDir( h ).x * v, 2.5f, headingDir( h ).y * v };
         d.m_spin = m_rng.range( -0.5f, 0.5f );
@@ -3578,7 +3579,7 @@ void Renderer::events( const World &w )
             {
                 Color p = w.m_cars[e.m_car].m_setup.m_paint.m_c[0];
                 puff( { at.x, 1.2f, at.z }, 10, 9.0f, 0.35f, p, { p.r, p.g, p.b, 0 }, 1.4f, T_SOFT, false );   // splinters of paint
-                throwWheel( w.m_cars[e.m_car] );
+                if ( w.m_cars[e.m_car].m_wheelOff != 0 ) throwWheel( w.m_cars[e.m_car], 0 );
             }
             break;
         case EvE::PICKUP:
@@ -3601,6 +3602,14 @@ void Renderer::events( const World &w )
             break;
         case EvE::OIL:
             if ( e.m_kind == 0 ) puff( { at.x, 0.3f, at.z }, 6, 3.0f, 0.4f, { 20, 20, 20, 220 }, { 20, 20, 20, 0 }, 0.5f, T_SOFT, false );
+            break;
+        case EvE::WHEEL:
+            if ( e.m_kind < 0 ) puff( { at.x, 0.8f, at.z }, 10, 5.0f, 0.3f, { 160, 220, 255, 255 }, { 80, 140, 255, 0 }, 0.5f, T_SPARK, true );
+            else if ( e.m_car >= 0 )
+            {
+                throwWheel( w.m_cars[e.m_car], e.m_kind );
+                puff( { at.x, 0.5f, at.z }, 18, 8.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 90, 10, 0 }, 0.6f, T_SPARK, true );
+            }
             break;
         case EvE::TIRE_BURST:
             puff( at, 8, 5.0f, 0.3f, { 30, 30, 30, 255 }, { 30, 30, 30, 0 }, 0.6f, T_SOFT, false );
@@ -3889,6 +3898,23 @@ void Renderer::update( const World &w, float dt )
             p.m_tex = T_FLAME;
             p.m_boost = 3.0f;
             spawn( p );
+        }
+        if ( c.m_wheelOff >= 0 && !c.m_wrecked && !c.m_air && sp > 3.0f )
+        {
+            // The bare hub grinds over the road.
+            Vector2 hub = add( c.m_pos, add( mul( f, c.m_len * ( c.m_wheelOff < 2 ? 0.32f : -0.32f ) ), mul( c.right(), c.m_wid * ( c.m_wheelOff & 1 ? 0.42f : -0.42f ) ) ) );
+            if ( surfaceLoose( c.m_surface ) ) m_digs.push_back( { sub( hub, mul( c.m_vel, st ) ), hub, 0.35f, 0.5f } );
+            else
+            {
+                size_t from = m_parts.size();
+                puff( { hub.x, 0.15f, hub.y }, m_quality == 0 ? 3 : 6, 5.0f, 0.3f, { 255, 225, 150, 255 }, { 255, 90, 10, 0 }, 0.4f, T_SPARK, true );
+                for ( size_t k = std::min( from, m_parts.size() ); k < m_parts.size(); ++k )
+                {
+                    m_parts[k].m_vel.x += c.m_vel.x * 0.45f;
+                    m_parts[k].m_vel.z += c.m_vel.y * 0.45f;
+                }
+                if ( m_rng.chance( 0.3f ) ) m_glows.push_back( { { hub.x, 0.4f, hub.y }, { 255, 180, 90, 255 }, 5.0f, 1.6f, 0, 0.08f } );
+            }
         }
         if ( c.m_scrape > 0.5f )
             puff( { c.m_pos.x, 0.6f, c.m_pos.y }, 2, 6.0f, 0.25f, { 255, 220, 140, 255 }, { 255, 90, 10, 0 }, 0.3f, T_SPARK, true );
@@ -4606,8 +4632,16 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     // On a ramp and in the air the nose follows the way it goes.
     lift += c.m_y;
     float nose = c.m_y > 0.02f ? clampf( std::atan2( c.m_vy, std::max( 8.0f, len( c.m_vel ) ) ), -0.4f, 0.5f ) : 0.0f;
-    Matrix base = MatrixMultiply( MatrixMultiply( MatrixRotateZ( c.m_lean * 0.07f + ( c.m_wrecked ? 0.12f : 0.0f ) ),
-                                                  MatrixRotateX( c.m_pitch * 0.04f + ( c.m_wrecked ? 0.05f : 0.0f ) + nose ) ),
+    // On three wheels it hangs down on that corner and jolts.
+    float sagZ = 0.0f, sagX = 0.0f;
+    if ( c.m_wheelOff >= 0 && !c.m_wrecked )
+    {
+        float jolt = 0.012f * std::sin( w.m_time * 43.0f ) * clampf( len( c.m_vel ) / 15.0f, 0, 1 );
+        sagZ = ( c.m_wheelOff & 1 ? -1.0f : 1.0f ) * ( 0.085f + jolt );
+        sagX = ( c.m_wheelOff < 2 ? -1.0f : 1.0f ) * ( 0.04f + jolt );
+    }
+    Matrix base = MatrixMultiply( MatrixMultiply( MatrixRotateZ( c.m_lean * 0.07f + ( c.m_wrecked ? 0.12f : 0.0f ) + sagZ ),
+                                                  MatrixRotateX( c.m_pitch * 0.04f + ( c.m_wrecked ? 0.05f : 0.0f ) + nose + sagX ) ),
                                   place( spot, c.m_head + turn, ( c.m_wrecked ? -0.08f : 0.0f ) + lift ) );
     Material &mat = shadow ? g.m_depthMat : g.m_litMat;
     float     hp = c.m_maxHp > 0 ? clampf( c.m_hp / c.m_maxHp, 0, 1 ) : 1.0f;
@@ -4642,12 +4676,14 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         if ( c.m_panels ) setInt( g.m_lit, "partLost", 0 );
     }
     const Mesh &wheel = g.m_forge.wheel();
-    bool lost = false;   // a wreck has lost its front left wheel (it rolls on by itself: EvE::WRECK)
+    // A wreck has lost its front left wheel (it rolls on by itself: EvE::WRECK), a battered car perhaps another.
+    int gone = ( c.m_wrecked ? 1 : 0 ) | ( c.m_wheelOff >= 0 ? 1 << c.m_wheelOff : 0 );
     for ( const WheelSpot &ws : m.m_wheels )
     {
-        if ( c.m_wrecked && !lost && ws.m_front && ws.m_pos.x < 0 )
+        int corner = ( ws.m_front ? 0 : 2 ) + ( ws.m_pos.x > 0 ? 1 : 0 );
+        if ( gone & ( 1 << corner ) )
         {
-            lost = true;
+            gone &= ~( 1 << corner );   // (of a pair on one corner only the first)
             continue;
         }
         float  steer = ws.m_front ? -c.m_steerVis * 0.45f : 0.0f;

@@ -251,6 +251,14 @@ int toolShot( const Options &opt )
         }
         r.events( world );
         r.update( world, Dt );
+        // --wheel CORNER: the leader has lost that wheel a second before the picture (0 front left .. 3 rear right).
+        if ( opt.has( "--wheel" ) && k == (int)( ( seconds - 1.0f ) * 60 ) )
+        {
+            Car &c = world.m_cars[(size_t)world.m_leader];
+            c.m_hp = std::min( c.m_hp, c.m_maxHp * 0.3f );
+            c.m_wheelOff = (int)opt.num( "--wheel", 0 );
+            r.throwWheel( c, c.m_wheelOff );
+        }
         // --piece SECONDS: what breaks on this track began that long before the picture.
         if ( opt.has( "--piece" ) && k == (int)( ( seconds - opt.num( "--piece", 3.0f ) ) * 60 ) && !t.m_pieces.empty() )
         {

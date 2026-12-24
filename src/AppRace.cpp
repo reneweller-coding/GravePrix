@@ -949,6 +949,16 @@ void App::raceEvents()
             break;
         case EvE::SPIKES: play( SfxE::SPIKES_DROP, e.m_pos, 0.7f ); break;
         case EvE::SMOKE: play( SfxE::SMOKE_DROP, e.m_pos, 0.7f ); break;
+        case EvE::WHEEL:
+            if ( e.m_kind < 0 ) break;
+            play( SfxE::METAL_CRUNCH, e.m_pos, 1.0f );
+            if ( mine )
+            {
+                m_rumbleLow += 0.7f;
+                m_feed.push_back( { T( "Ein Rad ist ab! Ein Schraubenschlüssel bringt ein neues." ), 4.0f } );
+                if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
+            }
+            break;
         case EvE::TIRE_BURST:
             play( SfxE::TIRE_BURST, e.m_pos, 0.9f );
             if ( mine ) m_rumbleHigh += 0.6f;
@@ -1297,7 +1307,9 @@ void App::raceSound( float dt )
     m_gripSing = sing;
     m_audio.loop( LoopE::TYRE_SING, sing * 0.45f, 0.92f + 0.25f * clampf( me.m_gripUse, 0, 1.2f ) );
     m_audio.loop( LoopE::SKID_LOOSE, skidLoose * 0.6f );
-    m_audio.loop( LoopE::SCRAPE, me.m_scrape * 0.8f );
+    // On three wheels the hub grinds along.
+    float hub = me.m_wheelOff >= 0 && !me.m_wrecked && !me.m_air && !surfaceLoose( me.m_surface ) ? 0.4f * clampf( len( me.m_vel ) / 20.0f, 0, 1 ) : 0.0f;
+    m_audio.loop( LoopE::SCRAPE, std::max( me.m_scrape * 0.8f, hub ) );
     float sp = len( me.m_vel );
     m_audio.loop( LoopE::GRAVEL, me.m_offRoad && !me.m_wrecked ? clampf( sp / 25.0f, 0, 0.7f ) : 0.0f, 0.8f + sp / 80.0f );
     m_audio.loop( LoopE::FLAMER, me.m_firing && me.m_gun->m_heat > 0 ? 0.7f : 0.0f );

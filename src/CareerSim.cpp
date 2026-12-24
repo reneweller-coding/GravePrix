@@ -102,7 +102,7 @@ int toolCareerSim( const Options &opt )
     }
     std::string off = opt.value( "--without" );
     static const std::pair<const char *, int> parts[] = {
-        { "draft", World::NO_DRAFT }, { "gear", World::NO_NEW_GEAR }, { "cuts", World::NO_CUTS }, { "ramps", World::NO_RAMPS }, { "pieces", World::NO_PIECES } };
+        { "draft", World::NO_DRAFT }, { "gear", World::NO_NEW_GEAR }, { "cuts", World::NO_CUTS }, { "ramps", World::NO_RAMPS }, { "pieces", World::NO_PIECES }, { "wheels", World::NO_WHEELS } };
     for ( const auto &p : parts )
         if ( off.find( p.first ) != std::string::npos ) World::s_without |= p.second;
     if ( c.m_offers.empty() )

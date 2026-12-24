@@ -49,7 +49,7 @@ int tyreRow( const Car &c ) { return c.m_setup.m_assist > 0 ? 1 : 0; }
 
 }   // namespace
 
-float sideGrip( const Car &c ) { return LatAccel * TyreHold[tyreRow( c )] * c.m_grip; }
+float sideGrip( const Car &c ) { return LatAccel * TyreHold[tyreRow( c )] * c.m_grip * ( c.m_wheelOff >= 0 ? World::WheelGrip : 1.0f ); }
 
 float fullLock( const Car &c, float speed )
 {
@@ -701,6 +701,7 @@ void World::physics( Car &c, const CarInput &in, float dt )
     int   row = tyreRow( c );
     // The tyres: the most they hold sideways (a tuned engine on full throttle pushes the rear out; lift off and it
     // bites again) and how quickly they swing the path round to the nose. The handbrake lets the rear go.
+    if ( c.m_wheelOff >= 0 ) gS *= WheelGrip, top *= WheelTop;
     float hold = LatAccel * TyreHold[row] * c.m_grip * gS * ( in.m_handbrake ? 0.35f : 1.0f );
     float bite = TyreBite[row] * std::min( gS, 1.0f ) * ( in.m_handbrake ? 0.35f : 1.0f );
     if ( c.m_slip > 0 )
@@ -777,6 +778,8 @@ void World::physics( Car &c, const CarInput &in, float dt )
     // is let go. The handbrake lets the rear swing out.
     float dir = vl >= -0.3f ? 1.0f : -1.0f;
     float target = clampf( in.m_steer, -1, 1 ) * fullLock( c, sp ) * dir * ( in.m_handbrake ? 1.5f : 1.0f );
+    // On three wheels it pulls to the side that scrapes, the harder the faster.
+    if ( c.m_wheelOff >= 0 ) target += ( c.m_wheelOff & 1 ? 1.0f : -1.0f ) * WheelPull * clampf( vl / 18.0f, 0, 1.2f );
     if ( !in.m_handbrake && vl > 2 ) target += TyreAlign[row] * std::min( gS, 1.0f ) * std::atan2( vlat, vl );
     float resp = clampf( dt * 9.0f * ( 0.35f + 0.65f * std::min( gS, 1.0f ) ), 0, 1 );
     c.m_yaw += ( target - c.m_yaw ) * resp;
@@ -1685,6 +1688,11 @@ void World::pickups()
             else if ( kind == "cash3" ) c.m_cash += 3;
             else if ( kind == "wrench" ) c.m_hp = std::min( c.m_maxHp, c.m_hp + c.m_maxHp * 0.3f );
             else if ( kind == "repair" ) c.m_hp = c.m_maxHp;
+            if ( ( kind == "wrench" || kind == "repair" ) && c.m_wheelOff >= 0 )
+            {
+                c.m_wheelOff = -1;
+                event( EvE::WHEEL, (int)k, c.m_pos, 0, -1 );
+            }
             else if ( kind == "ammo" )
             {
                 c.m_ammo = std::min( c.m_maxAmmo, c.m_ammo + c.m_maxAmmo * 0.4f );
@@ -1980,6 +1988,15 @@ void World::damage( int victim, float amount, int by, Vector2 at )
     // The panel nearest to the hit flies off when the armour falls below the next of these shares.
     float share = c.m_maxHp > 0 ? c.m_hp / c.m_maxHp : 1.0f;
     while ( c.m_partsLost < PanelCount && share < PanelOff[c.m_partsLost] ) losePanel( victim, at );
+    // A heavy blow on a car already battered tears off the wheel nearest to it (guns never do; docs/DESIGN.md "A wheel
+    // off"). It drives on, on three.
+    if ( c.m_hp > 0 && share < WheelAt && c.m_wheelOff < 0 && c.m_lastSource >= 1 && c.m_lastSource <= 3 && amount > c.m_maxHp * 0.07f &&
+         victim != m_truck && !( s_without & NO_WHEELS ) )
+    {
+        Vector2 q = local( c, at );
+        c.m_wheelOff = ( q.y >= 0 ? 0 : 2 ) + ( q.x >= 0 ? 1 : 0 );
+        event( EvE::WHEEL, victim, c.m_pos, 1, c.m_wheelOff, by );
+    }
     c.m_hitFlash = 1.0f;
     if ( by >= 0 && by != victim )
     {

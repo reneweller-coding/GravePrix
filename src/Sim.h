@@ -190,6 +190,7 @@ struct Car
     float m_moverHit = -100.0f;      ///< when a train last threw it
     int   m_partsLost = 0;         ///< how many panels came off so far
     int   m_panels = 0;            ///< which ones, a bit each (PanelCount)
+    int   m_wheelOff = -1;         ///< the wheel it has lost: 0 front left, 1 front right, 2 rear left, 3 rear right, -1 none
     int   m_lastSource = -1;       ///< what did the last damage: 0 guns, 1 explosions, 2 crashes, 3 walls, 4 spikes, 5 other
     int   m_wrecks = 0;            ///< cars it wrecked
     int   m_shots = 0, m_hits = 0;
@@ -285,6 +286,7 @@ enum class EvE : int
     SHOT, HIT, RICOCHET, FLAME, CRASH, WALL, SCRAPE, EXPLODE, WRECK, PICKUP, MINE_DROP, MINE_ARM, ROCKET, NITRO, OIL,
     SPIKES, SMOKE, TIRE_BURST, LAP, FINAL_LAP, FINISH, OVERTAKE, BARREL, COUNTDOWN, GO, HORN, WRONG_WAY, SAY,
     TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, JUMP,
+    WHEEL,     ///< m_car lost a wheel (m_kind Car::m_wheelOff), or -1: a new one is on
     PIECE,     ///< something large breaks (Track::m_pieces): m_kind 0 it begins (m_text what is shouted), 1 it goes, 2 it is down
     HARPOON,   ///< m_kind 0 fired, 1 hooked (m_other the hooked car), 2 the rope let go
     WREATH,    ///< m_kind 0 thrown, 1 stuck to m_car, 2 its fuse ticks, 3 passed on to m_car by m_other
@@ -415,10 +417,12 @@ public:
     /** @brief Hurts a car as a hit at a point would (the pictures' tests). */
     void hurt( int i, float amount, Vector2 at ) { damage( i, amount, -1, at ); }
 
+    static constexpr float WheelAt = 0.35f;     ///< under this share of its armour a heavy blow costs a car a wheel
+    static constexpr float WheelGrip = 0.84f, WheelTop = 0.9f, WheelPull = 0.085f;   ///< what is left of the grip and the top speed; radians a second it pulls aside
     static constexpr float TowAfter = 10.0f;    ///< seconds a wreck lies before Graves & Sons' hook comes (not in a derby)
     /** @brief What the simulations leave out, to see what it does to the balance (--without draft,gear,cuts,ramps), and
      *         a side way taken every lap (--cuts always). */
-    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16, NO_PIECES = 32 };
+    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16, NO_PIECES = 32, NO_WHEELS = 64 };
     static inline int s_without = 0;
     static constexpr int   Sacks = 12;         ///< a heist: sacks the truck loses on the way to a wreck
     static constexpr int   SacksBurst = 5;     ///< a heist: sacks that burst out of the wreck

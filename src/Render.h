@@ -192,6 +192,8 @@ public:
     /** @return the stands' joy after a finish (1 just then, fading over eight seconds) */
     float   joy() const { return m_joy; }
 
+    /** @brief A car's wheel rolls away by itself. @param[in] c the car @param[in] corner 0 front left .. 3 rear right (Car::m_wheelOff) */
+    void throwWheel( const Car &c, int corner );
 private:
     struct Chunk
     {
@@ -327,7 +329,6 @@ private:
     static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
     const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
     void           throwPanel( const Car &c, int panel );
-    void           throwWheel( const Car &c );
     void           ageDebris( const World &w, float dt );
     void           drawDebris( bool shadow );
     // What is painted on the road.

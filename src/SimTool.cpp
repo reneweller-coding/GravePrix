@@ -198,6 +198,7 @@ int toolSim( const Options &opt )
     std::string mode = opt.value( "--mode", "" );
     // --cuts always|never: every driver takes the side way every lap, or none does (what it is worth).
     std::string cutsMode = opt.value( "--cuts", "" );
+    if ( opt.value( "--without" ).find( "wheels" ) != std::string::npos ) World::s_without |= World::NO_WHEELS;
     if ( opt.value( "--without" ).find( "pieces" ) != std::string::npos ) World::s_without |= World::NO_PIECES;
     World::s_without |= cutsMode == "always" ? World::ALL_CUTS : cutsMode == "never" ? World::NO_CUTS : 0;
     g_mode = mode == "last" ? ModeE::LAST : mode == "heist" ? ModeE::HEIST : ModeE::RACE;
