@@ -29,6 +29,9 @@ struct View
     Vector2 m_focus = { 0, 0 };   ///< the ground point it looks at
     float   m_height = 80.0f;     ///< metres above it
     float   m_shake = 0.0f;       ///< 0..1
+    bool    m_free = false;       ///< the photo mode's free camera: m_yaw and m_tilt hold
+    float   m_yaw = 0.0f;         ///< where it looks (radians, 0 up the screen, clockwise)
+    float   m_tilt = 67.0f;       ///< degrees above the ground (90 straight down)
 };
 
 /** @brief A bit of light, smoke or fire. */

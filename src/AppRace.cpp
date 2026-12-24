@@ -15,6 +15,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <ctime>
 #include <cstdio>
 #include <filesystem>
 
@@ -27,6 +28,16 @@ namespace
 /** @brief The gear's names in the display, by RearE and FrontE. */
 const char *const RearNames[(int)RearE::COUNT] = { "Minen", "Krähenfüße", "Öl", "Nebel", "Särge" };
 const char *const FrontNames[(int)FrontE::COUNT] = { "Raketen", "Harpunen", "Trauerkränze" };
+
+/** @return how many are still in it: the elimination race's cars less the ones who are out, a heist's without the truck */
+int stillIn( const World &w, int n )
+{
+    if ( w.m_mode == ModeE::HEIST ) return n - 1;
+    if ( w.m_mode != ModeE::LAST ) return n;
+    int in = 0;
+    for ( const Car &c : w.m_cars ) in += c.m_wrecked || c.m_collected ? 0 : 1;
+    return std::max( 1, in );
+}
 
 std::string clock( float t )
 {
@@ -109,6 +120,17 @@ void drawBend( Rectangle box, float head, float turn, Color c, float thick )
 
 }   // namespace
 
+const char *modeRule( ModeE m )
+{
+    switch ( m )
+    {
+    case ModeE::LAST: return "Wer als Letzter über die Linie fährt, wird von Graves' Luftschiff abgeholt. Jede Runde einer. Wer übrig bleibt, gewinnt.";
+    case ModeE::HEIST: return "Der Geldtransport der Sterbekasse fährt vorneweg. Jeder Treffer kostet ihn Geldsäcke. Wer die meisten einsammelt, gewinnt.";
+    case ModeE::DERBY: return "Der Letzte, der fährt, gewinnt";
+    default: return "";
+    }
+}
+
 // ---------------------------------------------------------------------------------------------------- start
 
 void App::startRace( const std::string &track, bool reverse, const std::vector<CarSetup> &field, ModeE mode, int laps, int player )
@@ -168,6 +190,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
         m_cam2.m_height = 64.0f * m_set.m_zoom;
     }
     m_paused = false;
+    m_photoOn = false;
     m_acc = 0;
     m_endTimer = 0;
     m_shake = 0;
@@ -226,7 +249,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     }
     // Graves' job: the debtor or the hearse found, the coffin strapped on, the wreaths laid out.
     m_jobState = 0;
-    m_jobCar = -1;
+    m_jobCar = m_world.m_truck;   // a heist's money truck
     m_view.m_roofCoffin = -1;
     if ( m_inCareer && !m_tutorialOn && m_offer.m_job != JobE::NONE )
     {
@@ -436,6 +459,11 @@ void App::race( float dt )
         if ( m_paused ) racePause();
         return;
     }
+    if ( m_photoOn )
+    {
+        photoMode( dt );
+        return;
+    }
     m_view.render( m_world, m_cam );
     const Texture2D &t = m_view.texture();
     DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, { 0, 0 }, 0, WHITE );
@@ -459,10 +487,11 @@ void App::leadCamera( float dt, int player, View &cam, Vector2 &camCar, Vector2 
     float      h = ( 58.0f + speed * 0.55f ) * m_set.m_zoom * ( m_player2 >= 0 ? 1.12f : 1.0f );
     cam.m_height += ( h - cam.m_height ) * std::min( 1.0f, dt * 1.5f );
     // The anchor goes with the car without trailing it; a jump (back on the track) glides.
-    Vector2 moved = sub( me.m_pos, camCar );
-    camCar = me.m_pos;
+    Vector2    at = me.m_tow >= 0 ? me.m_towAt : me.m_pos;   // on the hook (then away): where it lay
+    Vector2    moved = sub( at, camCar );
+    camCar = at;
     if ( len( moved ) < 3.0f + speed * 0.1f ) anchor = add( anchor, moved );
-    anchor = add( anchor, mul( sub( me.m_pos, anchor ), std::min( 1.0f, dt * 6.0f ) ) );
+    anchor = add( anchor, mul( sub( at, anchor ), std::min( 1.0f, dt * 6.0f ) ) );
     Vector2 want = { 0, 0 };
     if ( !me.m_wrecked && speed > 0.5f )
     {
@@ -544,7 +573,7 @@ void App::raceStep()
         // runs on 1.5 s after it and then stops, so a long run-out (the second player still racing, the field coming
         // home) cannot push it out. A later moment starts it again.
         for ( const Event &e : m_world.m_events )
-            if ( ( e.m_type == EvE::FINISH || e.m_type == EvE::WRECK ) &&
+            if ( ( e.m_type == EvE::FINISH || e.m_type == EvE::WRECK || e.m_type == EvE::COLLECTED ) &&
                  ( e.m_car == m_player || ( m_player2 >= 0 && e.m_car == m_player2 ) || ( m_mode == ModeE::DERBY && e.m_type == EvE::WRECK ) ) )
                 m_replayFreeze = 90;
         constexpr size_t Keep = 480;   // eight seconds
@@ -626,6 +655,7 @@ void App::raceStep()
             for ( const Car &c : m_world.m_cars ) alive += c.m_wrecked ? 0 : 1;
             close = alive <= 3;
         }
+        else if ( m_mode == ModeE::HEIST ) close = m_world.m_crackTime >= 0;
         else if ( m_mode == ModeE::RACE && me.m_place <= 3 && me.m_lap >= 1 )
             for ( const Car &c : m_world.m_cars )
                 if ( &c != &me && !c.m_wrecked && std::fabs( c.m_dist - me.m_dist ) < 22.0f ) close = true;
@@ -928,7 +958,7 @@ void App::raceEvents()
             }
             break;
         case EvE::FINAL_LAP:
-            if ( mine )
+            if ( mine || e.m_car == m_world.m_truck )
             {
                 goHot();   // the music goes up a gear for the last lap
                 m_audio.play( SfxE::FINAL_LAP, 0, 0.8f );
@@ -959,6 +989,57 @@ void App::raceEvents()
             else if ( e.m_kind == 1 )
                 if ( const RivalDef *d = g_data.rival( m_world.m_cars[e.m_car].m_setup.m_rival ) )
                     bubble( d->m_name, d->line( "win", (uint32_t)GetRandomValue( 0, 999 ) ), d->m_colors[0] );
+            break;
+        case EvE::COLLECTED:
+        {
+            // The last one of the lap: Graves & Sons send the airship.
+            const std::string &who = m_world.m_cars[e.m_car].m_setup.m_driver;
+            m_audio.play( SfxE::BELL, 0, 0.8f );
+            m_feed.push_back( { tf( "%s wird abgeholt", who.c_str() ), 5.0f } );
+            if ( mine )
+            {
+                m_center = T( "ABGEHOLT" );
+                m_centerTime = 4.0f;
+                speak( "job_failed" );
+            }
+            else
+            {
+                m_center = e.m_kind > 1 ? tf( "Noch %d", e.m_kind ) : "";
+                m_centerTime = 1.6f;
+                announce( "collected", who );
+            }
+            break;
+        }
+        case EvE::LOOT:
+            if ( e.m_kind == 0 )
+            {
+                play( SfxE::METAL_CRUNCH, e.m_pos, 0.5f, 1.3f );
+                if ( e.m_other == m_player ) m_feed.push_back( { T( "Ein Geldsack fällt vom Wagen" ), 3.0f } );
+            }
+            else if ( e.m_kind == 1 )
+            {
+                play( SfxE::PICK_CASH, e.m_pos, mine ? 1.0f : 0.35f, 0.8f );
+                if ( mine )
+                {
+                    m_center = tf( "Säcke: %d", me.m_loot );
+                    m_centerTime = 1.0f;
+                }
+            }
+            else if ( e.m_kind == 2 )
+            {
+                m_center = T( "GEKNACKT!" );
+                m_centerTime = 2.2f;
+                m_audio.play( SfxE::UI_CASH, 0, 0.9f );
+                goHot();
+                announce( "heist_cracked", "" );
+            }
+            else
+            {
+                m_center = T( "DIE KASSE IST IN SICHERHEIT" );
+                m_centerTime = 2.5f;
+                announce( "heist_safe", "" );
+            }
+            if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             break;
         case EvE::JUMP:
             if ( e.m_kind == 1 )
@@ -1220,7 +1301,7 @@ void App::raceHud()
         for ( size_t i = 0; i < m_world.m_cars.size(); ++i )
         {
             const Car &c = m_world.m_cars[i];
-            if ( (int)i == m_player || c.m_wrecked ) continue;
+            if ( (int)i == m_player || c.m_wrecked || c.m_gone || (int)i == m_world.m_truck ) continue;
             Vector2 p = m_view.project( { c.m_pos.x, 2.6f, c.m_pos.y } );
             p = { p.x * sx, p.y * sy };
             if ( p.x < 0 || p.y < 0 || p.x > GetScreenWidth() || p.y > GetScreenHeight() ) continue;
@@ -1238,7 +1319,7 @@ void App::raceHud()
         const Car &c = m_world.m_cars[m_jobCar];
         Vector2    p = m_view.project( { c.m_pos.x, 3.0f, c.m_pos.y } );
         p = { p.x * sx, p.y * sy };
-        std::string tag = m_offer.m_job == JobE::DEBTOR ? T( "SCHULDNER" ) : T( "LEICHENWAGEN" );
+        std::string tag = m_mode == ModeE::HEIST ? T( "STERBEKASSE" ) : m_offer.m_job == JobE::DEBTOR ? T( "SCHULDNER" ) : T( "LEICHENWAGEN" );
         float       w = ui::width( tag, 22 ) + 16 * ui::k();
         DrawRectangleRec( { p.x - w * 0.5f, p.y - 34 * ui::k(), w, 28 * ui::k() }, { 120, 20, 16, 200 } );
         ui::text( tag, p.x, p.y - 33 * ui::k(), 22, ui::Ink, ui::AlignE::CENTER );
@@ -1292,7 +1373,8 @@ void App::splitHud( int player, Rectangle area )
     }
     else
     {
-        ui::text( tf( "%d/%d", me.m_place, n ), top.x + 16 * k, top.y + 34 * k, 60, ui::Ink );
+        ui::text( m_mode == ModeE::HEIST ? tf( "Säcke: %d", me.m_loot ) : tf( "%d/%d", me.m_place, stillIn( m_world, n ) ), top.x + 16 * k, top.y + 34 * k,
+                  m_mode == ModeE::HEIST ? 36 : 60, ui::Ink );
         int lap = std::clamp( me.m_lap + 1, 1, m_world.m_laps );
         ui::text( tf( "Runde %d/%d", lap, m_world.m_laps ), top.x + 170 * k, top.y + 44 * k, 28, ui::Gold );
         ui::text( clock( m_world.m_time - me.m_lapStart ), top.x + 170 * k, top.y + 80 * k, 26, ui::Ink );
@@ -1314,9 +1396,9 @@ void App::splitHud( int player, Rectangle area )
     ui::text( TextFormat( "%d", (int)kmh ), area.x + area.width - 70 * k, area.height - 120 * k, 72, ui::Ink, ui::AlignE::RIGHT );
     ui::text( "km/h", area.x + area.width - 20 * k, area.height - 70 * k, 22, ui::Dim, ui::AlignE::RIGHT );
     // Finished or wrecked: a word over the half.
-    if ( me.m_finished || me.m_wrecked )
+    if ( me.m_finished || me.m_wrecked || me.m_collected )
     {
-        std::string s = me.m_wrecked ? std::string( T( "VERSCHROTTET" ) ) : me.m_place == 1 ? std::string( T( "SIEG!" ) ) : tf( "ZIEL  ·  Platz %d", me.m_place );
+        std::string s = me.m_wrecked ? std::string( T( "VERSCHROTTET" ) ) : me.m_collected ? std::string( T( "ABGEHOLT" ) ) : me.m_place == 1 ? std::string( T( "SIEG!" ) ) : tf( "ZIEL  ·  Platz %d", me.m_place );
         ui::text( s, area.x + area.width * 0.5f, area.height * 0.42f, 64, { 240, 60, 40, 230 }, ui::AlignE::CENTER );
     }
 }
@@ -1343,7 +1425,7 @@ void App::miniMap( Rectangle box )
     for ( size_t i = 0; i < m_world.m_cars.size(); ++i )
     {
         const Car &c = m_world.m_cars[i];
-        if ( c.m_wrecked ) continue;
+        if ( c.m_wrecked || c.m_gone ) continue;
         bool  human = (int)i == m_player || (int)i == m_player2;
         float r = human ? 7 * k : 5 * k;
         DrawCircleV( P( c.m_pos ), r + 1.5f * k, BLACK );
@@ -1375,12 +1457,32 @@ void App::raceHudPanels()
     }
     else
     {
-        ui::text( m_tutorialOn ? T( "Probefahrt" ) : m_mode == ModeE::TRIAL ? T( "Zeitfahren" ) : tf( "%d/%d", me.m_place, n ), top.x + 20 * k,
-                  top.y + 6 * k, m_mode == ModeE::TRIAL ? 44 : 72, ui::Ink );
+        ui::text( m_tutorialOn ? T( "Probefahrt" ) : m_mode == ModeE::TRIAL ? T( "Zeitfahren" )
+                  : m_mode == ModeE::HEIST ? tf( "Säcke: %d", me.m_loot ) : tf( "%d/%d", me.m_place, stillIn( m_world, n ) ), top.x + 20 * k,
+                  top.y + 6 * k, m_mode == ModeE::TRIAL || m_mode == ModeE::HEIST ? 44 : 72, ui::Ink );
         int lap = std::clamp( me.m_lap + 1, 1, m_world.m_laps );
         ui::text( tf( "Runde %d/%d", lap, m_world.m_laps ), top.x + 220 * k, top.y + 16 * k, 32, ui::Gold );
         ui::text( clock( m_world.m_time - me.m_lapStart ), top.x + 220 * k, top.y + 56 * k, 30, ui::Ink );
-        ui::text( T( "Beste " ) + clock( me.m_bestLap ), top.x + 20 * k, top.y + 104 * k, 26, ui::Dim );
+        if ( m_mode == ModeE::HEIST && m_world.m_truck >= 0 )
+        {
+            // How much armour the money still has round it.
+            const Car &t = m_world.m_cars[m_world.m_truck];
+            if ( t.m_wrecked )
+                ui::text( tf( "Noch %d Säcke auf der Straße", m_world.lootLeft() ), top.x + 20 * k, top.y + 104 * k, 26, ui::Gold );
+            else
+            {
+                ui::text( T( "Sterbekasse" ), top.x + 20 * k, top.y + 104 * k, 24, ui::Dim );
+                ui::bar( { top.x + 170 * k, top.y + 108 * k, 230 * k, 18 * k }, t.m_hp / std::max( 1.0f, t.m_maxHp ), ui::Warn );
+            }
+        }
+        else if ( m_mode == ModeE::LAST )
+        {
+            bool last = me.racing() && m_world.m_time > 6.0f && me.m_place == stillIn( m_world, n );
+            ui::text( last ? T( "LETZTER! Überhole jemanden bis zur Linie" ) : T( "Der Letzte wird abgeholt" ), top.x + 20 * k, top.y + 104 * k, 22,
+                      last ? Fade( ui::Warn, 0.65f + 0.35f * std::sin( m_time * 9.0f ) ) : ui::Dim );
+        }
+        else
+            ui::text( T( "Beste " ) + clock( me.m_bestLap ), top.x + 20 * k, top.y + 104 * k, 26, ui::Dim );
     }
     // The field under it.
     std::vector<int> order = m_world.order();
@@ -1389,9 +1491,10 @@ void App::raceHudPanels()
     {
         const Car &c = m_world.m_cars[order[p]];
         bool       isMe = order[p] == m_player;
-        Color      col = c.m_wrecked ? Color{ 110, 90, 90, 255 } : isMe ? ui::Gold : ui::Ink;
+        if ( order[p] == m_world.m_truck ) continue;
+        Color      col = c.m_wrecked || c.m_collected ? Color{ 110, 90, 90, 255 } : isMe ? ui::Gold : ui::Ink;
         DrawRectangle( (int)( 24 * k ), (int)y, (int)( 8 * k ), (int)( 26 * k ), c.m_setup.m_paint.m_c[0] );
-        std::string name = std::to_string( p + 1 ) + "  " + c.m_setup.m_driver + ( c.m_wrecked ? "  †" : "" );
+        std::string name = std::to_string( p + 1 ) + "  " + c.m_setup.m_driver + ( c.m_wrecked ? "  †" : c.m_collected ? "  \xE2\x86\x91" : m_mode == ModeE::HEIST ? "  ·  " + std::to_string( c.m_loot ) : std::string() );
         ui::text( name, 40 * k, y, 24, col );
         y += 30 * k;
     }
@@ -1674,17 +1777,125 @@ float App::paceNotes( float y, bool low, float alpha )
     return h;
 }
 
+void App::startPhoto()
+{
+    m_photoOn = true;
+    m_photoBare = false;
+    m_photoFlash = 0.0f;
+    m_photoFile.clear();
+    const Car &me = m_world.m_cars[m_player];
+    m_photoCam = View();
+    m_photoCam.m_free = true;
+    m_photoCam.m_focus = me.m_tow >= 0 ? me.m_towAt : me.m_pos;
+    m_photoCam.m_height = 34.0f;
+    m_photoCam.m_tilt = 55.0f;
+    m_view.m_guide.clear();   // the racing line is not part of the picture
+    m_in.consumed();
+}
+
+void App::photoMode( float dt )
+{
+    // The race stands still; the camera goes where one likes. Keys: WASD or the arrows move, Q/E turn, R/F tilt, the
+    // plus and minus keys or the wheel zoom; pad: the left stick moves, the right one turns and tilts, the triggers zoom.
+    float k = ui::k(), mx = 0, my = 0, turn = 0, tilt = 0, zoom = 0;
+    auto  key = []( int a, int b ) { return IsKeyDown( a ) || ( b && IsKeyDown( b ) ) ? 1.0f : 0.0f; };
+    if ( !m_in.scripted() )
+    {
+        mx = key( KEY_D, KEY_RIGHT ) - key( KEY_A, KEY_LEFT );
+        my = key( KEY_W, KEY_UP ) - key( KEY_S, KEY_DOWN );
+        turn = key( KEY_E, 0 ) - key( KEY_Q, 0 );
+        tilt = key( KEY_R, KEY_PAGE_UP ) - key( KEY_F, KEY_PAGE_DOWN );
+        zoom = key( KEY_KP_SUBTRACT, KEY_MINUS ) - key( KEY_KP_ADD, KEY_EQUAL ) - GetMouseWheelMove() * 6.0f;
+        for ( int p = 0; p < 4; ++p )
+        {
+            if ( !IsGamepadAvailable( p ) ) continue;
+            auto axis = [p]( int a ) {
+                float v = GetGamepadAxisMovement( p, a );
+                return std::fabs( v ) < 0.18f ? 0.0f : v;
+            };
+            mx += axis( GAMEPAD_AXIS_LEFT_X );
+            my -= axis( GAMEPAD_AXIS_LEFT_Y );
+            turn += axis( GAMEPAD_AXIS_RIGHT_X );
+            tilt -= axis( GAMEPAD_AXIS_RIGHT_Y );
+            zoom += ( GetGamepadAxisMovement( p, GAMEPAD_AXIS_LEFT_TRIGGER ) - GetGamepadAxisMovement( p, GAMEPAD_AXIS_RIGHT_TRIGGER ) ) * 0.5f;
+        }
+    }
+    View &c = m_photoCam;
+    c.m_yaw = wrapRad( c.m_yaw + clampf( turn, -1, 1 ) * 1.3f * dt );
+    c.m_tilt = clampf( c.m_tilt + clampf( tilt, -1, 1 ) * 32.0f * dt, 42.0f, 89.0f );
+    c.m_height = clampf( c.m_height * std::exp( clampf( zoom, -8, 8 ) * 1.1f * dt ), 13.0f, 130.0f );
+    Vector2 way = headingDir( c.m_yaw ), side = perp( way );
+    if ( dot( side, headingDir( c.m_yaw + Pi * 0.5f ) ) < 0 ) side = mul( side, -1.0f );
+    float speed = c.m_height * 0.9f * dt;
+    c.m_focus = add( c.m_focus, add( mul( way, clampf( my, -1, 1 ) * speed ), mul( side, clampf( mx, -1, 1 ) * speed ) ) );
+    Rectangle b = m_track.m_bounds;
+    c.m_focus = { clampf( c.m_focus.x, b.x - 25, b.x + b.width + 25 ), clampf( c.m_focus.y, b.y - 25, b.y + b.height + 25 ) };
+    bool pad3 = false, pad4 = false;
+    for ( int p = 0; p < 4; ++p )
+    {
+        pad3 = pad3 || IsGamepadButtonPressed( p, GAMEPAD_BUTTON_RIGHT_FACE_LEFT );
+        pad4 = pad4 || IsGamepadButtonPressed( p, GAMEPAD_BUTTON_RIGHT_FACE_UP );
+    }
+    if ( IsKeyPressed( KEY_M ) || pad3 ) m_view.m_miniature = !m_view.m_miniature;
+    if ( IsKeyPressed( KEY_H ) || pad4 ) m_photoBare = !m_photoBare;
+    float hurt = m_view.m_hurt;
+    m_view.m_hurt = 0.0f;
+    m_view.render( m_world, c );
+    m_view.m_hurt = hurt;
+    const Texture2D &t = m_view.texture();
+    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, { 0, 0 }, 0, WHITE );
+    if ( m_in.accept() )
+    {
+        // The picture as the renderer made it, without the display over it.
+        Image img = LoadImageFromTexture( t );
+        if ( img.data )
+        {
+            ImageFlipVertical( &img );
+            ImageFormat( &img, PIXELFORMAT_UNCOMPRESSED_R8G8B8 );
+            std::string dir = userDir() + "photos/";
+            MakeDirectory( dir.c_str() );
+            char        name[64];
+            std::time_t now = std::time( nullptr );
+            std::strftime( name, sizeof( name ), "graveprix_%Y%m%d_%H%M%S", std::localtime( &now ) );
+            m_photoFile = dir + name + ".png";
+            for ( int n = 2; FileExists( m_photoFile.c_str() ); ++n ) m_photoFile = dir + name + "_" + std::to_string( n ) + ".png";
+            if ( !ExportImage( img, m_photoFile.c_str() ) ) m_photoFile.clear();
+            UnloadImage( img );
+        }
+        m_photoFlash = 4.0f;
+        sound( m_photoFile.empty() ? SfxE::UI_DENY : SfxE::UI_STAMP );
+    }
+    m_photoFlash = std::max( 0.0f, m_photoFlash - dt );
+    float W = (float)GetScreenWidth(), H = (float)GetScreenHeight();
+    if ( m_photoFlash > 3.75f ) DrawRectangle( 0, 0, (int)W, (int)H, Fade( WHITE, ( m_photoFlash - 3.75f ) * 3.0f ) );
+    if ( m_photoFlash > 0 && m_photoFlash < 3.75f )
+        ui::text( m_photoFile.empty() ? std::string( T( "Das Foto ließ sich nicht speichern." ) ) : T( "Gespeichert: " ) + m_photoFile, W * 0.5f, 30 * k, 24,
+                  Fade( ui::Gold, std::min( 1.0f, m_photoFlash ) ), ui::AlignE::CENTER );
+    if ( !m_photoBare )
+        hints( m_in.padUsed() ? T( "Stick bewegen   ·   rechter Stick drehen, neigen   ·   LT/RT Zoom   ·   A Foto   ·   X Miniatur   ·   Y Hilfe aus   ·   B zurück" )
+                              : T( "WASD bewegen   ·   Q/E drehen   ·   R/F neigen   ·   Mausrad Zoom   ·   Eingabe Foto   ·   M Miniatur   ·   H Hilfe aus   ·   Esc zurück" ) );
+    if ( m_in.back() )
+    {
+        m_photoOn = false;
+        m_view.m_miniature = miniatureOn();
+        m_pausedAt = m_time;
+        m_in.consumed();
+        sound( SfxE::UI_BACK );
+    }
+}
+
 void App::racePause()
 {
     float k = ui::k();
     DrawRectangle( 0, 0, GetScreenWidth(), GetScreenHeight(), { 0, 0, 0, 150 } );
-    Rectangle r = { GetScreenWidth() * 0.5f - 360 * k, GetScreenHeight() * 0.5f - 230 * k, 720 * k, 460 * k };
+    Rectangle r = { GetScreenWidth() * 0.5f - 360 * k, GetScreenHeight() * 0.5f - 255 * k, 720 * k, 510 * k };
     ui::panel( r, 0.92f );
     ui::text( T( "Pause" ), r.x + 40 * k, r.y + 24 * k, 56, ui::Ink );
     bool                     booked = m_inCareer && !m_tutorialOn;
-    std::vector<std::string> items = { T( "Weiter" ), booked ? T( "Aufgeben (letzter Platz)" ) : T( "Neu starten" ), T( "Optionen" ),
+    std::vector<bool>        can = { true, true, true, m_player2 < 0, true };   // the two halves are no picture
+    std::vector<std::string> items = { T( "Weiter" ), booked ? T( "Aufgeben (letzter Platz)" ) : T( "Neu starten" ), T( "Optionen" ), T( "Fotomodus" ),
                                        booked ? T( "Aufgeben und Speichern" ) : m_schoolOn ? T( "Zur Fahrschule" ) : T( "Zum Hauptmenü" ) };
-    int pick = menu( items, m_pauseSel, { r.x + 50 * k, r.y + 120 * k, r.width - 80 * k, 320 * k }, 40 );
+    int pick = menu( items, m_pauseSel, { r.x + 50 * k, r.y + 120 * k, r.width - 80 * k, 370 * k }, 40, &can );
     // The key that paused is still down in this frame: it must not unpause at once.
     if ( m_time - m_pausedAt > 0.05f && ( m_in.back() || m_in.pause() ) ) pick = 0;
     if ( pick == 0 )
@@ -1721,6 +1932,8 @@ void App::racePause()
         go( ScreenE::OPTIONS );
     }
     else if ( pick == 3 )
+        startPhoto();
+    else if ( pick == 4 )
     {
         if ( m_tutorialOn )
         {
@@ -1820,8 +2033,11 @@ void App::endRace()
         std::vector<int> o = m_world.order();
         for ( size_t p = 0; p < o.size(); ++p )
         {
+            if ( o[p] == m_world.m_truck ) continue;
             const Car &c = m_world.m_cars[o[p]];
             ResultLine l;
+            l.m_collected = c.m_collected;
+            l.m_loot = c.m_loot;
             l.m_name = c.m_setup.m_driver;
             l.m_car = c.m_def ? c.m_def->m_title.get() : c.m_setup.m_car;
             l.m_place = (int)p + 1;
@@ -1859,7 +2075,7 @@ bool App::startReplay()
             {
                 bool human = e.m_car == humans[0] || ( humans[1] >= 0 && e.m_car == humans[1] );
                 bool hit = pass == 0 ? e.m_type == EvE::FINISH && human
-                         : pass == 1 ? e.m_type == EvE::WRECK && human
+                         : pass == 1 ? ( e.m_type == EvE::WRECK || e.m_type == EvE::COLLECTED ) && human
                                      : ( e.m_type == EvE::FINISH && e.m_kind == 1 ) || ( m_mode == ModeE::DERBY && e.m_type == EvE::WRECK );
                 if ( hit && ( found < 0 || pass == 2 ) )
                 {
@@ -2005,7 +2221,7 @@ void App::results()
                 m_tutStep >= 8 ? T( "Graves & Sons stellen dir einen Führerschein aus. Auf Probe, versteht sich." )
                                : T( "Kein Führerschein heute. Der Hof bleibt offen." ) );
     else
-        header( m_report.m_place == 1 ? T( "Sieg!" ) : m_report.m_wrecked ? T( "Verschrottet" ) : tf( "Platz %d", m_report.m_place ),
+        header( m_report.m_place == 1 ? T( "Sieg!" ) : m_mode == ModeE::LAST && !m_report.m_wrecked ? tf( "Abgeholt  ·  Platz %d", m_report.m_place ) : m_report.m_wrecked ? T( "Verschrottet" ) : tf( "Platz %d", m_report.m_place ),
                 g_data.track( m_trackName ) ? g_data.track( m_trackName )->m_title.get() : m_trackName );
     moneyBox();
     Rectangle r = { 70 * k, 200 * k, 1100 * k, 620 * k };
@@ -2023,7 +2239,8 @@ void App::results()
         ui::text( std::to_string( l.m_place ), r.x + 20 * k, y, 32, c );
         ui::text( l.m_name + ( l.m_died ? T( "  † verstorben" ) : "" ), r.x + 120 * k, y, 32, l.m_died ? ui::Warn : c );
         ui::text( l.m_car, r.x + 500 * k, y, 28, c );
-        ui::text( l.m_wrecked ? T( "Wrack" ) : clock( l.m_time ), r.x + 760 * k, y, 28, c );
+        ui::text( l.m_wrecked ? std::string( T( "Wrack" ) ) : l.m_collected ? std::string( T( "Abgeholt" ) )
+                  : m_mode == ModeE::HEIST ? tf( l.m_loot == 1 ? "%d Sack" : "%d Säcke", l.m_loot ) : std::string( clock( l.m_time ) ), r.x + 760 * k, y, 28, c );
         if ( m_inCareer && !m_tutorialOn ) ui::text( formatMoney( l.m_prize ) + ( l.m_points ? tf( "  ·  %d P", l.m_points ) : "" ), r.x + r.width - 20 * k, y, 28, c, ui::AlignE::RIGHT );
         y += 48 * k;
     }
@@ -2037,7 +2254,7 @@ void App::results()
             for ( int i : m_world.order() )
             {
                 const Car &c = m_world.m_cars[i];
-                if ( !c.m_def || top.size() >= 3 ) continue;
+                if ( !c.m_def || top.size() >= 3 || i == m_world.m_truck ) continue;
                 top.push_back( { c.m_def->m_model, c.m_setup.m_paint, c.m_wrecked } );
             }
             m_podium.podium( top, GetFrameTime() );

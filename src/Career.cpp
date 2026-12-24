@@ -197,20 +197,23 @@ void Career::newDay()
     std::sort( own.begin(), own.end(), [&]( const std::string &a, const std::string &b ) { return rivalStrength( a ) < rivalStrength( b ); } );
     std::vector<std::string> below = roster( m_league + 1 ), above = roster( m_league - 1 );
     int derbyTier = !arenas.empty() && r.chance( 0.35f ) ? ( r.chance( 0.5f ) ? 0 : 2 ) : -1;
+    // Now and then one of the other two is something else: the last one of every lap goes, or the money truck.
+    int   specialTier = r.chance( 0.4f ) ? r.below( 3 ) : -1;
+    ModeE special = r.chance( 0.6f ) ? ModeE::LAST : ModeE::HEIST;
     std::string lastTrack;
     for ( int tier = 0; tier < 3; ++tier )
     {
         Offer o;
         o.m_tier = tier;
-        o.m_derby = tier == derbyTier;
-        const std::vector<std::string> &pool = o.m_derby ? arenas : races;
+        o.m_mode = tier == derbyTier ? ModeE::DERBY : tier == specialTier ? special : ModeE::RACE;
+        const std::vector<std::string> &pool = o.m_mode == ModeE::DERBY ? arenas : races;
         do
             o.m_track = pool[r.below( (int)pool.size() )];
         while ( pool.size() > 1 && o.m_track == lastTrack );
         lastTrack = o.m_track;
         const TrackDef &td = g_data.m_tracks.at( o.m_track );
         o.m_reverse = td.m_reverse && r.chance( 0.4f );
-        o.m_laps = o.m_derby ? 1 : td.m_laps;
+        o.m_laps = o.m_mode == ModeE::DERBY ? 1 : td.m_laps;
         o.m_purse = (int)( l->m_purse * ( tier == 0 ? 0.5f : tier == 1 ? 1.0f : 2.2f ) );
         o.m_fee = tier == 0 ? 0 : tier == 1 ? l->m_entry : l->m_entry * 3;
         // The field: the weak and guests from below, the league, the strong and guests from above.
@@ -228,6 +231,7 @@ void Career::newDay()
         for ( const std::string &k : own )
             if ( f.size() < 5 && std::find( f.begin(), f.end(), k ) == f.end() ) f.push_back( k );
         o.m_rivals = f;
+        if ( o.m_mode == ModeE::LAST ) o.m_laps = (int)f.size();   // one less with every lap
         m_offers.push_back( o );
     }
     // Every other day or so Graves has a job: a race of the league's with a task of his, paid apart.
@@ -338,6 +342,28 @@ CarSetup Career::playerSetup() const
     return s;
 }
 
+CarSetup moneyTruck()
+{
+    // The burial fund's cash van: slow, unarmed but for what falls out at the back, and everybody's favourite target.
+    CarSetup t;
+    t.m_car = "sarcophagus";
+    t.m_driver = T( "Geldtransport der Sterbekasse" );
+    t.m_escort = true;
+    t.m_paint.m_c[0] = { 214, 208, 190, 255 };
+    t.m_paint.m_c[1] = { 122, 24, 26, 255 };
+    t.m_paint.m_c[2] = { 206, 168, 72, 255 };
+    t.m_skill = 0.8f;
+    t.m_aggression = 0.0f;
+    t.m_weapons = 0.45f;
+    t.m_pace = 0.86f;
+    t.m_engine = 2;
+    t.m_tires = 3;
+    t.m_rear[(int)RearE::OIL] = 3;
+    t.m_rear[(int)RearE::SPIKES] = 2;
+    t.m_rear[(int)RearE::SMOKE] = 2;
+    return t;
+}
+
 std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
 {
     std::vector<std::string> rivals = o.m_rivals;
@@ -369,6 +395,11 @@ std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
     }
     out.insert( out.begin() + pos, playerSetup() );
     player = pos;
+    if ( o.m_mode == ModeE::HEIST )
+    {
+        out.insert( out.begin(), moneyTruck() );
+        ++player;
+    }
     if ( o.m_job == JobE::ESCORT )
     {
         // Graves' hearse beside the player: slow, unarmed, armoured, and the rivals' favourite target.
@@ -502,8 +533,11 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     // Points and prizes.
     for ( size_t p = 0; p < order.size(); ++p )
     {
+        if ( order[p] == w.m_truck ) continue;
         const Car &c = w.m_cars[order[p]];
         ResultLine line;
+        line.m_collected = c.m_collected;
+        line.m_loot = c.m_loot;
         line.m_name = c.m_setup.m_driver;
         line.m_car = c.m_def ? c.m_def->m_title.get() : c.m_setup.m_car;
         line.m_rival = c.m_setup.m_rival;
@@ -514,6 +548,8 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
         line.m_wrecks = c.m_wrecks;
         bool counts = !( c.m_wrecked && w.m_mode == ModeE::RACE ) && c.m_dist > -1e8f;   // not wrecked, not given up
         line.m_prize = counts && p < 6 ? (int)( o.m_purse * PrizeShare[p] * ( line.m_player ? dif.m_prize : 1.0f ) ) : 0;
+        if ( w.m_mode == ModeE::HEIST )   // everyone keeps what they have caught
+            line.m_prize = counts ? (int)( o.m_purse * SackShare * c.m_loot * ( line.m_player ? dif.m_prize : 1.0f ) ) : 0;
         if ( l && counts && p < l->m_points.size() && !o.m_showdown && !o.m_final && o.m_job == JobE::NONE ) line.m_points = l->m_points[p];
         rep.m_lines.push_back( line );
     }

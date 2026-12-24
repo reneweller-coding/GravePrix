@@ -442,6 +442,19 @@ model pickup_cash
   part box w=0.72 h=0.13 d=0.34 x=0.58 y=0.195 z=0.08 color=#5ccc76 rot=-12 emit=0.35
   part box w=0.14 h=0.14 d=0.35 x=0.58 y=0.2 z=0.08 color=#f0f0e0 rot=-12 emit=0.3
 
+# a burial fund's money sack, tied up, a wad of notes beside it: the heist
+model pickup_loot
+  part sphere r=0.5 y=0.44 color=#d8c496 ry=0.44 emit=0.28
+  part disc r=0.17 r2=0.12 h=0.16 y=0.9 color=#c8b080 emit=0.25
+  part ring r=0.15 thick=0.04 y=0.93 color=#a02020 emit=0.4
+  part disc r=0.1 r2=0.26 h=0.22 y=1.06 color=#d8c496 emit=0.28
+  part box w=0.1 h=0.36 d=0.05 y=0.48 z=-0.49 color=#1a1a1a
+  part box w=0.26 h=0.09 d=0.05 y=0.56 z=-0.49 color=#1a1a1a
+  part box w=0.1 h=0.36 d=0.05 y=0.48 z=0.49 color=#1a1a1a
+  part box w=0.26 h=0.09 d=0.05 y=0.56 z=0.49 color=#1a1a1a
+  part box w=0.62 h=0.12 d=0.3 x=0.6 y=0.06 z=0.1 color=#6ad882 rot=20 emit=0.35
+  part box w=0.12 h=0.13 d=0.31 x=0.6 y=0.065 z=0.1 color=#f0f0e0 rot=20 emit=0.3
+
 # a blue cog with a spanner lying across it: repairs
 model pickup_wrench
   part disc r=0.4 h=0.16 pitch=90 y=0.66 z=0.1 color=#2a6cf0 emit=0.4 seg=12

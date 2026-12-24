@@ -3305,6 +3305,12 @@ void Renderer::events( const World &w )
             }
             puff( { at.x, 0.4f, at.z }, 3, 1.5f, 0.7f, { 180, 176, 170, 140 }, { 180, 176, 170, 0 }, 0.8f, T_SMOKE, false );
             break;
+        case EvE::LOOT:
+            // Notes in the air.
+            if ( e.m_kind != 3 )
+                puff( { at.x, 1.2f, at.z }, e.m_kind == 2 ? 60 : e.m_kind == 0 ? 14 : 6, e.m_kind == 2 ? 9.0f : 4.0f, 0.22f, { 110, 190, 120, 255 },
+                      { 150, 210, 150, 0 }, 1.8f, T_CHIP, false );
+            break;
         case EvE::HARPOON:
             if ( e.m_kind == 1 ) puff( { at.x, 0.9f, at.z }, 10, 8.0f, 0.18f, { 255, 220, 140, 255 }, { 255, 90, 10, 0 }, 0.35f, T_SPARK, true );
             break;
@@ -4194,7 +4200,7 @@ void Renderer::drawScene( const World &w, bool shadow )
         const ModelMesh &m = modelOf( name );
         float bob = ( p.m_air ? 2.3f : 0.35f ) + 0.25f * std::sin( p.m_spin * 3.0f );
         if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0.12f + 0.1f * std::sin( p.m_spin * 6.0f ) } );
-        if ( m.m_hasBase ) DrawMesh( m.m_base, lit, place( p.m_pos, p.m_spin * 1.6f, bob ) );
+        if ( m.m_hasBase ) DrawMesh( m.m_base, lit, place( p.m_pos, p.m_spin * 1.6f, bob, p.m_kind == "loot" ? 1.5f : 1.0f ) );
     }
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
     for ( const Hazard &h : w.m_hazards )
@@ -4271,7 +4277,7 @@ void Renderer::drawTow( const World &w, bool shadow )
     Material &lit = shadow ? g.m_depthMat : g.m_litMat;
     for ( const Car &c : w.m_cars )
     {
-        if ( !c.m_wrecked ) continue;
+        if ( !c.m_wrecked && !c.m_collected ) continue;
         Vector2 at = c.m_tow >= 0 ? c.m_towAt : c.m_pos;
         // The marshals: from the wreck until it is gone, one beside it and one before it, waving yellow.
         if ( c.m_tow < World::TowLift + 1.0f && !( c.m_gone && c.m_tow < 0 ) )
@@ -4554,6 +4560,14 @@ void Renderer::render( const World &w, const View &v )
     m_cam.target = Vector3Add( { v.m_focus.x, 0, v.m_focus.y - h * 0.06f }, jitter );
     m_cam.position = Vector3Add( { v.m_focus.x, h, v.m_focus.y + h * 0.36f }, jitter );
     m_cam.up = { 0, 1, 0 };
+    if ( v.m_free )
+    {
+        // Round the point on the ground, as far away as the race's camera at this height.
+        float   e = clampf( v.m_tilt, 30.0f, 89.0f ) * Deg, far = h * 1.085f;
+        Vector2 way = headingDir( v.m_yaw );
+        m_cam.target = { v.m_focus.x, 0, v.m_focus.y };
+        m_cam.position = { v.m_focus.x - way.x * far * std::cos( e ), far * std::sin( e ), v.m_focus.y - way.y * far * std::cos( e ) };
+    }
     m_cam.fovy = 45.0f;
     lookFrame( w );
     lights( w );

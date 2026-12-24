@@ -421,7 +421,8 @@ void App::testStep()
         std::string job = m_testWords[m_testAt++];
         o.m_job = job == "coffin" ? JobE::COFFIN : job == "debtor" ? JobE::DEBTOR : job == "escort" ? JobE::ESCORT
                 : job == "wreaths" ? JobE::WREATHS : JobE::NONE;
-        o.m_derby = o.m_reverse = false;
+        o.m_mode = ModeE::RACE;
+        o.m_reverse = false;
         o.m_fee = 0;
         o.m_pay = 1000;
         if ( const TrackDef *td = g_data.track( o.m_track ) ) o.m_laps = td->m_laps;
@@ -1247,7 +1248,7 @@ void App::quick()
         if ( d.m_venue == venues[m_qVenue] && d.m_arena == ( m_qMode == 1 ) && t.rfind( "test_", 0 ) != 0 ) tracks.push_back( t );
     }
     // Races and time trials: after the venue's tracks a random one.
-    bool canRandom = m_qMode == 0 || m_qMode == 2;
+    bool canRandom = m_qMode == 0 || m_qMode == 2 || m_qMode >= 5;
     int  slots = (int)tracks.size() + ( canRandom ? 1 : 0 );
     m_qTrack = slots == 0 ? 0 : std::clamp( m_qTrack, 0, slots - 1 );
     bool random = canRandom && m_qTrack == (int)tracks.size();
@@ -1271,7 +1272,8 @@ void App::quick()
     const TrackDef *td = trackName.empty() ? nullptr : g_data.track( trackName );
     const VenueDef *vd = g_data.venue( daily ? dailyVenue : venues[m_qVenue] );
     const CarDef   *cd = g_data.car( daily ? dailyCar : cars[m_qCar] );
-    static const char *modes[] = { "Rennen", "Derby", "Zeitfahren", "Endlos-Turnier", "Tagesherausforderung" };
+    static const char *modes[] = { "Rennen", "Derby", "Zeitfahren", "Endlos-Turnier", "Tagesherausforderung", "Der Letzte wird abgeholt",
+                                   "Überfall auf die Sterbekasse" };
     std::string best;
     if ( td )
     {
@@ -1279,7 +1281,7 @@ void App::quick()
         if ( it != m_rec.m_bestLap.end() ) best = tf( "  (Rekord %.2f s)", it->second );
     }
     // Two players: races and derbies; the second needs a pad (the first keeps the keys or the first pad).
-    bool twoModes = m_qMode == 0 || m_qMode == 1, twoPads = IsGamepadAvailable( 0 ) || m_testSplit;
+    bool twoModes = m_qMode == 0 || m_qMode == 1 || m_qMode >= 5, twoPads = IsGamepadAvailable( 0 ) || m_testSplit;
     std::string trackLabel = tour    ? std::string( T( "jede Runde eine neue Zufallsstrecke" ) )
                            : daily   ? tf( T( "Tagesstrecke vom %02u.%02u." ), day % 100, day / 100 % 100 ) + best
                            : random  ? tf( T( "Zufallsstrecke %u  (Eingabe: neu würfeln)" ), m_qSeed )
@@ -1293,7 +1295,7 @@ void App::quick()
         std::string( T( "Auto: " ) ) + ( cd ? cd->m_title.get() : cars[m_qCar] ) + ( daily ? T( "  (heute für alle)" ) : "" ),
         std::string( T( "Lackierung: " ) ) + T( SchemeNames[m_qColor] ),
         T( "Gegner: " ) + std::to_string( m_qMode == 2 || daily ? 0 : m_qCars - 1 ),
-        std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour || daily ? std::string( "-" ) : std::to_string( m_qLaps ) ),
+        std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour || daily ? std::string( "-" ) : m_qMode == 5 ? std::to_string( m_qCars - 1 ) : std::to_string( m_qLaps ) ),
         T( "Schwierigkeit: " ) + g_data.difficulty( m_qDiff ).m_title.get(),
         std::string( T( "Spieler: " ) ) + ( m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
                                            : m_qPlayers == 2 && !twoPads ? std::string( T( "2  (Spieler 2 braucht ein Pad)" ) )
@@ -1308,7 +1310,7 @@ void App::quick()
         sound( SfxE::UI_MOVE );
         switch ( sel )
         {
-        case 0: m_qMode = ( m_qMode + dir + 5 ) % 5; m_qTrack = 0; break;
+        case 0: m_qMode = ( m_qMode + dir + 7 ) % 7; m_qTrack = 0; break;
         case 1: m_qVenue = ( m_qVenue + dir + (int)venues.size() ) % (int)venues.size(); m_qTrack = 0; break;
         case 2: if ( slots > 0 ) m_qTrack = ( m_qTrack + dir + slots ) % slots; break;
         case 3: m_qReverse = !m_qReverse; break;
@@ -1338,6 +1340,8 @@ void App::quick()
     {
         float y = pic.y + pic.height + 10 * k;
         std::string desc = tour    ? std::string( T( "Jede Runde eine neue Strecke irgendwo im Grave Prix. Wer unter die ersten drei kommt, fährt weiter. Wer nicht, bekommt einen Kranz." ) )
+                         : m_qMode == 5 ? std::string( T( modeRule( ModeE::LAST ) ) )
+                         : m_qMode == 6 ? std::string( T( modeRule( ModeE::HEIST ) ) )
                          : daily   ? std::string( T( "Heute für alle dieselbe Strecke und dasselbe Auto. Zeitfahren gegen deinen eigenen Geist." ) )
                                    : cd->m_desc.get();
         for ( const std::string &l : ui::wrap( desc, sw, 26 ) )
@@ -1371,7 +1375,7 @@ void App::quick()
     int  opponents = m_qMode == 2 || daily ? 0 : m_qCars - 1;
     auto field = quickField( vd, cd ? cd->m_name : cars[m_qCar], opponents, 3 );
     m_inCareer = false;
-    ModeE mode = m_qMode == 1 ? ModeE::DERBY : m_qMode == 2 || daily ? ModeE::TRIAL : ModeE::RACE;
+    ModeE mode = m_qMode == 1 ? ModeE::DERBY : m_qMode == 2 || daily ? ModeE::TRIAL : m_qMode == 5 ? ModeE::LAST : m_qMode == 6 ? ModeE::HEIST : ModeE::RACE;
     m_player2 = -1;
     if ( m_qPlayers == 2 && twoModes && !daily )
     {
@@ -1387,6 +1391,11 @@ void App::quick()
         p2.m_pad = 1;
         field.insert( field.end() - 1, p2 );
         m_player2 = (int)field.size() - 2;
+    }
+    if ( mode == ModeE::HEIST )
+    {
+        field.insert( field.begin(), moneyTruck() );
+        if ( m_player2 >= 0 ) ++m_player2;
     }
     startRace( td->m_name, m_qReverse && !daily, field, mode, m_qMode == 1 ? 1 : daily ? 3 : m_qLaps, (int)field.size() - 1 );
 }

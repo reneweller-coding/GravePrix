@@ -16,6 +16,8 @@ namespace grave
 namespace
 {
 
+constexpr float TruckHp = 48.0f;   ///< a heist: the money truck's armour for every car after it
+
 constexpr float LatAccel = 15.0f;     ///< side grip of an ordinary car on asphalt (m/s²)
 constexpr float BrakeAccel = 13.0f;   ///< braking of an ordinary car (m/s²)
 constexpr float SteerRate = 2.4f;     ///< full lock at low speed (radians a second)
@@ -170,6 +172,10 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     m_countdown = mode == ModeE::TRIAL ? 1.5f : 3.5f;
     m_time = 0;
     m_laps = std::max( 1, track.m_laps );
+    m_round = 1;
+    m_truck = -1;
+    m_crackTime = -1.0f;
+    if ( mode == ModeE::LAST ) m_laps = std::max( 1, (int)cars.size() - 1 );   // one car less with every lap
     m_cars.clear();
     m_bullets.clear();
     m_rockets.clear();
@@ -188,6 +194,20 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     }
     const DifficultyDef &dif = g_data.difficulty( difficulty );
     auto grid = track.grid( (int)cars.size() );
+    if ( mode == ModeE::HEIST )
+        for ( size_t i = 0; i < cars.size(); ++i )
+            if ( cars[i].m_escort )
+            {
+                // The money truck has a start of a few lengths, on the racing line.
+                m_truck = (int)i;
+                TrackPos           tp = track.locate( grid[0].first, -1 );
+                float              s = track.wrap( tp.m_s + 45.0f );
+                const TrackSample &ts = track.sampleAt( s );
+                std::rotate( grid.begin(), grid.begin() + ( grid.size() - 1 ), grid.end() );   // the others move up a place
+                grid[0] = { track.pointAt( s, ts.m_line ), headingOf( ts.m_dir ) };
+                if ( i > 0 ) std::rotate( grid.begin(), grid.begin() + 1, grid.begin() + i + 1 );
+                break;
+            }
     for ( size_t i = 0; i < cars.size(); ++i )
     {
         Car c;
@@ -204,7 +224,9 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
         c.m_steerF = st.m_steer;
         c.m_offroad = st.m_offroad;
         c.m_maxHp = st.m_hp;
-        c.m_hp = st.m_hp * clampf( c.m_setup.m_hpShare, 0.05f, 1.0f );
+        // The money truck's armour goes by how many are after it.
+        if ( (int)i == m_truck ) c.m_maxHp = TruckHp * (float)( cars.size() - 1 );
+        c.m_hp = c.m_maxHp * clampf( c.m_setup.m_hpShare, 0.05f, 1.0f );
         // A car that comes unrepaired has lost its panels already.
         static const int gone[PanelCount] = { 0, 3, 2, 1, 4, 5 };
         while ( c.m_partsLost < PanelCount && c.m_hp < PanelOff[c.m_partsLost] * c.m_maxHp ) c.m_panels |= 1 << gone[c.m_partsLost++];
@@ -309,9 +331,22 @@ void World::step( const std::vector<CarInput> &inputs )
     for ( size_t i = 0; i < m_cars.size(); ++i )
     {
         Car     &c = m_cars[i];
-        CarInput in = c.m_setup.m_human && !c.m_finished && i < inputs.size() ? inputs[i] : ai( (int)i );
-        if ( !c.m_setup.m_human && c.m_setup.m_hands > 0 && !c.m_finished ) in = hands( (int)i, in );
+        CarInput in = c.m_collected                                                  ? CarInput()
+                      : c.m_setup.m_human && !c.m_finished && i < inputs.size() ? inputs[i]
+                                                                                 : ai( (int)i );
+        if ( !c.m_collected && !c.m_setup.m_human && c.m_setup.m_hands > 0 && !c.m_finished ) in = hands( (int)i, in );
         if ( m_noAi && !c.m_setup.m_human ) in = CarInput();
+        if ( c.m_collected )
+        {
+            // Out: it rolls to a stop and waits for the hook.
+            in.m_handbrake = true;
+            c.m_vel = mul( c.m_vel, 0.975f );
+            if ( c.m_tow < 0 && ( len( c.m_vel ) < 1.5f || m_time - c.m_outTime > 3.0f ) )
+            {
+                c.m_tow = 0.0f;
+                c.m_towAt = c.m_pos;
+            }
+        }
         if ( c.m_setup.m_assist >= 2 && !c.m_finished && !c.m_wrecked ) in = brakeHelp( (int)i, in );
         stepCar( (int)i, in );
     }
@@ -321,13 +356,13 @@ void World::step( const std::vector<CarInput> &inputs )
         for ( size_t i = 0; i < m_cars.size(); ++i )
         {
             Car &c = m_cars[i];
-            if ( !c.m_wrecked ) continue;
+            if ( !c.m_wrecked && !c.m_collected ) continue;
             if ( c.m_gone )
             {
                 c.m_tow += Dt;
                 continue;
             }
-            if ( c.m_tow < 0 && c.m_wreckTime > TowAfter )
+            if ( c.m_tow < 0 && c.m_wrecked && c.m_wreckTime > TowAfter )
             {
                 c.m_tow = 0.0f;
                 c.m_towAt = c.m_pos;
@@ -355,6 +390,7 @@ void World::step( const std::vector<CarInput> &inputs )
     looseThings();
     for ( size_t i = 0; i < m_cars.size(); ++i ) style( (int)i );
     for ( size_t i = 0; i < m_cars.size(); ++i ) progress( (int)i );
+    if ( m_phase == PhaseE::RACE ) rules();
     places();
     if ( m_phase == PhaseE::RACE )
     {
@@ -362,7 +398,7 @@ void World::step( const std::vector<CarInput> &inputs )
         for ( const Car &c : m_cars )
         {
             if ( !c.m_wrecked ) ++alive;
-            if ( c.racing() ) ++running;
+            if ( c.racing() && &c != ( m_truck >= 0 ? &m_cars[m_truck] : nullptr ) ) ++running;
         }
         bool done = m_mode == ModeE::DERBY ? alive <= 1 || m_time > 240.0f : running == 0;
         if ( done )
@@ -401,6 +437,7 @@ void World::stepCar( int i, const CarInput &inRaw )
     bool     hornBefore = c.m_in.m_horn;
     c.m_in = in;
     if ( in.m_horn && !hornBefore ) event( EvE::HORN, i, c.m_pos );
+    if ( !c.m_wrecked && ( c.m_gone || c.m_tow >= 0 ) ) return;   // collected: on the hook, or away
     if ( c.m_wrecked )
     {
         c.m_wreckTime += Dt;
@@ -1602,11 +1639,20 @@ void World::pickups()
             p.m_respawn -= Dt;
             continue;
         }
-        for ( size_t k = 0; k < m_cars.size(); ++k )
+        bool loot = p.m_kind == "loot";
+        for ( size_t k = 0; k < m_cars.size() && !p.m_gone; ++k )
         {
             Car &c = m_cars[k];
-            if ( c.m_wrecked || dist2( c.m_pos, p.m_pos ) > 2.8f * 2.8f ) continue;
+            if ( c.m_wrecked || dist2( c.m_pos, p.m_pos ) > ( loot ? 3.2f * 3.2f : 2.8f * 2.8f ) ) continue;
             if ( p.m_air ? c.m_y < 0.6f : c.m_y > 1.6f ) continue;
+            if ( loot )
+            {
+                if ( (int)k == m_truck || !c.racing() ) continue;
+                p.m_gone = true;
+                ++c.m_loot;
+                event( EvE::LOOT, (int)k, p.m_pos, 1, 1 );
+                break;
+            }
             p.m_respawn = 20.0f;
             std::string kind = p.m_kind;
             if ( kind == "mystery" )
@@ -1655,6 +1701,119 @@ void World::pickups()
             break;
         }
     }
+    if ( m_mode == ModeE::HEIST )
+        m_pickups.erase( std::remove_if( m_pickups.begin(), m_pickups.end(), []( const Pickup &p ) { return p.m_gone; } ), m_pickups.end() );
+}
+
+int World::lootLeft() const
+{
+    int n = 0;
+    for ( const Pickup &p : m_pickups ) n += p.m_kind == "loot" ? 1 : 0;
+    return n;
+}
+
+void World::dropLoot( Vector2 at, int hint, int n )
+{
+    for ( int k = 0; k < n; ++k )
+    {
+        Pickup p;
+        p.m_kind = "loot";
+        p.m_respawn = 0.25f + 0.05f * k;   // flying: nobody catches it in the air
+        p.m_spin = m_rng.range( 0, 6 );
+        TrackPos tp = m_track->locate( at, hint );
+        p.m_pos = add( at, { m_rng.range( -2.5f, 2.5f ), m_rng.range( -2.5f, 2.5f ) } );
+        if ( tp.m_cut < 0 )
+        {
+            float s = m_track->wrap( tp.m_s + m_rng.range( -9.0f, 6.0f ) ), room = std::max( 0.5f, m_track->sampleAt( s ).m_half - 1.5f );
+            p.m_pos = m_track->pointAt( s, clampf( tp.m_lat + m_rng.range( -6.0f, 6.0f ), -room, room ) );
+        }
+        m_pickups.push_back( p );
+    }
+}
+
+void World::rules()
+{
+    if ( m_mode == ModeE::LAST )
+    {
+        // The last one of the lap goes: as soon as all the others are across the line. A wreck shortens the race.
+        int running = 0, across = 0, last = -1, winner = -1;
+        for ( size_t i = 0; i < m_cars.size(); ++i )
+        {
+            const Car &c = m_cars[i];
+            if ( !c.racing() ) continue;
+            ++running;
+            winner = (int)i;
+            if ( c.m_lap >= m_round ) ++across;
+            if ( last < 0 || c.m_dist < m_cars[last].m_dist ) last = (int)i;
+        }
+        m_laps = m_round - 1 + std::max( 1, running - 1 );
+        if ( running > 1 && across >= running - 1 )
+        {
+            Car &c = m_cars[last];
+            c.m_collected = true;
+            c.m_outTime = m_time;
+            c.m_bomb = 0;
+            c.m_firing = false;
+            if ( c.m_pot > 0 )
+            {
+                event( EvE::STYLE, last, c.m_pos, c.m_pot, (int)StyleE::LOST );
+                c.m_pot = 0.0f;
+            }
+            --running;
+            ++m_round;
+            event( EvE::COLLECTED, last, c.m_pos, 1, running );
+            m_laps = m_round - 1 + std::max( 1, running - 1 );
+            for ( size_t i = 0; i < m_cars.size(); ++i )
+            {
+                if ( !m_cars[i].racing() ) continue;
+                winner = (int)i;
+                if ( running == 2 ) event( EvE::FINAL_LAP, (int)i, m_cars[i].m_pos );
+            }
+        }
+        if ( running == 1 && winner >= 0 && m_cars.size() > 1 )
+        {
+            Car &c = m_cars[winner];
+            c.m_finished = true;
+            c.m_finishTime = m_time;
+            m_finishOrder.push_back( winner );
+            event( EvE::FINISH, winner, c.m_pos, 1, 1 );
+        }
+        return;
+    }
+    if ( m_mode != ModeE::HEIST || m_truck < 0 ) return;
+    Car &t = m_cars[m_truck];
+    if ( !t.m_wrecked )
+    {
+        // Every twelfth of its armour lets a sack fall.
+        while ( t.m_loot < Sacks && t.m_hp < t.m_maxHp * ( 1.0f - (float)( t.m_loot + 1 ) / ( Sacks + 1 ) ) )
+        {
+            ++t.m_loot;
+            Vector2 at = sub( t.m_pos, mul( t.fwd(), t.m_len * 0.5f + 2.5f ) );
+            dropLoot( at, t.m_hint, 1 );
+            event( EvE::LOOT, m_truck, at, 1, 0, t.m_lastHitBy );
+        }
+    }
+    else if ( m_crackTime < 0 )
+    {
+        m_crackTime = m_time;
+        dropLoot( t.m_pos, t.m_hint, Sacks - t.m_loot + SacksBurst );
+        t.m_loot = Sacks + SacksBurst;
+        event( EvE::LOOT, m_truck, t.m_pos, 1, 2, t.m_wreckedBy );
+    }
+    bool safe = t.m_finished, empty = m_crackTime >= 0 && ( lootLeft() == 0 || m_time - m_crackTime > 45.0f );
+    if ( !safe && !empty ) return;
+    if ( safe ) event( EvE::LOOT, m_truck, t.m_pos, 1, 3 );
+    std::vector<int> o = order();
+    for ( size_t p = 0; p < o.size(); ++p )
+    {
+        Car &c = m_cars[o[p]];
+        if ( o[p] == m_truck || !c.racing() ) continue;
+        c.m_finished = true;
+        c.m_finishTime = m_time;
+        c.m_place = (int)p + 1;
+        m_finishOrder.push_back( o[p] );
+        event( EvE::FINISH, o[p], c.m_pos, 1, (int)p + 1 );
+    }
 }
 
 void World::progress( int i )
@@ -1682,7 +1841,8 @@ void World::progress( int i )
                 m_bestLapCar = i;
             }
         }
-        if ( c.m_lap >= m_laps )
+        bool decides = m_mode == ModeE::RACE || m_mode == ModeE::TRIAL || ( m_mode == ModeE::HEIST && i == m_truck );
+        if ( decides && c.m_lap >= m_laps )
         {
             c.m_finished = true;
             c.m_finishTime = m_time;
@@ -1692,7 +1852,7 @@ void World::progress( int i )
         else
         {
             event( EvE::LAP, i, c.m_pos, 1, c.m_lap );
-            if ( c.m_lap == m_laps - 1 ) event( EvE::FINAL_LAP, i, c.m_pos );
+            if ( decides && c.m_lap == m_laps - 1 ) event( EvE::FINAL_LAP, i, c.m_pos );
         }
     }
     // Driving the wrong way round.
@@ -1712,6 +1872,23 @@ std::vector<int> World::order() const
     for ( size_t i = 0; i < o.size(); ++i ) o[i] = (int)i;
     std::stable_sort( o.begin(), o.end(), [&]( int a, int b ) {
         const Car &A = m_cars[a], &B = m_cars[b];
+        // Given up: behind everybody.
+        if ( ( A.m_dist < -1e8f ) != ( B.m_dist < -1e8f ) ) return B.m_dist < -1e8f;
+        if ( m_mode == ModeE::HEIST )
+        {
+            // By the sacks; the truck is none of them.
+            if ( ( a == m_truck ) != ( b == m_truck ) ) return b == m_truck;
+            if ( A.m_loot != B.m_loot ) return A.m_loot > B.m_loot;
+            if ( A.m_wrecked != B.m_wrecked ) return !A.m_wrecked;
+            return A.m_dist > B.m_dist;
+        }
+        if ( m_mode == ModeE::LAST )
+        {
+            // Who still drives, by the way; then the ones who are out, the later the better.
+            bool oa = A.m_wrecked || A.m_collected, ob = B.m_wrecked || B.m_collected;
+            if ( oa != ob ) return !oa;
+            return oa ? A.m_outTime > B.m_outTime : A.m_dist > B.m_dist;
+        }
         if ( m_mode == ModeE::DERBY )
         {
             if ( A.m_wrecked != B.m_wrecked ) return !A.m_wrecked;
@@ -1735,7 +1912,7 @@ void World::places()
         Car &c = m_cars[o[p]];
         int  place = (int)p + 1;
         if ( ( c.m_setup.m_human || c.m_setup.m_player ) && c.m_place > 0 && place < c.m_place && m_phase == PhaseE::RACE &&
-             !c.m_wrecked && p + 1 < o.size() )
+             !c.m_wrecked && p + 1 < o.size() && m_mode != ModeE::HEIST )
         {
             if ( c.m_setup.m_human ) event( EvE::OVERTAKE, o[p], c.m_pos, 1, 0, o[p + 1] );
             if ( m_time > 6.0f && !m_cars[o[p + 1]].m_wrecked ) applaud( o[p], StyleE::OVERTAKE, 40.0f );
@@ -1835,7 +2012,15 @@ void World::wreck( int i, int by )
     c.m_wrecked = true;
     c.m_hp = 0;
     c.m_wreckTime = 0;
+    c.m_outTime = m_time;
     c.m_wreckedBy = by;
+    if ( m_mode == ModeE::HEIST && i != m_truck && c.m_loot > 0 )
+    {
+        // Its sacks lie on the road again.
+        dropLoot( c.m_pos, c.m_hint, c.m_loot );
+        event( EvE::LOOT, i, c.m_pos, 1, 0, by );
+        c.m_loot = 0;
+    }
     c.m_firing = false;
     c.m_bomb = 0;
     if ( by >= 0 && by != i ) ++m_cars[by].m_wrecks;
@@ -1855,7 +2040,7 @@ bool World::resetCar( int i )
     // Its price is the way back and the standstill; the wait between two keeps it from being a brake or a weapon.
     if ( i < 0 || i >= (int)m_cars.size() || m_phase != PhaseE::RACE ) return false;
     Car &c = m_cars[i];
-    if ( c.m_wrecked || c.m_finished || m_time - c.m_resetAt < ResetWait ) return false;
+    if ( !c.racing() || m_time - c.m_resetAt < ResetWait ) return false;
     const Track &T = *m_track;
     // The room at a spot: metres to the nearest thing it would stand in (a car or a wreck, an obstacle, a rock, a
     // barrel, something dropped), none near a wall.

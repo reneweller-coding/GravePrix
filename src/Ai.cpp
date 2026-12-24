@@ -259,6 +259,20 @@ CarInput World::ai( int i )
             float roomL = op.m_lat + here.m_half, roomR = here.m_half - op.m_lat;
             goal = ( roomR > roomL ? op.m_lat + 4.0f : op.m_lat - 4.0f ) - here.m_line;
         }
+        if ( m_mode == ModeE::HEIST && !calm && i != m_truck )
+        {
+            // A sack on the road: over it.
+            float near = 45.0f;
+            for ( const Pickup &p : m_pickups )
+            {
+                if ( p.m_kind != "loot" ) continue;
+                TrackPos pp = T.locate( p.m_pos, c.m_hint );
+                float    ds = T.delta( c.m_s, pp.m_s );
+                if ( ds < 3.0f || ds > near || pp.m_cut >= 0 ) continue;
+                near = ds;
+                goal = pp.m_lat - here.m_line;
+            }
+        }
         for ( const Hazard &h : m_hazards )
         {
             if ( h.m_kind == Hazard::SMOKE || ( h.m_owner == i && h.m_age < 3 ) ) continue;
@@ -323,7 +337,7 @@ CarInput World::ai( int i )
             for ( size_t k = 0; k < m_cars.size(); ++k )
             {
                 const Car &o = m_cars[k];
-                if ( (int)k == i || o.m_wrecked ) continue;
+                if ( (int)k == i || o.m_wrecked || o.m_collected ) continue;
                 float ds = T.delta( c.m_s, o.m_s );
                 if ( ds < -4 || ds > 16 ) continue;
                 // A feud rams only the player; Graves' hearse is everyone's favourite.
@@ -341,7 +355,7 @@ CarInput World::ai( int i )
             {
                 const Car &o = m_cars[k];
                 float      ds = T.delta( c.m_s, o.m_s );
-                if ( (int)k == i || o.m_wrecked || std::fabs( ds ) > near ) continue;
+                if ( (int)k == i || o.m_wrecked || o.m_collected || std::fabs( ds ) > near ) continue;
                 near = std::fabs( ds );
                 a.m_target = (int)k;
                 a.m_ram = 0.6f;
@@ -446,12 +460,19 @@ CarInput World::ai( int i )
     if ( off > 3 && a.m_cut < 0 ) want *= clampf( 1.0f - ( off - 3 ) * 0.04f, 0.6f, 1.0f );
     // The field waits for the human a little, and chases them a little.
     for ( const Car &h : m_cars )
-        if ( h.m_setup.m_player && h.racing() && !calm )
+        if ( h.m_setup.m_player && h.racing() && !calm && m_mode != ModeE::HEIST )
         {
             float gap = c.m_dist - h.m_dist;
             want *= 1.0f - dif.m_rubber * clampf( gap / 160.0f, -1, 1 ) * 0.14f;
             break;
         }
+    if ( m_mode == ModeE::HEIST && m_truck >= 0 && i != m_truck && m_cars[m_truck].racing() )
+    {
+        // After the money truck, not past it: each at its own distance behind, the guns on it.
+        const Car &t = m_cars[m_truck];
+        float      gap = t.m_dist - c.m_dist, keep = 10.0f + 5.0f * ( i % 4 );
+        if ( gap < keep ) want = std::min( want, std::max( 5.0f, t.speed() - ( keep - gap ) * 0.4f ) );
+    }
     if ( calm ) want *= 0.65f;
     if ( a.m_mistake > 0 ) want *= 1.15f;
     if ( v < want - 0.8f )

@@ -131,7 +131,7 @@ int toolCareerSim( const Options &opt )
             int pick = 1;
             if ( c.m_damage > 0.5f || c.m_money < c.m_offers[1].m_fee ) pick = 0;
             else if ( c.m_money > c.purse() * 3 && c.m_money >= c.m_offers[2].m_fee ) pick = 2;
-            if ( c.m_offers[(size_t)pick].m_derby ) pick = pick == 0 ? 1 : 0;   // derbies are for the brave
+            if ( c.m_offers[(size_t)pick].m_mode == ModeE::DERBY ) pick = pick == 0 ? 1 : 0;   // derbies are for the brave
             // --jobs: Graves' job now and then (the economy's measurements leave them out).
             if ( opt.has( "--jobs" ) && c.m_offers.size() > 3 && c.m_day % 2 == 0 ) pick = 3;
             o = c.m_offers[(size_t)std::min( pick, (int)c.m_offers.size() - 1 )];
@@ -142,7 +142,7 @@ int toolCareerSim( const Options &opt )
         Track                    t;
         std::vector<std::string> e, w;
         if ( !t.build( *def, g_data.venue( def->m_venue ), o.m_reverse, false, e, w ) ) break;
-        if ( !o.m_derby ) t.m_laps = o.m_laps;
+        if ( o.m_mode != ModeE::DERBY ) t.m_laps = o.m_laps;
         int  player = 0;
         auto field = c.field( o, player );
         field[player].m_human = false;   // driven by a computer driver of middling skill
@@ -153,7 +153,7 @@ int toolCareerSim( const Options &opt )
         field[player].m_aggression = 0.5f;
         field[player].m_weapons = 0.7f;
         World world;
-        world.init( t, field, o.m_derby ? ModeE::DERBY : ModeE::RACE, difficulty, seed + (uint32_t)c.m_day * 77 );
+        world.init( t, field, o.m_mode, difficulty, seed + (uint32_t)c.m_day * 77 );
         std::vector<CarInput> none( field.size() );
         float styled[(int)StyleE::COUNT] = {};   // the applause by its kinds
         while ( world.m_phase != World::PhaseE::DONE && world.m_time < 600 )
@@ -169,7 +169,7 @@ int toolCareerSim( const Options &opt )
         minMoney = std::min( minMoney, c.m_money );
         const CarDef *cd = g_data.car( c.m_car );
         std::string kind = duel ? "SHOWDOWN" : o.m_job != JobE::NONE ? std::string( "job_" ) + jobKey( o.m_job ) + ( r.m_jobDone ? "(done)" : "(failed)" )
-                         : o.m_derby ? "derby" : o.m_tier == 0 ? "small" : o.m_tier == 1 ? "main" : "big";
+                         : o.m_mode == ModeE::DERBY ? "derby" : o.m_mode == ModeE::LAST ? "last" : o.m_mode == ModeE::HEIST ? "heist" : o.m_tier == 0 ? "small" : o.m_tier == 1 ? "main" : "big";
         // How far behind the winner (a race the player finished and did not win): the balance's finer measure.
         const Car &me = world.m_cars[(size_t)player];
         float      gap = 0;

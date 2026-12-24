@@ -4,6 +4,7 @@
  *        wrecks, how often cars got stuck and where.
  * @author Rene Weller
  */
+#include "Career.h"
 #include "Sim.h"
 #include "Tools.h"
 
@@ -63,6 +64,8 @@ struct SimResult
     std::map<int, int> m_stuckAt;   ///< where (100 m bins) cars backed out
 };
 
+ModeE  g_mode = ModeE::RACE;   ///< --mode last|heist: the tracks (not the arenas) in that mode
+int    g_heist[4] = {};        ///< --mode heist: sacks lost by the truck, sacks caught, trucks cracked, the winners' sacks
 int    g_assist = 0;       ///< --assist [LEVEL]: every car with the driving assist (1 when no level is given)
 float  g_hands = 0.0f;     ///< --hands: every car driven by a person's hands (World::hands)
 float  g_novice = 0.0f;    ///< --novice: every car with a beginner's misjudged corners
@@ -89,7 +92,8 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
         s.m_novice = g_novice;
         s.m_flatOut = g_flatOut;
     }
-    w.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, difficulty, seed );
+    if ( g_mode == ModeE::HEIST && !t.m_arena ) field.insert( field.begin(), moneyTruck() );
+    w.init( t, field, t.m_arena ? ModeE::DERBY : g_mode, difficulty, seed );
     std::vector<CarInput> none( field.size() );
     SimResult             r;
     std::vector<float>    lastReverse( field.size(), 0 ), cutSince( field.size(), -1.0f );
@@ -105,6 +109,7 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
                 g_slide += std::fabs( dot( c.m_vel, c.right() ) );
                 g_slideN += 1;
             }
+            if ( c.m_gone ) continue;
             if ( c.m_ai.m_reverse > 0.95f && lastReverse[i] <= 0.95f )
             {
                 ++r.m_stuck;
@@ -144,6 +149,14 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
     for ( int k = 0; k < 6; ++k ) g_dmg[k] += w.m_dmgBy[k];
     r.m_timeout = w.m_phase != World::PhaseE::DONE;
     r.m_time = w.m_time;
+    if ( w.m_truck >= 0 )
+    {
+        const Car &truck = w.m_cars[(size_t)w.m_truck];
+        g_heist[0] += truck.m_loot;
+        for ( const Car &c : w.m_cars ) g_heist[1] += &c == &truck ? 0 : c.m_loot;
+        g_heist[2] += truck.m_wrecked ? 1 : 0;
+        g_heist[3] += w.m_cars[(size_t)w.order()[0]].m_loot;
+    }
     r.m_bestLap = w.m_bestLap;
     float sum = 0;
     int   n = 0;
@@ -182,6 +195,8 @@ int toolSim( const Options &opt )
     int         cars = (int)opt.num( "--cars", 6 );
     std::string car = opt.value( "--car" );
     bool        noWeapons = opt.has( "--peaceful" );
+    std::string mode = opt.value( "--mode", "" );
+    g_mode = mode == "last" ? ModeE::LAST : mode == "heist" ? ModeE::HEIST : ModeE::RACE;
     g_assist = opt.has( "--assist" ) ? std::clamp( (int)opt.num( "--assist", 1.0f ), 0, 2 ) : 0;
     g_hands = (float)opt.num( "--hands", 0.0f );
     g_novice = (float)opt.num( "--novice", 0.0f );
@@ -249,6 +264,8 @@ int toolSim( const Options &opt )
         if ( fail ) ++bad;
     }
     if ( names.size() > 1 )
+        if ( g_mode == ModeE::HEIST )
+            printf( "heist: sacks lost %d caught %d, trucks cracked %d, winners' sacks %d\n", g_heist[0], g_heist[1], g_heist[2], g_heist[3] );
         printf( "gear: harpoons %d hooked %d, wreaths %d stuck %d handed on %d, coffins %d hit %d missed %d\n", g_gear[0], g_gear[1], g_gear[2],
                 g_gear[3], g_gear[4], g_gear[5], g_gear[6], g_gear[7] );
         printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d, side ways on %d tracks taken %d times, %d ramps, %d leaps\n",

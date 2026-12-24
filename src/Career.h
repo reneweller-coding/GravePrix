@@ -64,7 +64,7 @@ struct Offer
     std::string              m_track;
     bool                     m_reverse = false;
     int                      m_tier = 1;          ///< 0 small, 1 main, 2 big
-    bool                     m_derby = false;
+    ModeE                    m_mode = ModeE::RACE;   ///< RACE, DERBY, LAST or HEIST
     bool                     m_showdown = false;  ///< against the league's champion
     bool                     m_final = false;     ///< against Graves
     std::vector<std::string> m_rivals;
@@ -74,12 +74,19 @@ struct Offer
     std::string              m_target;             ///< the debtor (a rival's key)
 };
 
+constexpr float SackShare = 0.15f;   ///< what a sack from the money truck is worth, in shares of the purse
+
+/** @return the money truck of a heist (ModeE::HEIST): it goes first in the field */
+CarSetup moneyTruck();
+
 /** @brief One line of a race's result. */
 struct ResultLine
 {
     std::string m_name, m_car, m_rival;
     int         m_place = 0, m_prize = 0, m_points = 0, m_wrecks = 0;
     bool        m_wrecked = false, m_player = false, m_died = false;
+    bool        m_collected = false;   ///< the last one of a lap (ModeE::LAST)
+    int         m_loot = 0;            ///< sacks (ModeE::HEIST)
     float       m_time = 0.0f;
 };
 

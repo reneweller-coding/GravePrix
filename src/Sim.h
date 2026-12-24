@@ -26,6 +26,8 @@ enum class ModeE : int
     RACE,       ///< laps; the first across the line wins
     DERBY,      ///< an arena; the last car driving wins
     TRIAL,      ///< alone against the clock
+    LAST,       ///< "Der Letzte wird abgeholt": whoever crosses the line last is hooked up by Graves' airship
+    HEIST,      ///< "Sterbekasse": the money truck loses sacks when hit; the most sacks win
 };
 
 /** @brief What a driver does in a step. */
@@ -137,6 +139,9 @@ struct Car
     float m_hp = 100.0f;
     bool  m_wrecked = false;
     float m_wreckTime = 0.0f;
+    bool    m_collected = false;    ///< ModeE::LAST: the last one across the line, out of the race
+    float   m_outTime = 0.0f;       ///< the race time it was wrecked or collected
+    int     m_loot = 0;             ///< ModeE::HEIST: the sacks it holds (the truck: how many it has lost)
     float   m_tow = -1.0f;          ///< Graves & Sons collect the wreck: seconds since their hook came down (< 0 not yet)
     Vector2 m_towAt = { 0, 0 };     ///< where the wreck lay when the hook took it
     bool    m_gone = false;         ///< lifted away: no longer on the track (its m_pos far off)
@@ -208,7 +213,7 @@ struct Car
     /** @return the speed along its heading */
     float speed() const { return dot( m_vel, fwd() ); }
     /** @return whether it still races */
-    bool racing() const { return !m_wrecked && !m_finished; }
+    bool racing() const { return !m_wrecked && !m_finished && !m_collected; }
 };
 
 /** @brief A bullet or a lick of flame. */
@@ -261,6 +266,7 @@ struct Pickup
     float       m_respawn = 0.0f;   ///< > 0: gone for so long
     float       m_spin = 0.0f;
     bool        m_air = false;      ///< hangs behind a ramp: only a car in the air reaches it
+    bool        m_gone = false;     ///< a sack that was taken: it does not come back
 };
 
 /** @brief An explosive barrel. */
@@ -280,6 +286,8 @@ enum class EvE : int
     HARPOON,   ///< m_kind 0 fired, 1 hooked (m_other the hooked car), 2 the rope let go
     WREATH,    ///< m_kind 0 thrown, 1 stuck to m_car, 2 its fuse ticks, 3 passed on to m_car by m_other
     COFFIN,    ///< m_kind 0 rolled out, 1 broke apart (m_car whom it hit, -1 none)
+    COLLECTED, ///< m_car was the last across the line; m_kind how many still race
+    LOOT,      ///< m_kind 0 a sack falls off the truck, 1 m_car takes one, 2 the truck is cracked, 3 it is home safe
     COUNT
 };
 
@@ -380,6 +388,10 @@ public:
     void hurt( int i, float amount, Vector2 at ) { damage( i, amount, -1, at ); }
 
     static constexpr float TowAfter = 10.0f;    ///< seconds a wreck lies before Graves & Sons' hook comes (not in a derby)
+    static constexpr int   Sacks = 12;         ///< a heist: sacks the truck loses on the way to a wreck
+    static constexpr int   SacksBurst = 5;     ///< a heist: sacks that burst out of the wreck
+    /** @return the sacks lying on the road (a heist) */
+    int lootLeft() const;
     static constexpr float TowLift = 3.5f;      ///< seconds from the hook to the wreck leaving the ground
     static constexpr float ResetWait = 5.0f;    ///< seconds between two resets of a car
     static constexpr float ResetGhost = 2.5f;   ///< seconds a reset car passes through the others
@@ -405,6 +417,9 @@ public:
 
     const Track          *m_track = nullptr;
     ModeE                 m_mode = ModeE::RACE;
+    int                   m_round = 1;     ///< ModeE::LAST: the lap that decides next
+    int                   m_truck = -1;    ///< ModeE::HEIST: the money truck
+    float                 m_crackTime = -1.0f;   ///< ModeE::HEIST: when the truck was wrecked (< 0: not yet)
     int                   m_difficulty = 2;
     PhaseE                m_phase = PhaseE::COUNTDOWN;
     float                 m_time = 0.0f;        ///< seconds since the green light
@@ -461,6 +476,8 @@ private:
     /** @brief The stands applaud a car: the points go into its pot, times its chain. */
     void applaud( int i, StyleE what, float points );
     void knock( Loose &l, Vector2 vel, Vector2 away, int by );
+    void rules();                                        ///< what ends the elimination race and the heist
+    void dropLoot( Vector2 at, int hint, int n );        ///< sacks onto the road (a heist)
     void progress( int i );
     void places();
     void damage( int victim, float amount, int by, Vector2 at );
