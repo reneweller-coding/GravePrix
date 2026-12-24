@@ -74,7 +74,7 @@ public:
     /**
      * @brief Makes the targets for a picture size (the shaders are shared and made once).
      * @param[in] w, h     pixels
-     * @param[in] quality  0 fast (the Steam Deck), 1 balanced, 2 fine
+     * @param[in] quality  0 fast (the Steam Deck), 1 balanced, 2 fine, 3 ultra (every light throws shadows)
      */
     void init( int w, int h, int quality );
 
@@ -222,6 +222,7 @@ private:
     void drawLife( bool shadow );
     void lights( const World &w );
     void shadowPass( const World &w );
+    void lampShadows( const World &w );   ///< what the headlights, the searchlight and the strongest fire throw
     void drawScene( const World &w, bool shadow );
     void drawCar( const World &w, int i, bool shadow );
     void drawDecals( const World &w );
@@ -240,7 +241,7 @@ private:
     int                     m_shadowSize = 2048;
     Matrix                  m_lightVP = {};
     Vector3                 m_sunDir = { -0.4f, -0.8f, -0.3f };
-    Mesh                    m_ground = {}, m_road = {}, m_walls = {};
+    Mesh                    m_ground = {}, m_road = {};
     bool                    m_hasScene = false;
     std::vector<Chunk>      m_chunks;
     std::vector<StaticLight> m_lamps;
@@ -253,6 +254,15 @@ private:
     std::vector<Vector4>    m_frameLights;   ///< xyz, radius
     std::vector<Vector4>    m_frameColors;   ///< rgb, power
     std::vector<Vector4>    m_spotPos, m_spotDir, m_spotCol;
+    std::vector<int>        m_spotCar;       ///< whose headlights each spot is (-1 the helicopter's)
+    // The lamps' shadows (docs/DESIGN.md "What the headlights throw"): one depth picture cut into tiles.
+    static constexpr int    LampTiles = 12;  ///< eight spots, four sides of a fire
+    RenderTexture2D         m_lampMap = {};
+    int                     m_lampTile = 512, m_lampCols = 2, m_lampSpots = 2;
+    bool                    m_lampFire = false;                ///< the strongest fire throws shadows too
+    Matrix                  m_lampVP[LampTiles] = {};
+    float                   m_lampOn[LampTiles] = {};
+    int                     m_fireLight = -1;                  ///< which of the frame's lights is that fire
     bool                    m_dark = false;
     float                   m_wet = 0.0f;
     float                   m_wetRace = 0.0f, m_fogRace = 0.0f;   ///< weather that came during the race

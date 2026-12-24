@@ -78,6 +78,12 @@ struct MeshBuilder
     bool marked() const;
     /** @return the mesh (uploaded if asked) */
     Mesh mesh( bool upload );
+    /**
+     * @brief Cuts what was gathered into pieces by where each triangle lies, so that only those near the view are drawn.
+     * @param[in] cell  the pieces' size (metres)
+     * @return the uploaded pieces with their middle's cell (x, z)
+     */
+    std::vector<std::pair<std::pair<int, int>, Mesh>> pieces( float cell );
     /** @brief Starts over. */
     void clear();
 };

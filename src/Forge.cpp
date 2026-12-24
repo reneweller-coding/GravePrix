@@ -134,6 +134,23 @@ Mesh MeshBuilder::mesh( bool upload )
     return m;
 }
 
+std::vector<std::pair<std::pair<int, int>, Mesh>> MeshBuilder::pieces( float cell )
+{
+    std::map<std::pair<int, int>, MeshBuilder> parts;
+    for ( size_t v = 0; v + 2 < m_pos.size() / 3; v += 3 )
+    {
+        float x = ( m_pos[v * 3] + m_pos[v * 3 + 3] + m_pos[v * 3 + 6] ) / 3.0f;
+        float z = ( m_pos[v * 3 + 2] + m_pos[v * 3 + 5] + m_pos[v * 3 + 8] ) / 3.0f;
+        MeshBuilder &p = parts[{ (int)std::floor( x / cell ), (int)std::floor( z / cell ) }];
+        p.m_pos.insert( p.m_pos.end(), m_pos.begin() + (long)( v * 3 ), m_pos.begin() + (long)( v * 3 + 9 ) );
+        p.m_nrm.insert( p.m_nrm.end(), m_nrm.begin() + (long)( v * 3 ), m_nrm.begin() + (long)( v * 3 + 9 ) );
+        p.m_col.insert( p.m_col.end(), m_col.begin() + (long)( v * 4 ), m_col.begin() + (long)( v * 4 + 12 ) );
+    }
+    std::vector<std::pair<std::pair<int, int>, Mesh>> out;
+    for ( auto &[key, p] : parts ) out.push_back( { key, p.mesh( true ) } );
+    return out;
+}
+
 void MeshBuilder::clear()
 {
     m_pos.clear();

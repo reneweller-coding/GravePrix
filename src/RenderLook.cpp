@@ -7,6 +7,7 @@
  *        that stands on the ground.
  * @author Rene Weller
  */
+#include "Gpu.h"
 #include "Render.h"
 
 #include <raymath.h>
@@ -385,7 +386,7 @@ void Renderer::miniaturePasses( bool tilt )
     {
         BeginTextureMode( m_blur[k] );
         Vector2 texel = { 1.0f / src.width, 1.0f / src.height };
-        SetShaderValue( s_look.m_shrink, GetShaderLocation( s_look.m_shrink, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
+        SetShaderValue( s_look.m_shrink, uniformAt( s_look.m_shrink, "texel" ), &texel, SHADER_UNIFORM_VEC2 );
         pass( s_look.m_shrink, src, m_blur[k].texture.width, m_blur[k].texture.height );
         EndTextureMode();
         src = m_blur[k].texture;
@@ -395,7 +396,7 @@ void Renderer::miniaturePasses( bool tilt )
 void Renderer::setPostUniforms( Shader &f, bool tilt )
 {
     auto set3 = [&]( const char *n, Vector3 v ) {
-        SetShaderValue( f, GetShaderLocation( f, n ), &v, SHADER_UNIFORM_VEC3 );
+        SetShaderValue( f, uniformAt( f, n ), &v, SHADER_UNIFORM_VEC3 );
     };
     bool    on = tilt && m_blur[0].id;
     // The Deck's quality: the half-size picture only, a little less blur.
@@ -404,17 +405,17 @@ void Renderer::setPostUniforms( Shader &f, bool tilt )
     set3( "tilt", { strength, m_tiltCentre < 0 ? 0.45f : m_tiltCentre, m_tiltHalf } );
     if ( on )
     {
-        SetShaderValueTexture( f, GetShaderLocation( f, "blurTex" ), m_blur[0].texture );
-        SetShaderValueTexture( f, GetShaderLocation( f, "blurTex2" ), far.texture );
+        SetShaderValueTexture( f, uniformAt( f, "blurTex" ), m_blur[0].texture );
+        SetShaderValueTexture( f, uniformAt( f, "blurTex2" ), far.texture );
         Vector2 texel = { 1.0f / far.texture.width, 1.0f / far.texture.height };
-        SetShaderValue( f, GetShaderLocation( f, "blurTexel" ), &texel, SHADER_UNIFORM_VEC2 );
+        SetShaderValue( f, uniformAt( f, "blurTexel" ), &texel, SHADER_UNIFORM_VEC2 );
     }
     // A miniature's photograph is a little more saturated and harder.
     float   sat = m_grade.m_sat * ( on ? 1.06f : 1.0f ), con = m_grade.m_contrast * ( on ? 1.02f : 1.0f );
     Vector4 k = { m_grade.m_amount, sat, con, m_grade.m_vignette };
     set3( "gradeLo", m_grade.m_lo );
     set3( "gradeHi", m_grade.m_hi );
-    SetShaderValue( f, GetShaderLocation( f, "gradeK" ), &k, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( f, uniformAt( f, "gradeK" ), &k, SHADER_UNIFORM_VEC4 );
 }
 
 // ---------------------------------------------------------------------------------------------------- the sky
@@ -788,9 +789,9 @@ void Renderer::bakeContact()
     vp.m13 = -2.0f * z0 / size - 1.0f;
     vp.m15 = 1.0f;
     Shader &cs = s_look.m_contact;
-    SetShaderValueMatrix( cs, GetShaderLocation( cs, "viewProj" ), vp );
+    SetShaderValueMatrix( cs, uniformAt( cs, "viewProj" ), vp );
     float push = std::max( 0.3f, texel * 2.0f );   // at least two texels: a thinner skirt would break into dots
-    SetShaderValue( cs, GetShaderLocation( cs, "push" ), &push, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( cs, uniformAt( cs, "push" ), &push, SHADER_UNIFORM_FLOAT );
     BeginTextureMode( feet );
     ClearBackground( BLANK );
     rlDisableBackfaceCulling();
@@ -798,7 +799,6 @@ void Renderer::bakeContact()
     rlSetBlendFactors( RL_ONE, RL_ONE, RL_MAX );
     BeginBlendMode( BLEND_CUSTOM );
     Material &mat = s_look.m_contactMat;
-    if ( m_walls.vertexCount ) DrawMesh( m_walls, mat, MatrixIdentity() );
     for ( const Chunk &c : m_chunks ) DrawMesh( c.m_mesh, mat, MatrixIdentity() );
     auto model = [&]( const std::string &name, Matrix xf ) {
         if ( !g_data.model( name ) ) return;
@@ -820,14 +820,14 @@ void Renderer::bakeContact()
     // 2. spread: across, then down. Beside things a narrow bell (about half a metre); beside tall ones a wide one.
     Shader &sp = s_look.m_spread;
     Vector2 sigma = { std::max( 1.5f, 0.45f / texel ), std::max( 2.5f, 1.3f / texel ) };
-    SetShaderValue( sp, GetShaderLocation( sp, "sigma" ), &sigma, SHADER_UNIFORM_VEC2 );
+    SetShaderValue( sp, uniformAt( sp, "sigma" ), &sigma, SHADER_UNIFORM_VEC2 );
     for ( int k = 0; k < 2; ++k )
     {
         Vector2          dir = k == 0 ? Vector2{ 1, 0 } : Vector2{ 0, 1 };
         Vector2          gain = k == 0 ? Vector2{ 1, 1 } : Vector2{ 2.0f, 1.4f };
         RenderTexture2D &from = k == 0 ? feet : spread, &to = k == 0 ? spread : feet;
-        SetShaderValue( sp, GetShaderLocation( sp, "dir" ), &dir, SHADER_UNIFORM_VEC2 );
-        SetShaderValue( sp, GetShaderLocation( sp, "gain" ), &gain, SHADER_UNIFORM_VEC2 );
+        SetShaderValue( sp, uniformAt( sp, "dir" ), &dir, SHADER_UNIFORM_VEC2 );
+        SetShaderValue( sp, uniformAt( sp, "gain" ), &gain, SHADER_UNIFORM_VEC2 );
         BeginTextureMode( to );
         ClearBackground( BLANK );
         pass( sp, from.texture, res, res );
@@ -844,10 +844,10 @@ void Renderer::setContactUniforms( Shader &s, float up )
     Vector4 rect = on ? m_contactRect : Vector4{ 0, 0, 0, 0 };
     // Darker at night: the sky's light is most of what there is.
     Vector3 k = { m_dark ? 0.62f : 0.55f, m_dark ? 0.34f : 0.3f, up };
-    SetShaderValue( s, GetShaderLocation( s, "contactRect" ), &rect, SHADER_UNIFORM_VEC4 );
-    SetShaderValue( s, GetShaderLocation( s, "contactK" ), &k, SHADER_UNIFORM_VEC3 );
+    SetShaderValue( s, uniformAt( s, "contactRect" ), &rect, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( s, uniformAt( s, "contactK" ), &k, SHADER_UNIFORM_VEC3 );
     int slot = 11;
-    SetShaderValue( s, GetShaderLocation( s, "contactMap" ), &slot, SHADER_UNIFORM_INT );
+    SetShaderValue( s, uniformAt( s, "contactMap" ), &slot, SHADER_UNIFORM_INT );
     if ( on )
     {
         rlActiveTextureSlot( 11 );

@@ -5,6 +5,7 @@
  *        (G:/Tools/Games/GPU_BELEGT.txt).
  * @author Rene Weller
  */
+#include "Gpu.h"
 #include "Career.h"
 #include "People.h"
 #include "Render.h"
@@ -110,6 +111,7 @@ int toolDeckCheck( const Options &opt )
             world.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, 2, 11 );
             std::vector<CarInput> none( field.size() );
             std::vector<double>   cpu, frame;
+            if ( opt.has( "--passes" ) ) gpuClock().enable( true );
             using Clock = std::chrono::steady_clock;
             for ( int f = 0; f < frames + 60; ++f )
             {
@@ -137,6 +139,18 @@ int toolDeckCheck( const Options &opt )
             };
             auto c = stat( cpu ), fr = stat( frame );
             printf( "%-16s %7d  %6.2f / %6.2f    %6.2f / %6.2f\n", name.c_str(), q, c.first, c.second, fr.first, fr.second );
+            if ( opt.has( "--passes" ) )
+            {
+                printf( "    gpu ms:" );
+                double sum = 0;
+                for ( const auto &[step, ms] : gpuClock().result() )
+                {
+                    printf( " %s %.2f", step.c_str(), ms );
+                    sum += ms;
+                }
+                printf( " = %.2f\n", sum );
+                gpuClock().enable( false );
+            }
             r.shutdown();
         }
     }

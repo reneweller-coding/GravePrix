@@ -38,7 +38,7 @@ bool steamDeck()
     return d && atoi( d ) == 1;
 }
 
-const float QualityScale[] = { 0.67f, 0.85f, 1.0f };
+const float QualityScale[] = { 0.67f, 0.85f, 1.0f, 1.5f };   ///< ultra draws the picture larger and shrinks it: smooth edges
 
 /** @brief The paint schemes to choose from. */
 const Paint &scheme( int i )
@@ -99,7 +99,7 @@ Image captureScreen()
 
 int App::quality() const
 {
-    if ( m_set.m_quality >= 0 ) return std::clamp( m_set.m_quality, 0, 2 );
+    if ( m_set.m_quality >= 0 ) return std::clamp( m_set.m_quality, 0, 3 );
     return m_deck ? 0 : 2;
 }
 
@@ -1434,7 +1434,7 @@ void App::options()
         }
         ui::text( m_in.padUsed() ? T( "LB / RB: Reiter" ) : T( "Q / E: Reiter" ), tx + 20 * k, 192 * k, 24, ui::Dim );
     }
-    static const char *qual[] = { "Schnell", "Ausgewogen", "Fein" };
+    static const char *qual[] = { "Schnell", "Ausgewogen", "Fein", "Ultra" };
     static const char *palettes[] = { "wie gemacht", "Rot-Grün-Schwäche", "Blau-Gelb-Schwäche" };
     static const char *looks[] = { "aus", "an", "automatisch" };
     static const int   rates[] = { 30, 40, 60, 0 };
@@ -1456,8 +1456,8 @@ void App::options()
                              m_set.m_fullscreen = !m_set.m_fullscreen;
                          } } );
         rows.push_back( { std::string( T( "Grafik: " ) ) + T( qual[quality()] ) + ( m_set.m_quality < 0 ? T( " (automatisch)" ) : "" ),
-                          [this]( int d ) { m_set.m_quality = ( quality() + d + 3 ) % 3; },
-                          T( "Schnell rechnet das Bild kleiner und lässt Schatten und Spiegelungen weg." ), true } );
+                          [this]( int d ) { m_set.m_quality = ( quality() + d + 4 ) % 4; },
+                          T( "Schnell rechnet das Bild kleiner, mit gröberen Schatten. Ultra zeichnet es größer: glatte Kanten, jedes Licht wirft Schatten. Für starke Grafikkarten." ), true } );
         rows.push_back( { std::string( T( "Bildrate: " ) ) + ( m_set.m_fps > 0 ? std::to_string( m_set.m_fps ) : std::string( T( "unbegrenzt" ) ) ),
                           [this]( int d ) {
                               int at = 0;
