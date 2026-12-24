@@ -261,6 +261,17 @@ private:
     std::vector<Vector4>    m_heatNow;   ///< hot air: where, its radius, its strength
     std::vector<Mark>       m_marks;
     size_t                  m_markNext = 0;
+    // The ground remembers (docs/DESIGN.md "The ground's memory"): a map of the track, what the tyres dug into it.
+    /** @brief A stroke of a wheel (or a blast's hole: both ends the same) that waits to be drawn into the map. */
+    struct Dig
+    {
+        Vector2 m_a, m_b;
+        float   m_w, m_deep;
+    };
+    RenderTexture2D         m_ruts = {};
+    Rectangle               m_rutRect = { 0, 0, 1, 1 };
+    std::vector<Dig>        m_digs;
+    void digRuts();
     std::vector<Vector2>    m_lastWheel;   ///< per car, per rear wheel: where its last mark ended
     std::vector<float>      m_smokeTimer;
     std::vector<Vector4>    m_frameLights;   ///< xyz, radius

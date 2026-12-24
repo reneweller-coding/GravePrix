@@ -380,6 +380,8 @@ uniform vec4 adRow[4];     // the row's top and height in the texture, which way
 uniform vec4 mouth[2];     // where a side way leaves and meets the road: from, to (along the lap), its side, on
 uniform float landStyle;   // the venue's ground: 1 junk, 2 desert, 3 cemetery, 4 docks, 5 snow, 6 swamp, 7 refinery, 8 city, 9 fair, 10 proving, 11 estate
 uniform float time;
+uniform sampler2D rutMap;     // what the tyres dug into loose ground
+uniform vec4 rutK;            // the map's corner, 1 / its size, a point of it (share)
 out vec4 finalColor;
 // A hash without sin(): stays smooth far from the origin (the sin hash turns blocky at large world coordinates).
 float hash( vec2 p )
@@ -466,7 +468,7 @@ void main()
     else if ( kind == 3 )   // dirt: ruts along the way
     {
         col = base * ( 0.72 + 0.4 * mid ) * ( 0.9 + 0.2 * fine );
-        if ( role == 0 ) col *= 1.0 - 0.18 * smoothstep( 1.4, 0.2, abs( abs( lat ) - halfW * 0.45 ) );
+        if ( role == 0 ) col *= 1.0 - 0.09 * smoothstep( 1.4, 0.2, abs( abs( lat ) - halfW * 0.45 ) );
         col *= 0.85 + 0.3 * step( 0.93, hash( floor( w * 9.0 ) ) );   // pebbles
         hard = 0.4;
     }
@@ -480,7 +482,7 @@ void main()
     {
         float rip = sin( ( w.x * 0.8 + w.y * 0.5 ) * 3.0 + mid * 6.0 );
         col = base * ( 0.88 + 0.12 * rip ) * ( 0.9 + 0.15 * mid );
-        if ( role == 0 ) col *= 1.0 - 0.12 * smoothstep( 1.4, 0.2, abs( abs( lat ) - halfW * 0.45 ) );
+        if ( role == 0 ) col *= 1.0 - 0.05 * smoothstep( 1.4, 0.2, abs( abs( lat ) - halfW * 0.45 ) );
         n = normalize( vec3( cos( ( w.x * 0.8 + w.y * 0.5 ) * 3.0 ) * 0.08, 1.0, 0.0 ) );
         hard = 0.2;
     }
@@ -492,14 +494,9 @@ void main()
         rough = mix( 16.0, 90.0, pud );
         hard = 0.2;
     }
-    else if ( kind == 7 )   // snow: bright, the wheel tracks pressed and greyer
+    else if ( kind == 7 )   // snow: bright; the wheel tracks come with the race (rutMap)
     {
         col = base * ( 0.92 + 0.1 * mid );
-        if ( role == 0 )
-        {
-            float tr = smoothstep( 1.5, 0.3, abs( abs( lat ) - halfW * 0.42 ) ) + smoothstep( 1.0, 0.2, abs( lat ) ) * 0.4;
-            col = mix( col, base * vec3( 0.72, 0.76, 0.84 ), tr * 0.6 );
-        }
         spec = 0.25 * step( 0.985, hash( floor( w * 30.0 ) ) ) + 0.05;
         rough = 60.0;
         hard = 0.0;
@@ -671,6 +668,36 @@ void main()
         col = mix( col, earth * ( 0.62 + 0.25 * mid ), smoothstep( 0.2, 1.4, fray ) );
         col *= 1.0 - 0.34 * rut - 0.12 * rut * tread;
         col *= 0.85 + 0.35 * step( 0.95, hash( floor( w * 7.0 ) ) );
+    }
+    if ( ( kind >= 3 && kind <= 7 ) || kind == 12 )
+    {
+        // Wheel tracks: pressed into the ground, their edges thrown up; the light falls into them.
+        vec2  q = vec2( ( w.x - rutK.x ) * rutK.z, 1.0 - ( w.y - rutK.y ) * rutK.z );
+        float dug = texture( rutMap, q ).r;
+        float dx = texture( rutMap, q + vec2( rutK.w, 0.0 ) ).r - dug, dz = texture( rutMap, q - vec2( 0.0, rutK.w ) ).r - dug;
+        float edge = min( abs( dx ) + abs( dz ), 0.6 );
+        if ( dug + edge > 0.004 )
+        {
+            n = normalize( n + vec3( dx, 0.0, dz ) * ( kind == 7 || kind == 5 ? 2.6 : kind == 12 ? 1.0 : 1.9 ) );
+            float d = ( 1.0 - ( 1.0 - dug ) * ( 1.0 - dug ) ) * ( 0.8 + 0.3 * fine );   // the first car shows most
+            if ( kind == 7 )       // snow: pressed and grey-blue, slush where many drove
+            {
+                col = mix( col, base * vec3( 0.60, 0.66, 0.76 ), d * 0.8 );
+                col = mix( col, vec3( 0.40, 0.39, 0.39 ), smoothstep( 0.6, 1.0, d ) * 0.55 );
+                spec += 0.12 * d;
+            }
+            else if ( kind == 6 )  // mud: water stands in them
+            {
+                col *= 1.0 - 0.45 * d;
+                spec = mix( spec, 1.0, d * 0.75 );
+                rough = mix( rough, 100.0, d );
+            }
+            else if ( kind == 12 ) // grass: torn up, the earth shows
+                col = mix( col, vec3( 0.21, 0.16, 0.10 ) * ( 0.7 + 0.5 * mid ), d * 0.85 );
+            else
+                col *= 1.0 - ( kind == 5 ? 0.30 : 0.42 ) * d;
+            col *= 1.0 + 0.35 * edge * ( 1.0 - dug );
+        }
     }
     float bare = 0.0;   // 1: no centre line here
     if ( role == 0 && kind <= 2 && roadK.z > 0.0 )
@@ -1149,6 +1176,7 @@ void makeShared()
         for ( Shader q : { g.m_lit, g.m_surface } ) {
             setInt( q, "shadowMap", 10 );
             setInt( q, "lampMap", 9 );
+            setInt( q, "rutMap", 8 );
         }
         setInt( g.m_surface, "noiseMap", 14 );
         setInt( g.m_surface, "fbmMap", 15 );
@@ -1490,6 +1518,9 @@ void Renderer::clearTrack()
         for ( Chunk &c : m_chunks ) UnloadMesh( c.m_mesh );
     }
     if ( m_contact.id ) UnloadRenderTexture( m_contact );
+    if ( m_ruts.id ) UnloadRenderTexture( m_ruts );
+    m_ruts = {};
+    m_digs.clear();
     m_contact = {};
     m_contactRect = { 0, 0, 0, 0 };
     m_chunks.clear();
@@ -1531,6 +1562,18 @@ void Renderer::setTrack( const Track &t )
     placeRoadAds();
     lookTrack();
     bakeContact();
+    {
+        // A tenth of a metre a point where the map can be that large.
+        Rectangle b = t.m_bounds;
+        float     size = std::max( b.width, b.height ) + 40.0f;
+        static const int most[] = { 3072, 4096, 6144, 8192 };
+        int       res = std::clamp( (int)std::ceil( size / 0.1f ), 512, most[m_quality] );
+        m_rutRect = { b.x + ( b.width - size ) * 0.5f, b.y + ( b.height - size ) * 0.5f, size, size };
+        m_ruts = byteTarget( res, res );
+        BeginTextureMode( m_ruts );
+        ClearBackground( BLANK );
+        EndTextureMode();
+    }
     m_marks.assign( m_quality == 0 ? 3000 : 6000, Mark{ { 0, 0 }, { 0, 0 }, 0, 0, BLANK } );
     m_markNext = 0;
     m_hasScene = true;
@@ -3410,6 +3453,7 @@ void Renderer::events( const World &w )
             mk.m_color = { 6, 5, 4, 255 };
             m_marks[m_markNext] = mk;
             m_markNext = ( m_markNext + 1 ) % m_marks.size();
+            if ( r >= 4 ) m_digs.push_back( { e.m_pos, e.m_pos, r * 0.32f, 0.9f } );   // a hole where the ground is soft
             break;
         }
         case EvE::WRECK:
@@ -3599,18 +3643,24 @@ void Renderer::update( const World &w, float dt )
         {
             Vector2 wheel = add( c.m_pos, add( mul( f, -c.m_len * 0.32f ), mul( r, ( k ? 1.0f : -1.0f ) * c.m_wid * 0.4f ) ) );
             Vector2 &last = m_lastWheel[i * 2 + k];
-            float    mark = c.m_wrecked || c.m_y > 0.1f ? 0.0f : std::max( c.m_skid, loose && sp > 3 ? 0.35f : 0.0f );
+            float    mark = c.m_wrecked || c.m_gone || c.m_y > 0.1f ? 0.0f : std::max( c.m_skid, loose && sp > 1 ? 0.35f : 0.0f );
             if ( mark > 0.12f && last.x < 1e8f )
             {
-                if ( dist2( last, wheel ) > 0.35f * 0.35f )
+                float moved = dist2( last, wheel );
+                if ( loose && moved > 0.3f * 0.3f )
+                {
+                    // Into the ground's memory: a stroke, deeper where the wheel slides or spins.
+                    if ( moved < 36.0f ) m_digs.push_back( { last, wheel, 0.3f + c.m_wid * 0.05f, 0.16f + 0.3f * clampf( c.m_skid, 0, 1 ) } );
+                    last = wheel;
+                }
+                else if ( !loose && moved > 0.35f * 0.35f )
                 {
                     Mark mk;
                     mk.m_a = last;
                     mk.m_b = wheel;
                     mk.m_w = 0.26f;
-                    mk.m_alpha = clampf( mark, 0, 1 ) * ( loose ? 0.35f : 0.55f );
-                    mk.m_color = loose ? ( c.m_surface == SurfaceE::SNOW ? Color{ 120, 130, 150, 255 } : Color{ 40, 30, 20, 255 } )
-                                       : Color{ 8, 8, 8, 255 };
+                    mk.m_alpha = clampf( mark, 0, 1 ) * 0.55f;
+                    mk.m_color = { 8, 8, 8, 255 };
                     m_marks[m_markNext] = mk;
                     m_markNext = ( m_markNext + 1 ) % m_marks.size();
                     last = wheel;
@@ -3911,6 +3961,8 @@ void Renderer::setLookUniforms()
         SetShaderValueV( s, uniformAt( s, "lampOn" ), m_lampOn, SHADER_UNIFORM_FLOAT, LampTiles );
         setInt( s, "fireLight", m_fireLight >= 0 && m_lampOn[8] > 0 ? m_fireLight : -1 );
         setFloat( s, "lampTexel", 1.0f / ( m_lampTile * m_lampCols ) );
+        float rk[4] = { m_rutRect.x, m_rutRect.y, 1.0f / m_rutRect.width, 1.0f / std::max( 1, m_ruts.texture.width ) };
+        SetShaderValue( s, uniformAt( s, "rutK" ), rk, SHADER_UNIFORM_VEC4 );
         int slot = 10;
         SetShaderValue( s, uniformAt( s, "shadowMap" ), &slot, SHADER_UNIFORM_INT );
         setContactUniforms( s, s.id == g.m_lit.id ? 0.8f : 0.0f );
@@ -4113,6 +4165,53 @@ void Renderer::shadowPass( const World &w )
     EndMode3D();
     EndTextureMode();
     rlSetClipPlanes( RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR );
+}
+
+void Renderer::digRuts()
+{
+    if ( m_digs.empty() || !m_ruts.id ) return;
+    BeginTextureMode( m_ruts );
+    BeginBlendMode( BLEND_ADDITIVE );
+    rlDisableBackfaceCulling();
+    float k = m_ruts.texture.width / m_rutRect.width;
+    auto  px = [&]( Vector2 p ) { return Vector2{ ( p.x - m_rutRect.x ) * k, ( p.y - m_rutRect.y ) * k }; };
+    rlSetTexture( 0 );
+    for ( const Dig &d : m_digs )
+    {
+        Vector2       a = px( d.m_a ), b = px( d.m_b );
+        float         r = std::max( d.m_w * k, 1.4f );   // at least a point and a half, or it would break into dots
+        unsigned char deep = (unsigned char)( 255 * clampf( d.m_deep * std::min( 1.0f, d.m_w * k / 1.4f ), 0, 1 ) );
+        rlCheckRenderBatchLimit( 60 );
+        rlBegin( RL_TRIANGLES );
+        auto v = [&]( Vector2 p, unsigned char c ) {
+            rlColor4ub( 255, 255, 255, c );
+            rlVertex2f( p.x, p.y );
+        };
+        if ( dist2( a, b ) < 1e-4f )
+            for ( int i = 0; i < 16; ++i )
+            {
+                Vector2 u = headingDir( i * PI / 8 ), w = headingDir( ( i + 1 ) * PI / 8 );
+                v( a, deep );
+                v( add( a, mul( u, r ) ), 0 );
+                v( add( a, mul( w, r ) ), 0 );
+            }
+        else
+        {
+            // Two strips: deep along the middle, nothing at the edges.
+            Vector2 along = sub( b, a ), side = mul( Vector2{ -along.y, along.x }, r / len( along ) );
+            for ( float s : { -1.0f, 1.0f } )
+            {
+                Vector2 a2 = add( a, mul( side, s ) ), b2 = add( b, mul( side, s ) );
+                v( a, deep ), v( b, deep ), v( b2, 0 );
+                v( a, deep ), v( b2, 0 ), v( a2, 0 );
+            }
+        }
+        rlEnd();
+    }
+    EndBlendMode();
+    rlEnableBackfaceCulling();
+    EndTextureMode();
+    m_digs.clear();
 }
 
 void Renderer::lampShadows( const World &w )
@@ -4875,6 +4974,8 @@ void Renderer::render( const World &w, const View &v )
     if ( ( m_bannerDirty || !m_paintTex.id ) && !m_roadAds.empty() ) buildPaint();
     if ( m_bannerDirty && !m_banners.empty() ) buildBanners();
     setAnimUniforms( &w, m_joy * 1.5f );
+    gpuClock().mark( "ruts" );
+    digRuts();
     gpuClock().mark( "shadow" );
     if ( m_track ) shadowPass( w );
     gpuClock().mark( "lamps" );
@@ -4891,6 +4992,8 @@ void Renderer::render( const World &w, const View &v )
     rlSetClipPlanes( std::max( 1.0, h * 0.25 ), 1200.0 );
     BeginMode3D( m_cam );
     setLookUniforms();
+    rlActiveTextureSlot( 8 );
+    rlEnableTexture( m_ruts.texture.id );
     rlActiveTextureSlot( 9 );
     rlEnableTexture( m_lampMap.depth.id );
     rlActiveTextureSlot( 10 );

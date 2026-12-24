@@ -64,4 +64,12 @@ void compareDepth( unsigned texture );
 /** @return a target with one 16-bit float channel (no depth), repeating at its edges */
 RenderTexture2D floatTarget( int w, int h );
 
+/**
+ * @brief A picture of one byte a point to draw into, without depth (what the tyres dug into the ground).
+ * @param[in] w  its width
+ * @param[in] h  its height
+ * @return the target (edges hold, smooth between points)
+ */
+RenderTexture2D byteTarget( int w, int h );
+
 }   // namespace grave

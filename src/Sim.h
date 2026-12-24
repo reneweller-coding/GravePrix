@@ -146,7 +146,9 @@ struct Car
     Vector2 m_towAt = { 0, 0 };     ///< where the wreck lay when the hook took it
     bool    m_gone = false;         ///< lifted away: no longer on the track (its m_pos far off)
     int   m_hint = -1;            ///< the track sample it was near
+    int   m_rutAt = -1;           ///< the ground's cell it last drove over (World::m_ruts)
     float m_s = 0.0f;             ///< where along the lap
+    float m_lat = 0.0f;           ///< and metres right of the centre line
     float m_dist = 0.0f;          ///< how far raced (laps x length + s, from the start line)
     int   m_lap = 0;              ///< laps completed
     bool  m_finished = false;
@@ -359,6 +361,15 @@ public:
     /** @return the cars in race order (indices) */
     std::vector<int> order() const;
 
+    /**
+     * @brief How firmly the ground is driven down (docs/DESIGN.md "The ground's memory").
+     * @param[in] sample  the track sample
+     * @param[in] lat     metres right of the centre line
+     * @return 0 untouched .. 1 a firm track: loose ground then holds up to RutGrip more
+     */
+    float rut( int sample, float lat ) const;
+    static constexpr float RutGrip = 0.12f;      ///< how much more a firm track holds
+
     /** @return a mover's phase in its period at a time */
     float moverPhase( const MoverSpot &m, float t ) const;
     /**
@@ -440,6 +451,8 @@ public:
     std::vector<Rock>     m_rocks;               ///< from rockfalls: falling (age < 0) or lying on the road
     std::vector<Loose>    m_loose;               ///< the shoulders' small things
     std::vector<int>      m_moverCycle;          ///< each rockfall's last rock
+    static constexpr int  RutLanes = 10;         ///< how many lanes across the road and its shoulders the ground remembers
+    std::vector<uint8_t>  m_ruts;                ///< per track sample and lane: how firmly loose ground is driven down (0..255)
     float                 m_wetness = 0.0f;      ///< 0..1: rain that came during the race
     float                 m_fogAdd = 0.0f;       ///< fog that came during the race (added density)
     bool                  m_weatherTurned = false;
@@ -483,6 +496,7 @@ private:
     void rules();                                        ///< what ends the elimination race and the heist
     void dropLoot( Vector2 at, int hint, int n );        ///< sacks onto the road (a heist)
     void progress( int i );
+    void press( Car &c, const TrackPos &tp );            ///< its tyres press loose ground down
     void places();
     void damage( int victim, float amount, int by, Vector2 at );
     void explode( Vector2 at, float radius, float damage, int by );

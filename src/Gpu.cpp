@@ -109,22 +109,29 @@ void compareDepth( unsigned texture )
     glBindTexture( GL_TEXTURE_2D, 0 );
 }
 
-RenderTexture2D floatTarget( int w, int h )
+namespace
+{
+RenderTexture2D plainTarget( int w, int h, int format, int wrap )
 {
     RenderTexture2D t = {};
     t.id = rlLoadFramebuffer();
     rlEnableFramebuffer( t.id );
-    t.texture.id = rlLoadTexture( nullptr, w, h, PIXELFORMAT_UNCOMPRESSED_R16, 1 );
+    t.texture.id = rlLoadTexture( nullptr, w, h, format, 1 );
     t.texture.width = w;
     t.texture.height = h;
-    t.texture.format = PIXELFORMAT_UNCOMPRESSED_R16;
+    t.texture.format = format;
     t.texture.mipmaps = 1;
     rlFramebufferAttach( t.id, t.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0 );
-    if ( !rlFramebufferComplete( t.id ) ) TraceLog( LOG_ERROR, "GFX: float target %dx%d incomplete", w, h );
+    if ( !rlFramebufferComplete( t.id ) ) TraceLog( LOG_ERROR, "GFX: target %dx%d incomplete", w, h );
     rlDisableFramebuffer();
-    SetTextureWrap( t.texture, TEXTURE_WRAP_REPEAT );
+    SetTextureWrap( t.texture, wrap );
     SetTextureFilter( t.texture, TEXTURE_FILTER_BILINEAR );
     return t;
 }
+}   // namespace
+
+RenderTexture2D floatTarget( int w, int h ) { return plainTarget( w, h, PIXELFORMAT_UNCOMPRESSED_R16, TEXTURE_WRAP_REPEAT ); }
+
+RenderTexture2D byteTarget( int w, int h ) { return plainTarget( w, h, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE, TEXTURE_WRAP_CLAMP ); }
 
 }   // namespace grave
