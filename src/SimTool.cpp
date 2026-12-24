@@ -4,6 +4,7 @@
  *        wrecks, how often cars got stuck and where.
  * @author Rene Weller
  */
+#include "Career.h"
 #include "Sim.h"
 #include "Tools.h"
 
@@ -38,26 +39,33 @@ std::vector<CarSetup> testField( int n, Rng &rng, const std::string &carName )
         s.m_weapons = rng.range( 0.3f, 0.9f );
         s.m_engine = s.m_tires = s.m_armor = s.m_gunLv = 2;
         s.m_rear[(int)RearE::MINE] = 3;
-        s.m_rockets = 2;
+        s.m_front[(int)FrontE::ROCKET] = 2;
         s.m_nitro = 2;
-        static const char *likes[] = { "mine", "oil", "spikes", "smoke" };
-        s.m_likes = likes[k % 4];
+        static const char *likes[] = { "mine", "oil", "spikes", "smoke", "coffin", "wreath", "harpoon" };
+        s.m_likes = likes[k % 7];
         s.m_rear[(int)RearE::OIL] = 1;
+        if ( k % 7 == 4 ) s.m_rear[(int)RearE::COFFIN] = 3;
+        if ( k % 7 == 5 ) s.m_front[(int)FrontE::WREATH] = 3;
+        if ( k % 7 == 2 ) s.m_front[(int)FrontE::HARPOON] = 3;
         out.push_back( s );
     }
     return out;
 }
 
 float g_dmg[6] = {};
+int   g_gear[8] = {};   ///< harpoons fired, hooked; wreaths thrown, stuck, handed on; coffins rolled out, hit, fallen apart
 
 struct SimResult
 {
+    int m_cuts = 0, m_jumps = 0;   ///< side ways taken, leaps
     float m_time = 0, m_avg = 0, m_bestLap = 0;
     int   m_finished = 0, m_wrecked = 0, m_stuck = 0, m_knocked = 0, m_walls = 0;
     bool  m_timeout = false;
     std::map<int, int> m_stuckAt;   ///< where (100 m bins) cars backed out
 };
 
+ModeE  g_mode = ModeE::RACE;   ///< --mode last|heist: the tracks (not the arenas) in that mode
+int    g_heist[4] = {};        ///< --mode heist: sacks lost by the truck, sacks caught, trucks cracked, the winners' sacks
 int    g_assist = 0;       ///< --assist [LEVEL]: every car with the driving assist (1 when no level is given)
 float  g_hands = 0.0f;     ///< --hands: every car driven by a person's hands (World::hands)
 float  g_novice = 0.0f;    ///< --novice: every car with a beginner's misjudged corners
@@ -84,10 +92,11 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
         s.m_novice = g_novice;
         s.m_flatOut = g_flatOut;
     }
-    w.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, difficulty, seed );
+    if ( g_mode == ModeE::HEIST && !t.m_arena ) field.insert( field.begin(), moneyTruck() );
+    w.init( t, field, t.m_arena ? ModeE::DERBY : g_mode, difficulty, seed );
     std::vector<CarInput> none( field.size() );
     SimResult             r;
-    std::vector<float>    lastReverse( field.size(), 0 );
+    std::vector<float>    lastReverse( field.size(), 0 ), cutSince( field.size(), -1.0f );
     const float           limit = 60.0f * 12;
     while ( w.m_phase != World::PhaseE::DONE && w.m_time < limit )
     {
@@ -100,6 +109,7 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
                 g_slide += std::fabs( dot( c.m_vel, c.right() ) );
                 g_slideN += 1;
             }
+            if ( c.m_gone ) continue;
             if ( c.m_ai.m_reverse > 0.95f && lastReverse[i] <= 0.95f )
             {
                 ++r.m_stuck;
@@ -113,11 +123,22 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
                 }
             }
             lastReverse[i] = c.m_ai.m_reverse;
+            // The side way: how often it is taken, and whether cars come out of it again quicker than by the road.
+            if ( c.m_cut >= 0 && cutSince[i] < 0 && !c.m_wrecked ) cutSince[i] = w.m_time;
+            if ( c.m_cut < 0 && cutSince[i] >= 0 )
+            {
+                ++r.m_cuts;
+                cutSince[i] = -1;
+            }
         }
         for ( const Event &e : w.m_events )
         {
             r.m_knocked += e.m_type == EvE::LOOSE ? 1 : 0;
             r.m_walls += e.m_type == EvE::WALL ? 1 : 0;   // hits hard enough to hurt (above 7 m/s)
+            r.m_jumps += e.m_type == EvE::JUMP && e.m_kind == 0 ? 1 : 0;
+            if ( e.m_type == EvE::HARPOON && e.m_kind < 2 ) ++g_gear[e.m_kind];
+            if ( e.m_type == EvE::WREATH && e.m_kind != 2 ) ++g_gear[e.m_kind == 3 ? 4 : 2 + e.m_kind];
+            if ( e.m_type == EvE::COFFIN ) ++g_gear[e.m_kind == 0 ? 5 : e.m_car >= 0 ? 6 : 7];
         }
         if ( verbose )
             for ( const Event &e : w.m_events )
@@ -128,6 +149,14 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
     for ( int k = 0; k < 6; ++k ) g_dmg[k] += w.m_dmgBy[k];
     r.m_timeout = w.m_phase != World::PhaseE::DONE;
     r.m_time = w.m_time;
+    if ( w.m_truck >= 0 )
+    {
+        const Car &truck = w.m_cars[(size_t)w.m_truck];
+        g_heist[0] += truck.m_loot;
+        for ( const Car &c : w.m_cars ) g_heist[1] += &c == &truck ? 0 : c.m_loot;
+        g_heist[2] += truck.m_wrecked ? 1 : 0;
+        g_heist[3] += w.m_cars[(size_t)w.order()[0]].m_loot;
+    }
     r.m_bestLap = w.m_bestLap;
     float sum = 0;
     int   n = 0;
@@ -166,6 +195,11 @@ int toolSim( const Options &opt )
     int         cars = (int)opt.num( "--cars", 6 );
     std::string car = opt.value( "--car" );
     bool        noWeapons = opt.has( "--peaceful" );
+    std::string mode = opt.value( "--mode", "" );
+    // --cuts always|never: every driver takes the side way every lap, or none does (what it is worth).
+    std::string cutsMode = opt.value( "--cuts", "" );
+    World::s_without |= cutsMode == "always" ? World::ALL_CUTS : cutsMode == "never" ? World::NO_CUTS : 0;
+    g_mode = mode == "last" ? ModeE::LAST : mode == "heist" ? ModeE::HEIST : ModeE::RACE;
     g_assist = opt.has( "--assist" ) ? std::clamp( (int)opt.num( "--assist", 1.0f ), 0, 2 ) : 0;
     g_hands = (float)opt.num( "--hands", 0.0f );
     g_novice = (float)opt.num( "--novice", 0.0f );
@@ -175,7 +209,7 @@ int toolSim( const Options &opt )
         names = g_data.m_trackOrder;
     else
         names.push_back( opt.value( "--sim" ) );
-    int    bad = 0, stuckAll = 0, wallsAll = 0, races = 0;
+    int    bad = 0, stuckAll = 0, wallsAll = 0, races = 0, cutsAll = 0, jumpsAll = 0, waysAll = 0, rampsAll = 0;
     double paceAll = 0;
     for ( const std::string &name : names )
     {
@@ -203,6 +237,19 @@ int toolSim( const Options &opt )
         printf( "%-22s %5.0f m  %s %6.1f s  avg %4.1f m/s  best lap %6.2f  finished %d  wrecked %d  stuck %d  walls %d  knocked %d/%d",
                 name.c_str(), t.m_length, t.m_arena ? "derby" : "race ", r.m_time, r.m_avg, r.m_bestLap, r.m_finished, r.m_wrecked,
                 r.m_stuck, r.m_walls, r.m_knocked, (int)t.m_loose.size() );
+        if ( !t.m_cuts.empty() )
+            printf( "  side way %.0f..%.0f m saves %.0f m, radius %.0f, taken %d", t.m_cuts[0].m_s0, t.m_cuts[0].m_s1,
+                    t.m_cuts[0].m_s1 - t.m_cuts[0].m_s0 - t.m_cuts[0].m_len, t.m_cuts[0].m_tight, r.m_cuts );
+        if ( !t.m_ramps.empty() )
+        {
+            printf( "  ramps at" );
+            for ( const RampSpot &rp : t.m_ramps ) printf( " %.0f", rp.m_s );
+            printf( ", leaps %d", r.m_jumps );
+        }
+        cutsAll += r.m_cuts;
+        jumpsAll += r.m_jumps;
+        waysAll += t.m_cuts.empty() ? 0 : 1;
+        rampsAll += (int)t.m_ramps.size();
         stuckAll += r.m_stuck;
         wallsAll += r.m_walls;
         if ( !t.m_arena )
@@ -220,8 +267,12 @@ int toolSim( const Options &opt )
         if ( fail ) ++bad;
     }
     if ( names.size() > 1 )
-        printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d\n", races, races ? paceAll / races : 0.0, stuckAll,
-                wallsAll );
+        if ( g_mode == ModeE::HEIST )
+            printf( "heist: sacks lost %d caught %d, trucks cracked %d, winners' sacks %d\n", g_heist[0], g_heist[1], g_heist[2], g_heist[3] );
+        printf( "gear: harpoons %d hooked %d, wreaths %d stuck %d handed on %d, coffins %d hit %d missed %d\n", g_gear[0], g_gear[1], g_gear[2],
+                g_gear[3], g_gear[4], g_gear[5], g_gear[6], g_gear[7] );
+        printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d, side ways on %d tracks taken %d times, %d ramps, %d leaps\n",
+                races, races ? paceAll / races : 0.0, stuckAll, wallsAll, waysAll, cutsAll, rampsAll, jumpsAll );
     float total = 0;
     for ( float d : g_dmg ) total += d;
     if ( total > 0 )

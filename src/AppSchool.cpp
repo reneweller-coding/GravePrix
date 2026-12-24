@@ -307,7 +307,7 @@ void App::startBenchmark()
         s.m_aggression = d.m_aggression;
         s.m_weapons = d.m_weapons;
         s.m_rear[(int)RearE::MINE] = 3;
-        s.m_rockets = 2;
+        s.m_front[(int)FrontE::ROCKET] = 2;
         s.m_engine = s.m_tires = s.m_armor = s.m_gunLv = 3;
         field.push_back( s );
     }

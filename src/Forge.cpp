@@ -443,7 +443,7 @@ void buildCrowd( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
         const std::vector<CrowdBody> &bodies = crowdBodies();
         if ( !bodies.empty() && mb.m_withUv )
         {
-            // A real body (two hundred and sixty triangles, smooth): coloured by its parts, its arms marked by how far
+            // A real body (some three hundred triangles, smooth): coloured by its parts, its arms marked by how far
             // below the shoulder they hang (raised, they mirror above it), its legs by their height when seated. A
             // flag's holder lifts the flag arm built below instead of the body's right arm.
             const CrowdBody &b = bodies[( r.chance( 0.5f ) ? 0 : 2 ) + ( seated ? 1 : 0 )];
@@ -473,24 +473,61 @@ void buildCrowd( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
                 default: return legs;
                 }
             };
+            // A triangle of a body; where two colours meet in it, it is cut between them (else they run into each other).
+            struct Corner
+            {
+                Vector3 m_p, m_n;
+                Color   m_c;
+                bool    m_arm;   ///< of an arm, not of the body it grows from
+            };
+            std::vector<bool> ofArm;   // per vertex since v0
+            auto isArm = []( int part ) { return part >= 2 && part <= 4; };
+            auto same = []( Color x, Color y ) { return x.r == y.r && x.g == y.g && x.b == y.b; };
+            auto piece = [&]( const Corner &x, const Corner &y, const Corner &z, Color c ) {
+                for ( const Corner *k : { &x, &y, &z } )
+                {
+                    mb.vert( k->m_p, k->m_n, c );
+                    ofArm.push_back( k->m_arm );
+                }
+            };
+            auto mid = []( const Corner &x, const Corner &y ) {
+                return Corner{ Vector3Lerp( x.m_p, y.m_p, 0.5f ), Vector3Normalize( Vector3Add( x.m_n, y.m_n ) ), x.m_c, x.m_arm || y.m_arm };
+            };
+            auto cut = [&]( const Corner ( &k )[3] ) {
+                for ( int i = 0; i < 3; ++i )
+                {
+                    const Corner &x = k[i], &y = k[( i + 1 ) % 3], &z = k[( i + 2 ) % 3];
+                    if ( !same( y.m_c, z.m_c ) ) continue;
+                    if ( same( x.m_c, y.m_c ) ) return piece( x, y, z, x.m_c );
+                    Corner xy = mid( x, y ), xz = mid( x, z );   // x alone in its colour
+                    piece( x, xy, xz, x.m_c );
+                    piece( xy, y, z, y.m_c );
+                    return piece( xy, z, xz, y.m_c );
+                }
+                piece( k[0], k[1], k[2], k[1].m_c );   // three colours: too small to matter
+            };
             int armsStart = -1;
             for ( int pass = 0; pass < 2; ++pass )   // the body first, then its arms (marked apart)
             {
                 if ( pass == 1 ) armsStart = mb.count();
                 for ( size_t t = 0; t + 2 < b.m_tris.size(); t += 3 )
                 {
-                    int  p0 = b.m_part[(size_t)b.m_tris[t]];
-                    bool arm = p0 >= 2 && p0 <= 4;
-                    if ( arm != ( pass == 1 ) ) continue;
-                    if ( arm && flag && b.m_pos[(size_t)b.m_tris[t]].x > 0 ) continue;   // the flag arm replaces it
+                    // A triangle between the chest and an arm goes with the arm (its chest corners stay where they are).
+                    int own = -1;
+                    for ( int c = 0; c < 3 && own < 0; ++c )
+                        if ( isArm( b.m_part[(size_t)b.m_tris[t + c]] ) ) own = b.m_tris[t + c];
+                    if ( ( own >= 0 ) != ( pass == 1 ) ) continue;
+                    if ( own >= 0 && flag && b.m_pos[(size_t)own].x > 0 ) continue;   // the flag arm replaces it
+                    Corner k[3];
                     for ( int c = 0; c < 3; ++c )
                     {
                         int     i = b.m_tris[t + c];
                         Vector3 q = b.m_pos[(size_t)i], nq = b.m_nrm[(size_t)i];
                         Vector3 l = { q.x * sc * wide, q.y * sc, q.z * sc * ( 1.0f + ( wide - 1.0f ) * 0.6f ) };
                         Vector3 wp = P( l ), wn = Vector3Normalize( Vector3Subtract( P( Vector3Add( l, nq ) ), wp ) );
-                        mb.vert( wp, wn, paint( i ) );
+                        k[c] = { wp, wn, paint( i ), isArm( b.m_part[(size_t)i] ) };
                     }
+                    cut( k );
                 }
             }
             // The marks: the body takes the hop (a seated one's legs their share by height), the arms their own.
@@ -501,6 +538,7 @@ void buildCrowd( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
             int armKind = calm ? MARK_CALM : seated ? MARK_SEATED_ARM_DOWN : MARK_STANDING_ARM_DOWN;
             for ( int i = armsStart; i < mb.count(); ++i )
             {
+                if ( !ofArm[(size_t)( i - v0 )] ) continue;
                 float d = calm ? 0.99f : clampf( shoulder + floorY - mb.m_pos[i * 3 + 1], 0.0f, 0.99f );
                 mb.m_uv[i * 2] = armKind + d;
             }
@@ -528,15 +566,20 @@ void buildCrowd( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
                 }
                 for ( size_t t = 0; t + 2 < sb.m_tris.size(); t += 3 )
                 {
-                    int p0 = sb.m_part[(size_t)sb.m_tris[t]];
-                    if ( p0 < 2 || p0 > 4 ) continue;
-                    int side = sb.m_pos[(size_t)sb.m_tris[t]].x > 0 ? 0 : 1;
+                    int own = -1;
+                    for ( int c = 0; c < 3 && own < 0; ++c )
+                        if ( isArm( sb.m_part[(size_t)sb.m_tris[t + c]] ) ) own = sb.m_tris[t + c];
+                    if ( own < 0 ) continue;
+                    int side = sb.m_pos[(size_t)own].x > 0 ? 0 : 1;
                     if ( flag && side == 0 ) continue;   // the flag arm is up already
                     float a = side == 0 ? th : -th, ca = std::cos( a ), sa = std::sin( a );
+                    Corner k[3];
                     for ( int c = 0; c < 3; ++c )
                     {
                         int     i = sb.m_tris[t + c];
                         Vector3 rel = Vector3Subtract( sb.m_pos[(size_t)i], sb.m_joint[side] ), nq = sb.m_nrm[(size_t)i];
+                        // A corner on the chest closes the arm at the joint (turned with the arm it stood out as a thorn).
+                        if ( !isArm( sb.m_part[(size_t)i] ) ) rel = { 0, 0, 0 };
                         float   ax = Vector3DotProduct( rel, axis[side] );
                         rel = Vector3Add( Vector3Scale( axis[side], ax ),
                                           Vector3Scale( Vector3Subtract( rel, Vector3Scale( axis[side], ax ) ), 1.35f ) );
@@ -544,8 +587,9 @@ void buildCrowd( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
                         nq = { nq.x * ca - nq.y * sa, nq.x * sa + nq.y * ca, nq.z };
                         Vector3 l = { q.x * sc * wide, q.y * sc, q.z * sc * ( 1.0f + ( wide - 1.0f ) * 0.6f ) };
                         Vector3 wp = P( l ), wn = Vector3Normalize( Vector3Subtract( P( Vector3Add( l, nq ) ), wp ) );
-                        mb.vert( wp, wn, sb.m_part[(size_t)i] == 4 ? skinS : coat );
+                        k[c] = { wp, wn, sb.m_part[(size_t)i] == 4 ? skinS : coat, true };
                     }
+                    cut( k );
                 }
                 markFrom( mb, upStart, upKind, 0.0f, along, at );
                 for ( int i = upStart; i < mb.count(); ++i )
@@ -1286,6 +1330,9 @@ bool Forge::readGlb( const std::string &file, Glb &out )
             if ( name.rfind( "paint", 0 ) == 0 )
                 slot = (signed char)( name.size() > 5 && name[5] >= '0' && name[5] <= '2' ? name[5] - '0' : 0 );
             if ( name.rfind( "light", 0 ) == 0 ) col.a = name.find( "_dim" ) != std::string::npos ? 150 : 255;
+            // What mirrors most, for the lit shader's reflections (an alpha far below any glow).
+            if ( name == "glass" ) col.a = 2;
+            if ( name.rfind( "chrome", 0 ) == 0 || name.rfind( "gilt", 0 ) == 0 || name.rfind( "brass", 0 ) == 0 ) col.a = 4;
             cgltf_size count = prim.indices ? prim.indices->count : pos->count;
             for ( cgltf_size k = 0; k < count; ++k )
             {

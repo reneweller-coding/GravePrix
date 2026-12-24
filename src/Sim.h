@@ -13,6 +13,7 @@
 #include "Forge.h"
 #include "Track.h"
 
+#include <array>
 #include <string>
 #include <vector>
 
@@ -25,6 +26,8 @@ enum class ModeE : int
     RACE,       ///< laps; the first across the line wins
     DERBY,      ///< an arena; the last car driving wins
     TRIAL,      ///< alone against the clock
+    LAST,       ///< "Der Letzte wird abgeholt": whoever crosses the line last is hooked up by Graves' airship
+    HEIST,      ///< "Sterbekasse": the money truck loses sacks when hit; the most sacks win
 };
 
 /** @brief What a driver does in a step. */
@@ -39,13 +42,23 @@ struct CarInput
     bool  m_rocket = false;    ///< a rocket (pressed: one)
     bool  m_nitro = false;     ///< a nitro canister (pressed: one)
     bool  m_cycle = false;     ///< the next rear gear (pressed)
+    bool  m_cycleFront = false;   ///< the next front gear (pressed)
     bool  m_horn = false;      ///< pressed
 };
+
+/** @brief A car's panels that come off: front bumper, rear bumper, bonnet, left door, right door, boot lid. */
+constexpr int PanelCount = 6;
 
 /** @brief The rear gear a car can drop. */
 enum class RearE : int
 {
-    MINE, SPIKES, OIL, SMOKE, COUNT
+    MINE, SPIKES, OIL, SMOKE, COFFIN, COUNT
+};
+
+/** @brief The front gear a car can fire (CarInput::m_rocket fires the chosen one). */
+enum class FrontE : int
+{
+    ROCKET, HARPOON, WREATH, COUNT
 };
 
 /** @brief What a car brings to a race. */
@@ -61,8 +74,9 @@ struct CarSetup
     int         m_pad = 0;             ///< which player (0 or 1) for humans
     int         m_engine = 0, m_tires = 0, m_armor = 0, m_gunLv = 0;   ///< upgrade levels
     std::string m_gun;                 ///< "" the car's own
-    int         m_rear[(int)RearE::COUNT] = {};   ///< mines, spikes, oil, smoke
-    int         m_rockets = 0, m_nitro = 0;
+    int         m_rear[(int)RearE::COUNT] = {};     ///< mines, spikes, oil, smoke, coffins
+    int         m_front[(int)FrontE::COUNT] = {};   ///< rockets, harpoons, wreaths
+    int         m_nitro = 0;
     bool        m_ram = false;         ///< a ram plate
     int         m_plating = 0;         ///< armour plates
     float       m_hpShare = 1.0f;      ///< starts damaged (sabotage)
@@ -91,6 +105,11 @@ struct AiState
     int   m_target = -1;         ///< the car it is after (derby, ramming)
     float m_mistake = 0.0f;      ///< a late brake
     float m_gearWait = 0.0f;     ///< seconds before it drops or fires gear again
+    int   m_cut = -1;            ///< the side way it means to take (-1 none)
+    bool  m_cutAsked = false;    ///< it has made up its mind about the one ahead
+    int   m_rampFor = -1;        ///< the ramp it means to take, or (-2) none this time
+    int   m_stuckRow = 0;        ///< how often in a row it had to back out
+    float m_stuckLast = -100.0f; ///< the race time of the last one
     CarInput m_late[32];         ///< the hands: what the eyes decided, played back a reaction time later
     int      m_lateAt = 0;
     float    m_tapOwed = 0.0f;    ///< the keys: steering owed, tapped out in tenths of a second
@@ -112,10 +131,17 @@ struct Car
     // Where it is.
     Vector2 m_pos = { 0, 0 }, m_vel = { 0, 0 };
     float   m_head = 0.0f, m_yaw = 0.0f;   ///< heading (radians, 0 north, clockwise) and its rate
+    float   m_y = 0.0f, m_vy = 0.0f;       ///< metres over the road (a ramp, a leap) and their rate
+    bool    m_air = false;                 ///< in the air: the tyres do nothing
+    float   m_airTime = 0.0f;              ///< seconds of this leap
+    int     m_cut = -1;                    ///< the side way it is on (Track::m_cuts), -1 the road
     // The race.
     float m_hp = 100.0f;
     bool  m_wrecked = false;
     float m_wreckTime = 0.0f;
+    bool    m_collected = false;    ///< ModeE::LAST: the last one across the line, out of the race
+    float   m_outTime = 0.0f;       ///< the race time it was wrecked or collected
+    int     m_loot = 0;             ///< ModeE::HEIST: the sacks it holds (the truck: how many it has lost)
     float   m_tow = -1.0f;          ///< Graves & Sons collect the wreck: seconds since their hook came down (< 0 not yet)
     Vector2 m_towAt = { 0, 0 };     ///< where the wreck lay when the hook took it
     bool    m_gone = false;         ///< lifted away: no longer on the track (its m_pos far off)
@@ -136,7 +162,13 @@ struct Car
     bool  m_firing = false;
     int   m_rear[(int)RearE::COUNT] = {};
     int   m_rearSel = 0;
-    int   m_rockets = 0, m_nitro = 0;
+    int   m_front[(int)FrontE::COUNT] = {};
+    int   m_frontSel = 0;
+    int   m_nitro = 0;
+    float m_bomb = 0.0f;          ///< a wreath with a fuse sticks to the car: seconds until it goes off (0 none)
+    int   m_bombBy = -1;          ///< who gets the credit for it
+    float m_bombPass = -100.0f;   ///< the race time it was last passed on
+    int   m_bombHops = 0;         ///< how often it went from roof to roof (three times at most: then it stays)
     float m_nitroTime = 0.0f;
     float m_oilSlip = 0.0f, m_spiked = 0.0f, m_smoked = 0.0f;
     float m_dropTimer = 0.0f, m_rocketTimer = 0.0f;
@@ -154,12 +186,22 @@ struct Car
     float m_lastHitTime = -100.0f;
     int   m_wreckedBy = -1;
     float m_moverHit = -100.0f;      ///< when a train last threw it
-    int   m_partsLost = 0;         ///< bumper, door, bonnet: what fell off so far
+    int   m_partsLost = 0;         ///< how many panels came off so far
+    int   m_panels = 0;            ///< which ones, a bit each (PanelCount)
     int   m_lastSource = -1;       ///< what did the last damage: 0 guns, 1 explosions, 2 crashes, 3 walls, 4 spikes, 5 other
     int   m_wrecks = 0;            ///< cars it wrecked
     int   m_shots = 0, m_hits = 0;
     float m_damage = 0.0f;         ///< damage taken
     int   m_cash = 0;              ///< cash picked up
+    float m_draft = 0.0f;          ///< 0..1: in another car's slipstream (less drag: a higher top speed, more pull)
+    // The applause (humans and the player's car): the stands pay for a show at the finish, a wreck loses it all.
+    float m_pot = 0.0f;            ///< the points waiting
+    float m_chain = 1.0f;          ///< 1..5: tricks close together count more
+    float m_chainTime = 0.0f;      ///< seconds the chain still holds
+    int   m_lastTrick = -1;        ///< the last trick (StyleE): the same again counts less and does not lengthen the chain
+    float m_driftPts = 0.0f, m_driftGap = 0.0f;   ///< the slide going on, seconds since the tyres last slid
+    std::array<float, 12> m_passed = {};   ///< per car: how far ahead of it (metres, its frame) a step ago
+    std::array<float, 12> m_touched = {};  ///< per car: the race time of the last contact
     int   m_wreaths = 0;           ///< wreaths picked up (Graves' job)
     AiState m_ai;
     CarInput m_in;                 ///< the last input
@@ -171,7 +213,7 @@ struct Car
     /** @return the speed along its heading */
     float speed() const { return dot( m_vel, fwd() ); }
     /** @return whether it still races */
-    bool racing() const { return !m_wrecked && !m_finished; }
+    bool racing() const { return !m_wrecked && !m_finished && !m_collected; }
 };
 
 /** @brief A bullet or a lick of flame. */
@@ -184,18 +226,29 @@ struct Bullet
     Color   m_color = { 255, 210, 110, 255 };
 };
 
-/** @brief A rocket. */
+/** @brief A rocket, a harpoon's hook or a funeral wreath in the air. */
 struct Rocket
 {
+    FrontE  m_kind = FrontE::ROCKET;
     Vector2 m_pos = { 0, 0 }, m_vel = { 0, 0 };
     float   m_head = 0.0f, m_life = 4.0f, m_damage = 50.0f, m_radius = 5.0f, m_turn = 2.0f, m_speed = 70.0f;
     int     m_owner = -1, m_target = -1;
 };
 
-/** @brief Something lying on the track: a mine, an oil slick, spikes, a smoke cloud. */
+/** @brief A harpoon's rope between two cars: it pulls the one in front back and the one behind forward. */
+struct Rope
+{
+    int   m_from = -1, m_to = -1;
+    float m_life = 3.0f, m_rest = 8.0f, m_pull = 9000.0f;   ///< seconds left, the length it lets them (m), its force (N)
+};
+
+/** @brief Something on the track: a mine, an oil slick, spikes, a smoke cloud, a coffin rolling down the road. */
 struct Hazard
 {
-    enum KindE : int { MINE, OIL, SPIKES, SMOKE } m_kind = MINE;
+    enum KindE : int { MINE, OIL, SPIKES, SMOKE, COFFIN } m_kind = MINE;
+    Vector2 m_vel = { 0, 0 };      ///< a coffin's
+    int     m_hint = -1;           ///< a coffin's place on the track
+    bool    m_wreath = false;      ///< a mine that is a wreath nobody caught
     Vector2 m_pos = { 0, 0 };
     Vector2 m_dir = { 1, 0 };      ///< spikes: across the road
     float   m_r = 2.0f;
@@ -212,6 +265,8 @@ struct Pickup
     Vector2     m_pos = { 0, 0 };
     float       m_respawn = 0.0f;   ///< > 0: gone for so long
     float       m_spin = 0.0f;
+    bool        m_air = false;      ///< hangs behind a ramp: only a car in the air reaches it
+    bool        m_gone = false;     ///< a sack that was taken: it does not come back
 };
 
 /** @brief An explosive barrel. */
@@ -227,7 +282,19 @@ enum class EvE : int
 {
     SHOT, HIT, RICOCHET, FLAME, CRASH, WALL, SCRAPE, EXPLODE, WRECK, PICKUP, MINE_DROP, MINE_ARM, ROCKET, NITRO, OIL,
     SPIKES, SMOKE, TIRE_BURST, LAP, FINAL_LAP, FINISH, OVERTAKE, BARREL, COUNTDOWN, GO, HORN, WRONG_WAY, SAY,
-    TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, COUNT
+    TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, JUMP,
+    HARPOON,   ///< m_kind 0 fired, 1 hooked (m_other the hooked car), 2 the rope let go
+    WREATH,    ///< m_kind 0 thrown, 1 stuck to m_car, 2 its fuse ticks, 3 passed on to m_car by m_other
+    COFFIN,    ///< m_kind 0 rolled out, 1 broke apart (m_car whom it hit, -1 none)
+    COLLECTED, ///< m_car was the last across the line; m_kind how many still race
+    LOOT,      ///< m_kind 0 a sack falls off the truck, 1 m_car takes one, 2 the truck is cracked, 3 it is home safe
+    COUNT
+};
+
+/** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
+enum class StyleE : int
+{
+    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, COUNT
 };
 
 /** @brief A small thing from the shoulders (Track::m_loose): standing, knocked flying, lying. */
@@ -317,7 +384,18 @@ public:
      */
     void drive( int i, const CarInput &in );
 
+    /** @brief Hurts a car as a hit at a point would (the pictures' tests). */
+    void hurt( int i, float amount, Vector2 at ) { damage( i, amount, -1, at ); }
+
     static constexpr float TowAfter = 10.0f;    ///< seconds a wreck lies before Graves & Sons' hook comes (not in a derby)
+    /** @brief What the simulations leave out, to see what it does to the balance (--without draft,gear,cuts,ramps), and
+     *         a side way taken every lap (--cuts always). */
+    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16 };
+    static inline int s_without = 0;
+    static constexpr int   Sacks = 12;         ///< a heist: sacks the truck loses on the way to a wreck
+    static constexpr int   SacksBurst = 5;     ///< a heist: sacks that burst out of the wreck
+    /** @return the sacks lying on the road (a heist) */
+    int lootLeft() const;
     static constexpr float TowLift = 3.5f;      ///< seconds from the hook to the wreck leaving the ground
     static constexpr float ResetWait = 5.0f;    ///< seconds between two resets of a car
     static constexpr float ResetGhost = 2.5f;   ///< seconds a reset car passes through the others
@@ -343,6 +421,9 @@ public:
 
     const Track          *m_track = nullptr;
     ModeE                 m_mode = ModeE::RACE;
+    int                   m_round = 2;     ///< ModeE::LAST: the lap that decides next (the first one sorts the field)
+    int                   m_truck = -1;    ///< ModeE::HEIST: the money truck
+    float                 m_crackTime = -1.0f;   ///< ModeE::HEIST: when the truck was wrecked (< 0: not yet)
     int                   m_difficulty = 2;
     PhaseE                m_phase = PhaseE::COUNTDOWN;
     float                 m_time = 0.0f;        ///< seconds since the green light
@@ -352,6 +433,7 @@ public:
     std::vector<Car>      m_cars;
     std::vector<Bullet>   m_bullets;
     std::vector<Rocket>   m_rockets;
+    std::vector<Rope>     m_ropes;
     std::vector<Hazard>   m_hazards;
     std::vector<Pickup>   m_pickups;
     std::vector<Barrel>   m_barrels;
@@ -381,16 +463,31 @@ private:
     void weapons( int i, const CarInput &in );
     void bullets();
     void rockets();
+    void fire( int i );                           ///< the chosen front gear
+    void ropes();                                 ///< the harpoons' ropes pull
+    void bomb( int i );                           ///< a wreath's fuse on a car
+    void coffin( Hazard &h );                     ///< a coffin rolls on
+    void stick( int i, int by, float fuse );      ///< a wreath sticks to a car
     void hazards();
     void pickups();
     void movers();
     void looseThings();
+    void vertical( int i );   ///< ramps, leaps, coming down (on the road or on a roof)
+    /** @return the height of what a car stands on at a point (a ramp, a drawbridge's raised leaf); way: its slope */
+    float groundAt( Vector2 p, Vector2 &way ) const;
+    void draft( int i );    ///< the slipstream behind another car
+    void style( int i );    ///< what the stands applaud: slides, near misses
+    /** @brief The stands applaud a car: the points go into its pot, times its chain. */
+    void applaud( int i, StyleE what, float points );
     void knock( Loose &l, Vector2 vel, Vector2 away, int by );
+    void rules();                                        ///< what ends the elimination race and the heist
+    void dropLoot( Vector2 at, int hint, int n );        ///< sacks onto the road (a heist)
     void progress( int i );
     void places();
     void damage( int victim, float amount, int by, Vector2 at );
     void explode( Vector2 at, float radius, float damage, int by );
     void wreck( int i, int by );
+    void losePanel( int i, Vector2 at );   ///< the panel nearest to a hit comes off
     void event( EvE type, int car, Vector2 pos, float power = 1.0f, int kind = 0, int other = -1,
                 const std::string &text = "" );
     CarInput ai( int i );

@@ -156,7 +156,8 @@ namespace
 
 GearE gearKind( const std::string &s, bool &ok )
 {
-    static const char *names[] = { "mine", "rocket", "spikes", "oil", "smoke", "nitro", "ram", "plating" };
+    static const char *names[] = { "mine", "rocket", "spikes", "oil", "smoke", "nitro", "ram", "plating",
+                                   "harpoon", "wreath", "coffin" };
     for ( int i = 0; i < (int)GearE::COUNT; ++i )
         if ( s == names[i] )
         {
@@ -385,6 +386,8 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
         else if ( k == "mirror" ) t.m_mirror = l.argNum( 0, 1 ) != 0;
         else if ( k == "arena" ) t.m_arena = l.argNum( 0, 1 ) != 0;
         else if ( k == "density" ) t.m_density = l.argNum( 0, 1 );
+        else if ( k == "shortcuts" ) t.m_shortcuts = l.argNum( 0, 1 ) != 0;
+        else if ( k == "ramps" ) t.m_ramps = l.argNum( 0, 1 ) != 0;
         else if ( k == "pickup" || k == "hazard" || k == "obstacle" || k == "patch" || k == "prop" || k == "row" ||
                   k == "place" || k == "lamps" || k == "bridge" || k == "train" || k == "drawbridge" || k == "rockfall" ||
                   k == "gate" )
@@ -399,6 +402,7 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
             t.m_medals[0] = l.num( "bronze", 0 );
             t.m_medals[1] = l.num( "silver", 0 );
             t.m_medals[2] = l.num( "gold", 0 );
+            t.m_shortcuts = t.m_ramps = false;   // an exercise is timed against its medals
         }
         else if ( k == "desc" || k == "desc_en" )
             ;
@@ -528,6 +532,7 @@ bool Catalog::load( const std::string &dir )
             g.m_cone = p.num( "cone", g.m_cone );
             g.m_slow = p.num( "slow", g.m_slow );
             g.m_boost = p.num( "boost", g.m_boost );
+            g.m_pull = p.num( "pull", g.m_pull );
             g.m_dur = p.num( "dur", g.m_dur );
             g.m_mult = p.num( "mult", g.m_mult );
             g.m_self = p.num( "self", g.m_self );

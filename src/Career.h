@@ -64,7 +64,7 @@ struct Offer
     std::string              m_track;
     bool                     m_reverse = false;
     int                      m_tier = 1;          ///< 0 small, 1 main, 2 big
-    bool                     m_derby = false;
+    ModeE                    m_mode = ModeE::RACE;   ///< RACE, DERBY, LAST or HEIST
     bool                     m_showdown = false;  ///< against the league's champion
     bool                     m_final = false;     ///< against Graves
     std::vector<std::string> m_rivals;
@@ -74,12 +74,19 @@ struct Offer
     std::string              m_target;             ///< the debtor (a rival's key)
 };
 
+constexpr float SackShare = 0.15f;   ///< what a sack from the money truck is worth, in shares of the purse
+
+/** @return the money truck of a heist (ModeE::HEIST): it goes first in the field */
+CarSetup moneyTruck();
+
 /** @brief One line of a race's result. */
 struct ResultLine
 {
     std::string m_name, m_car, m_rival;
     int         m_place = 0, m_prize = 0, m_points = 0, m_wrecks = 0;
     bool        m_wrecked = false, m_player = false, m_died = false;
+    bool        m_collected = false;   ///< the last one of a lap (ModeE::LAST)
+    int         m_loot = 0;            ///< sacks (ModeE::HEIST)
     float       m_time = 0.0f;
 };
 
@@ -90,6 +97,7 @@ struct RaceReport
     int                      m_place = 0;
     bool                     m_wrecked = false;
     int                      m_prize = 0, m_bounty = 0, m_cash = 0, m_lap = 0, m_sponsor = 0, m_points = 0;
+    int                      m_applause = 0;         ///< what the stands threw for the show
     int                      m_total = 0;            ///< all the money it brought
     std::vector<std::string> m_dead;                 ///< rivals who died
     bool                     m_promoted = false;
@@ -101,6 +109,9 @@ struct RaceReport
     bool                     m_jobDone = false;
     int                      m_jobPay = 0;
 };
+
+/** @return what the stands pay for a pot of applause: a share of the purse, at most a quarter */
+int applausePay( int purse, float pot );
 
 /** @brief A piece of the tabloid. */
 struct NewsItem
@@ -230,7 +241,8 @@ public:
     std::string m_gun;                 ///< "" the car's own
     float       m_damage = 0.0f;       ///< 0 whole .. 1 a wreck
     int         m_rear[(int)RearE::COUNT] = {};
-    int         m_rockets = 0, m_nitro = 0;
+    int         m_front[(int)FrontE::COUNT] = {};   ///< rockets, harpoons, wreaths
+    int         m_nitro = 0;
     bool        m_ram = false;
     int         m_plating = 0;
     long long   m_loan = 0;

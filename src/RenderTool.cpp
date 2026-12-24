@@ -5,9 +5,11 @@
  *        (G:/Tools/Games/GPU_BELEGT.txt).
  * @author Rene Weller
  */
+#include "Career.h"
 #include "People.h"
 #include "Render.h"
 #include "Tools.h"
+#include "Ui.h"
 
 #include <algorithm>
 #include <chrono>
@@ -23,10 +25,11 @@ namespace fs = std::filesystem;
 namespace
 {
 
-void hiddenWindow( int w, int h )
+void hiddenWindow( const Options &opt, int w, int h )
 {
     SetConfigFlags( FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED );
     InitWindow( w, h, "Grave Prix tool" );
+    ui::init( opt.m_root + "/assets" );   // the words painted on the road, the banners
 }
 
 Paint paintOf( int k )
@@ -68,7 +71,7 @@ std::vector<CarSetup> testField( const std::string &only )
         s.m_weapons = 0.8f;
         s.m_aggression = 0.6f;
         s.m_rear[0] = 3;
-        s.m_rockets = 2;
+        s.m_front[(int)FrontE::ROCKET] = 2;
         field.push_back( s );
     }
     return field;
@@ -86,7 +89,7 @@ int toolDeckCheck( const Options &opt )
     if ( opt.has( "--deckcheck" ) && !opt.value( "--deckcheck" ).empty() ) tracks = { opt.value( "--deckcheck" ) };
     static const float scale[] = { 0.67f, 0.85f, 1.0f };   // App.cpp's QualityScale
     int                frames = (int)opt.num( "--frames", 600 );
-    hiddenWindow( 1280, 800 );
+    hiddenWindow( opt, 1280, 800 );
     SetTargetFPS( 0 );
     printf( "track            quality  cpu ms (avg/p99)   frame ms (avg/p99)\n" );
     for ( const std::string &name : tracks )
@@ -154,7 +157,7 @@ int toolShot( const Options &opt )
         return 1;
     }
     int w = (int)opt.num( "--w", 1600 ), h = (int)opt.num( "--h", 900 );
-    hiddenWindow( 320, 240 );
+    hiddenWindow( opt, 320, 240 );
     std::vector<std::string> errors, warnings;
     Track                    t;
     if ( !t.build( *def, g_data.venue( def->m_venue ), opt.has( "--reverse" ), false, errors, warnings ) )
@@ -169,20 +172,84 @@ int toolShot( const Options &opt )
     if ( opt.has( "--sky" ) ) r.skyTest( (int)opt.num( "--sky", 0 ) );   // 0 the airship, 1 the helicopter, 2 lightning
     World                 world;
     std::vector<CarSetup> field = testField( opt.value( "--car" ) );
-    world.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, 2, 11 );
+    for ( CarSetup &s : field ) s.m_hpShare = opt.num( "--hurt", 1.0f );   // every car this damaged from the start
+    std::string mode = opt.value( "--mode" ), weapon = opt.value( "--weapon" );
+    if ( mode == "heist" ) field.insert( field.begin(), moneyTruck() );
+    world.init( t, field, t.m_arena ? ModeE::DERBY : mode == "heist" ? ModeE::HEIST : mode == "last" ? ModeE::LAST : ModeE::RACE, 2, 11 );
     float seconds = opt.num( "--time", 6.0f );
     std::vector<CarInput> none( field.size() );
     for ( int k = 0; k < (int)( seconds * 60 ); ++k )
     {
         world.step( none );
+        // --smash SECONDS: that long before the picture the leading cars are hit hard from all sides, the first wrecked.
+        if ( opt.has( "--smash" ) && k == (int)( ( seconds - opt.num( "--smash", 0.6f ) ) * 60 ) )
+            for ( int i = 0; i < 4 && i < (int)world.m_cars.size(); ++i )
+            {
+                Car &c = world.m_cars[(size_t)i];
+                for ( int n = 0; n < 8; ++n )
+                    world.hurt( i, c.m_maxHp * ( i == 0 ? 0.2f : 0.03f * ( i + 1 ) ),
+                                add( c.m_pos, mul( headingDir( n * 0.785f + i ), 2.0f ) ) );
+            }
+        // --mode heist: the money truck hit hard, its sacks fly.
+        if ( world.m_truck >= 0 && k == (int)( ( seconds - 0.9f ) * 60 ) )
+            for ( int n = 0; n < 5; ++n ) world.hurt( world.m_truck, world.m_cars[(size_t)world.m_truck].m_maxHp * 0.08f, world.m_cars[(size_t)world.m_truck].m_pos );
+        // --weapon harpoon|wreath|coffin: the leader and a car set behind it, the gear at work between them.
+        if ( !weapon.empty() && k == (int)( ( seconds - ( weapon == "coffin" ? 0.12f : 0.7f ) ) * 60 ) && world.m_cars.size() > 1 )
+        {
+            int  lead = world.m_leader, tail = lead == 0 ? 1 : 0;
+            Car &a = world.m_cars[(size_t)lead], &b = world.m_cars[(size_t)tail];
+            b.m_pos = t.pointAt( t.wrap( a.m_s - ( weapon == "coffin" ? 34.0f : 15.0f ) ), t.locate( a.m_pos, a.m_hint ).m_lat );
+            b.m_hint = -1;
+            b.m_head = a.m_head;
+            b.m_vel = a.m_vel;
+            b.m_front[0] = 0;
+            b.m_front[(int)( weapon == "harpoon" ? FrontE::HARPOON : FrontE::WREATH )] = 2;
+            b.m_frontSel = (int)( weapon == "harpoon" ? FrontE::HARPOON : FrontE::WREATH );
+            if ( weapon == "harpoon" )
+            {
+                Rope rope;
+                rope.m_from = tail;
+                rope.m_to = lead;
+                rope.m_life = 5.0f;
+                rope.m_rest = 12.0f;
+                world.m_ropes.push_back( rope );
+            }
+            else if ( weapon == "wreath" ) a.m_bomb = 2.6f;
+            else
+            {
+                Hazard z;
+                z.m_kind = Hazard::COFFIN;
+                z.m_owner = lead;
+                z.m_pos = sub( a.m_pos, mul( a.fwd(), 4.0f ) );
+                z.m_dir = mul( a.fwd(), -1.0f );
+                z.m_vel = mul( z.m_dir, 6.0f );
+                z.m_hint = a.m_hint;
+                z.m_life = 9.0f;
+                z.m_r = 0.9f;
+                world.m_hazards.push_back( z );
+                for ( Car &c : world.m_cars )   // the rest of the field out of its way
+                    if ( &c != &a && &c != &b )
+                    {
+                        c.m_pos = t.pointAt( t.wrap( a.m_s - 90.0f - 9.0f * (float)( &c - world.m_cars.data() ) ), 0.0f );
+                        c.m_hint = -1;
+                    }
+            }
+        }
         r.events( world );
         r.update( world, Dt );
     }
     View v;
+    // --free YAW TILT: the photo mode's camera (degrees).
+    if ( opt.has( "--free" ) )
+    {
+        v.m_free = true;
+        v.m_yaw = opt.num( "--free", 0 ) * Deg;
+        v.m_tilt = (float)std::atof( opt.value2( "--free", "55" ).c_str() );
+    }
     if ( opt.has( "--at" ) )
         v.m_focus = t.pointAt( opt.num( "--at", 0 ), 0 );
     else
-        v.m_focus = world.m_cars[world.m_leader].m_pos;
+        v.m_focus = world.m_cars[(size_t)( world.m_truck >= 0 ? world.m_truck : world.m_leader )].m_pos;
     v.m_height = opt.num( "--height", 80.0f );
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).
     if ( opt.has( "--near" ) )
@@ -207,7 +274,8 @@ int toolShot( const Options &opt )
         for ( size_t i = 0; i < world.m_cars.size(); ++i )
             if ( dist2( world.m_cars[i].m_pos, v.m_focus ) < dist2( world.m_cars[near].m_pos, v.m_focus ) ) near = i;
         Car &c = world.m_cars[near];
-        c.m_wrecked = true;
+        c.m_wrecked = world.m_mode != ModeE::LAST;
+        c.m_collected = !c.m_wrecked;
         c.m_wreckTime = World::TowAfter + 1.0f;
         c.m_tow = opt.num( "--tow", 3.0f );
         c.m_towAt = c.m_pos;
@@ -215,7 +283,7 @@ int toolShot( const Options &opt )
         v.m_focus = c.m_pos;
         for ( int k = 0; k < 20; ++k ) r.update( world, Dt );
     }
-    r.render( world, v );
+    for ( int k = 0; k < 3; ++k ) r.render( world, v );   // the wet road mirrors the picture before
     Image img = LoadImageFromTexture( r.texture() );
     ImageFlipVertical( &img );
     std::error_code ec;
@@ -247,7 +315,7 @@ int toolShowroom( const Options &opt )
         yaws.push_back( (float)atof( list.substr( at, comma - at ).c_str() ) * Deg );
         at = comma == std::string::npos ? list.size() : comma + 1;
     }
-    hiddenWindow( 320, 240 );
+    hiddenWindow( opt, 320, 240 );
     Renderer r;
     r.init( w, h, 2 );
     Image all = GenImageColor( w * (int)yaws.size(), h, BLACK );
@@ -276,7 +344,7 @@ int toolPodium( const Options &opt )
     if ( opt.has( "--oldpeople" ) ) people().disable();
     if ( file.empty() ) file = "work/podium.png";
     int w = (int)opt.num( "--w", 1600 ), h = (int)opt.num( "--h", 900 );
-    hiddenWindow( 320, 240 );
+    hiddenWindow( opt, 320, 240 );
     Renderer r;
     r.init( w, h, (int)opt.num( "--quality", 2 ) );
     r.m_peopleLineup = opt.has( "--lineup" );

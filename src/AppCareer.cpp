@@ -60,9 +60,15 @@ void App::carCard( Rectangle r )
                   m_career.m_up[3], m_career.upgradeLevels( UpE::GUN ) ),
               r.x + 24 * k, y, 22, ui::Dim );
     y += 30 * k;
-    ui::text( tf( "Minen %d  Krähenfüße %d  Öl %d  Nebel %d  Raketen %d  Lachgas %d", m_career.m_rear[0], m_career.m_rear[1],
-                  m_career.m_rear[2], m_career.m_rear[3], m_career.m_rockets, m_career.m_nitro ),
-              r.x + 24 * k, y, 22, ui::Dim );
+    // Only what is there.
+    const std::pair<const char *, int> have[] = {
+        { "Minen %d", m_career.m_rear[0] },       { "Krähenfüße %d", m_career.m_rear[1] }, { "Öl %d", m_career.m_rear[2] },
+        { "Nebel %d", m_career.m_rear[3] },       { "Särge %d", m_career.m_rear[4] },      { "Raketen %d", m_career.m_front[0] },
+        { "Harpunen %d", m_career.m_front[1] },   { "Kränze %d", m_career.m_front[2] },    { "Lachgas %d", m_career.m_nitro } };
+    std::string gear;
+    for ( const auto &h : have )
+        if ( h.second > 0 ) gear += ( gear.empty() ? "" : "  " ) + std::string( tf( h.first, h.second ) );
+    ui::text( gear.empty() ? T( "Nichts an Bord" ) : gear, r.x + 24 * k, y, 22, ui::Dim );
 }
 
 // ---------------------------------------------------------------------------------------------------- the paddock
@@ -301,19 +307,30 @@ void App::offers()
         ui::panel( r, 0.85f, i == sel ? ui::Accent : Color{ 160, 124, 70, 255 } );
         if ( i == sel ) ui::highlight( { r.x, r.y, r.width, 70 * k }, m_time );
         float y = r.y + 16 * k;
-        ui::text( o.m_job != JobE::NONE ? T( "Auftrag von Graves" ) : o.m_derby ? T( "Derby" ) : T( TierNames[o.m_tier] ), r.x + 24 * k, y, 40,
+        ui::text( o.m_job != JobE::NONE ? T( "Auftrag von Graves" ) : o.m_mode == ModeE::DERBY ? T( "Derby" ) : o.m_mode == ModeE::LAST ? T( "Der Letzte geht" )
+                  : o.m_mode == ModeE::HEIST ? T( "Sterbekasse" ) : T( TierNames[o.m_tier] ), r.x + 24 * k, y, 40,
                   i == sel ? ui::Ink : ui::Gold );
         y += 70 * k;
         ui::text( td ? td->m_title.get() : o.m_track, r.x + 24 * k, y, 34, ui::Ink );
         y += 44 * k;
         ui::text( ( vd ? vd->m_title.get() : "" ) + ( o.m_reverse ? T( "  ·  rückwärts" ) : "" ), r.x + 24 * k, y, 24, ui::Dim );
         y += 40 * k;
-        if ( !o.m_derby ) ui::text( tf( "%d Runden", o.m_laps ), r.x + 24 * k, y, 28, ui::Ink );
+        if ( o.m_mode != ModeE::DERBY ) ui::text( tf( "%d Runden", o.m_laps ), r.x + 24 * k, y, 28, ui::Ink );
         y += 44 * k;
-        ui::text( T( "Siegprämie: " ) + formatMoney( o.m_purse ), r.x + 24 * k, y, 28, ui::Gold );
+        ui::text( ( o.m_mode == ModeE::HEIST ? T( "Je Geldsack: " ) + formatMoney( (long long)( o.m_purse * SackShare ) )
+                                             : T( "Siegprämie: " ) + formatMoney( o.m_purse ) ), r.x + 24 * k, y, 28, ui::Gold );
         y += 38 * k;
         ui::text( T( "Startgeld: " ) + formatMoney( o.m_fee ), r.x + 24 * k, y, 28, o.m_fee > m_career.m_money ? ui::Warn : ui::Ink );
         y += 54 * k;
+        if ( o.m_mode == ModeE::LAST || o.m_mode == ModeE::HEIST )
+        {
+            for ( const std::string &l : ui::wrap( T( modeRule( o.m_mode ) ), r.width - 48 * k, 24 ) )
+            {
+                ui::text( l, r.x + 24 * k, y - 14 * k, 24, ui::Accent );
+                y += 30 * k;
+            }
+            y += 8 * k;
+        }
         if ( o.m_job != JobE::NONE )
         {
             // What Graves wants, and what he pays for it.
@@ -361,7 +378,7 @@ void App::offers()
         m_offer = o;
         int  player = 0;
         auto field = m_career.field( o, player );
-        startRace( o.m_track, o.m_reverse, field, o.m_derby ? ModeE::DERBY : ModeE::RACE, o.m_laps, player );
+        startRace( o.m_track, o.m_reverse, field, o.m_mode, o.m_laps, player );
     }
 }
 

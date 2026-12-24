@@ -1,5 +1,36 @@
 # Changelog
 
+## [Unreleased]
+
+Ten ideas for the race itself: what the cars do to each other, what the roads look like, and two new ways to race.
+
+- **Slipstream:** close behind another car the air tows you: up to a tenth more pull and top speed, wisps of wind
+  over the bonnet and a word above the speed. It helps the ones behind to come back and works for everybody.
+- **Applause pays:** drifts, close shaves, rams, wrecks, passes, jumps, hooks and passed-on wreaths fill a pot; tricks
+  close together make a chain that counts up to five times. In the career the pot becomes money when you reach the
+  finish. End as a wreck and it is gone.
+- **Jumps and side ways:** ramps in the road (with things to pick up only in the air behind them, and a roof to land
+  on), and on most tracks a narrow side way that cuts a bend and saves about half a second a lap if you hit its mouth.
+- **Three new weapons with manners:** *Last Escort*, a harpoon on a winch that lets the car in front tow you;
+  *Deepest Sympathy*, a funeral wreath with a fuse that sticks to a roof and is handed on by ramming; *Coach Class*, a
+  coffin on wheels rolled out of the tailgate towards the car behind. Front gear is chosen like rear gear (F or O, pad:
+  D-pad up); six rivals favour the new gear, Graves among them.
+- **Last One Gets Collected:** from the second lap on, whoever crosses the line last is hooked up by Graves' airship, one
+  every lap, until one car is left. No clock.
+- **Burial Fund Heist:** a cash van drives ahead, every hit costs it money sacks, and the most sacks win. Wreck it and
+  the rest bursts out; wreck a rival and their sacks lie on the road again. Both races are in the quick race and now
+  and then on offer in the career.
+- **Photo mode:** from the pause menu, with a free camera (move, turn, tilt, zoom), the miniature look on or off, and
+  a picture without the display, saved as PNG beside the savegames.
+- **Cars fall apart:** doors, bonnet, boot and wings come off one after the other where the car was hit, lie on the
+  road and get kicked about, and the car's dark insides show.
+- **Paint and glass** reflect the sky by day and the lamps by night; the cars' edges are cut cleanly in the picture.
+- **Wet roads mirror** neon, lamps and headlights, with puddles in the hollows; dry ones show a rubbered racing line,
+  a painted start grid, repair patches and the sponsors' advertisements in worn paint.
+- **Tidier to look at:** mud, sand and ice on the road end in ragged lines instead of a ruler's, crossings are asphalt
+  all the way, and the fans on the stands have clean colours and proper arms when they cheer.
+- An unknown option or `--help` prints the list of options and never opens the game.
+
 ## [1.1.0] – 2026-11-13
 
 New steering, a living crowd, every car modelled anew and people in real clothes.

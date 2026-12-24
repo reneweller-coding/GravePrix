@@ -122,6 +122,12 @@ character announcer
   say_en lap_record "Lap record for {name}! We'll have it carved on a headstone!" "Fastest lap! {name} drives like the devil's on their tail. He is." "Best time for {name}! The stopwatch just had a heart attack!"
   say wrong_way "Äh, {name}? Der Friedhof ist in der anderen Richtung!" "{name} fährt falsch herum! Wer hat dem den Kompass verkauft?" "Geisterfahrer! {name} will wohl schneller ins Jenseits!" "{name}, wenden! Das ist eine Rennstrecke, keine Einbahnstraße ins Grab!"
   say_en wrong_way "Er, {name}? The cemetery's the other way!" "{name} is going the wrong way! Who sold them that compass?" "Wrong-way driver! {name} seems keen to reach the afterlife early!" "{name}, turn around! It's a race track, not a one-way street to the grave!"
+  say collected "Der Haken kommt runter! {name} wird abgeholt!" "{name} war Letzter. Graves & Sons bedanken sich für den Auftrag!" "Und hoch mit {name}! Das Luftschiff nimmt jeden, der trödelt!" "{name} schwebt davon. Sieht friedlich aus!"
+  say_en collected "Down comes the hook! {name} is being collected!" "{name} came last. Graves & Sons say thank you for your business!" "And up goes {name}! The airship takes everyone who dawdles!" "{name} floats away. Looks peaceful!"
+  say heist_cracked "Die Sterbekasse ist geplatzt! Das Geld liegt auf der Straße!" "Offene Kasse! Bedienen Sie sich, die Beiträge sind ja bezahlt!"
+  say_en heist_cracked "The burial fund has burst! There's money all over the road!" "The cash box is open! Help yourselves, the premiums are paid!"
+  say heist_safe "Der Transport ist im Ziel. Die Hinterbliebenen atmen auf!" "Feierabend! Der Rest der Sterbekasse bleibt, wo er hingehört: unter Verschluss."
+  say_en heist_safe "The truck made it. The bereaved breathe again!" "That's it! What's left of the burial fund stays where it belongs: locked up."
   say derby_last "Nur noch {name} fährt! Die letzte Überlebende Karre – das verdient eine Kranzschleife!" "Das Derby ist vorbei! {name} steht als Einziger noch auf vier Rädern!" "{name} gewinnt das Derby! Der Rest der Arena ist jetzt Altmetall!" "Letzter im Ring: {name}! Graves & Sons, bitte zum Aufräumen!"
   say_en derby_last "Only {name} still running! The last survivor – that deserves a ribbon on a wreath!" "The derby's over! {name} is the only one left on four wheels!" "{name} wins the derby! The rest of the arena is scrap metal!" "Last one standing: {name}! Graves & Sons, clean-up on every aisle!"
 

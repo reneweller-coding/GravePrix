@@ -21,6 +21,7 @@ namespace grave
 namespace
 {
 
+constexpr float ApplausePerPurse = 20000.0f;   ///< points of applause worth a whole purse
 const float PrizeShare[6] = { 1.0f, 0.6f, 0.4f, 0.25f, 0.15f, 0.1f };
 
 int rearOfGear( GearE k )
@@ -31,8 +32,14 @@ int rearOfGear( GearE k )
     case GearE::SPIKES: return (int)RearE::SPIKES;
     case GearE::OIL: return (int)RearE::OIL;
     case GearE::SMOKE: return (int)RearE::SMOKE;
+    case GearE::COFFIN: return (int)RearE::COFFIN;
     default: return -1;
     }
+}
+
+int frontOfGear( GearE k )
+{
+    return k == GearE::ROCKET ? (int)FrontE::ROCKET : k == GearE::HARPOON ? (int)FrontE::HARPOON : k == GearE::WREATH ? (int)FrontE::WREATH : -1;
 }
 
 std::string replaceAll( std::string s, const std::string &from, const std::string &to )
@@ -122,6 +129,8 @@ float Career::rivalStrength( const std::string &key ) const
     return d ? d->m_skill * 0.6f + d->m_aggression * 0.15f + d->m_weapons * 0.25f + ( d->m_champion ? 0.2f : 0.0f ) : 0.5f;
 }
 
+int applausePay( int purse, float pot ) { return (int)( purse * std::min( 0.25f, pot / ApplausePerPurse ) ); }
+
 int Career::purse() const
 {
     const LeagueDef *l = g_data.league( m_league );
@@ -188,20 +197,23 @@ void Career::newDay()
     std::sort( own.begin(), own.end(), [&]( const std::string &a, const std::string &b ) { return rivalStrength( a ) < rivalStrength( b ); } );
     std::vector<std::string> below = roster( m_league + 1 ), above = roster( m_league - 1 );
     int derbyTier = !arenas.empty() && r.chance( 0.35f ) ? ( r.chance( 0.5f ) ? 0 : 2 ) : -1;
+    // Now and then one of the other two is something else: the last one of every lap goes, or the money truck.
+    int   specialTier = r.chance( 0.4f ) ? r.below( 3 ) : -1;
+    ModeE special = r.chance( 0.6f ) ? ModeE::LAST : ModeE::HEIST;
     std::string lastTrack;
     for ( int tier = 0; tier < 3; ++tier )
     {
         Offer o;
         o.m_tier = tier;
-        o.m_derby = tier == derbyTier;
-        const std::vector<std::string> &pool = o.m_derby ? arenas : races;
+        o.m_mode = tier == derbyTier ? ModeE::DERBY : tier == specialTier ? special : ModeE::RACE;
+        const std::vector<std::string> &pool = o.m_mode == ModeE::DERBY ? arenas : races;
         do
             o.m_track = pool[r.below( (int)pool.size() )];
         while ( pool.size() > 1 && o.m_track == lastTrack );
         lastTrack = o.m_track;
         const TrackDef &td = g_data.m_tracks.at( o.m_track );
         o.m_reverse = td.m_reverse && r.chance( 0.4f );
-        o.m_laps = o.m_derby ? 1 : td.m_laps;
+        o.m_laps = o.m_mode == ModeE::DERBY ? 1 : td.m_laps;
         o.m_purse = (int)( l->m_purse * ( tier == 0 ? 0.5f : tier == 1 ? 1.0f : 2.2f ) );
         o.m_fee = tier == 0 ? 0 : tier == 1 ? l->m_entry : l->m_entry * 3;
         // The field: the weak and guests from below, the league, the strong and guests from above.
@@ -219,6 +231,7 @@ void Career::newDay()
         for ( const std::string &k : own )
             if ( f.size() < 5 && std::find( f.begin(), f.end(), k ) == f.end() ) f.push_back( k );
         o.m_rivals = f;
+        if ( o.m_mode == ModeE::LAST ) o.m_laps = (int)f.size() + 1;   // a lap to sort the field, then one less with each
         m_offers.push_back( o );
     }
     // Every other day or so Graves has a job: a race of the league's with a task of his, paid apart.
@@ -289,7 +302,10 @@ CarSetup Career::rivalSetup( const std::string &key, int tier ) const
     if ( s.m_likes == "oil" ) s.m_rear[(int)RearE::OIL] = 2 + rich / 2;
     if ( s.m_likes == "spikes" ) s.m_rear[(int)RearE::SPIKES] = 1 + rich / 2;
     if ( s.m_likes == "smoke" ) s.m_rear[(int)RearE::SMOKE] = 1 + rich / 2;
-    if ( league <= 3 || s.m_likes == "rocket" ) s.m_rockets = 1 + rich / 2;
+    if ( s.m_likes == "coffin" ) s.m_rear[(int)RearE::COFFIN] = 2 + rich / 2;
+    if ( s.m_likes == "harpoon" ) s.m_front[(int)FrontE::HARPOON] = 2 + rich / 2;
+    if ( s.m_likes == "wreath" ) s.m_front[(int)FrontE::WREATH] = 2 + rich / 2;
+    if ( league <= 3 || s.m_likes == "rocket" ) s.m_front[(int)FrontE::ROCKET] = 1 + rich / 2;
     s.m_nitro = s.m_likes == "nitro" ? 3 : 1 + ( league <= 3 ? 1 : 0 );
     s.m_ram = league <= 3 && s.m_aggression > 0.6f;
     s.m_plating = league <= 2 ? 1 : 0;
@@ -318,12 +334,34 @@ CarSetup Career::playerSetup() const
     s.m_gunLv = m_up[(int)UpE::GUN];
     s.m_gun = m_gun;
     for ( int k = 0; k < (int)RearE::COUNT; ++k ) s.m_rear[k] = m_rear[k];
-    s.m_rockets = m_rockets;
+    for ( int k = 0; k < (int)FrontE::COUNT; ++k ) s.m_front[k] = m_front[k];
     s.m_nitro = m_nitro;
     s.m_ram = m_ram;
     s.m_plating = m_plating;
     s.m_hpShare = clampf( 1.0f - m_damage, 0.05f, 1.0f );
     return s;
+}
+
+CarSetup moneyTruck()
+{
+    // The burial fund's cash van: slow, unarmed but for what falls out at the back, and everybody's favourite target.
+    CarSetup t;
+    t.m_car = "sarcophagus";
+    t.m_driver = T( "Geldtransport der Sterbekasse" );
+    t.m_escort = true;
+    t.m_paint.m_c[0] = { 214, 208, 190, 255 };
+    t.m_paint.m_c[1] = { 122, 24, 26, 255 };
+    t.m_paint.m_c[2] = { 206, 168, 72, 255 };
+    t.m_skill = 0.8f;
+    t.m_aggression = 0.0f;
+    t.m_weapons = 0.45f;
+    t.m_pace = 0.86f;
+    t.m_engine = 2;
+    t.m_tires = 3;
+    t.m_rear[(int)RearE::OIL] = 3;
+    t.m_rear[(int)RearE::SPIKES] = 2;
+    t.m_rear[(int)RearE::SMOKE] = 2;
+    return t;
 }
 
 std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
@@ -354,9 +392,15 @@ std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
         int r = rank();
         pos = std::clamp( r - 1, 0, (int)out.size() );
         if ( o.m_tier == 2 ) pos = (int)out.size();
+        if ( o.m_mode == ModeE::LAST ) pos = std::min( pos, (int)out.size() / 2 );   // not from the very back
     }
     out.insert( out.begin() + pos, playerSetup() );
     player = pos;
+    if ( o.m_mode == ModeE::HEIST )
+    {
+        out.insert( out.begin(), moneyTruck() );
+        ++player;
+    }
     if ( o.m_job == JobE::ESCORT )
     {
         // Graves' hearse beside the player: slow, unarmed, armoured, and the rivals' favourite target.
@@ -490,8 +534,11 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     // Points and prizes.
     for ( size_t p = 0; p < order.size(); ++p )
     {
+        if ( order[p] == w.m_truck ) continue;
         const Car &c = w.m_cars[order[p]];
         ResultLine line;
+        line.m_collected = c.m_collected;
+        line.m_loot = c.m_loot;
         line.m_name = c.m_setup.m_driver;
         line.m_car = c.m_def ? c.m_def->m_title.get() : c.m_setup.m_car;
         line.m_rival = c.m_setup.m_rival;
@@ -502,6 +549,8 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
         line.m_wrecks = c.m_wrecks;
         bool counts = !( c.m_wrecked && w.m_mode == ModeE::RACE ) && c.m_dist > -1e8f;   // not wrecked, not given up
         line.m_prize = counts && p < 6 ? (int)( o.m_purse * PrizeShare[p] * ( line.m_player ? dif.m_prize : 1.0f ) ) : 0;
+        if ( w.m_mode == ModeE::HEIST )   // everyone keeps what they have caught
+            line.m_prize = counts ? (int)( o.m_purse * SackShare * c.m_loot * ( line.m_player ? dif.m_prize : 1.0f ) ) : 0;
         if ( l && counts && p < l->m_points.size() && !o.m_showdown && !o.m_final && o.m_job == JobE::NONE ) line.m_points = l->m_points[p];
         rep.m_lines.push_back( line );
     }
@@ -528,6 +577,8 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     rep.m_bounty = (int)( me.m_wrecks * o.m_purse * 0.1f * bountyMul );
     rep.m_cash = (int)( me.m_cash * o.m_purse * 0.04f );
     rep.m_lap = w.m_bestLapCar == player ? (int)( o.m_purse * 0.1f ) : 0;
+    // The stands pay for the show, at most a quarter of the purse (a wreck has lost its pot already).
+    rep.m_applause = applausePay( o.m_purse, me.m_pot );
     if ( const SponsorDef *sp = g_data.sponsor( m_sponsor ) )
     {
         auto bonus = [&]( const char *k ) { auto it = sp->m_bonus.find( k ); return it != sp->m_bonus.end() ? it->second : 0; };
@@ -546,7 +597,7 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
         if ( rep.m_jobDone ) ++m_jobsDone;
         news( std::string( rep.m_jobDone ? "job_done_" : "job_failed_" ) + jobKey( o.m_job ), o.m_target, trackTitle, rep.m_place, o.m_pay );
     }
-    rep.m_total = rep.m_prize + rep.m_bounty + rep.m_cash + rep.m_lap + rep.m_sponsor + rep.m_jobPay;
+    rep.m_total = rep.m_prize + rep.m_bounty + rep.m_cash + rep.m_lap + rep.m_applause + rep.m_sponsor + rep.m_jobPay;
     m_money += rep.m_total;
     m_earned += rep.m_total;
     for ( RivalState &s : m_rivals )
@@ -562,7 +613,7 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     // The car comes back as it is; what was used is gone.
     m_damage = me.m_wrecked ? 1.0f : clampf( 1.0f - me.m_hp / std::max( 1.0f, me.m_maxHp ), 0, 1 );
     for ( int k = 0; k < (int)RearE::COUNT; ++k ) m_rear[k] = std::min( m_rear[k], me.m_rear[k] );
-    m_rockets = std::min( m_rockets, me.m_rockets );
+    for ( int k = 0; k < (int)FrontE::COUNT; ++k ) m_front[k] = std::min( m_front[k], me.m_front[k] );
     m_nitro = std::min( m_nitro, me.m_nitro );
     ++m_races;
     if ( rep.m_place == 1 && !me.m_wrecked ) ++m_wins;
@@ -922,9 +973,9 @@ int Career::gearCount( const std::string &gear ) const
     if ( !g ) return 0;
     int rear = rearOfGear( g->m_kind );
     if ( rear >= 0 ) return m_rear[rear];
+    if ( frontOfGear( g->m_kind ) >= 0 ) return m_front[frontOfGear( g->m_kind )];
     switch ( g->m_kind )
     {
-    case GearE::ROCKET: return m_rockets;
     case GearE::NITRO: return m_nitro;
     case GearE::RAM: return m_ram ? 1 : 0;
     case GearE::PLATING: return m_plating;
@@ -951,8 +1002,8 @@ bool Career::buyGear( const std::string &gear )
     int rear = rearOfGear( g->m_kind );
     if ( rear >= 0 )
         m_rear[rear] += add;
-    else if ( g->m_kind == GearE::ROCKET )
-        m_rockets += add;
+    else if ( frontOfGear( g->m_kind ) >= 0 )
+        m_front[frontOfGear( g->m_kind )] += add;
     else if ( g->m_kind == GearE::NITRO )
         m_nitro += add;
     else if ( g->m_kind == GearE::RAM )
@@ -1076,8 +1127,8 @@ bool Career::save( const std::string &path ) const
              m_league, m_day, m_leagueDay, m_money, m_car.c_str(), m_carPaid, m_upPaid );
     fprintf( f, "up %d %d %d %d\n", m_up[0], m_up[1], m_up[2], m_up[3] );
     fprintf( f, "gun %s\ndamage %.4f\n", m_gun.empty() ? "-" : m_gun.c_str(), m_damage );
-    fprintf( f, "rear %d %d %d %d\nrockets %d\nnitro %d\nram %d\nplating %d\n", m_rear[0], m_rear[1], m_rear[2], m_rear[3],
-             m_rockets, m_nitro, m_ram ? 1 : 0, m_plating );
+    fprintf( f, "rear %d %d %d %d %d\nfront %d %d %d\nnitro %d\nram %d\nplating %d\n", m_rear[0], m_rear[1], m_rear[2], m_rear[3],
+             m_rear[4], m_front[0], m_front[1], m_front[2], m_nitro, m_ram ? 1 : 0, m_plating );
     fprintf( f, "loan %lld %d\nsponsor %s\nsabotaged %s\n", m_loan, m_loanDue, m_sponsor.empty() ? "-" : m_sponsor.c_str(),
              m_sabotaged.empty() ? "-" : m_sabotaged.c_str() );
     if ( !m_used.empty() ) fprintf( f, "used %s %d %s\n", m_used.c_str(), m_usedPrice, m_usedFrom.empty() ? "-" : m_usedFrom.c_str() );
@@ -1143,8 +1194,11 @@ bool Career::load( const std::string &path )
             if ( c.m_gun == "-" ) c.m_gun.clear();
         }
         else if ( key == "damage" ) ss >> c.m_damage;
-        else if ( key == "rear" ) ss >> c.m_rear[0] >> c.m_rear[1] >> c.m_rear[2] >> c.m_rear[3];
-        else if ( key == "rockets" ) ss >> c.m_rockets;
+        else if ( key == "rear" )
+            for ( int &r : c.m_rear ) ss >> r;   // (an older save has no coffins: 0)
+        else if ( key == "front" )
+            for ( int &r : c.m_front ) ss >> r;
+        else if ( key == "rockets" ) ss >> c.m_front[(int)FrontE::ROCKET];   // before 1.2.0
         else if ( key == "nitro" ) ss >> c.m_nitro;
         else if ( key == "ram" )
         {

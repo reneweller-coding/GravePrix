@@ -68,7 +68,7 @@ void shop( Career &c )
         if ( cheapest < 0 || cost + reserve > c.m_money ) break;
         c.upgrade( (UpE)cheapest );
     }
-    for ( const char *g : { "mine", "nitro", "rocket", "oil" } )
+    for ( const char *g : { "mine", "nitro", "rocket", "oil", "wreath", "harpoon", "coffin" } )
         if ( !outclassed && g_data.gear( g ) && c.gearPrice( g ) + reserve * 2 < c.m_money && c.gearCount( g ) < 3 ) c.buyGear( g );
 }
 
@@ -97,9 +97,14 @@ int toolCareerSim( const Options &opt )
         c.m_up[(int)UpE::TIRES] = fc->m_upTires;
         c.m_up[(int)UpE::ARMOR] = fc->m_upArmor;
         c.m_up[(int)UpE::GUN] = fc->m_upGun;
-        c.m_league = 0;
+        c.m_league = (int)opt.num( "--from", 0 );   // --from LEAGUE: that league's race days instead of the final
         c.m_money = 3000000;
     }
+    std::string off = opt.value( "--without" );
+    static const std::pair<const char *, int> parts[] = {
+        { "draft", World::NO_DRAFT }, { "gear", World::NO_NEW_GEAR }, { "cuts", World::NO_CUTS }, { "ramps", World::NO_RAMPS } };
+    for ( const auto &p : parts )
+        if ( off.find( p.first ) != std::string::npos ) World::s_without |= p.second;
     if ( c.m_offers.empty() )
     {
         printf( "error: no offers on day 1 (no tracks or leagues?)\n" );
@@ -119,7 +124,10 @@ int toolCareerSim( const Options &opt )
             c.repair();
         }
         Offer o;
-        bool  duel = c.showdownReady();
+        // --duels (with --final CAR --from LEAGUE): nothing but duels with that league's champion.
+        bool  only = opt.has( "--duels" );
+        if ( only ) c.m_league = lastLeague = (int)opt.num( "--from", 1 );
+        bool  duel = only || ( c.showdownReady() && !opt.has( "--from" ) );
         if ( duel )
         {
             o = c.showdown();
@@ -131,7 +139,7 @@ int toolCareerSim( const Options &opt )
             int pick = 1;
             if ( c.m_damage > 0.5f || c.m_money < c.m_offers[1].m_fee ) pick = 0;
             else if ( c.m_money > c.purse() * 3 && c.m_money >= c.m_offers[2].m_fee ) pick = 2;
-            if ( c.m_offers[(size_t)pick].m_derby ) pick = pick == 0 ? 1 : 0;   // derbies are for the brave
+            if ( c.m_offers[(size_t)pick].m_mode == ModeE::DERBY ) pick = pick == 0 ? 1 : 0;   // derbies are for the brave
             // --jobs: Graves' job now and then (the economy's measurements leave them out).
             if ( opt.has( "--jobs" ) && c.m_offers.size() > 3 && c.m_day % 2 == 0 ) pick = 3;
             o = c.m_offers[(size_t)std::min( pick, (int)c.m_offers.size() - 1 )];
@@ -142,7 +150,7 @@ int toolCareerSim( const Options &opt )
         Track                    t;
         std::vector<std::string> e, w;
         if ( !t.build( *def, g_data.venue( def->m_venue ), o.m_reverse, false, e, w ) ) break;
-        if ( !o.m_derby ) t.m_laps = o.m_laps;
+        if ( o.m_mode != ModeE::DERBY ) t.m_laps = o.m_laps;
         int  player = 0;
         auto field = c.field( o, player );
         field[player].m_human = false;   // driven by a computer driver of middling skill
@@ -153,9 +161,15 @@ int toolCareerSim( const Options &opt )
         field[player].m_aggression = 0.5f;
         field[player].m_weapons = 0.7f;
         World world;
-        world.init( t, field, o.m_derby ? ModeE::DERBY : ModeE::RACE, difficulty, seed + (uint32_t)c.m_day * 77 );
+        world.init( t, field, o.m_mode, difficulty, seed + (uint32_t)c.m_day * 77 );
         std::vector<CarInput> none( field.size() );
-        while ( world.m_phase != World::PhaseE::DONE && world.m_time < 600 ) world.step( none );
+        float styled[(int)StyleE::COUNT] = {};   // the applause by its kinds
+        while ( world.m_phase != World::PhaseE::DONE && world.m_time < 600 )
+        {
+            world.step( none );
+            for ( const Event &ev : world.m_events )
+                if ( ev.m_type == EvE::STYLE && ev.m_car == player ) styled[std::clamp( ev.m_kind, 0, (int)StyleE::COUNT - 1 )] += ev.m_power;
+        }
         int        before = c.m_league;
         RaceReport r = c.finish( o, world, player );
         dead += (int)r.m_dead.size();
@@ -163,7 +177,7 @@ int toolCareerSim( const Options &opt )
         minMoney = std::min( minMoney, c.m_money );
         const CarDef *cd = g_data.car( c.m_car );
         std::string kind = duel ? "SHOWDOWN" : o.m_job != JobE::NONE ? std::string( "job_" ) + jobKey( o.m_job ) + ( r.m_jobDone ? "(done)" : "(failed)" )
-                         : o.m_derby ? "derby" : o.m_tier == 0 ? "small" : o.m_tier == 1 ? "main" : "big";
+                         : o.m_mode == ModeE::DERBY ? "derby" : o.m_mode == ModeE::LAST ? "last" : o.m_mode == ModeE::HEIST ? "heist" : o.m_tier == 0 ? "small" : o.m_tier == 1 ? "main" : "big";
         // How far behind the winner (a race the player finished and did not win): the balance's finer measure.
         const Car &me = world.m_cars[(size_t)player];
         float      gap = 0;
@@ -176,8 +190,11 @@ int toolCareerSim( const Options &opt )
                     return 0;
                 }(), kind.c_str(), o.m_track.c_str(), r.m_place, r.m_wrecked ? " (wrecked)" : "", r.m_dead.empty() ? "" : " +dead", r.m_total );
         if ( gap > 0 ) printf( "  %.1f s behind", gap );
+        printf( "  applause %d (pot %.0f:", r.m_applause, me.m_pot );
+        for ( float s : styled ) printf( " %.0f", s );
+        printf( ")" );
         printf( "\n" );
-        if ( c.m_league != lastLeague )
+        if ( c.m_league != lastLeague && !only )
         {
             printf( "    league %d done in %d days\n", lastLeague, c.m_day - leagueStart );
             leagueStart = c.m_day;

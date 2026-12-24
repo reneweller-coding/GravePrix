@@ -29,6 +29,7 @@ int rearOf( const std::string &likes )
     if ( likes == "spikes" ) return (int)RearE::SPIKES;
     if ( likes == "oil" ) return (int)RearE::OIL;
     if ( likes == "smoke" ) return (int)RearE::SMOKE;
+    if ( likes == "coffin" ) return (int)RearE::COFFIN;
     return -1;
 }
 
@@ -107,7 +108,7 @@ CarInput World::brakeHelp( int i, const CarInput &own )
     float      v = c.speed();
     if ( m_phase != PhaseE::RACE || m_mode == ModeE::DERBY || v < 8.0f || in.m_handbrake ) return in;
     TrackPos tp = m_track->locate( c.m_pos, c.m_hint );
-    if ( dot( c.fwd(), m_track->m_s[tp.m_i].m_dir ) < 0.5f ) return in;   // across or against the road: no plan fits
+    if ( tp.m_cut >= 0 || dot( c.fwd(), m_track->m_s[tp.m_i].m_dir ) < 0.5f ) return in;   // across or against the road, on a side way: no plan fits
     float decel = 0;
     float want = cornerSpeed( i, tp, HelpGrip, decel );
     if ( v > want ) in.m_throttle = 0;
@@ -134,6 +135,36 @@ CarInput World::ai( int i )
     float    v = c.speed();
     TrackPos tp = T.locate( c.m_pos, c.m_hint );
     const TrackSample &here = T.m_s[tp.m_i];
+    // A side way ahead (Shortcuts.cpp): some take it, by temper and skill; then its own line and its own speeds hold
+    // until the road is reached again.
+    float cutU = 0.0f;   // metres along the side way (< 0 before its mouth)
+    if ( m_mode != ModeE::DERBY && !T.m_cuts.empty() )
+    {
+        const Shortcut &cut = T.m_cuts[0];
+        float           ds = T.delta( tp.m_cut >= 0 ? cut.m_s1 + 200.0f : c.m_s, cut.m_s0 );
+        if ( tp.m_cut < 0 && ( ds < -5.0f || ds > 90.0f ) ) a.m_cutAsked = false;
+        if ( tp.m_cut < 0 && !a.m_cutAsked && ds > 25.0f && ds < 60.0f )
+        {
+            a.m_cutAsked = true;
+            a.m_cut = !( s_without & NO_CUTS ) && !calm && c.m_len < 5.3f && m_rng.chance( 0.35f + 0.5f * c.m_setup.m_aggression ) ? 0 : -1;
+            if ( s_without & ALL_CUTS ) a.m_cut = 0;
+        }
+        if ( a.m_cut >= 0 )
+        {
+            cutU = tp.m_cut >= 0 ? tp.m_u : -ds;
+            // Past the mouth by now but still beside the way: how far along it the car is.
+            float u, lat;
+            if ( tp.m_cut < 0 && ds < 0 && ds > -cut.m_len ) cutU = T.cutAt( c.m_pos, u, lat ) >= 0 ? u : -ds;
+            if ( cutU > cut.m_to - 2.0f || cutU < -70.0f ) a.m_cut = -1;
+            // Too late for the mouth: beside the way, not on it.
+            if ( tp.m_cut < 0 && cutU > cut.m_from && len( sub( T.cutPoint( 0, cutU ), c.m_pos ) ) > cut.m_half * 0.75f ) a.m_cut = -1;
+        }
+        else if ( tp.m_cut >= 0 && std::fabs( tp.m_lat ) < cut.m_half )
+        {
+            a.m_cut = tp.m_cut;   // pushed into it: then through
+            cutU = tp.m_u;
+        }
+    }
     a.m_think -= Dt;
     bool think = a.m_think <= 0;
     if ( think ) a.m_think = m_rng.range( 0.18f, 0.32f );
@@ -204,7 +235,7 @@ CarInput World::ai( int i )
     if ( a.m_reverse > 0 )
     {
         a.m_reverse -= Dt;
-        float back = wrapRad( headingOf( here.m_dir ) - c.m_head );
+        float back = wrapRad( headingOf( T.wayAt( tp ) ) - c.m_head );
         in.m_brake = 1;
         in.m_steer = back > 0 ? -1.0f : 1.0f;
         return in;
@@ -217,7 +248,7 @@ CarInput World::ai( int i )
         float myLat = tp.m_lat;
         for ( size_t k = 0; k < m_cars.size(); ++k )
         {
-            if ( (int)k == i || m_cars[k].m_gone ) continue;
+            if ( (int)k == i || m_cars[k].m_gone || m_cars[k].m_cut != c.m_cut ) continue;
             const Car &o = m_cars[k];
             float      ds = T.delta( c.m_s, o.m_s );
             if ( ds < 0 || ds > 28 ) continue;
@@ -228,6 +259,20 @@ CarInput World::ai( int i )
             // Pass on the side with more room.
             float roomL = op.m_lat + here.m_half, roomR = here.m_half - op.m_lat;
             goal = ( roomR > roomL ? op.m_lat + 4.0f : op.m_lat - 4.0f ) - here.m_line;
+        }
+        if ( m_mode == ModeE::HEIST && !calm && i != m_truck )
+        {
+            // A sack on the road: over it.
+            float near = 45.0f;
+            for ( const Pickup &p : m_pickups )
+            {
+                if ( p.m_kind != "loot" ) continue;
+                TrackPos pp = T.locate( p.m_pos, c.m_hint );
+                float    ds = T.delta( c.m_s, pp.m_s );
+                if ( ds < 3.0f || ds > near || pp.m_cut >= 0 ) continue;
+                near = ds;
+                goal = pp.m_lat - here.m_line;
+            }
         }
         for ( const Hazard &h : m_hazards )
         {
@@ -270,12 +315,30 @@ CarInput World::ai( int i )
             if ( std::fabs( op.m_lat - lineLat ) < o.m_r + 2.5f )
                 goal = ( op.m_lat > 0 ? op.m_lat - o.m_r - 3.0f : op.m_lat + o.m_r + 3.0f ) - here.m_line;
         }
+        // A ramp ahead: straight over its middle or well round it, never half on.
+        if ( !T.m_ramps.empty() && !( s_without & NO_RAMPS ) )
+        {
+            bool near = false;
+            for ( size_t k = 0; k < T.m_ramps.size(); ++k )
+            {
+                const RampSpot &r = T.m_ramps[k];
+                float           ds = T.delta( c.m_s, r.m_s );
+                if ( ds < -r.m_len || ds > 60.0f ) continue;
+                near = true;
+                if ( a.m_rampFor == -1 ) a.m_rampFor = !own && !calm && m_rng.chance( 0.08f + 0.25f * temper ) ? (int)k : -2;
+                float lineLat = here.m_line + a.m_lane;
+                if ( a.m_rampFor == (int)k ) goal = r.m_lat - here.m_line;
+                else if ( std::fabs( r.m_lat - lineLat ) < r.m_w * 0.5f + 2.0f )
+                    goal = ( r.m_lat > 0 ? r.m_lat - r.m_w * 0.5f - 2.2f : r.m_lat + r.m_w * 0.5f + 2.2f ) - here.m_line;
+            }
+            if ( !near ) a.m_rampFor = -1;
+        }
         if ( a.m_ram <= 0 && !calm && !c.m_setup.m_escort && m_rng.chance( temper * 0.05f ) )
         {
             for ( size_t k = 0; k < m_cars.size(); ++k )
             {
                 const Car &o = m_cars[k];
-                if ( (int)k == i || o.m_wrecked ) continue;
+                if ( (int)k == i || o.m_wrecked || o.m_collected ) continue;
                 float ds = T.delta( c.m_s, o.m_s );
                 if ( ds < -4 || ds > 16 ) continue;
                 // A feud rams only the player; Graves' hearse is everyone's favourite.
@@ -283,6 +346,20 @@ CarInput World::ai( int i )
                 a.m_ram = 1.5f;
                 a.m_target = (int)k;
                 break;
+            }
+        }
+        if ( c.m_bomb > 0 && !calm )
+        {
+            // A wreath ticks on the roof: over to the nearest one, and hand it on.
+            float near = 26.0f;
+            for ( size_t k = 0; k < m_cars.size(); ++k )
+            {
+                const Car &o = m_cars[k];
+                float      ds = T.delta( c.m_s, o.m_s );
+                if ( (int)k == i || o.m_wrecked || o.m_collected || std::fabs( ds ) > near ) continue;
+                near = std::fabs( ds );
+                a.m_target = (int)k;
+                a.m_ram = 0.6f;
             }
         }
         if ( a.m_ram > 0 && a.m_target >= 0 )
@@ -317,6 +394,9 @@ CarInput World::ai( int i )
     // to make up for the tyres' slip, the nose's own swing damped. (Holding the lock to what the tyres carry, as in a
     // derby, cost 4 % of the pace and half again as many wall hits: the line needs its corrections.)
     Vector2 P = T.pointAt( st, lat );
+    if ( a.m_cut >= 0 && cutU + look > 0.0f )   // onto the side way
+        P = cutU + look < T.m_cuts[(size_t)a.m_cut].m_len ? T.cutPoint( a.m_cut, cutU + look )
+                                                          : T.pointAt( T.m_cuts[(size_t)a.m_cut].m_s1 + cutU + look - T.m_cuts[(size_t)a.m_cut].m_len, 0.0f );
     Vector2 to = sub( P, c.m_pos );
     float   path = std::fabs( v ) > 3.0f ? headingOf( c.m_vel ) : c.m_head;
     float   ang = clampf( wrapRad( headingOf( to ) - path ), -1.5f, 1.5f );
@@ -331,6 +411,23 @@ CarInput World::ai( int i )
     if ( c.m_setup.m_flatOut ) corner = 50.0f;
     float decel = 0;
     float want = cornerSpeed( i, tp, corner, decel );
+    if ( a.m_cut >= 0 && cutU > -45.0f )
+    {
+        // The side way's own bends, then the road's behind it; the bend it cuts does not matter.
+        const Shortcut &cut = T.m_cuts[(size_t)a.m_cut];
+        float           grip = std::min( surfaceGrip( cut.m_surface ), 1.0f ), dummy;
+        if ( surfaceLoose( cut.m_surface ) ) grip = std::min( 1.05f, surfaceGrip( cut.m_surface ) * c.m_offroad );
+        float    after = std::max( 0.0f, cut.m_len - std::max( 0.0f, cutU ) );
+        float    side = sideGrip( c ) * corner * grip * 0.78f;
+        TrackPos join;
+        join.m_i = T.indexAt( cut.m_s1 );
+        join.m_s = cut.m_s1;
+        float vJoin = cornerSpeed( i, join, corner, dummy );
+        want = std::min( c.m_top * 1.2f, std::sqrt( vJoin * vJoin + 2 * decel * after ) );
+        for ( size_t k = 0; k < cut.m_u.size(); ++k )
+            if ( cut.m_u[k] >= cutU - 2.0f )
+                want = std::min( want, std::sqrt( side * cut.m_radius[k] + 2 * decel * std::max( 0.0f, cut.m_u[k] - cutU ) ) );
+    }
     // Trains and raised bridges ahead: stop short of them (a beginner a little late).
     for ( const MoverSpot &m : T.m_movers )
     {
@@ -350,7 +447,7 @@ CarInput World::ai( int i )
         float myLat = here.m_line + a.m_lane;
         for ( size_t k = 0; k < m_cars.size(); ++k )
         {
-            if ( (int)k == i || m_cars[k].m_gone ) continue;
+            if ( (int)k == i || m_cars[k].m_gone || m_cars[k].m_cut != c.m_cut ) continue;
             const Car &o = m_cars[k];
             float      ds = T.delta( c.m_s, o.m_s );
             if ( ds <= 0 || ds > 45 ) continue;
@@ -364,15 +461,22 @@ CarInput World::ai( int i )
     }
     // Far off its line: slower.
     float off = std::fabs( tp.m_lat - ( here.m_line + a.m_lane ) );
-    if ( off > 3 ) want *= clampf( 1.0f - ( off - 3 ) * 0.04f, 0.6f, 1.0f );
+    if ( off > 3 && a.m_cut < 0 ) want *= clampf( 1.0f - ( off - 3 ) * 0.04f, 0.6f, 1.0f );
     // The field waits for the human a little, and chases them a little.
     for ( const Car &h : m_cars )
-        if ( h.m_setup.m_player && h.racing() && !calm )
+        if ( h.m_setup.m_player && h.racing() && !calm && m_mode != ModeE::HEIST )
         {
             float gap = c.m_dist - h.m_dist;
             want *= 1.0f - dif.m_rubber * clampf( gap / 160.0f, -1, 1 ) * 0.14f;
             break;
         }
+    if ( m_mode == ModeE::HEIST && m_truck >= 0 && i != m_truck && m_cars[m_truck].racing() )
+    {
+        // After the money truck, not past it: each at its own distance behind, the guns on it.
+        const Car &t = m_cars[m_truck];
+        float      gap = t.m_dist - c.m_dist, keep = 10.0f + 5.0f * ( i % 4 );
+        if ( gap < keep ) want = std::min( want, std::max( 5.0f, t.speed() - ( keep - gap ) * 0.4f ) );
+    }
     if ( calm ) want *= 0.65f;
     if ( a.m_mistake > 0 ) want *= 1.15f;
     if ( v < want - 0.8f )
@@ -383,7 +487,7 @@ CarInput World::ai( int i )
         in.m_throttle = 0.45f;
 
     // Stuck against a wall, or turned round.
-    float facing = dot( c.fwd(), here.m_dir );
+    float facing = dot( c.fwd(), T.wayAt( tp ) );
     if ( ( in.m_throttle > 0.5f && std::fabs( v ) < 1.5f ) || ( facing < -0.2f && v < 6 ) )
         a.m_stuck += Dt;
     else
@@ -392,12 +496,22 @@ CarInput World::ai( int i )
     {
         a.m_stuck = 0;
         a.m_reverse = 1.0f;
+        // Caught at the fork: by the road, then (inside the side way it can only go on).
+        if ( tp.m_cut < 0 ) a.m_cut = -1;
+        // Backing out has not helped three times running: back on the track, as a person would press the key.
+        a.m_stuckRow = m_time - a.m_stuckLast < 7.0f ? a.m_stuckRow + 1 : 1;
+        a.m_stuckLast = m_time;
+        if ( a.m_stuckRow >= 3 && !calm && m_mode != ModeE::DERBY && resetCar( i ) )
+        {
+            a.m_stuckRow = 0;
+            return CarInput();
+        }
     }
 
     if ( calm || m_mode == ModeE::TRIAL ) return in;
 
     // Guns: whoever is in front, within range and in the sights.
-    int   inSights = -1, behind = -1, rocketT = -1;
+    int   inSights = -1, behind = -1, rocketT = -1, hookT = -1, wreathT = -1;
     float gunRange = c.m_gun->m_range * 0.7f;
     for ( size_t k = 0; k < m_cars.size(); ++k )
     {
@@ -410,6 +524,8 @@ CarInput World::ai( int i )
         float wide = o.m_setup.m_escort ? 2.0f : 1.0f;
         if ( dl < gunRange && oa < ( 0.12f + 0.6f / std::max( dl, 1.0f ) ) * wide ) inSights = (int)k;
         if ( dl > 25 && dl < 120 && oa < 0.35f * wide ) rocketT = (int)k;
+        if ( dl > 9 && dl < 30 && oa < 0.12f * wide ) hookT = (int)k;
+        if ( dl > 7 && dl < 32 && oa < 0.3f * wide && o.m_bomb <= 0 ) wreathT = (int)k;
         // Behind: close and in its tracks (what it drops will be driven over).
         float side = std::fabs( dot( dd, c.right() ) );
         if ( dl > 4 && dl < 20 && oa > 2.75f && side < 2.4f ) behind = (int)k;
@@ -429,8 +545,13 @@ CarInput World::ai( int i )
             in.m_drop = true;
             a.m_gearWait = m_rng.range( 6.0f, 12.0f ) * ( 1.3f - trigger * 0.5f );
         }
-        if ( rocketT >= 0 && c.m_rockets > 0 && a.m_gearWait <= 0 && m_rng.chance( trigger * 0.15f ) )
+        FrontE front = hookT >= 0 && c.m_front[(int)FrontE::HARPOON] > 0    ? FrontE::HARPOON
+                       : wreathT >= 0 && c.m_front[(int)FrontE::WREATH] > 0 ? FrontE::WREATH
+                       : rocketT >= 0 && c.m_front[(int)FrontE::ROCKET] > 0 ? FrontE::ROCKET
+                                                                            : FrontE::COUNT;
+        if ( front != FrontE::COUNT && a.m_gearWait <= 0 && m_rng.chance( trigger * 0.15f ) )
         {
+            c.m_frontSel = (int)front;
             in.m_rocket = true;
             a.m_gearWait = m_rng.range( 6.0f, 12.0f );
         }

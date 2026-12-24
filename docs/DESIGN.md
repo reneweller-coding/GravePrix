@@ -234,6 +234,14 @@ gear mine
   damage 45 radius=4 arm=0.6 life=90     # kind-specific values
 ```
 
+Front gear (`FrontE`: rocket, harpoon, wreath) and rear gear (`RearE`: mines, spikes, oil, smoke, coffins) are each
+chosen with their own key; the computer drivers pick by distance and by their `likes`. `harpoon` (needs `life`: how
+long it flies; on a hit a `Rope` of the length it had pulls both cars together with `pull` N for `dur` s, more the
+tauter it is), `wreath` (thrown in an arc, sticks to a roof and bursts after `dur` s with `damage radius`; a ram hands
+it on, three times at most, not back at once; one that misses lies on the road as a mine), `coffin` (rolls along the
+road against the race at `speed`, bounces off the kerbs, hurts by how hard it meets a car, `life`). GearDef's default
+`life` is 60 s: give it for everything that flies.
+
 Kinds: `mine` (dropped behind, arms after `arm` s, bursts on contact: `damage radius`), `rocket` (fired forward,
 seeks the car ahead within `cone` degrees: `damage radius speed turn`), `spikes` (a strip behind: tyres burst,
 grip x0.4 for `slow` s, `damage`), `oil` (a slick behind: no grip for ~0.7 s while on it, `life`), `smoke` (a cloud
@@ -606,6 +614,44 @@ tab's name): a text, what left/right or accept does to it, a line of help shown 
 whether the renderer, the sound or the text follow (`applySettings`). Buttons: the driving school, the controls, the
 benchmark; the last row of every tab goes back. The tab stays when the controls are left (`m_optTab`).
 
+## Slipstream and applause (`World::draft`, `World::style`)
+
+Within `DraftReach` behind a car going the same way at speed, in its tracks, `Car::m_draft` builds up in half a second:
+more pull and top speed; the computer's cars get `DraftRivals` of it. Not in a derby. `World::applaud` adds a trick's points to `Car::m_pot`, only for the humans' and
+the player's cars: tricks within `ChainHold` make a chain (x1 .. x5), the same trick again is worth half. A wreck loses
+the pot (`StyleE::LOST`); `applausePay` turns it into money at the finish of a career's race, `CareerSim` prints it by
+its kinds.
+
+## Jumps and side ways (`src/Shortcuts.cpp`)
+
+`Track::build` looks for one side way per track (a chord across a bend that is clear of everything and saves a slow and
+a fast reference car between `WorthLeast` and `WorthMost` seconds a lap; `--simall --cuts always|never --cars 1`
+measures it) and up to three ramps on straights. Its ground looks like the shoulders' but drives like dirt (`m_look`,
+`m_surface`); the computer's drivers take it by temper, in cars up to 5.3 m. A car is on a side way only past the
+road's shoulder (`Track::locate` gives `m_cut` and `m_u`, the way along it); its distance goes on as if on the road, so
+it cannot be used to win laps. In the air (`Car::m_y`, `m_vy`) there is no grip and no steering; landing costs a little
+speed. `--tracks` lists them, the track maps draw side ways orange and ramps pink; `--simall` counts both.
+
+## Last One Gets Collected, Burial Fund Heist (`World::rules`)
+
+`ModeE::LAST`: the first lap sorts the field; then, as soon as all cars but one have finished lap `m_round`, that one
+is `m_collected`: it rolls to a stop, the airship's hook takes it (the same as for wrecks, at once) and the next lap
+decides again. Wrecks shorten the race. The last car driving finishes first; the others rank by when they went out. No
+clock and no time limit.
+
+`ModeE::HEIST`: `moneyTruck()` goes first in the field (`CarSetup::m_escort`, `World::m_truck`), 45 m ahead of the grid, with
+`TruckHp` armour for every car after it. It loses `Sacks` sacks on the way to a wreck and `SacksBurst` more when it bursts;
+they are pickups of the kind `loot` that do not come back. The rank goes by `Car::m_loot`; a wrecked rival's sacks lie on
+the road again. The race ends with the truck's last lap, or when it is cracked and its sacks are gone (45 s at most). In
+the career a sack is worth `SackShare` of the purse. The computer drivers stay behind the truck, each at its own
+distance, and steer for the sacks. `--simall --mode last|heist` races every track that way.
+
+## The photo mode (`App::photoMode`)
+
+From the pause: `View::m_free` with `m_yaw` and `m_tilt` (42 to 89 degrees: lower would show the edge of the built
+world), the race standing still, the vignette of a damaged car and the racing line left out. The picture is the
+renderer's own target, without the display, saved to `photos/` in the user's folder. Not with two players.
+
 ## The replay
 
 `App::raceStep` keeps the last eight seconds of the race (480 whole `World` steps in a ring, 15-25 MB) while the option
@@ -796,6 +842,18 @@ venue in the surface shader (`landStyle`): tyre tracks and specks everywhere; oi
 cracked hardpan (desert), gravel paths (cemetery, estate, whose lawn is also mown in stripes), concrete slabs with
 stains and yellow lines (docks, refinery), drifts (pass), black water (swamp), pavement tiles and manholes (downtown),
 sawdust paths and confetti (fairground), craters (proving ground).
+
+## Paint, glass, wet roads, panels
+
+The lit shader reflects a sky made of the venue's colours and the picture before (`reflMap`, the first bloom step,
+unit 12): paint a little, glass more, by the angle; at night the lamps stand in it as soft bars. The surface shader
+mirrors the same picture on wet ground with twelve jittered taps stretched away from the camera, sharper in the
+puddles. `paintMap` (unit 13) is what is painted or worn on the road: the rubbered line, the start grid, repairs,
+advertisements (they keep clear of the start and the ramps, no centre dashes in them), and the ground of side ways.
+
+Cars lose six panels (`PanelCount`, `PanelOff` the armour at which each goes, `World::losePanel` picks the one nearest to
+the hit). The shader cuts the panel out of the body by the car's box, the body once more a little smaller and black
+shows the inside, and the piece lies on the road as debris.
 
 ## The miniature look, the sky and contact shadows (`src/RenderLook.cpp`)
 
@@ -1024,6 +1082,9 @@ switches to the venue's hot take (`tools/music_hot.json`). All three run on the 
 `tools/gpu_queue.py`.
 
 ## Programs and tests
+
+Every option the program knows is listed in `src/main.cpp` (`known`): an unknown one, and `--help`, prints the list and
+ends, so a mistyped test never opens the game with sound on somebody's screen. New tools add their option there.
 
 - `GravePrix` — the game. `--mute` (no audio device: every automated run uses it), `--data DIR`.
 - `--validate` — reads and checks all data; exits 1 on errors.

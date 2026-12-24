@@ -43,7 +43,8 @@ constexpr int    EngineCount = (int)EngineE::COUNT;
 constexpr int    FirstAmbience = (int)LoopE::AMB_JUNKYARD;
 
 const char *const SfxNames[] = {
-    "mg",           "twinmg",      "cannon",      "flame_start",  "ricochet",   "bullet_hit",      "rocket_launch",
+    "mg",           "twinmg",      "cannon",      "flame_start",  "ricochet",   "bullet_hit",
+    "harpoon", "harpoon_hit", "wreath", "wreath_stick", "coffin_drop", "coffin_break",      "rocket_launch",
     "mine_drop",    "mine_arm",    "spikes_drop", "oil_drop",     "smoke_drop", "nitro",           "tire_burst",
     "crash_light",  "crash_heavy", "crash_wall",  "metal_crunch", "glass",      "explosion_small", "explosion_big",
     "wreck",        "barrel",      "count_beep",  "count_go",     "lap",        "final_lap",       "finish",
@@ -932,6 +933,70 @@ std::vector<float> makeSfx( SfxE e )
         s.grains( 0.03f, 0.7f, 120, 30, 0.3f, 1000, 6000, 0.001f, 0.004f );
         s.saturate( 1.6f );
         return s.finish( -16 );
+    }
+    case SfxE::HARPOON:   // compressed air, then the line running off the reel
+    {
+        Fx s( 0.9f, 71 );
+        s.kick( 0, 260, 70, 0.012f, 0.9f, { 0.0005f, 0.0f, 0.05f } );
+        s.noise( 0, 0.09f, 0.9f, { 0.0005f, 0.01f, 0.05f }, Flt::BP, 1800, 700, 0.1f, 0.7f );
+        s.modal( 0.004f, 0.35f, { { 690, 0.09f, 1 }, { 1510, 0.05f, 0.6f }, { 2720, 0.03f, 0.4f } } );
+        s.grains( 0.06f, 0.75f, 190, 40, 0.35f, 1600, 4200, 0.001f, 0.003f );
+        s.noise( 0.05f, 0.7f, 0.25f, { 0.02f, 0.1f, 0.3f }, Flt::BP, 2600, 1100, 0.6f, 1.2f );
+        return s.finish( -18 );
+    }
+    case SfxE::HARPOON_HIT:   // iron through sheet metal, the rope snaps taut
+    {
+        Fx s( 0.8f, 72 );
+        s.kick( 0, 210, 80, 0.012f, 0.8f, { 0.0005f, 0.0f, 0.06f } );
+        s.noise( 0, 0.05f, 0.7f, { 0.0002f, 0.0f, 0.012f }, Flt::HP, 2200, 2200, 1 );
+        s.modal( 0, 0.7f, { { 512, 0.16f, 1 }, { 1270, 0.12f, 0.8f }, { 2140, 0.07f, 0.6f }, { 3380, 0.04f, 0.4f } } );
+        s.voice( 0.12f, 0.5f, []( float t ) { return 92.0f + 60.0f * std::exp( -t * 9.0f ); }, 0.5f, { 0.002f, 0.05f, 0.2f }, Wv::TRI );
+        s.grains( 0.1f, 0.3f, 60, 10, 0.2f, 700, 1800, 0.003f, 0.008f );
+        s.saturate( 1.3f );
+        return s.finish( -18 );
+    }
+    case SfxE::WREATH:   // a whirl of fir and ribbon through the air
+    {
+        Fx s( 0.6f, 73 );
+        for ( int k = 0; k < 4; ++k ) s.noise( 0.02f + k * 0.12f, 0.1f, 0.6f - 0.1f * k, { 0.03f, 0.01f, 0.05f }, Flt::BP, 900.0f + 150 * k, 1500, 0.1f, 1.4f );
+        s.grains( 0, 0.5f, 90, 40, 0.12f, 3000, 7000, 0.001f, 0.003f );
+        return s.finish( -24 );
+    }
+    case SfxE::WREATH_STICK:   // a soft thud, a small bell for the departed
+    {
+        Fx s( 1.4f, 74 );
+        s.kick( 0, 150, 70, 0.015f, 0.7f, { 0.001f, 0.0f, 0.06f } );
+        s.grains( 0, 0.12f, 160, 40, 0.3f, 1500, 5000, 0.001f, 0.004f );
+        s.modal( 0.05f, 0.45f, { { 784, 0.6f, 1 }, { 1571, 0.35f, 0.5f }, { 2110, 0.25f, 0.35f }, { 3180, 0.12f, 0.2f } } );
+        return s.finish( -21 );
+    }
+    case SfxE::COFFIN_DROP:   // oak on a bier's little wheels: a bump, then the squeak
+    {
+        Fx s( 1.2f, 75 );
+        s.kick( 0, 130, 62, 0.02f, 0.9f, { 0.001f, 0.0f, 0.09f } );
+        s.modal( 0, 0.5f, { { 196, 0.09f, 1 }, { 333, 0.07f, 0.7f }, { 520, 0.04f, 0.4f } } );
+        s.kick( 0.16f, 120, 60, 0.02f, 0.45f, { 0.001f, 0.0f, 0.07f } );
+        for ( int k = 0; k < 4; ++k )
+            s.voice( 0.28f + k * 0.21f, 0.11f, []( float t ) { return 1150.0f + 420.0f * std::sin( t * 26.0f ); }, 0.16f - 0.03f * k,
+                     { 0.015f, 0.05f, 0.04f }, Wv::TRI );
+        s.noise( 0.1f, 1.0f, 0.3f, { 0.05f, 0.4f, 0.4f }, Flt::LP, 500, 260, 0.8f );
+        return s.finish( -20 );
+    }
+    case SfxE::COFFIN_BREAK:   // planks burst, a lid clatters
+    {
+        Fx s( 1.1f, 76 );
+        s.kick( 0, 170, 60, 0.02f, 1.0f, { 0.0005f, 0.0f, 0.1f } );
+        s.noise( 0, 0.12f, 0.9f, { 0.0005f, 0.01f, 0.05f }, Flt::BP, 900, 500, 0.1f, 0.6f );
+        for ( int k = 0; k < 9; ++k )
+        {
+            float t = k * 0.045f + s.m_rng.range( 0.0f, 0.04f ), f = s.m_rng.range( 240, 900 );
+            s.modal( t, 0.55f * std::exp( -t * 3.0f ), { { f, 0.05f, 1 }, { f * 1.83f, 0.035f, 0.6f }, { f * 2.9f, 0.02f, 0.35f } } );
+            s.noise( t, 0.02f, 0.5f * std::exp( -t * 3.0f ), { 0.0002f, 0.0f, 0.006f }, Flt::HP, 1600, 1600, 1 );
+        }
+        s.kick( 0.55f, 140, 70, 0.015f, 0.35f, { 0.001f, 0.0f, 0.06f } );
+        s.modal( 0.55f, 0.25f, { { 410, 0.07f, 1 }, { 760, 0.05f, 0.6f } } );
+        s.saturate( 1.3f );
+        return s.finish( -17 );
     }
     case SfxE::MINE_DROP:
     {

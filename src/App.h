@@ -29,6 +29,9 @@ enum class ScreenE : int
     CONTROLS, GRAVEYARD, CRYPT, SLOTS, CREDITS, SCHOOL, BENCH, REPLAY, COUNT
 };
 
+/** @return a mode's rule in a sentence (the text's key) */
+const char *modeRule( ModeE m );
+
 /** @brief The game. */
 class App
 {
@@ -182,6 +185,16 @@ private:
     void               crowdGasp( Vector2 at );   ///< a crash there: the stands near it gasp
     std::vector<float> m_standCheer;   ///< per stand: seconds until it may cheer again
     float              m_lastGasp = -10.0f;
+    /** @brief A trick the stands applauded, shown over the speed for a moment. */
+    struct Trick
+    {
+        std::string m_text;
+        float       m_time = 0.0f;
+        Color       m_color = WHITE;
+    };
+    std::vector<Trick>  m_tricks;
+    float               m_potShown = 0.0f;   ///< the pot in the display, counting up
+    void                applauseHud();
     float              m_gripSing = 0.0f;   ///< the tyres' warning this frame (0..1)
 
     // The replay (AppRace.cpp): the last seconds of the race kept, the finish played again in slow motion from
@@ -230,6 +243,8 @@ private:
     /** @brief One player's camera: it leads the car the way it goes (raceCamera for each player). */
     void    leadCamera( float dt, int player, View &cam, Vector2 &car, Vector2 &anchor, Vector2 &lead );
     /** @brief The podium's picture taken for the tabloid: cut as shown, turned into newsprint. */
+    void      startPhoto();
+    void      photoMode( float dt );
     void      takePhoto( const Texture2D &t, Rectangle src );
     Texture2D m_racePhoto = {};       ///< the podium of the last race, for the tabloid (newsprint)
     int       m_racePhotoDay = -1;    ///< the career's day it was taken
@@ -316,6 +331,11 @@ private:
     bool              m_racing = false;
     bool              m_paused = false;
     int               m_pauseSel = 0;
+    bool              m_photoOn = false;   ///< the photo mode (out of the pause)
+    View              m_photoCam;
+    bool              m_photoBare = false;     ///< its help hidden
+    float             m_photoFlash = 0.0f;     ///< the white of the shutter, then the saved file's name
+    std::string       m_photoFile;             ///< the last photo saved
     float             m_pausedAt = 0.0f;
     float             m_acc = 0.0f;
     View              m_cam;
@@ -355,7 +375,7 @@ private:
     // Quick race and new game.
     int  m_qVenue = 0, m_qTrack = 0, m_qCar = 0, m_qLaps = 3, m_qCars = 6, m_qDiff = 2, m_qColor = 0;
     bool m_qReverse = false;
-    int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 daily challenge
+    int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 daily challenge, 5 the last one goes, 6 the heist
     uint32_t m_qSeed = 1;           ///< the random track's number
     int      m_tour = 0;            ///< the endless tournament's round (0: none running)
     uint32_t m_tourSeed = 1;

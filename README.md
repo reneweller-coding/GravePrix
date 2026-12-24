@@ -57,8 +57,11 @@ SmartScreen may warn once ("More info", "Run anyway").
 - **Career:** five leagues, race days with three offers each, prize money and bounties, a garage to buy and upgrade
   cars, a black market for weapons and sabotage, a loan shark, sponsors and the tabloid after every race day. Each
   league ends with a showdown against its champion and their own monster.
-- **Weapons:** every car has a front gun and can carry mines, rockets, spikes, oil, smoke and nitro. Cash, wrenches,
-  ammo and coffins (anything can be inside) lie on the track.
+- **Weapons:** every car has a front gun and can carry mines, rockets, spikes, oil, smoke and nitro, a harpoon that
+  makes the car in front tow you, a funeral wreath with a fuse that is handed on by ramming, and coffins on wheels.
+  Cash, wrenches, ammo and coffins (anything can be inside) lie on the track.
+- **Tricks pay:** slipstreams, drifts, close shaves, jumps over the ramps and rams fill the applause pot; reach the
+  finish and it is yours, end as a wreck and it is gone.
 - **Rivals with a memory:** wreck one twice and you have a feud. Rivals who are wrecked may die; they get a stone in
   the Graveyard of Honour, with their last words, and a newcomer takes their seat.
 - **Tracks that fight back:** level crossings and trains that do not brake, drawbridges, falling rocks on the pass,
@@ -70,8 +73,10 @@ SmartScreen may warn once ("More info", "Run anyway").
   the dead rivals still race along as ghosts.
 - **65 epitaphs** to earn, each a gravestone in the crypt; a test drive on the Graves & Sons yard teaches the controls;
   three career slots.
-- **Other modes:** quick race (race, derby or time trial), an endless tournament on random tracks and a daily
-  challenge, the same for everyone.
+- **Other modes:** quick race (race, derby or time trial), *Last One Gets Collected* (the airship hooks up the last car
+  of every lap), the *Burial Fund Heist* (shoot the sacks off the cash van and collect the most), an endless tournament
+  on random tracks and a daily challenge, the same for everyone.
+- **Photo mode** in the pause menu: a free camera, the miniature look on or off, saved as PNG.
 - **Five difficulties** and options for everyone: a driving assist (on by default), text and display sizes, colour
   vision settings, frame rate (40 saves battery on the Deck), vibration, camera height and screen shake.
 
@@ -85,7 +90,8 @@ SmartScreen may warn once ("More info", "Run anyway").
 | Handbrake | Ctrl / B | B |
 | Front gun | Space / J | A |
 | Drop rear gear | E / K | X |
-| Rocket | Q / L | Y |
+| Front gear (rocket, harpoon, wreath) | Q / L | Y |
+| Next front gear | F / O | D-pad up |
 | Nitro | Shift / I | RB |
 | Next rear gear | Tab / R | LB |
 | Horn | H | L3 |

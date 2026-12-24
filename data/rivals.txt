@@ -421,7 +421,7 @@ rival vince
   skill 0.54
   aggression 0.25
   weapons 0.52
-  likes spikes
+  likes harpoon
   portrait "A hunched, bald man in his sixties with a long scrawny neck, a hooked nose, beady dark eyes and a ring of white feathery hair; a moth-eaten black duster coat over a vest hung with car badges torn off wrecks, bolt cutters on his belt; patient and gloating, looking at your car's parts rather than at your face."
   bio "Vince kreist. Er überholt selten, greift nie als Erster an und ist trotzdem immer zur Stelle, wenn es kracht – mit Bolzenschneider und Einkaufstüte. Die Hälfte seines Autos stammt von Gegnern, die die andere Hälfte nicht mehr brauchten."
   bio_en "Vince circles. He rarely overtakes and never strikes first, yet he's always there when something crashes – with bolt cutters and a shopping bag. Half his car came from rivals who no longer needed the other half."
@@ -613,7 +613,7 @@ rival wilbur
   skill 0.6
   aggression 0.8
   weapons 0.5
-  likes nitro
+  likes wreath
   portrait "A dapper, handsome man in his sixties with silver temples, a neatly trimmed moustache and a too-perfect smile; a black morning suit with a white carnation, five wedding rings threaded on a chain round his neck; a heart-shaped box of chocolates under one arm; sorrowful eyes that don't match his grin."
   bio "Wilbur war fünfmal verheiratet und ist fünfmal Witwer geworden – Treppensturz, Pilzsuppe, Föhn in der Badewanne, noch mal Pilzsuppe, ein Balkon ohne Geländer. Die Polizei hat nie etwas beweisen können. Er fährt Rennen, weil ihm keine Lebensversicherung mehr eine Police verkauft."
   bio_en "Wilbur has been married five times and widowed five times – a fall down the stairs, mushroom soup, a hairdryer in the bath, mushroom soup again, a balcony without a railing. The police never proved a thing. He races because no life insurer will sell him a policy any more."
@@ -769,7 +769,7 @@ rival rex
   skill 0.6
   aggression 0.5
   weapons 0.66
-  likes mine
+  likes coffin
   rookie 1
   portrait "A lean, grinning man in his forties with a long jaw, five days of stubble and a miner's lamp strapped to his forehead; a filthy trench coat whose deep pockets bulge with rings and pocket watches, a folding spade on his back; sly and cheerful, soil on his elbows; a gold tooth that is clearly not his own."
   bio "Rex ist Exhumierer – offiziell im Auftrag der Behörden, inoffiziell im Auftrag von Rex. Was er ausgräbt, landet manchmal im Labor und meistens im Pfandhaus. Seine Minen vergräbt er so gut, dass er sie selbst nicht mehr wiederfindet."
@@ -1022,7 +1022,7 @@ rival bea
   skill 0.7
   aggression 0.6
   weapons 0.7
-  likes rocket
+  likes wreath
   rookie 1
   portrait "A dramatic woman in her forties with a long black lace veil, mascara running down her cheeks in streaks and a permanently trembling lower lip; a black high-collared Victorian mourning dress, a sodden handkerchief in one fist and a rocket launcher in the other; mid-wail; a business card pinned to her bodice advertising weeping by the hour."
   bio "Bea ist Berufsklagefrau und weint auf Beerdigungen von Leuten, die sie nie gekannt hat, für einen Stundenlohn, von dem Gewerkschaften träumen. Im Grave Prix sorgt sie selbst für Nachschub. Ihr Wehklagen ist so laut, dass ihr Auto keine Hupe braucht."
@@ -1307,7 +1307,7 @@ rival collateral
   skill 0.85
   aggression 0.75
   weapons 0.9
-  likes rocket
+  likes harpoon
   rookie 1
   portrait "A muscular woman in her forties with a weathered, tanned face, a grey buzz cut, a black eye patch with a target painted on it and a cigar stub between her teeth; a navy pea coat with tarnished brass buttons over a vest, fingerless gloves, a belt of rocket shells; laughing loudly, utterly indifferent to whatever stands behind her target."
   bio "Die Kapitänin hat auf drei Meeren Geschützbatterien kommandiert und dabei nie zwischen Ziel und Umgebung unterschieden. Ihre Philosophie: Trifft man das Ziel, ist es ein Treffer; trifft man daneben, ist es Kollateralschaden – also auch ein Treffer. Im Grave Prix schießt sie auf alles, was die Strecke kreuzt."
@@ -1437,7 +1437,7 @@ rival mortimer_graves
   skill 0.97
   aggression 0.85
   weapons 0.95
-  likes mine
+  likes coffin
   champion 1
   portrait "A tall, gaunt man in his late sixties with silver hair combed back flat, a thin waxed moustache and pale grey eyes; a black frock coat, a silk top hat with a crepe mourning band and white gloves on the wheel of an armoured hearse; a tailor's measuring tape draped round his neck and a single white lily in his buttonhole; polite, patient and terrifying."
   bio "Mortimer Graves, Inhaber von Graves & Sons, Veranstalter des Grave Prix und Bestatter jedes Fahrers, der ihn nicht überlebt hat. Er fährt einen gepanzerten Leichenwagen, der mehr Gegner unter die Erde gebracht als befördert hat. Söhne hat er keine – nur Kundschaft."

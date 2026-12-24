@@ -20,7 +20,7 @@ namespace grave
 /** @brief What can be bound. */
 enum class ActE : int
 {
-    ACCEL, BRAKE, LEFT, RIGHT, HANDBRAKE, FIRE, DROP, ROCKET, NITRO, CYCLE, HORN, PAUSE, RESET, COUNT
+    ACCEL, BRAKE, LEFT, RIGHT, HANDBRAKE, FIRE, DROP, ROCKET, NITRO, CYCLE, HORN, PAUSE, RESET, CYCLE_FRONT, COUNT
 };
 
 /** @brief One action's keys and pad buttons (0: none). */

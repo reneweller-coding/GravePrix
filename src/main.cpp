@@ -50,6 +50,26 @@ int main( int argc, char **argv )
     opt.m_data = dataDir;
     opt.m_args = args;
     SetTraceLogLevel( LOG_WARNING );
+    // An option nobody knows (or --help) prints the list; it never opens the game with its window and its sound.
+    static const char *known[] = {
+        "--aim", "--apptest", "--assist", "--at", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck",
+        "--cuts", "--difficulty", "--dist", "--final", "--find", "--flatout", "--force", "--forge-cars", "--duels", "--free", "--from", "--frames", "--fullscreen", "--gallery", "--h",
+        "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--laps", "--level", "--lineup", "--miniature", "--mirror", "--mode",
+        "--mute", "--near", "--novice", "--oldpeople", "--paint", "--peaceful", "--podium", "--quality", "--resets", "--reverse", "--seed",
+        "--shot", "--showroom", "--sim", "--simall", "--skill", "--sky", "--smash", "--time", "--tow", "--tracks", "--trackshot", "--trackshots",
+        "--validate", "--w", "--wall", "--weapon", "--window", "--without", "--yaw", "--yaws" };
+    for ( const std::string &a : args )
+    {
+        if ( a.rfind( "--", 0 ) != 0 ) continue;
+        bool ok = false;
+        for ( const char *k : known ) ok = ok || a == k;
+        if ( ok ) continue;
+        if ( a != "--help" ) printf( "Unknown option %s.\n", a.c_str() );
+        printf( "Options (docs/DESIGN.md \"Programs and tests\"):" );
+        for ( const char *k : known ) printf( " %s", k );
+        printf( "\n" );
+        return a == "--help" ? 0 : 2;
+    }
     for ( size_t i = 0; i < args.size(); ++i )
     {
         const std::string &a = args[i];
