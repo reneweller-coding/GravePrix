@@ -15,6 +15,9 @@ Eight more ideas:
   crusher loses its press and throws scrap, Petra's tanker leaks fire and in the end only the tractor is left, half of
   Gloria's limousine drives on without the other half. They hunt you, stay close and change what they do each time; what
   falls off lies on the road, and with it ammunition and a wrench.
+- **Two in one car:** one drives, the other stands in the roof at a gun that turns all the way round, and throws the
+  traps, the harpoon and the wreaths. With a second pad or the mouse, in quick races (*Players: 2 in one car*) and in
+  the career (*Options, Controls*).
 
 Eight ideas for more weight, more light and a track that does not stay the same:
 

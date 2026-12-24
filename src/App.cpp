@@ -347,6 +347,12 @@ void App::testStep()
         m_in.forcePad( true );
         return;
     }
+    if ( w == "gunner" )
+    {
+        // Two in one car in the next quick race.
+        m_qPlayers = 3;
+        return;
+    }
     if ( w == "split" )
     {
         // Two players in the next quick race without a pad (the second driven by the computer with "drive").
@@ -1282,6 +1288,7 @@ void App::quick()
         if ( it != m_rec.m_bestLap.end() ) best = tf( "  (Rekord %.2f s)", it->second );
     }
     // Two players: races and derbies; the second needs a pad (the first keeps the keys or the first pad).
+    bool alone = m_qMode == 2 || m_qMode == 4;   // against the clock
     bool twoModes = m_qMode == 0 || m_qMode == 1 || m_qMode >= 5, twoPads = IsGamepadAvailable( 0 ) || m_testSplit;
     std::string trackLabel = tour    ? std::string( T( "jede Runde eine neue Zufallsstrecke" ) )
                            : daily   ? tf( T( "Tagesstrecke vom %02u.%02u." ), day % 100, day / 100 % 100 ) + best
@@ -1303,6 +1310,8 @@ void App::quick()
         std::string( T( "Spieler: " ) ) + ( m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
                                            : m_qPlayers == 2 && !twoPads ? std::string( T( "2  (Spieler 2 braucht ein Pad)" ) )
                                            : m_qPlayers == 2             ? std::string( T( "2  (geteilter Bildschirm)" ) )
+                                           : m_qPlayers == 3 && alone    ? std::string( T( "1  (zu zweit: nicht im Zeitfahren)" ) )
+                                           : m_qPlayers == 3             ? std::string( T( "2 in einem Auto  (Fahrer und Schütze)" ) )
                                                                          : std::string( "1" ) ),
         tour ? tf( T( "Start!   (Rekord: %d Runden)" ), m_rec.m_tourBest ) : std::string( T( "Start!" ) ),
     };
@@ -1323,7 +1332,7 @@ void App::quick()
         case 7: m_qLaps = std::clamp( m_qLaps + dir, 1, 9 ); break;
         case 8: m_qDay = !m_qDay; break;
         case 9: m_qDiff = std::clamp( m_qDiff + dir, 0, (int)g_data.m_difficulties.size() - 1 ); break;
-        case 10: m_qPlayers = 3 - m_qPlayers; break;
+        case 10: m_qPlayers = ( m_qPlayers - 1 + dir + 3 ) % 3 + 1; break;
         default: break;
         }
     }
@@ -1368,7 +1377,7 @@ void App::quick()
     }
     if ( pick == 10 )
     {
-        m_qPlayers = 3 - m_qPlayers;
+        m_qPlayers = m_qPlayers % 3 + 1;
         sound( SfxE::UI_MOVE );
     }
     if ( pick != 11 ) return;
@@ -1542,6 +1551,8 @@ void App::options()
         rows.push_back( { std::string( T( "Lenkung: " ) ) + ( m_set.m_stickAims ? T( "Stick zeigt Richtung" ) : T( "Stick dreht" ) ),
                           [this]( int ) { m_set.m_stickAims = !m_set.m_stickAims; },
                           T( "Stick zeigt Richtung: Der Wagen fährt dahin, wohin der Stick zeigt." ) } );
+        rows.push_back( { std::string( T( "Karriere zu zweit: " ) ) + ( m_set.m_gunner ? T( "Beifahrer schießt" ) : T( "aus" ) ), [this]( int ) { m_set.m_gunner = !m_set.m_gunner; },
+                          T( "Einer fährt, einer steht im Dach an der Kanone: mit dem zweiten Pad oder der Maus." ) } );
         rows.push_back( { std::string( T( "Vibration: " ) ) + onOff( m_set.m_rumble ), [this]( int ) { m_set.m_rumble = !m_set.m_rumble; } } );
         rows.push_back( { T( "Fahrschule" ), nullptr, T( "Drei kurze Übungen für Lenkung und Bremse, mit Medaillen." ), false, 2 } );
         rows.push_back( { T( "Steuerung" ), nullptr, T( "Tasten und Pad-Knöpfe neu belegen." ), false, 1 } );

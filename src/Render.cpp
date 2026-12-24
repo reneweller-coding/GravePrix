@@ -1257,7 +1257,7 @@ Shader loadLit( const char *body )
 /** @return whether front gear stands on a car's roof */
 bool carriesPod( const Car &c )
 {
-    if ( c.m_stage >= 0 ) return false;   // a champion's monster has it built in
+    if ( c.m_stage >= 0 || c.m_setup.m_gunner > 0 ) return false;   // a champion's monster has it built in, a gunner in the hands
     for ( int n : c.m_front )
         if ( n > 0 ) return true;
     return false;
@@ -4900,9 +4900,18 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     {
         // A turret (or a bodyguard) that aims by itself.
         const ModelMesh &gm = g.m_forge.get( g_data, c.m_st->m_turret, c.m_setup.m_paint );
-        Vector3          at = c.m_st->m_mountRoof;
+        Vector3          at = c.roof();
         if ( gm.m_hasBase )
             DrawMesh( gm.m_base, mat, MatrixMultiply( MatrixMultiply( MatrixRotateY( -wrapRad( c.m_turret - c.m_head ) ), MatrixTranslate( at.x, at.y, at.z ) ), base ) );
+    }
+    else if ( c.m_setup.m_gunner > 0 && !c.m_wrecked )
+    {
+        // Somebody in the hatch on the roof, the car's gun in their hands.
+        const ModelMesh &man = g.m_forge.get( g_data, "roof_gunner", c.m_setup.m_paint ), &gun = modelOf( gunModel );
+        Vector3          at = c.roof();
+        Matrix           xf = MatrixMultiply( MatrixMultiply( MatrixRotateY( -wrapRad( c.m_turret - c.m_head ) ), MatrixTranslate( at.x, at.y, at.z ) ), base );
+        if ( man.m_hasBase ) DrawMesh( man.m_base, mat, xf );
+        if ( gun.m_hasBase ) DrawMesh( gun.m_base, mat, MatrixMultiply( MatrixTranslate( 0, 0.3f, -0.62f ), xf ) );
     }
     else if ( !c.m_st || c.m_st->m_gun != "-" )
         attach( gunModel, c.m_st && c.m_st->m_hasFront ? c.m_st->m_mountFront : c.m_def->m_mountFront );
@@ -4923,7 +4932,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         // The sponsor on the roof (on the bonnet when a coffin or a rocket pod takes the roof): a textured quad just above
         // it, the text across the car, its top to the nose.
         rlDrawRenderBatchActive();
-        bool    bonnet = i == m_roofCoffin || carriesPod( c );
+        bool    bonnet = i == m_roofCoffin || carriesPod( c ) || c.m_setup.m_gunner > 0;
         Vector3 at = bonnet ? c.m_def->m_mountFront : c.m_def->m_mountRoof;
         float   hw = c.m_wid * 0.4f, hl = bonnet ? 0.3f : 0.38f, y = at.y + 0.04f, z = at.z + ( bonnet ? 0.8f : 0.0f );
         Vector3 q[4] = { { -hw, y, z + hl }, { hw, y, z + hl }, { hw, y, z - hl }, { -hw, y, z - hl } };

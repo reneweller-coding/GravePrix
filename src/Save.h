@@ -38,6 +38,7 @@ struct Settings
     int         m_assist = 1;                ///< the player's driving assist: 0 off, 1 on, 2 on with the brake help
     std::vector<std::string> m_binds;        ///< Input's lines
     bool        m_paceNotes = true;          ///< the corner arrows in the race (pace notes)
+    bool        m_gunner = false;            ///< in the career a second person fires the gun on the roof (Input::gunner)
     bool        m_stickAims = false;         ///< the pad's stick points the way (else it turns the wheels)
     bool        m_racingLine = false;        ///< the racing line on the road, coloured where to brake
     bool        m_gripWarn = true;           ///< the tyres sing (and the pad hums) just before they slide

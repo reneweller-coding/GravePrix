@@ -147,6 +147,10 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_field = field;
     for ( CarSetup &s : m_field )
         if ( s.m_human ) s.m_assist = m_set.m_assist;
+    // Two in one car: the player drives, somebody else has the gun on the roof (not against the clock, not at school).
+    bool two = m_player2 < 0 && !m_schoolOn && !m_tutorialOn && mode != ModeE::TRIAL && ( m_inCareer ? m_set.m_gunner : m_qPlayers == 3 );
+    if ( player >= 0 && player < (int)m_field.size() && m_field[(size_t)player].m_human ) m_field[(size_t)player].m_gunner = two ? 1 : m_field[(size_t)player].m_gunner;
+    m_in.setGunner( two );
     // Colour vision: the rivals in the Okabe-Ito colours, which stay apart for red-green and blue-yellow eyes.
     if ( m_set.m_palette != 0 )
     {
@@ -203,6 +207,9 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_feed.clear();
     m_announce.clear();
     m_center.clear();
+    if ( m_world.m_cars[(size_t)player].m_setup.m_gunner == 1 )
+        m_feed.push_back( { m_in.gunnerPad() ? T( "Schütze, zweites Pad: Stick zielt, RT schießt, LT Heck, RB Bug, LB und B wechseln" )
+                                             : T( "Schütze, Maus: zielen, links schießen, rechts Heck, Rad gedrückt Bug, Rad wechselt" ), 9.0f } );
     m_lastBest = 0;
     m_worstPlace = 0;
     m_slipped = false;
@@ -593,8 +600,16 @@ void App::racingLine( Renderer &view, int player )
 void App::raceStep()
 {
     std::vector<CarInput> inputs( m_world.m_cars.size() );
-    int                   players = m_player2 >= 0 ? 2 : 1;
+    bool                  two = m_world.m_cars[(size_t)m_player].m_setup.m_gunner == 1;
+    int                   players = m_player2 >= 0 || ( two && m_in.gunnerPad() ) ? 2 : 1;
     inputs[m_player] = m_in.car( 0, players, m_set.m_stickAims ? &m_world.m_cars[m_player] : nullptr );
+    if ( two )
+    {
+        const Car &c = m_world.m_cars[(size_t)m_player];
+        float      sx = (float)GetScreenWidth() / std::max( 1, m_view.m_w ), sy = (float)GetScreenHeight() / std::max( 1, m_view.m_h );
+        Vector2    at = m_view.project( { c.m_pos.x, 1.5f, c.m_pos.y } );
+        m_in.gunner( inputs[m_player], { at.x * sx, at.y * sy } );
+    }
     if ( m_player2 >= 0 )
     {
         inputs[m_player2] = m_in.car( 1, 2, m_set.m_stickAims ? &m_world.m_cars[m_player2] : nullptr );
@@ -1687,8 +1702,48 @@ void App::miniMap( Rectangle box )
     }
 }
 
+void App::gunSight()
+{
+    // The gunner's cross: where the gun on the roof points; red brackets round what it is on.
+    const Car &c = m_world.m_cars[(size_t)m_player];
+    if ( !c.m_setup.m_gunner || c.m_wrecked || m_world.m_phase == World::PhaseE::DONE ) return;
+    float sx = (float)GetScreenWidth() / std::max( 1, m_view.m_w ), sy = (float)GetScreenHeight() / std::max( 1, m_view.m_h ), k = ui::k();
+    auto  on = [&]( Vector2 p, float y ) {
+        Vector2 q = m_view.project( { p.x, y, p.y } );
+        return Vector2{ q.x * sx, q.y * sy };
+    };
+    if ( c.m_setup.m_gunner == 1 )
+    {
+        Vector2 from = sub( c.m_pos, mul( c.fwd(), c.roof().z ) ), way = headingDir( c.m_turret );
+        for ( int n = 0; n < 5; ++n ) DrawCircleV( on( add( from, mul( way, 5.0f + 3.0f * n ) ), 1.4f ), 2.5f * k, Fade( ui::Gold, 0.25f + 0.1f * n ) );
+        Vector2 p = on( add( from, mul( way, 21.0f ) ), 1.4f );
+        float   r = 15 * k, th = 3 * k;
+        Color   col = c.m_gunLock >= 0 ? ui::Warn : ui::Gold;
+        DrawRing( p, r - th, r, 0, 360, 32, col );
+        for ( int q = 0; q < 4; ++q )
+        {
+            Vector2 d = headingDir( q * Pi * 0.5f );
+            DrawLineEx( add( p, mul( d, r * 0.55f ) ), add( p, mul( d, r * 1.55f ) ), th, col );
+        }
+    }
+    if ( c.m_gunLock >= 0 && c.m_gunLock < (int)m_world.m_cars.size() )
+    {
+        const Car &o = m_world.m_cars[(size_t)c.m_gunLock];
+        Vector2    p = on( o.m_pos, 0.8f );
+        float      half = std::fabs( on( add( o.m_pos, { o.m_len * 0.62f, 0 } ), 0.8f ).x - p.x ), arm = half * 0.45f, th = 3 * k;
+        for ( int a : { -1, 1 } )
+            for ( int b : { -1, 1 } )
+            {
+                Vector2 e = { p.x + a * half, p.y + b * half };
+                DrawLineEx( e, { e.x - a * arm, e.y }, th, ui::Warn );
+                DrawLineEx( e, { e.x, e.y - b * arm }, th, ui::Warn );
+            }
+    }
+}
+
 void App::raceHudPanels()
 {
+    gunSight();
     float      k = ui::k();
     int        W = GetScreenWidth(), H = GetScreenHeight();
     const Car &me = m_world.m_cars[m_player];

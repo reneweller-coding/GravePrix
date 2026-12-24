@@ -97,6 +97,7 @@ private:
     void endRace();
     void results();
     void bubble( const std::string &who, const std::string &text, Color c );
+    void gunSight();   ///< the cross of the second person at the gun
     float m_bossFlash = 0.0f;   ///< seconds since the monster's last stage fell, counting down
     void announce( const std::string &event, const std::string &name );
     bool speak( const std::string &event );   ///< Ricky Rattle says a line of his own (false: no recording)

@@ -158,6 +158,7 @@ int toolCareerSim( const Options &opt )
         field[player].m_novice = (float)opt.num( "--novice", 0.0f );
         field[player].m_hands = (float)opt.num( "--hands", 0.0f );
         field[player].m_assist = std::clamp( (int)opt.num( "--assist", 1.0f ), 0, 2 );   // 0 off, 1 on, 2 brake help
+        if ( opt.has( "--gunner" ) ) field[player].m_gunner = 2, field[player].m_gunnerSkill = (float)opt.num( "--gunner", 0.6f );
         field[player].m_fighter = opt.has( "--fight" );   // goes for the champion's monster instead of only racing it
         field[player].m_aggression = 0.5f;
         field[player].m_weapons = 0.7f;

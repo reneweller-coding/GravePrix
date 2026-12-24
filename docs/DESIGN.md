@@ -980,6 +980,17 @@ it): before, the champion lost 0-17 % of its armour and the player won 91-100 %.
 and one who fights 88-100 %, in 60-100 % of the duels its last stage is reached (Petra's tanker 40 %). Pictures:
 `--shot ... --boss CAR --stage N [--fall SECONDS]`. The models come from `tools/cars3d/bosses.py`.
 
+## Two in one car (`World::gunner`, `Input::gunner`)
+
+`CarSetup::m_gunner` puts somebody at a gun on the roof that turns by itself (`Car::m_turret`): 1 the second person, 2 a
+hired one who shoots alone (`m_gunnerSkill`). For the second person `CarInput::m_aim` is a way on the ground, from the
+second pad's sticks or from the mouse; within 0.12 rad of a car the gun does the sums (lead and all), from 0.2 rad on it
+does nothing. Fire, rear and front gear are theirs alone, the front gear flies where the gun points; the driver keeps
+wheel, pedals, nitro and horn. With one pad the driver has pad and keys and the gunner the mouse. Not in time trials.
+
+Careers of 30 days (seeds 3 5 7 9, normal): without a gunner league 2.25 on average, with a hired one of skill 0.35 2.5,
+with 0.9 league 1.25 (`--careersim --gunner SKILL`).
+
 ## The day passes (`Renderer::passDay`)
 
 The race's progress (`World::progress`, its leader's) runs the light through five stations: golden evening, sun on the

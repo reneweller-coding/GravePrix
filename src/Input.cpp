@@ -144,6 +144,14 @@ void Input::update()
             m_padUsed = true;
     }
     if ( GetKeyPressed() != 0 ) m_padUsed = false;
+    if ( m_gunner )
+    {
+        auto pad = [&]( int b ) { return padButtonPressed( 1, b ); };
+        if ( pad( GAMEPAD_BUTTON_LEFT_TRIGGER_2 ) || pad( GAMEPAD_BUTTON_RIGHT_FACE_LEFT ) || IsMouseButtonPressed( MOUSE_BUTTON_RIGHT ) ) m_gunLatch[0] = true;
+        if ( pad( GAMEPAD_BUTTON_RIGHT_TRIGGER_1 ) || pad( GAMEPAD_BUTTON_RIGHT_FACE_UP ) || IsMouseButtonPressed( MOUSE_BUTTON_MIDDLE ) ) m_gunLatch[1] = true;
+        if ( pad( GAMEPAD_BUTTON_LEFT_TRIGGER_1 ) || GetMouseWheelMove() < 0 ) m_gunLatch[2] = true;
+        if ( pad( GAMEPAD_BUTTON_RIGHT_FACE_RIGHT ) || GetMouseWheelMove() > 0 ) m_gunLatch[3] = true;
+    }
     // Presses wait until a step takes them.
     for ( int i = 0; i < 2; ++i )
     {
@@ -153,6 +161,44 @@ void Input::update()
         for ( ActE a : { ActE::DROP, ActE::ROCKET, ActE::NITRO, ActE::CYCLE, ActE::CYCLE_FRONT, ActE::HORN, ActE::RESET } )
             if ( pressedAct( a, mask, keys ) ) m_latch[i][(int)a] = true;
     }
+}
+
+bool Input::gunnerPad() const { return padReady( 1 ); }
+
+void Input::gunner( CarInput &in, Vector2 spot )
+{
+    in.m_drop = m_gunLatch[0];
+    in.m_rocket = m_gunLatch[1];
+    in.m_cycle = m_gunLatch[2];
+    in.m_cycleFront = m_gunLatch[3];
+    in.m_fire = false;
+    if ( m_scripted ) return;
+    if ( padReady( 1 ) )
+    {
+        // Whichever stick is pushed further.
+        Vector2 l = { GetGamepadAxisMovement( 1, GAMEPAD_AXIS_LEFT_X ), GetGamepadAxisMovement( 1, GAMEPAD_AXIS_LEFT_Y ) },
+                r = { GetGamepadAxisMovement( 1, GAMEPAD_AXIS_RIGHT_X ), GetGamepadAxisMovement( 1, GAMEPAD_AXIS_RIGHT_Y ) };
+        Vector2 s = len( r ) >= len( l ) ? r : l;
+        if ( len( s ) > 0.4f )
+        {
+            m_mouseGun = false;
+            in.m_aimed = true;
+            in.m_aim = std::atan2( s.x, -s.y );
+        }
+        if ( m_trigNow[1][1] || IsGamepadButtonDown( 1, GAMEPAD_BUTTON_RIGHT_FACE_DOWN ) )
+        {
+            m_mouseGun = false;
+            in.m_fire = true;
+        }
+    }
+    Vector2 d = GetMouseDelta(), m = GetMousePosition();
+    if ( std::fabs( d.x ) + std::fabs( d.y ) > 2.0f || IsMouseButtonDown( MOUSE_BUTTON_LEFT ) ) m_mouseGun = true;
+    if ( m_mouseGun && dist2( m, spot ) > 30.0f * 30.0f )
+    {
+        in.m_aimed = true;
+        in.m_aim = std::atan2( m.x - spot.x, spot.y - m.y );
+    }
+    if ( IsMouseButtonDown( MOUSE_BUTTON_LEFT ) ) in.m_fire = true;
 }
 
 void Input::route( int i, int &mask, bool &keys ) const
@@ -269,6 +315,7 @@ void Input::consumed()
 {
     for ( int i = 0; i < 2; ++i )
         for ( int a = 0; a < (int)ActE::COUNT; ++a ) m_latch[i][a] = false;
+    for ( bool &b : m_gunLatch ) b = false;
 }
 
 bool Input::repeat( bool down, int slot )

@@ -269,6 +269,7 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
         c.m_dist = track.delta( 0.0f, tp.m_s );
         c.m_ai.m_lane = c.m_ai.m_laneGoal = tp.m_lat - track.m_s[tp.m_i].m_line;
         c.m_ai.m_think = m_rng.range( 0.5f, 2.0f );
+        c.m_turret = c.m_turretHead = c.m_head;
         m_cars.push_back( c );
         if ( c.m_setup.m_boss ) bossInit( (int)i );
     }
@@ -348,6 +349,7 @@ void World::step( const std::vector<CarInput> &inputs )
         if ( !c.m_collected && !c.m_setup.m_human && c.m_setup.m_hands > 0 && !c.m_finished ) in = hands( (int)i, in );
         if ( m_noAi && !c.m_setup.m_human ) in = CarInput();
         else if ( c.m_stage >= 0 && c.racing() ) bossDrive( (int)i, in );
+        if ( c.m_setup.m_gunner > 0 && c.racing() ) gunner( (int)i, in );
         if ( c.m_collected )
         {
             // Out: it rolls to a stop and waits for the hook.
@@ -1157,10 +1159,10 @@ void World::weapons( int i, const CarInput &in )
             b.m_kind = g.m_kind == "flame" ? 1 : g.m_kind == "shell" ? 2 : 0;
             float side = ( g.m_name.find( "twin" ) != std::string::npos ) ? ( ( c.m_shots % 2 ) ? 0.5f : -0.5f ) : 0.0f;
             Vector2 muzzle = add( add( c.m_pos, mul( c.fwd(), c.m_len * 0.5f + 0.3f ) ), mul( c.right(), side ) );
-            bool    turret = c.m_stage >= 0 && !c.m_st->m_turret.empty();
-            if ( turret ) muzzle = add( sub( c.m_pos, mul( c.fwd(), c.m_st->m_mountRoof.z ) ), mul( headingDir( c.m_turret ), 1.9f ) );
+            bool    turret = c.turret();
+            if ( turret ) muzzle = add( add( sub( c.m_pos, mul( c.fwd(), c.roof().z ) ), mul( headingDir( c.m_turret ), c.m_stage >= 0 ? 1.9f : 1.5f ) ), mul( perp( headingDir( c.m_turret ) ), side * 0.5f ) );
             // Computer drivers aim worse the less skilled they are.
-            float aimErr = c.m_setup.m_human ? 0.0f : ( 1.0f - c.m_setup.m_skill ) * 4.0f + 1.0f + c.m_setup.m_novice * 6.0f;
+            float aimErr = c.m_setup.m_gunner == 2 || ( c.m_setup.m_gunner && !c.m_setup.m_human ) ? 1.0f + 5.0f * ( 1.0f - c.m_setup.m_gunnerSkill ) : c.m_setup.m_human ? 0.0f : ( 1.0f - c.m_setup.m_skill ) * 4.0f + 1.0f + c.m_setup.m_novice * 6.0f;
             float ang = ( turret ? c.m_turret : c.m_head ) + ( m_rng.range( -g.m_spread, g.m_spread ) + m_rng.range( -aimErr, aimErr ) ) * Deg;
             float   speed = g.m_speed * ( b.m_kind == 1 ? m_rng.range( 0.8f, 1.1f ) : 1.0f );
             b.m_pos = muzzle;
@@ -1281,6 +1283,61 @@ void World::weapons( int i, const CarInput &in )
     }
 }
 
+void World::gunner( int i, CarInput &in )
+{
+    Car &c = m_cars[(size_t)i];
+    // Left alone the gun turns with the car.
+    c.m_turret = wrapRad( c.m_turret + wrapRad( c.m_head - c.m_turretHead ) );
+    c.m_turretHead = c.m_head;
+    bool    computer = c.m_setup.m_gunner == 2 || !c.m_setup.m_human;
+    Vector2 from = sub( c.m_pos, mul( c.fwd(), c.roof().z ) );
+    float   reach = c.m_gun->m_range * ( computer ? 0.8f : 1.05f );
+    // Where a car has to be shot at from here so that the bullet meets it.
+    auto lead = [&]( const Car &o ) {
+        Vector2 d = sub( o.m_pos, from );
+        return add( d, mul( sub( o.m_vel, c.m_vel ), len( d ) / std::max( 30.0f, c.m_gun->m_speed ) ) );
+    };
+    int   best = -1;
+    float score = 1e9f, want = in.m_aim;
+    for ( size_t k = 0; k < m_cars.size(); ++k )
+    {
+        const Car &o = m_cars[k];
+        if ( (int)k == i || o.m_wrecked || o.m_gone || o.m_collected ) continue;
+        Vector2 d = lead( o );
+        float   dl = len( d );
+        if ( dl > reach ) continue;
+        float off = std::fabs( wrapRad( headingOf( d ) - ( computer ? c.m_turret : in.m_aim ) ) );
+        if ( !computer && ( !in.m_aimed || off > 0.2f ) ) continue;
+        float s = computer ? dl * ( 1.0f + 0.5f * off ) * ( (int)k == c.m_gunLock ? 0.7f : 1.0f ) * ( o.m_setup.m_player ? 1.3f : 1.0f ) : off;
+        if ( s >= score ) continue;
+        score = s;
+        best = (int)k;
+    }
+    c.m_gunLock = best;
+    if ( computer )
+    {
+        in.m_aimed = best >= 0;
+        in.m_fire = false;
+    }
+    if ( best >= 0 )
+    {
+        // A person points at it roughly, the gun does the sums; close to it the help is whole, farther off it fades.
+        float to = headingOf( lead( m_cars[(size_t)best] ) );
+        want = computer ? to : in.m_aim + wrapRad( to - in.m_aim ) * clampf( ( 0.2f - score ) / 0.08f, 0.0f, 1.0f );
+    }
+    if ( in.m_aimed )
+    {
+        float off = wrapRad( want - c.m_turret ), most = ( computer ? 3.5f : 9.0f ) * Dt;
+        c.m_turret = wrapRad( c.m_turret + clampf( off, -most, most ) );
+        if ( computer )
+        {
+            c.m_gunBurst -= Dt;
+            if ( c.m_gunBurst < -0.5f - 0.7f * ( 1.0f - c.m_setup.m_gunnerSkill ) && std::fabs( off ) < 0.12f ) c.m_gunBurst = 0.9f;
+            in.m_fire = c.m_gunBurst > 0;
+        }
+    }
+}
+
 void World::fire( int i )
 {
     // The front gear flies like a rocket: the rocket finds its target and blows up, the harpoon's hook goes nearly
@@ -1295,19 +1352,22 @@ void World::fire( int i )
     Rocket rk;
     rk.m_kind = kind;
     rk.m_owner = i;
-    rk.m_head = c.m_head;
-    rk.m_pos = add( c.m_pos, mul( c.fwd(), c.m_len * 0.5f + 0.5f ) );
+    // The second person throws it from the roof, whichever way the gun points.
+    float   head = c.m_setup.m_gunner == 1 ? c.m_turret : c.m_head;
+    Vector2 way = headingDir( head );
+    rk.m_head = head;
+    rk.m_pos = add( c.m_pos, mul( way, c.m_len * 0.5f + 0.5f ) );
     rk.m_damage = def.m_damage * c.m_dmgDealt;
     rk.m_radius = def.m_radius;
     rk.m_speed = def.m_speed;
     rk.m_turn = def.m_turn * Deg;
-    rk.m_vel = add( mul( c.fwd(), 25.0f ), c.m_vel );
+    rk.m_vel = add( mul( way, 25.0f ), c.m_vel );
     float reach = 140.0f;
     if ( kind != FrontE::ROCKET )
     {
         // Thrown, not driven: its speed comes on top of the car's.
         rk.m_speed += std::max( 0.0f, c.speed() );
-        rk.m_vel = mul( c.fwd(), rk.m_speed );
+        rk.m_vel = mul( way, rk.m_speed );
         rk.m_life = def.m_life;
         reach = 45.0f;
     }
@@ -1319,7 +1379,7 @@ void World::fire( int i )
         Vector2 d = sub( o.m_pos, c.m_pos );
         float   dl = len( d );
         if ( dl > reach ) continue;
-        float ang = std::fabs( wrapRad( headingOf( d ) - c.m_head ) );
+        float ang = std::fabs( wrapRad( headingOf( d ) - head ) );
         if ( ang > cone ) continue;
         float score = dl * ( 1.0f + ang * 3.0f );
         if ( score < bestScore )

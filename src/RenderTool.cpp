@@ -188,6 +188,8 @@ int toolShot( const Options &opt )
     World                 world;
     std::vector<CarSetup> field = testField( opt.value( "--car" ) );
     for ( CarSetup &s : field ) s.m_hpShare = opt.num( "--hurt", 1.0f );   // every car this damaged from the start
+    if ( opt.has( "--gunner" ) )
+        for ( CarSetup &s : field ) s.m_gunner = 2;   // somebody at a gun on every roof
     if ( std::string boss = opt.value( "--boss" ); !boss.empty() )
     {
         field[0].m_car = boss;

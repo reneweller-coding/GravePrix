@@ -44,6 +44,9 @@ struct CarInput
     bool  m_cycle = false;     ///< the next rear gear (pressed)
     bool  m_cycleFront = false;   ///< the next front gear (pressed)
     bool  m_horn = false;      ///< pressed
+    // The second person on the roof (CarSetup::m_gunner 1): then fire and gear are theirs.
+    bool  m_aimed = false;     ///< they point somewhere
+    float m_aim = 0.0f;        ///< the way on the ground (as Car::m_head)
 };
 
 /** @brief A car's panels that come off: front bumper, rear bumper, bonnet, left door, right door, boot lid. */
@@ -81,6 +84,8 @@ struct CarSetup
     int         m_plating = 0;         ///< armour plates
     float       m_hpShare = 1.0f;      ///< starts damaged (sabotage)
     float       m_skill = 0.6f, m_aggression = 0.5f, m_weapons = 0.5f;   ///< computer drivers
+    int         m_gunner = 0;      ///< somebody at a gun on the roof that turns: 1 the second person (or a computer for them), 2 a hired one
+    float       m_gunnerSkill = 0.6f;   ///< how well a computer aims it
     bool        m_boss = false;    ///< a champion's monster in the showdown: it fights in stages (Boss.cpp)
     int         m_grudge = 0;      ///< 0..3: how much this rival wants the player dead (a feud)
     float       m_novice = 0.0f;   ///< 0..1: a beginner's late, wide steering and misjudged corners (tests)
@@ -196,6 +201,10 @@ struct Car
     // player (1 its own pace), where its turret points, its clocks.
     int             m_stage = -1;
     const StageDef *m_st = nullptr;
+    float           m_turretHead = 0.0f, m_gunBurst = 0.0f;   ///< the car's heading when the turret last turned; the hired gunner's bursts
+    int             m_gunLock = -1;                           ///< the car it is on
+    bool    turret() const { return m_setup.m_gunner > 0 || ( m_st && !m_st->m_turret.empty() ); }   ///< the gun turns by itself
+    Vector3 roof() const { return m_st && m_st->m_hasRoof ? m_st->m_mountRoof : m_def->m_mountRoof; }
     const std::string &model() const { return m_st ? m_st->m_model : m_def->m_model; }   ///< what it looks like now
     float           m_stageAt = -100.0f, m_hunt = 1.0f, m_turret = 0.0f;
     float           m_dropIn = 3.0f, m_throwIn = 4.0f, m_nitroIn = 6.0f, m_burst = 0.0f, m_scytheIn = 0.0f, m_trailAt = 0.0f;
@@ -584,6 +593,7 @@ private:
     void pickups();
     void movers();
     void venueThings();   ///< planes, engines, the ice, the light (Places.cpp)
+    void gunner( int i, CarInput &in );   ///< the gun on the roof follows a stick, a mouse or a computer
     // The champions' monsters (Boss.cpp).
     void  bossInit( int i );
     void  bossMatch();   ///< the monster is about as quick as the player's car, whatever that is
