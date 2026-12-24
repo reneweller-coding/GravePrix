@@ -57,6 +57,7 @@ track prv_noman
   title "Niemandsland" title_en "No Man's Lap"
   venue proving
   laps 5
+  weather rain lap=2
   width 16
   shoulder 3
   reverse 1

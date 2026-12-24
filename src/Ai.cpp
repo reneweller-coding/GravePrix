@@ -58,7 +58,7 @@ float World::cornerSpeed( int i, const TrackPos &tp, float corner, float &decel 
     {
         const TrackSample &s = T.m_s[( tp.m_i + k ) % n];
         float g = gripOf( s.m_surface, s.m_lineGrip ) *
-                  ( surfaceLoose( s.m_surface ) ? 1.0f + RutGrip * rut( ( tp.m_i + k ) % n, s.m_line ) : 1.0f - 0.16f * m_wetness );
+                  ( surfaceLoose( s.m_surface ) ? 1.0f + RutGrip * rut( ( tp.m_i + k ) % n, s.m_line ) : 1.0f - WetGrip * wetAt( ( tp.m_i + k ) % n, s.m_line ) );
         gMin = std::min( gMin, g );
         float dec = decelFull * ( 0.45f + 0.55f * std::min( gMin, 1.0f ) );
         float vmax = std::sqrt( side * g / std::max( s.m_lineCurv, 1e-4f ) );
@@ -87,7 +87,7 @@ void World::speedPlan( int i, float corner, std::vector<float> &plan ) const
     for ( int k = 0; k < n; ++k )
     {
         const TrackSample &s = T.m_s[k];
-        float g = gripOf( s.m_surface, s.m_lineGrip ) * ( surfaceLoose( s.m_surface ) ? 1.0f : 1.0f - 0.16f * m_wetness );
+        float g = gripOf( s.m_surface, s.m_lineGrip ) * ( surfaceLoose( s.m_surface ) ? 1.0f : 1.0f - WetGrip * wetAt( k, s.m_line ) );
         dec[k] = decelFull * ( 0.45f + 0.55f * std::min( g, 1.0f ) );
         plan[k] = std::min( c.m_top, std::sqrt( side * g / std::max( s.m_lineCurv, 1e-4f ) ) );
     }

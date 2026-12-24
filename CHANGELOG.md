@@ -18,6 +18,10 @@ Eight more ideas:
 - **Two in one car:** one drives, the other stands in the roof at a gun that turns all the way round, and throws the
   traps, the harpoon and the wreaths. With a second pad or the mouse, in quick races (*Players: 2 in one car*) and in
   the career (*Options, Controls*).
+- **Dirt on the cars:** mud, dust, snow and soot collect during the race, scratches stay where metal met metal, rain and
+  deep water wash the dirt off. Dented sheet mirrors like crumpled metal instead of in squares.
+- **Showers end:** rain that comes during a race stops a lap later. The road dries first where the cars drive, and that
+  line holds better; wet roads throw a mist up behind the wheels. Showers on three more tracks.
 
 Eight ideas for more weight, more light and a track that does not stay the same:
 

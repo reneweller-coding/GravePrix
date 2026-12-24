@@ -288,14 +288,27 @@ uniform vec4 envWay;       // the way the rows of lights run (x, z), their dista
 uniform vec4 tint;
 uniform float emitBoost;
 uniform float specular;
+uniform vec4 grime;        // dirt on the paint: its colour and how much
+uniform vec4 scars;        // scratches down to the metal: front, right, rear, left
 uniform float dent;        // 0 whole .. 1 a wreck: dented panels and soot
-uniform vec4 dentFrame;    // the car's x, z and the cosine and sine of its turn (the dents stay on the car)
 out vec4 finalColor;
 vec3 hash33( vec3 p )
 {
     p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) );
     p += dot( p, p.yxz + 33.33 );
     return fract( ( p.xxy + p.yxx ) * p.zyx );
+}
+float blot( vec3 p )
+{
+    vec3 i = floor( p ), f = fract( p );
+    f = f * f * ( 3.0 - 2.0 * f );
+    float s = 0.0;
+    for ( int k = 0; k < 8; ++k )
+    {
+        vec3 o = vec3( k & 1, ( k >> 1 ) & 1, k >> 2 ), m = mix( 1.0 - f, f, o );
+        s += hash33( i + o + 9.0 ).x * m.x * m.y * m.z;
+    }
+    return s;
 }
 int panelOf( vec3 l )
 {
@@ -331,18 +344,44 @@ void main()
     vec3 albedo = fragColor.rgb * tint.rgb;
     if ( dent > 0.0 && fragColor.a < 0.5 )
     {
-        vec2 d2 = fragPos.xz - dentFrame.xy;
-        vec3 lp = vec3( d2.x * dentFrame.z + d2.y * dentFrame.w, fragPos.y, -d2.x * dentFrame.w + d2.y * dentFrame.z );
-        vec3 h = hash33( floor( lp * 2.6 ) + 3.1 );
-        float amt = dent * step( 1.0 - dent * 0.85, h.x );
-        n = normalize( n + ( h - 0.5 ) * amt * 1.3 );
-        float soot = smoothstep( 0.45, 0.9, hash33( floor( lp * 1.4 ) + 7.7 ).y ) * dent;
+        // Crumpled sheet: the normal bends over hollows a hand to an arm wide, soot lies in clouds.
+        vec3 lp = fragLocal + 0.35 * blot( fragLocal * 1.9 + 41.0 );
+        vec3 h = vec3( blot( lp * 3.4 + 3.1 ), blot( lp * 3.4 + 13.7 ), blot( lp * 3.4 + 27.3 ) );
+        float amt = dent * smoothstep( 0.80 - dent * 0.62, 0.95 - dent * 0.55, blot( lp * 1.5 + 5.0 ) + 0.12 );
+        n = normalize( n + ( h - 0.5 ) * amt * 2.6 );
+        float soot = smoothstep( 0.40, 0.75, blot( lp * 1.6 + 7.7 ) ) * dent;
         albedo *= 1.0 - soot * 0.65;
     }
-    float em = fragColor.a;
-    vec3 col = lighting( fragPos, n, albedo, specular, 40.0 );
+    float em = fragColor.a, shine = gloss, sp = specular;
+    if ( em < 0.5 && dot( scars, vec4( 1.0 ) ) > 0.01 )
+    {
+        // Scratches: long lines along the flanks, across nose and tail, down to the bare metal.
+        vec3  l = vec3( fragLocal.x / carBox.x, fragLocal.y, fragLocal.z / carBox.z );
+        float front = smoothstep( 0.72, 0.98, -l.z ) * scars.x, rear = smoothstep( 0.72, 0.98, l.z ) * scars.z;
+        float side = smoothstep( 0.60, 0.95, abs( l.x ) ) * ( l.x > 0.0 ? scars.y : scars.w );
+        float lines = side > max( front, rear ) ? blot( vec3( fragLocal.x * 26.0, l.y * 26.0, fragLocal.z * 1.3 ) ) : blot( vec3( fragLocal.x * 1.6, l.y * 26.0, fragLocal.z * 26.0 ) );
+        float much = max( side, max( front, rear ) ) * ( 0.6 + 0.8 * blot( fragLocal * 1.7 + 4.0 ) );
+        float bare = smoothstep( 1.0 - 0.62 * much, 1.10 - 0.62 * much, lines + 0.12 );
+        albedo = mix( albedo, vec3( 0.42, 0.41, 0.40 ), bare );
+        albedo *= 1.0 - 0.35 * much * smoothstep( 0.45, 0.7, lines ) * ( 1.0 - bare );
+        shine *= 1.0 - 0.6 * bare;
+    }
+    if ( grime.a > 0.01 && em < 0.5 )
+    {
+        // Dirt: thick on the sills and behind, splashes on the roof; it takes the shine away.
+        float h = fragLocal.y / carBox.y, zn = fragLocal.z / carBox.z;
+        vec3  q = fragLocal + 0.55 * vec3( blot( fragLocal * 1.7 + 3.0 ), blot( fragLocal * 1.7 + 17.0 ), blot( fragLocal * 1.7 + 31.0 ) );
+        float b = 0.45 * blot( q * 2.3 ) + 0.33 * blot( q * 5.9 ) + 0.22 * blot( q * 14.0 );
+        float cover = grime.a * ( 0.50 + 0.55 * ( 1.0 - smoothstep( 0.1, 0.8, h ) ) + 0.22 * smoothstep( -0.2, 1.0, zn ) + 0.12 * smoothstep( 0.4, 1.0, abs( fragLocal.x / carBox.x ) ) );
+        float film = min( cover * 0.62, 0.62 ) * ( 0.55 + 0.8 * b ), caked = smoothstep( 0.71 - 0.64 * cover, 0.93 - 0.64 * cover, b + 0.06 ) * 0.92;
+        float k = max( film, caked );
+        albedo = mix( albedo, grime.rgb * ( 0.78 + 0.45 * b ), k );
+        shine *= 1.0 - 0.9 * k;
+        sp *= 1.0 - 0.8 * k;
+    }
+    vec3 col = lighting( fragPos, n, albedo, sp, 40.0 );
     col += fragColor.rgb * em * emitBoost;
-    if ( gloss > 0.0 && em < 0.5 )
+    if ( shine > 0.0 && em < 0.5 )
     {
         float code = em * 255.0;
         float how = code > 3.5 ? 0.75 : code > 1.5 ? 0.4 : 0.12;
@@ -351,7 +390,7 @@ void main()
         vec3  env = mirrored( fragPos, n, v );
         if ( code > 3.5 ) env *= albedo * 1.6;
         // What is mirrored takes the place of a part of the paint's own light: the colour stays deep.
-        float k = gloss * ( how + ( 1.0 - how ) * 0.4 * edge );
+        float k = shine * ( how + ( 1.0 - how ) * 0.4 * edge );
         col = col * ( 1.0 - 0.7 * k ) + env * k;
     }
     col = mix( col, vec3( 2.2, 2.1, 2.0 ), tint.a );
@@ -384,6 +423,8 @@ uniform vec4 iceAt[8];        // where (x, z), how wide, how cracked (0..1; 2 an
 uniform float time;
 uniform sampler2D rutMap;     // what the tyres dug into loose ground
 uniform vec4 rutK;            // the map's corner, 1 / its size, a point of it (share)
+uniform sampler2D dryMap;     // across the road and along the lap: how dry the wheels have driven it
+uniform float dryK;           // whether it counts
 out vec4 finalColor;
 // A hash without sin(): stays smooth far from the origin (the sin hash turns blocky at large world coordinates).
 float hash( vec2 p )
@@ -831,11 +872,17 @@ void main()
     }
     if ( role == 3 ) col *= 0.82 + 0.18 * rim;   // thin and damp at the edge
     // Rain: hard ground darkens and shines, puddles gather in the hollows.
-    float wetness = wet * hard;
+    float wetHere = wet;
+    if ( dryK > 0.0 && role == 0 )
+    {
+        float d = textureLod( dryMap, vec2( lat / halfW * 0.5 + 0.5, s / roadK.x ), 0.0 ).r;
+        wetHere *= 1.0 - smoothstep( 0.12, 0.70, d + ( noise( w * 0.9 ) - 0.5 ) * 0.34 + ( fine - 0.5 ) * 0.12 );
+    }
+    float wetness = wetHere * hard;
     if ( wet > 0.0 && role != 2 )
     {
-        float pud = smoothstep( 0.6, 0.7, fbm( w * 0.11 + 3.0 ) ) * wet;
-        col *= 1.0 - 0.3 * wetness - 0.2 * pud;
+        float pud = smoothstep( 0.6, 0.7, fbm( w * 0.11 + 3.0 ) ) * smoothstep( 0.0, 0.5, wetHere );   // they stay longest
+        col *= 1.0 - ( 0.3 + 0.18 * dryK ) * wetness - 0.2 * pud;
         spec = max( spec, 0.35 * wetness + 1.3 * pud );
         rough = mix( rough, 150.0, max( wetness * 0.6, pud ) );
         if ( pud > 0.1 )
@@ -902,7 +949,7 @@ void main()
             sum += texture( reflMap, uv + vec2( wob * t, t * reflK.w ) ).rgb * ( 1.0 - t ) * ( 1.0 - t );
         }
         sum = min( sum * 0.24, vec3( 1.3 ) );
-        lit += sum * reflK.x * hard * mix( 0.45, 1.0, pud );
+        lit += sum * reflK.x * hard * mix( 0.45, 1.0, pud ) * ( wetHere / max( wet, 0.001 ) );
     }
     finalColor = vec4( fogged( lit, fragPos ), 1.0 );
 }
@@ -1356,6 +1403,7 @@ void makeShared()
         }
         setInt( g.m_surface, "noiseMap", 14 );
         setInt( g.m_surface, "fbmMap", 15 );
+        setInt( g.m_surface, "dryMap", 7 );
     }
     g.m_litMat = LoadMaterialDefault();
     g.m_litMat.shader = g.m_lit;
@@ -1699,6 +1747,10 @@ void Renderer::clearTrack()
     if ( m_contact.id ) UnloadRenderTexture( m_contact );
     if ( m_ruts.id ) UnloadRenderTexture( m_ruts );
     m_ruts = {};
+    if ( m_dryTex.id ) UnloadTexture( m_dryTex );
+    m_dryTex = {};
+    m_dryTimer = 0.0f;
+    m_grime.clear();
     m_digs.clear();
     m_contact = {};
     m_contactRect = { 0, 0, 0, 0 };
@@ -2381,7 +2433,7 @@ void Renderer::setSlogan( const std::string &text )
 void Renderer::setAnimUniforms( const World *w, float joy )
 {
     // The venue's wind, stronger when rain came during the race; it blows the way the rain falls.
-    float   strength = clampf( m_windBase + m_wetRace * 0.35f, 0.0f, 1.0f );
+    float   strength = clampf( m_windBase + m_rainRace * 0.35f, 0.0f, 1.0f );
     Vector4 wind = { 0.447f, 0.894f, strength, 0.0f };
     Vector4 cars[8] = {};
     int     n = 0;
@@ -2779,7 +2831,6 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
         setVec4( g.m_lit, "tint", { k, k * 0.92f, k * 0.86f, 0 } );
         setFloat( g.m_lit, "specular", pc.m_wreck ? 0.05f : 0.6f );
         setFloat( g.m_lit, "dent", pc.m_wreck ? 1.0f : 0.0f );
-        setVec4( g.m_lit, "dentFrame", { stepX[i], 0, std::cos( yaw ), std::sin( yaw ) } );
         setVec3( g.m_lit, "envTop", { 0.10f, 0.10f, 0.16f } );
         setVec3( g.m_lit, "envSide", { 0.06f, 0.05f, 0.06f } );
         setVec3( g.m_lit, "envLampA", { 1.3f, 1.1f, 0.85f } );
@@ -3652,6 +3703,7 @@ void Renderer::events( const World &w )
         case EvE::WALL:
         {
             int n = (int)clampf( e.m_power * 0.6f, 2, 14 );
+            for ( int who : { e.m_car, e.m_other } ) scratch( w, who, e.m_pos, clampf( e.m_power * 0.022f, 0.05f, 0.5f ) );
             puff( at, n, 6.0f + e.m_power * 0.3f, 0.35f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.4f, T_SPARK, true );
             if ( e.m_power > 12 ) puff( at, 3, 2.0f, 1.2f, { 90, 86, 80, 150 }, { 90, 86, 80, 0 }, 1.2f, T_SMOKE, false );
             // Chips of paint from both cars and a spray of glass.
@@ -3669,6 +3721,7 @@ void Renderer::events( const World &w )
             break;
         }
         case EvE::SCRAPE:
+            scratch( w, e.m_car, e.m_pos, 0.10f );
             puff( at, 2, 6.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 90, 10, 0 }, 0.3f, T_SPARK, true );
             break;
         case EvE::PART:
@@ -3718,6 +3771,8 @@ void Renderer::events( const World &w )
         case EvE::EXPLODE:
         {
             float r = e.m_power;
+            for ( size_t k = 0; k < w.m_cars.size() && k < m_grime.size(); ++k )   // soot on whoever is near
+                if ( float d = std::sqrt( dist2( w.m_cars[k].m_pos, e.m_pos ) ); d < r * 1.6f ) m_grime[k].add( { 0.022f, 0.020f, 0.018f }, 0.45f * ( 1.0f - d / ( r * 1.6f ) ) );
             puff( { at.x, 1.0f, at.z }, (int)( 6 + r * 2 ), r * 2.2f, r * 0.45f, { 255, 240, 200, 255 }, { 255, 70, 10, 0 }, 0.5f, T_FLAME, true );
             puff( { at.x, 1.0f, at.z }, (int)( 10 + r * 2 ), r * 4.5f, 0.35f, { 255, 230, 160, 255 }, { 255, 80, 10, 0 }, 0.8f, T_SPARK, true );
             puff( { at.x, 1.5f, at.z }, (int)( 5 + r ), r * 0.9f, r * 0.5f, { 50, 46, 42, 220 }, { 70, 66, 60, 0 }, 2.5f, T_SMOKE, false );
@@ -3843,12 +3898,97 @@ void Renderer::events( const World &w )
     }
 }
 
+void Renderer::Grime::add( Vector3 col, float by )
+{
+    by *= 1.0f - m_amt;
+    m_amt += by;
+    float k = clampf( by / std::max( m_amt, 0.02f ) + by * 0.6f, 0.0f, 1.0f );   // the newest lies on top
+    m_col = { lerpf( m_col.x, col.x, k ), lerpf( m_col.y, col.y, k ), lerpf( m_col.z, col.z, k ) };
+}
+
+void Renderer::grime( const World &w, float dt )
+{
+    if ( m_grime.size() != w.m_cars.size() ) m_grime.assign( w.m_cars.size(), Grime() );
+    if ( !m_venue || w.m_phase == World::PhaseE::COUNTDOWN ) return;
+    Vector3 earth = v3( m_venue->m_groundColor );
+    float   rain = std::max( m_rainRace, m_venue->m_weather == "rain" || m_venue->m_weather == "storm" ? 1.0f : 0.0f );
+    for ( size_t i = 0; i < w.m_cars.size(); ++i )
+    {
+        const Car &c = w.m_cars[i];
+        Grime     &q = m_grime[i];
+        if ( c.m_gone || c.m_wrecked || c.m_tow >= 0 ) continue;
+        float sp = len( c.m_vel ), go = dt * clampf( sp / 25.0f, 0.0f, 1.5f ) * ( 1.0f + 1.5f * clampf( c.m_skid, 0, 1 ) );
+        if ( !c.m_air )
+            switch ( c.m_surface )
+            {
+            case SurfaceE::MUD: q.add( { 0.085f, 0.055f, 0.030f }, go * 0.15f ); break;
+            case SurfaceE::SNOW: q.add( { 0.80f, 0.85f, 0.92f }, go * 0.05f ); break;
+            case SurfaceE::DIRT:
+            case SurfaceE::GRASS: q.add( { earth.x * 0.45f + 0.05f, earth.y * 0.42f + 0.03f, earth.z * 0.38f + 0.015f }, go * ( 0.04f + 0.05f * rain ) ); break;
+            case SurfaceE::SAND:
+            case SurfaceE::GRAVEL: q.add( { earth.x * 0.75f, earth.y * 0.72f, earth.z * 0.66f }, go * 0.035f ); break;
+            case SurfaceE::WATER: q.m_amt = std::max( 0.0f, q.m_amt - go * 0.25f ); break;
+            default: break;
+            }
+        // Water from above washes it off, and what the wheels throw up on a wet road.
+        q.m_amt = std::max( 0.0f, q.m_amt - dt * ( 0.022f * rain + ( surfaceLoose( c.m_surface ) ? 0.0f : 0.012f * std::max( m_wet, m_wetRace ) ) ) );
+        // Fire on the bonnet blackens it.
+        if ( c.m_hp < 0.25f * c.m_maxHp ) q.add( { 0.02f, 0.018f, 0.016f }, dt * 0.05f );
+    }
+}
+
+void Renderer::scratch( const World &w, int car, Vector2 at, float by )
+{
+    if ( car < 0 || car >= (int)m_grime.size() || car >= (int)w.m_cars.size() ) return;
+    const Car &c = w.m_cars[(size_t)car];
+    Vector2    d = sub( at, c.m_pos );
+    float      u = dot( d, c.fwd() ) / ( c.m_len * 0.5f ), v = dot( d, c.right() ) / ( c.m_wid * 0.5f );
+    int        side = std::fabs( u ) > std::fabs( v ) ? ( u > 0 ? 0 : 2 ) : v > 0 ? 1 : 3;
+    float     &s = m_grime[(size_t)car].m_scar[side];
+    s = std::min( 1.0f, s + by * ( 1.0f - 0.7f * s ) );
+}
+
+void Renderer::dryLine( const World &w, float dt )
+{
+    m_dryTimer -= dt;
+    if ( !m_track || w.m_dried.empty() || m_dryTimer > 0 ) return;
+    m_dryTimer = 0.25f;
+    // From the ground's lanes (road and shoulders) to the road alone.
+    constexpr int        Wide = 24;
+    int                  n = (int)m_track->m_s.size();
+    std::vector<uint8_t> px( (size_t)( n * Wide ) );
+    for ( int i = 0; i < n; ++i )
+    {
+        const TrackSample &s = m_track->m_s[(size_t)i];
+        for ( int k = 0; k < Wide; ++k )
+        {
+            float lat = ( ( k + 0.5f ) / Wide * 2.0f - 1.0f ) * s.m_half, at = ( lat / ( s.m_half + s.m_shoulder ) * 0.5f + 0.5f ) * World::RutLanes - 0.5f;
+            int   a = std::clamp( (int)std::floor( at ), 0, World::RutLanes - 1 ), b = std::min( a + 1, World::RutLanes - 1 );
+            float t = clampf( at - a, 0, 1 );
+            px[(size_t)( i * Wide + k )] = (uint8_t)lerpf( w.m_dried[(size_t)( i * World::RutLanes + a )], w.m_dried[(size_t)( i * World::RutLanes + b )], t );
+        }
+    }
+    if ( m_dryTex.id )
+    {
+        UpdateTexture( m_dryTex, px.data() );
+        return;
+    }
+    Image img = { px.data(), Wide, n, 1, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE };
+    m_dryTex = LoadTextureFromImage( img );
+    SetTextureFilter( m_dryTex, TEXTURE_FILTER_BILINEAR );
+    rlTextureParameters( m_dryTex.id, RL_TEXTURE_WRAP_S, RL_TEXTURE_WRAP_CLAMP );
+    rlTextureParameters( m_dryTex.id, RL_TEXTURE_WRAP_T, RL_TEXTURE_WRAP_REPEAT );
+}
+
 void Renderer::update( const World &w, float dt )
 {
     m_time += dt;
     ageDebris( w, dt );
     if ( m_track ) pieceEffects( w, dt );
     m_wetRace = w.m_wetness;
+    m_rainRace = w.m_rain;
+    grime( w, dt );
+    dryLine( w, dt );
     m_fogRace = w.m_fogAdd;
     life( w, dt );
     crowdLife( w, dt );
@@ -4044,6 +4184,13 @@ void Renderer::update( const World &w, float dt )
             d.a = 120;
             for ( int n = 0; n < thick; ++n ) puff( behind(), 1, 2.0f, 1.2f, d, { d.r, d.g, d.b, 0 }, 1.0f, T_SMOKE, false );
         }
+        // A wet road: the wheels throw a mist up behind them (none on the line that has dried).
+        float water = loose || c.m_air || m_track->m_arena ? 0.0f : std::max( m_wet, w.wetAt( c.m_hint, c.m_lat ) );
+        if ( water > 0.3f && sp > 12.0f )
+        {
+            unsigned char a = (unsigned char)( 95 * water * clampf( ( sp - 12.0f ) / 25.0f, 0.2f, 1.0f ) );
+            for ( int n = 0; n < thick; ++n ) puff( behind(), 1, 1.6f, 1.3f, { 196, 208, 222, a }, { 210, 220, 232, 0 }, 0.7f, T_SMOKE, false );
+        }
         Vector3 hood = { c.m_pos.x + f.x * c.m_len * 0.25f, 1.0f, c.m_pos.y + f.y * c.m_len * 0.25f };
         float   since = m_rng.range( 0.0f, st );
         Vector3 plume = { hood.x - c.m_vel.x * since, 1.0f + since * 2.0f, hood.z - c.m_vel.y * since };
@@ -4136,12 +4283,12 @@ void Renderer::update( const World &w, float dt )
     if ( m_venue )
     {
         std::string we = m_venue->m_weather;
-        if ( m_wetRace > 0.02f && we != "storm" ) we = "rain";
+        if ( m_rainRace > 0.02f && we != "storm" ) we = "rain";
         Vector2 f = m_view.m_focus;
         float   area = m_view.m_height * 0.9f;
         int     n = 0;
         if ( we == "rain" || we == "storm" )
-            n = (int)std::ceil( ( m_quality == 0 ? 6 : 14 ) * ( m_venue->m_weather == "rain" || m_venue->m_weather == "storm" ? 1.0f : m_wetRace ) );
+            n = (int)std::ceil( ( m_quality == 0 ? 6 : 14 ) * ( m_venue->m_weather == "rain" || m_venue->m_weather == "storm" ? 1.0f : m_rainRace ) );
         else if ( we == "snow" ) n = m_quality == 0 ? 3 : 6;
         else if ( we == "dust" || we == "fog" ) n = m_rng.chance( 0.3f ) ? 1 : 0;
         for ( int k = 0; k < n; ++k )
@@ -4339,6 +4486,7 @@ void Renderer::setLookUniforms()
     setVec3( g.m_surface, "groundA", v3( v ? v->m_groundColor : Color{ 60, 80, 50, 255 } ) );
     setVec3( g.m_surface, "groundB", v3( v ? v->m_groundColor2 : Color{ 80, 70, 50, 255 } ) );
     setFloat( g.m_surface, "wet", std::max( m_wet, m_wetRace ) );
+    setFloat( g.m_surface, "dryK", m_dryTex.id && m_wetRace > m_wet ? 1.0f : 0.0f );
     setFloat( g.m_surface, "time", m_time );
     {
         static const char *styles[] = { "", "junkyard", "desert", "cemetery", "docks", "pass", "swamp", "refinery", "downtown",
@@ -4854,7 +5002,12 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         setVec4( g.m_lit, "tint", { k, k * ( c.m_wrecked ? 0.9f : 1.0f ), k * ( c.m_wrecked ? 0.85f : 1.0f ), c.m_hitFlash * 0.35f } );
         setFloat( g.m_lit, "specular", c.m_wrecked ? 0.05f : 0.6f * ( 0.4f + 0.6f * hp ) );
         setFloat( g.m_lit, "dent", c.m_wrecked ? 1.0f : clampf( ( 1.0f - hp ) * 1.15f, 0, 1 ) );
-        setVec4( g.m_lit, "dentFrame", { c.m_pos.x, c.m_pos.y, std::cos( c.m_head ), std::sin( c.m_head ) } );
+        if ( (size_t)i < m_grime.size() )
+        {
+            const Grime &q = m_grime[(size_t)i];
+            setVec4( g.m_lit, "grime", { q.m_col.x, q.m_col.y, q.m_col.z, q.m_amt } );
+            setVec4( g.m_lit, "scars", { q.m_scar[0], q.m_scar[1], q.m_scar[2], q.m_scar[3] } );
+        }
     }
     if ( m.m_hasBase ) DrawMesh( m.m_base, mat, base );
     if ( m.m_hasHead ) DrawMesh( m.m_head, mat, base );
@@ -4863,6 +5016,8 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     {
         setFloat( g.m_lit, "dent", 0.0f );
         setFloat( g.m_lit, "gloss", 0.0f );
+        setVec4( g.m_lit, "grime", { 0, 0, 0, 0 } );
+        setVec4( g.m_lit, "scars", { 0, 0, 0, 0 } );
         if ( c.m_panels ) setInt( g.m_lit, "partLost", 0 );
     }
     const Mesh &wheel = g.m_forge.wheel();
@@ -4883,7 +5038,9 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         if ( !shadow )
         {
             float k = c.m_wrecked ? 0.3f : 1.0f;
-            setVec4( g.m_lit, "tint", { ws.m_hub.r / 255.0f * k, ws.m_hub.g / 255.0f * k, ws.m_hub.b / 255.0f * k, 0 } );
+            Grime q = (size_t)i < m_grime.size() ? m_grime[(size_t)i] : Grime();
+            float d = 0.8f * std::min( 1.0f, q.m_amt * 1.3f );
+            setVec4( g.m_lit, "tint", { lerpf( ws.m_hub.r / 255.0f, q.m_col.x * 1.6f, d ) * k, lerpf( ws.m_hub.g / 255.0f, q.m_col.y * 1.6f, d ) * k, lerpf( ws.m_hub.b / 255.0f, q.m_col.z * 1.6f, d ) * k, 0 } );
         }
         DrawMesh( wheel, mat, MatrixMultiply( wm, base ) );
     }
@@ -5568,6 +5725,8 @@ void Renderer::render( const World &w, const View &v )
     rlSetClipPlanes( std::max( 1.0, h * 0.25 ), 1200.0 );
     BeginMode3D( m_cam );
     setLookUniforms();
+    rlActiveTextureSlot( 7 );
+    rlEnableTexture( m_dryTex.id );
     rlActiveTextureSlot( 8 );
     rlEnableTexture( m_ruts.texture.id );
     rlActiveTextureSlot( 9 );

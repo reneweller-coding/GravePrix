@@ -438,6 +438,9 @@ public:
      * @return 0 untouched .. 1 a firm track: loose ground then holds up to RutGrip more
      */
     float rut( int sample, float lat ) const;
+    /** @return the water on the road there, 0..1: since the rain stopped the driven line dries first */
+    float wetAt( int sample, float lat ) const;
+    static constexpr float WetGrip = 0.16f;      ///< how much less a wet road holds
     static constexpr float RutGrip = 0.12f;      ///< how much more a firm track holds
 
     /** @return where to drive at a place of the lap instead of a lane that something broken blocks (Setpieces.cpp) */
@@ -561,7 +564,10 @@ public:
     std::vector<int>      m_moverCycle;          ///< each rockfall's last rock
     static constexpr int  RutLanes = 10;         ///< how many lanes across the road and its shoulders the ground remembers
     std::vector<uint8_t>  m_ruts;                ///< per track sample and lane: how firmly loose ground is driven down (0..255)
-    float                 m_wetness = 0.0f;      ///< 0..1: rain that came during the race
+    float                 m_wetness = 0.0f;      ///< 0..1: water on the road from rain that came during the race
+    float                 m_rain = 0.0f;         ///< 0..1: how hard that rain falls now
+    float                 m_rainEnd = -1.0f;     ///< when it stopped (-1 not yet)
+    std::vector<uint8_t>  m_dried;               ///< as m_ruts: how dry the wheels have driven the road since
     float                 m_fogAdd = 0.0f;       ///< fog that came during the race (added density)
     bool                  m_weatherTurned = false;
     std::vector<Event>    m_events;              ///< this step's

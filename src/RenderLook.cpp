@@ -775,7 +775,7 @@ void Renderer::drawBeam()
     // The searchlight in the air: a cone from the helicopter to the spot, faint on a clear night, bright in rain and fog.
     if ( !m_dark || m_flyer.m_kind != 1 || m_beamOn <= 0.01f ) return;
     float haze = ( m_venue && ( m_venue->m_weather == "rain" || m_venue->m_weather == "storm" || m_venue->m_weather == "fog" ) ) ? 1.0f : 0.45f;
-    haze = std::min( 1.0f, haze + m_wetRace * 0.5f + m_fogRace * 4.0f );
+    haze = std::min( 1.0f, haze + m_rainRace * 0.5f + m_fogRace * 4.0f );
     float   a = 0.13f * haze * m_beamOn;
     Vector3 axis = Vector3Subtract( m_beamTo, m_beamFrom );
     Vector3 mid = Vector3Scale( Vector3Add( m_beamFrom, m_beamTo ), 0.5f );

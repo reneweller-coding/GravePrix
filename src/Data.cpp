@@ -398,6 +398,7 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
         {
             t.m_weatherTo = l.arg( 0 );
             t.m_weatherLap = (int)l.num( "lap", 2 );
+            t.m_weatherDry = (int)l.num( "dry", -1 );
         }
         else if ( k == "school" )
         {

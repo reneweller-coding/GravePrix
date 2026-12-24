@@ -84,6 +84,7 @@ track air_vorfeld
   title "Vorfeld" title_en "The Apron"
   venue airport
   laps 4
+  weather rain lap=2
   width 16
   shoulder 3
   reverse 1

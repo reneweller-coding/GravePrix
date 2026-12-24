@@ -176,10 +176,14 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     m_round = 2;   // the first lap sorts the field, nobody goes yet
     m_truck = -1;
     m_crackTime = -1.0f;
+    m_wetness = m_rain = m_fogAdd = 0.0f;   // the weather of the last race is over
+    m_rainEnd = -1.0f;
+    m_weatherTurned = false;
     if ( mode == ModeE::LAST ) m_laps = std::max( 2, (int)cars.size() );   // a lap to sort the field, then one car less with every lap
     m_cars.clear();
     m_bullets.clear();
     m_ruts.clear();
+    m_dried.clear();
     m_rocks.clear();
     m_ropes.clear();
     m_moverCycle.clear();
@@ -699,7 +703,7 @@ void World::physics( Car &c, const CarInput &in, float dt )
         firm = c.m_cut < 0 && c.m_hint >= 0 ? rut( c.m_hint, c.m_lat ) : 0.0f;
         gS = std::min( 1.05f, gS * c.m_offroad * ( 1.0f + RutGrip * firm ) );
     }
-    else gS *= 1.0f - 0.16f * m_wetness;   // rain that came during the race
+    else gS *= 1.0f - WetGrip * ( c.m_cut < 0 ? wetAt( c.m_hint, c.m_lat ) : m_wetness );   // rain that came during the race
     if ( c.m_oilSlip > 0 ) gS *= 0.18f;
     if ( c.m_spiked > 0 ) gS *= 0.55f;
     float drag = surfaceDrag( c.m_surface ) * ( 1.0f - 0.3f * firm ) + ( c.m_spiked > 0 ? 0.12f : 0.0f );
@@ -1940,8 +1944,40 @@ float World::rut( int sample, float lat ) const
     return m_ruts[(size_t)sample * RutLanes + (size_t)lane] / 255.0f;
 }
 
+float World::wetAt( int sample, float lat ) const
+{
+    if ( m_wetness <= 0.0f || m_dried.empty() || sample < 0 || sample >= (int)m_track->m_s.size() ) return m_wetness;
+    const TrackSample &s = m_track->m_s[(size_t)sample];
+    int                lane = std::clamp( (int)( ( lat / ( s.m_half + s.m_shoulder ) * 0.5f + 0.5f ) * RutLanes ), 0, RutLanes - 1 );
+    return m_wetness * ( 1.0f - 0.92f * m_dried[(size_t)sample * RutLanes + (size_t)lane] / 255.0f );
+}
+
 void World::press( Car &c, const TrackPos &tp )
 {
+    // On a road that dries every wheel carries water away: some eight passes and the line is dry.
+    if ( m_rainEnd >= 0 && m_wetness > 0 && !m_track->m_s.empty() && tp.m_cut < 0 && !c.m_air && !surfaceLoose( c.m_surface ) )
+    {
+        if ( m_dried.empty() ) m_dried.assign( m_track->m_s.size() * RutLanes, 0 );
+        const TrackSample &s = m_track->m_s[(size_t)tp.m_i];
+        int                lane = (int)( ( tp.m_lat / ( s.m_half + s.m_shoulder ) * 0.5f + 0.5f ) * RutLanes ), cell = tp.m_i * RutLanes + lane;
+        if ( lane >= 0 && lane < RutLanes && cell != c.m_rutAt )
+        {
+            // A fast car passes over several samples in a step: all of them.
+            int n = (int)m_track->m_s.size(), from = c.m_rutAt >= 0 ? c.m_rutAt / RutLanes : tp.m_i, gap = ( tp.m_i - from + n ) % n;
+            c.m_rutAt = cell;
+            if ( gap > 4 ) gap = 1;
+            for ( int k = 0; k < std::max( 1, gap ); ++k )
+            {
+                int  row = ( tp.m_i - k + n ) % n * RutLanes;
+                auto more = [&]( int l, int by ) {
+                    if ( l >= 0 && l < RutLanes ) m_dried[(size_t)( row + l )] = (uint8_t)std::min( 255, m_dried[(size_t)( row + l )] + by );
+                };
+                more( lane, 32 );
+                more( lane - 1, 13 );
+                more( lane + 1, 13 );
+            }
+        }
+    }
     // Each car that drives over a cell presses it a little firmer, its neighbours less: after a lap of the field the
     // line shows, after two or three it holds as well as it ever will.
     if ( m_track->m_s.empty() || tp.m_cut >= 0 || c.m_air || !surfaceLoose( c.m_surface ) ) return;

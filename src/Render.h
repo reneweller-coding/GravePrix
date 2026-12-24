@@ -306,6 +306,21 @@ private:
     void                    passDay( const World &w );
     float                   lampOn( float at ) const;   ///< 0..1: a lamp that comes on at this share of the night, flickering first
     float                   m_wet = 0.0f;
+    /** @brief What the race leaves on a car's paint: dirt of one colour, scratches at its four sides (docs/DESIGN.md "Dirt"). */
+    struct Grime
+    {
+        Vector3 m_col = { 0.2f, 0.15f, 0.1f };
+        float   m_amt = 0.0f;                    ///< 0 clean .. 1 all over
+        float   m_scar[4] = { 0, 0, 0, 0 };      ///< front, right, rear, left
+        void    add( Vector3 col, float by );    ///< some more of a colour
+    };
+    std::vector<Grime>      m_grime;             ///< per car
+    Texture2D               m_dryTex = {};       ///< the road's cells that the wheels have dried (World::m_dried)
+    float                   m_dryTimer = 0.0f;
+    void                    grime( const World &w, float dt );
+    void                    scratch( const World &w, int car, Vector2 at, float by );
+    void                    dryLine( const World &w, float dt );
+    float                   m_rainRace = 0.0f;   ///< how hard a shower falls now
     float                   m_wetRace = 0.0f, m_fogRace = 0.0f;   ///< weather that came during the race
     std::vector<std::pair<std::string, Matrix>> m_turning;          ///< props whose spin group turns (wheels, carousels)
     struct Debris

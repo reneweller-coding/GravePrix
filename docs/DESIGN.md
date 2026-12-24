@@ -991,6 +991,21 @@ wheel, pedals, nitro and horn. With one pad the driver has pad and keys and the 
 Careers of 30 days (seeds 3 5 7 9, normal): without a gunner league 2.25 on average, with a hired one of skill 0.35 2.5,
 with 0.9 league 1.25 (`--careersim --gunner SKILL`).
 
+## Dirt (`Renderer::Grime`)
+
+Only for the eye. Each car carries dirt of one colour (0..1; the newest lies on top) and scratches at its four sides.
+Loose ground adds its colour with the speed and the slide, an explosion soot, water and rain take it off again. In the
+paint's shader (`grime`, `scars`) it is a film plus caked splashes from warped noise in the car's own frame, thick on the
+sills and behind; it takes the shine away. The dents (`dent`) use the same smooth noise and bend the mirror.
+
+## Showers and the drying line (`World::wetAt`)
+
+`weather rain lap=N dry=M` in a track: it rains from the leader's lap N to M (default N + 1; 0: to the end). `m_rain` is
+what falls, `m_wetness` what lies on the road; after the rain it goes down in 90 s. Each wheel that passes dries its cell
+(`m_dried`, the lanes of `m_ruts`): after some eight passes the line is dry, and `wetAt` gives grip, spray and the computer
+drivers' cornering speed by the place. The road's shader reads the same cells from a small texture (`dryMap`, unit 7).
+`World::init` puts all weather back (up to 1.1.0 a wet race left the next one wet).
+
 ## The day passes (`Renderer::passDay`)
 
 The race's progress (`World::progress`, its leader's) runs the light through five stations: golden evening, sun on the

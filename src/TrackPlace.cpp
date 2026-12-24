@@ -64,6 +64,7 @@ void Track::place( const TrackDef &def, const Catalog &cat )
 {
     m_weatherTo = def.m_weatherTo;
     m_weatherLap = def.m_weatherLap;
+    m_weatherDry = def.m_weatherDry;
     float latSign = ( m_reverse != m_mirror ) ? -1.0f : 1.0f;
     auto  S = [&]( float s ) { return m_reverse ? wrap( m_length - s ) : wrap( s ); };
     for ( const TrackItem &it : def.m_items )

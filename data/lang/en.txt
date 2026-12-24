@@ -651,3 +651,4 @@ Einer fährt, einer steht im Dach an der Kanone: mit dem zweiten Pad oder der Ma
 2 in einem Auto  (Fahrer und Schütze) = 2 in one car  (driver and gunner)
 Schütze, zweites Pad: Stick zielt, RT schießt, LT Heck, RB Bug, LB und B wechseln = Gunner, second pad: stick aims, RT fires, LT rear, RB front, LB and B switch
 Schütze, Maus: zielen, links schießen, rechts Heck, Rad gedrückt Bug, Rad wechselt = Gunner, mouse: aim, left fires, right rear, wheel click front, wheel switches
+Der Regen hört auf. Auf der Linie trocknet es zuerst. = The rain stops. The driven line dries first.

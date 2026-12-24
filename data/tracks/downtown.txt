@@ -93,6 +93,7 @@ track dwn_ueber
   title "Überführung" title_en "Passing Over"
   venue downtown
   laps 5
+  weather rain lap=2
   width 14
   shoulder 2
   reverse 1

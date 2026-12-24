@@ -245,6 +245,7 @@ struct TrackDef
     bool                    m_piece = true;                       ///< and for a place where something breaks
     std::string             m_where;
     std::string             m_weatherTo;      ///< the weather turns to (rain, fog) ...
+    int                     m_weatherDry = -1;   ///< the rain stops when the leader starts this lap (-1 the next but one, 0 never)
     int                     m_weatherLap = 0; ///< ... when the leader starts this lap (0 never)
     float                   m_medals[3] = { 0, 0, 0 };   ///< a driving school exercise: bronze, silver, gold (seconds)
 };

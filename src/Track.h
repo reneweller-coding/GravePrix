@@ -300,6 +300,7 @@ public:
     std::vector<ObstacleSpot> m_obstacles;
     std::vector<MoverSpot>    m_movers;
     std::string               m_weatherTo;      ///< the weather turns (rain, fog) ...
+    int                       m_weatherDry = -1;   ///< the rain stops with this lap (TrackDef::m_weatherDry)
     int                       m_weatherLap = 0; ///< ... at this lap of the leader (0 never)
     std::vector<PatchSpot>    m_patches;
     std::vector<PropSpot>     m_props;

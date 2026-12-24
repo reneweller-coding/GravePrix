@@ -1154,8 +1154,8 @@ void App::raceEvents()
         case EvE::WEATHER:
         {
             if ( e.m_kind <= 1 ) speak( e.m_kind == 0 ? "rain" : "fog" );
-            static const char *words[] = { "Es fängt an zu regnen.", "Nebel zieht auf.", "Das Wetter schlägt um." };
-            m_feed.push_back( { T( words[std::clamp( e.m_kind, 0, 2 )] ), 6.0f } );
+            static const char *words[] = { "Es fängt an zu regnen.", "Nebel zieht auf.", "Das Wetter schlägt um.", "Der Regen hört auf. Auf der Linie trocknet es zuerst." };
+            m_feed.push_back( { T( words[std::clamp( e.m_kind, 0, 3 )] ), 6.0f } );
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             break;
         }
@@ -1455,6 +1455,7 @@ void App::raceSound( float dt )
     if ( v )
     {
         if ( v->m_weather == "rain" || v->m_weather == "storm" ) m_audio.loop( LoopE::RAIN, 0.45f );
+        else if ( m_world.m_rain > 0.02f ) m_audio.loop( LoopE::RAIN, 0.45f * m_world.m_rain );
         if ( v->m_weather == "snow" || v->m_weather == "dust" || v->m_weather == "storm" ) m_audio.loop( LoopE::WIND, 0.35f );
         m_audio.loop( Audio::ambienceOf( v->m_name ), 0.45f );
     }
