@@ -227,6 +227,12 @@ int toolShot( const Options &opt )
                 z.m_life = 9.0f;
                 z.m_r = 0.9f;
                 world.m_hazards.push_back( z );
+                for ( Car &c : world.m_cars )   // the rest of the field out of its way
+                    if ( &c != &a && &c != &b )
+                    {
+                        c.m_pos = t.pointAt( t.wrap( a.m_s - 90.0f - 9.0f * (float)( &c - world.m_cars.data() ) ), 0.0f );
+                        c.m_hint = -1;
+                    }
             }
         }
         r.events( world );
