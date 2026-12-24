@@ -22,6 +22,9 @@ Eight more ideas:
   deep water wash the dirt off. Dented sheet mirrors like crumpled metal instead of in squares.
 - **Showers end:** rain that comes during a race stops a lap later. The road dries first where the cars drive, and that
   line holds better; wet roads throw a mist up behind the wheels. Showers on three more tracks.
+- **Paint shop:** eleven patterns (racing stripes, flames, chequers, a rib cage, a cobweb ...), a starting number, sixteen
+  emblems, four finishes and 26 tins of colour, in the garage and for quick races. A tally of wrecks on the doors, a
+  stroke each. All 46 rivals wear a livery of their own.
 
 Eight ideas for more weight, more light and a track that does not stay the same:
 

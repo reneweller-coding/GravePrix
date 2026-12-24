@@ -461,12 +461,8 @@ void App::garage()
             keys.push_back( gname );
         }
     }
-    else
-    {
-        items.push_back( T( "Links/Rechts: die Farben tauschen (kostenlos)" ) );
-        on.push_back( true );
-    }
-    int pick = menu( items, sel, area, 36, &on );
+    int pick = m_tab == 4 ? -1 : menu( items, sel, area, 36, &on );
+    if ( m_tab == 4 && paintShop( m_career.m_paint, sel, area ) && GetRandomValue( 0, 7 ) == 0 ) m_greeting = greet( "mechanic", "paint" );
     // The description of what is selected.
     std::string desc;
     if ( m_tab == 2 && sel < (int)keys.size() && keys[sel] == "_used" )
@@ -534,24 +530,8 @@ void App::garage()
         ui::panel( r );
         DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, r, { 0, 0 }, 0, WHITE );
     }
-    if ( m_tab == 4 )
-    {
-        int dir = m_in.left() ? -1 : m_in.right() ? 1 : 0;
-        if ( dir )
-        {
-            // Turn the three colours round, or shift the main colour's hue.
-            Paint &p = m_career.m_paint;
-            if ( dir > 0 )
-                std::rotate( p.m_c, p.m_c + 1, p.m_c + 3 );
-            else
-            {
-                Vector3 hsv = ColorToHSV( p.m_c[0] );
-                p.m_c[0] = ColorFromHSV( std::fmod( hsv.x + 30.0f, 360.0f ), std::max( 0.3f, hsv.y ), std::max( 0.25f, hsv.z ) );
-            }
-            sound( SfxE::UI_MOVE );
-        }
-    }
-    hints( m_in.padUsed() ? T( "LB/RB Bereich   ·   A kaufen   ·   B zurück" ) : T( "Q/E Bereich   ·   Eingabe kaufen   ·   Esc zurück" ) );
+    if ( m_tab == 4 ) hints( m_in.padUsed() ? T( "LB/RB Bereich   ·   Links/Rechts ändern   ·   B zurück" ) : T( "Q/E Bereich   ·   Links/Rechts ändern   ·   Esc zurück" ) );
+    else hints( m_in.padUsed() ? T( "LB/RB Bereich   ·   A kaufen   ·   B zurück" ) : T( "Q/E Bereich   ·   Eingabe kaufen   ·   Esc zurück" ) );
     if ( m_in.back() )
     {
         saveCareer();
@@ -594,6 +574,114 @@ void App::garage()
         sound( SfxE::UI_DENY );
         m_greeting = greet( "mechanic", "broke" );
     }
+}
+
+// ---------------------------------------------------------------------------------------------------- the paint shop
+
+namespace
+{
+
+struct Tin
+{
+    const char *m_name;
+    Color       m_c;
+};
+
+/** @brief The tins on the shelf. */
+const Tin Tins[] = {
+    { "Blutrot", { 150, 20, 24, 255 } },        { "Feuerrot", { 212, 36, 28, 255 } },      { "Ziegel", { 160, 82, 45, 255 } },
+    { "Kürbis", { 230, 120, 20, 255 } },        { "Warngelb", { 236, 192, 30, 255 } },     { "Messing", { 190, 150, 64, 255 } },
+    { "Sand", { 204, 182, 132, 255 } },         { "Knochen", { 230, 226, 214, 255 } },     { "Leichentuch", { 250, 250, 248, 255 } },
+    { "Giftgrün", { 80, 226, 40, 255 } },       { "Efeu", { 46, 122, 58, 255 } },          { "Grabmoos", { 62, 78, 42, 255 } },
+    { "Flaschengrün", { 20, 66, 48, 255 } },    { "Türkis", { 42, 178, 168, 255 } },       { "Eisfach", { 150, 214, 226, 255 } },
+    { "Leichenhallenblau", { 40, 84, 156, 255 } }, { "Mitternacht", { 22, 32, 72, 255 } }, { "Trauerviolett", { 92, 34, 116, 255 } },
+    { "Kranzrosa", { 224, 92, 146, 255 } },     { "Magenta", { 206, 20, 128, 255 } },      { "Sargbraun", { 82, 50, 30, 255 } },
+    { "Schlamm", { 104, 88, 62, 255 } },        { "Grundierung", { 112, 112, 118, 255 } }, { "Silber", { 188, 190, 196, 255 } },
+    { "Anthrazit", { 52, 54, 60, 255 } },       { "Bestatterschwarz", { 16, 16, 20, 255 } },
+};
+constexpr int TinCount = (int)( sizeof Tins / sizeof *Tins );
+
+int tinOf( Color c )
+{
+    for ( int i = 0; i < TinCount; ++i )
+        if ( Tins[i].m_c.r == c.r && Tins[i].m_c.g == c.g && Tins[i].m_c.b == c.b ) return i;
+    return -1;
+}
+
+const char *PatternNames[PatternCount] = { "ohne", "Rennstreifen", "Breiter Streifen", "Flammen", "Karos", "Warnstreifen", "Zweifarbig", "Blitz", "Tarnung", "Gerippe", "Spinnennetz", "Trauerflor" };
+const char *EmblemNames[EmblemCount] = { "ohne", "Totenkopf", "Sarg", "Pik", "Schaufeln", "Sense", "Rabe", "Bombe", "Grabstein", "Schwarze Acht", "Kreuz", "Grablicht", "Gebrochenes Herz", "Würfel", "Anker", "Krone", "Katze" };
+const char *CoatNames[CoatCount] = { "Hochglanz", "Metallic", "Matt", "Chrom" };
+
+}   // namespace
+
+bool App::paintShop( Paint &p, int &sel, Rectangle area )
+{
+    struct Row
+    {
+        std::string m_text;
+        Color      *m_tin = nullptr;
+        int        *m_value = nullptr;
+        int         m_from = 0, m_count = 0;
+    };
+    auto tin = [&]( const char *what, Color &c ) { return Row{ std::string( T( what ) ) + T( tinOf( c ) < 0 ? "eigene Mischung" : Tins[tinOf( c )].m_name ), &c }; };
+    Row  rows[] = {
+        tin( "Grundfarbe: ", p.m_c[0] ),
+        tin( "Zweite Farbe: ", p.m_c[1] ),
+        tin( "Dritte Farbe: ", p.m_c[2] ),
+        { std::string( T( "Lack: " ) ) + T( CoatNames[p.m_coat] ), nullptr, &p.m_coat, 0, CoatCount },
+        { std::string( T( "Muster: " ) ) + T( PatternNames[p.m_pattern] ), nullptr, &p.m_pattern, 0, PatternCount },
+        tin( "Farbe des Musters: ", p.m_mark ),
+        { T( "Startnummer: " ) + ( p.m_number ? std::to_string( p.m_number ) : std::string( T( "ohne" ) ) ), nullptr, &p.m_number, 0, 100 },
+        { std::string( T( "Emblem: " ) ) + T( EmblemNames[p.m_emblem] ), nullptr, &p.m_emblem, 0, EmblemCount },
+        tin( "Farbe des Emblems: ", p.m_ink ),
+        { std::string( T( "Strichliste der Abschüsse: " ) ) + T( p.m_tally < 0 ? "aus" : "an" ), nullptr, &p.m_tally, -1, 2 },
+    };
+    std::vector<std::string> items;
+    for ( const Row &r : rows ) items.push_back( r.m_text );
+    int   pick = menu( items, sel, area, 36 );
+    float k = ui::k(), row = 36 * 1.45f * k;
+    for ( size_t i = 0; i < items.size(); ++i )
+        if ( rows[i].m_tin )
+        {
+            Rectangle q = { area.x + area.width - 130 * k, area.y + i * row + 2 * k, 90 * k, 34 * k };
+            DrawRectangleRounded( q, 0.3f, 6, *rows[i].m_tin );
+            DrawRectangleRoundedLinesEx( q, 0.3f, 6, 2 * k, ui::Dim );
+        }
+    int dir = m_in.left() ? -1 : m_in.right() || pick == sel ? 1 : 0;
+    if ( !dir ) return false;
+    Row &r = rows[(size_t)std::clamp( sel, 0, (int)items.size() - 1 )];
+    if ( r.m_tin )
+    {
+        int at = tinOf( *r.m_tin );
+        *r.m_tin = Tins[at < 0 ? 0 : ( at + dir + TinCount ) % TinCount].m_c;
+    }
+    else
+        *r.m_value = r.m_from + ( std::min( *r.m_value, r.m_from + r.m_count - 1 ) - r.m_from + dir + r.m_count ) % r.m_count;
+    sound( SfxE::UI_MOVE );
+    return true;
+}
+
+void App::paintScreen()
+{
+    // The paint shop for the quick race's own car.
+    backdrop();
+    float k = ui::k();
+    header( T( "Lackierwerkstatt" ) );
+    paintShop( m_set.m_paint, m_sel[(int)ScreenE::PAINT], { 96 * k, 230 * k, 940 * k, 640 * k } );
+    std::vector<std::string> cars;
+    for ( const std::string &c : g_data.m_carOrder )
+        if ( g_data.m_cars.at( c ).m_class < 6 ) cars.push_back( c );
+    const CarDef *cd = cars.empty() ? nullptr : g_data.car( cars[(size_t)std::clamp( m_qCar, 0, (int)cars.size() - 1 )] );
+    m_show.showroom( cd ? cd->m_model : "?", m_set.m_paint, m_time * 0.5f, 6.5f );
+    const Texture2D &t = m_show.texture();
+    Rectangle        r = { GetScreenWidth() - 860 * k, 200 * k, 800 * k, 600 * k };
+    ui::panel( r );
+    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, r, { 0, 0 }, 0, WHITE );
+    hints( m_in.padUsed() ? T( "Links/Rechts ändern   ·   B zurück" ) : T( "Links/Rechts ändern   ·   Esc zurück" ) );
+    if ( !m_in.back() ) return;
+    saveSettings();
+    sound( SfxE::UI_BACK );
+    go( ScreenE::QUICK );
 }
 
 // ---------------------------------------------------------------------------------------------------- the black market

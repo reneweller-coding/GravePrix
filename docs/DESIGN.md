@@ -998,6 +998,16 @@ Loose ground adds its colour with the speed and the slide, an explosion soot, wa
 paint's shader (`grime`, `scars`) it is a film plus caked splashes from warped noise in the car's own frame, thick on the
 sills and behind; it takes the shine away. The dents (`dent`) use the same smooth noise and bend the mirror.
 
+## Liveries (`Livery.cpp`)
+
+`Paint` carries more than three colours: a pattern, a number, an emblem, a coat (gloss, metallic, matt, chrome) and the
+tally of wrecks. `Renderer::livery` draws a car's cell (512 x 512 of one texture: the top seen from above, then the two
+flanks, each readable from outside) in metres, only when something on it changed; a wreck adds a stroke at once. The
+paint's shader (`decalMap`, unit 6) lays it over the panels whose colour's alpha is 1 (`Forge::glbMesh` marks the painted
+ones), from above or from the side by the model's own normal; dents, scratches and dirt come on top. The number sits on
+the roof, or behind it when the sponsor, a coffin or a gunner is there. Rivals: `livery PATTERN EMBLEM NUMBER coat= mark=`
+in data/rivals.txt; the emblems come from `tools/make_emblems.py`. The champions' monsters keep their own paint.
+
 ## Showers and the drying line (`World::wetAt`)
 
 `weather rain lap=N dry=M` in a track: it rains from the leader's lap N to M (default N + 1; 0: to the end). `m_rain` is

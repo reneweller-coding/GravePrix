@@ -349,6 +349,21 @@ private:
     static constexpr int         Panels = PanelCount;
     std::map<std::string, Panel> m_panelMeshes;   ///< by car model, panel and paint
     static int     panelAt( Vector3 l, Vector4 box );
+    // The liveries (Livery.cpp): a cell for each car in one texture.
+    RenderTexture2D          m_decals = {};
+    Texture2D                m_emblems = {};
+    std::vector<std::string> m_liveryKey;         ///< what each cell shows
+    static constexpr int     LiveryCells = 12;
+    /**
+     * @brief Paints a car's cell if something on it changed.
+     * @param[in] slot       the cell (the car in the race)
+     * @param[in] d          the car
+     * @param[in] p          its paint
+     * @param[in] tally      wrecks to show on the doors
+     * @param[in] roofTaken  something stands on the roof: the number goes behind it
+     */
+    void livery( int slot, const CarDef &d, const Paint &p, int tally, bool roofTaken );
+    void wearLivery( int slot, const CarDef &d, const Paint &p, float gloss );   ///< for the next body drawn; slot -1: none again
     static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
     const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
     void           throwPanel( const Car &c, int panel );

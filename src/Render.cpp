@@ -129,6 +129,7 @@ out vec4 fragColor;
 out vec2 fragUV;
 out vec2 fragUV2;
 out vec3 fragLocal;      // the point in the model's own space (a car's panels, its dents)
+out vec3 fragLocalN;     // and its normal there (a car's livery)
 )";
 
 const char *LitVsMain = R"(
@@ -136,6 +137,7 @@ void main()
 {
     vec3 p = vertexPosition, n = vertexNormal;
     fragLocal = vertexPosition;
+    fragLocalN = vertexNormal;
     animate( p, n );
     fragPos = ( matModel * vec4( p, 1.0 ) ).xyz;
     fragNormal = normalize( ( matNormal * vec4( n, 0.0 ) ).xyz );
@@ -274,6 +276,10 @@ in vec3 fragPos;
 in vec3 fragNormal;
 in vec4 fragColor;
 in vec3 fragLocal;
+in vec3 fragLocalN;
+uniform sampler2D decalMap;   // the liveries (Livery.cpp), a cell for each car: 1/4 x 1/3 of it
+uniform vec4 decal;           // the cell's corner, its points a metre, on
+uniform vec4 coat;            // the paint's mirror, flakes in it, chrome
 // A car's panels (Renderer::panelAt): the ones lost are not drawn on the car; a part lying on the road is one alone.
 uniform int partLost;      // a bit for each panel gone
 uniform int partOnly;      // 0 the whole model, k + 1: only panel k
@@ -342,6 +348,28 @@ void main()
     }
     vec3 n = normalize( fragNormal );
     vec3 albedo = fragColor.rgb * tint.rgb;
+    bool painted = abs( fragColor.a * 255.0 - 1.0 ) < 0.5;
+    if ( painted && decal.w > 0.0 )
+    {
+        // The livery: seen from above, or from the side on the flanks.
+        vec3  ln = normalize( fragLocalN );
+        float a = clamp( fragLocal.z / carBox.z * 0.5 + 0.5, 0.002, 0.998 ), foot = max( length( dFdx( fragLocal ) ), length( dFdy( fragLocal ) ) );
+        vec2  at = vec2( -1.0 );
+        if ( ln.y > 0.5 ) at = vec2( a, ( 0.5 - clamp( fragLocal.x / carBox.x * 0.5, -0.49, 0.49 ) ) * 0.5 );
+        else if ( abs( ln.x ) > 0.45 )
+        {
+            float h = 1.0 - clamp( fragLocal.y / carBox.y, 0.01, 0.99 );
+            at = ln.x < 0.0 ? vec2( a, 0.5 + h * 0.25 ) : vec2( 1.0 - a, 0.75 + h * 0.25 );
+        }
+        if ( at.x >= 0.0 )
+        {
+            vec2 q = decal.xy + at * vec2( 0.25, 1.0 / 3.0 );
+            vec4 d = textureLod( decalMap, vec2( q.x, 1.0 - q.y ), clamp( log2( max( foot * decal.z, 1.0 ) ), 0.0, 5.0 ) );
+            albedo = albedo * ( 1.0 - d.a ) + d.rgb * tint.rgb;
+        }
+        if ( coat.y > 0.0 )   // flakes, seen only from near
+            albedo *= 1.0 + coat.y * ( hash33( floor( fragLocal * 70.0 ) ).x - 0.45 ) * 0.6 * ( 1.0 - smoothstep( 0.004, 0.014, foot ) );
+    }
     if ( dent > 0.0 && fragColor.a < 0.5 )
     {
         // Crumpled sheet: the normal bends over hollows a hand to an arm wide, soot lies in clouds.
@@ -384,11 +412,11 @@ void main()
     if ( shine > 0.0 && em < 0.5 )
     {
         float code = em * 255.0;
-        float how = code > 3.5 ? 0.75 : code > 1.5 ? 0.4 : 0.12;
+        float how = code > 3.5 ? 0.75 : code > 1.5 ? 0.4 : painted ? coat.x : 0.12;
         vec3  v = normalize( camPos - fragPos );
         float edge = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
         vec3  env = mirrored( fragPos, n, v );
-        if ( code > 3.5 ) env *= albedo * 1.6;
+        if ( code > 3.5 || ( painted && coat.z > 0.5 ) ) env *= albedo * 1.6;
         // What is mirrored takes the place of a part of the paint's own light: the colour stays deep.
         float k = shine * ( how + ( 1.0 - how ) * 0.4 * edge );
         col = col * ( 1.0 - 0.7 * k ) + env * k;
@@ -1404,6 +1432,7 @@ void makeShared()
         setInt( g.m_surface, "noiseMap", 14 );
         setInt( g.m_surface, "fbmMap", 15 );
         setInt( g.m_surface, "dryMap", 7 );
+        setInt( g.m_lit, "decalMap", 6 );
     }
     g.m_litMat = LoadMaterialDefault();
     g.m_litMat.shader = g.m_lit;
@@ -1693,6 +1722,11 @@ void Renderer::init( int w, int h, int quality )
 
 void Renderer::shutdown()
 {
+    if ( m_decals.id ) UnloadRenderTexture( m_decals );
+    if ( m_emblems.id ) UnloadTexture( m_emblems );
+    m_decals = {};
+    m_emblems = {};
+    m_liveryKey.clear();
     if ( m_w == 0 ) return;
     clearTrack();
     lookShutdown();
@@ -3428,6 +3462,24 @@ Vector4 Renderer::carBox( const CarDef &d )
     return { d.m_width * 0.5f, roof, d.m_length * 0.5f, bonnet ? d.m_mountFront.z + 0.3f : -1e6f };
 }
 
+void Renderer::wearLivery( int slot, const CarDef &d, const Paint &p, float gloss )
+{
+    // What the paint's shader needs for the next body; slot -1 takes it off again.
+    if ( slot < 0 || slot >= LiveryCells || !m_decals.id )
+    {
+        setVec4( g.m_lit, "decal", { 0, 0, 0, 0 } );
+        setVec4( g.m_lit, "coat", { 0.12f, 0, 0, 0 } );
+        return;
+    }
+    static const float mirror[] = { 0.16f, 0.42f, 0.02f, 0.80f }, flake[] = { 0, 1, 0, 0 };
+    setFloat( g.m_lit, "gloss", p.m_coat == 2 ? gloss * 0.25f : gloss );
+    setVec4( g.m_lit, "coat", { mirror[p.m_coat], flake[p.m_coat], p.m_coat == 3 ? 1.0f : 0.0f, 0 } );
+    setVec4( g.m_lit, "decal", { ( slot % 4 ) / 4.0f, ( slot / 4 ) / (float)( LiveryCells / 4 ), 512.0f / ( 2.0f * carBox( d ).z ), 1.0f } );
+    rlActiveTextureSlot( 6 );
+    rlEnableTexture( m_decals.texture.id );
+    rlActiveTextureSlot( 0 );
+}
+
 const Renderer::Panel &Renderer::panelMesh( const CarDef &d, const Paint &paint, int panel )
 {
     // The car's own triangles that reach into the panel, in the car's space (the shader cuts them at its outline).
@@ -4998,6 +5050,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
             setInt( g.m_lit, "partLost", c.m_panels );
         }
         setFloat( g.m_lit, "gloss", c.m_wrecked ? 0.0f : 0.35f + 0.65f * hp );
+        if ( !c.m_st ) wearLivery( i, *c.m_def, c.m_setup.m_paint, c.m_wrecked ? 0.0f : 0.35f + 0.65f * hp );
         float k = c.m_wrecked ? 0.22f : 0.55f + 0.45f * std::sqrt( hp );
         setVec4( g.m_lit, "tint", { k, k * ( c.m_wrecked ? 0.9f : 1.0f ), k * ( c.m_wrecked ? 0.85f : 1.0f ), c.m_hitFlash * 0.35f } );
         setFloat( g.m_lit, "specular", c.m_wrecked ? 0.05f : 0.6f * ( 0.4f + 0.6f * hp ) );
@@ -5018,6 +5071,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         setFloat( g.m_lit, "gloss", 0.0f );
         setVec4( g.m_lit, "grime", { 0, 0, 0, 0 } );
         setVec4( g.m_lit, "scars", { 0, 0, 0, 0 } );
+        wearLivery( -1, *c.m_def, c.m_setup.m_paint, 0 );
         if ( c.m_panels ) setInt( g.m_lit, "partLost", 0 );
     }
     const Mesh &wheel = g.m_forge.wheel();
@@ -5704,6 +5758,11 @@ void Renderer::render( const World &w, const View &v )
     lookFrame( w );
     lights( w );
     if ( m_stickerDirty ) buildSticker();
+    for ( size_t i = 0; i < w.m_cars.size(); ++i )
+    {
+        const Car &c = w.m_cars[i];
+        if ( !c.m_st ) livery( (int)i, *c.m_def, c.m_setup.m_paint, c.m_setup.m_paint.m_tally + c.m_wrecks, (int)i == m_stickerCar || (int)i == m_roofCoffin || c.m_setup.m_gunner > 0 );
+    }
     if ( ( m_bannerDirty || !m_paintTex.id ) && !m_roadAds.empty() ) buildPaint();
     if ( m_bannerDirty && !m_banners.empty() ) buildBanners();
     setAnimUniforms( &w, m_joy * 1.5f );
@@ -5769,6 +5828,10 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     m_waveNow.clear();
     m_heatNow.clear();
     for ( float &on : m_lampOn ) on = 0.0f;
+    const CarDef *def = nullptr;
+    for ( const auto &[key, d] : g_data.m_cars )
+        if ( d.m_model == model ) def = &d;
+    if ( def ) livery( 0, *def, paint, std::max( 0, paint.m_tally ), false );
     const VenueDef *keep = m_venue;
     m_venue = nullptr;
     m_dark = false;
@@ -5799,10 +5862,16 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     setVec3( g.m_lit, "envLampB", { 0.6f, 0.7f, 0.95f } );
     setVec4( g.m_lit, "envWay", { std::cos( yaw * 0.5f ), std::sin( yaw * 0.5f ), 8.0f, 45.0f } );
     setFloat( g.m_lit, "gloss", 0.9f );
+    if ( def )
+    {
+        setVec4( g.m_lit, "carBox", carBox( *def ) );
+        wearLivery( 0, *def, paint, 0.9f );
+    }
     if ( m.m_hasBase ) DrawMesh( m.m_base, g.m_litMat, xf );
     if ( m.m_hasHead ) DrawMesh( m.m_head, g.m_litMat, xf );
     if ( m.m_hasSpin ) DrawMesh( m.m_spin, g.m_litMat, xf );
     setFloat( g.m_lit, "gloss", 0.0f );
+    if ( def ) wearLivery( -1, *def, paint, 0 );
     for ( const WheelSpot &ws : m.m_wheels )
     {
         Matrix wm = MatrixMultiply( MatrixScale( ws.m_w, ws.m_r, ws.m_r ), MatrixTranslate( ws.m_pos.x, ws.m_pos.y, ws.m_pos.z ) );

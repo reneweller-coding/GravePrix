@@ -56,7 +56,7 @@ int main( int argc, char **argv )
         "--cuts", "--difficulty", "--dist", "--fight", "--final", "--trace", "--find", "--flatout", "--force", "--forge-cars", "--duels", "--free", "--from", "--frames", "--fullscreen", "--gallery", "--gunner", "--h",
         "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--laps", "--level", "--lineup", "--miniature", "--mirror", "--mode",
         "--mute", "--near", "--novice", "--oldpeople", "--paint", "--on", "--day", "--wheel", "--passes", "--piece", "--peaceful", "--podium", "--quality", "--resets", "--reverse", "--seed",
-        "--shot", "--showroom", "--sim", "--simall", "--skill", "--sky", "--smash", "--spot", "--time", "--tow", "--tracks", "--trackshot", "--trackshots",
+        "--shot", "--showroom", "--sim", "--simall", "--skill", "--sky", "--smash", "--spot", "--tally", "--time", "--tow", "--tracks", "--trackshot", "--trackshots",
         "--validate", "--w", "--wall", "--weapon", "--window", "--without", "--yaw", "--yaws" };
     for ( const std::string &a : args )
     {

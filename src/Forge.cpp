@@ -1307,6 +1307,8 @@ unsigned char linearToSrgb( float c )
 
 void Forge::setAssetDir( const std::string &dir ) { g_assetDir = dir; }
 
+const std::string &Forge::assetDir() { return g_assetDir; }
+
 void Forge::setPeopleDir( const std::string &dir ) { g_peopleDir = dir; }
 
 bool Forge::readGlb( const std::string &file, Glb &out )
@@ -1385,7 +1387,7 @@ Mesh Forge::glbMesh( const Glb &g, const Paint &paint, bool upload )
     for ( size_t i = 0; i < n; ++i )
     {
         Color c = g.m_slot[i] >= 0 ? paint.m_c[g.m_slot[i]] : g.m_col[i];
-        mb.m_col.insert( mb.m_col.end(), { c.r, c.g, c.b, g.m_slot[i] >= 0 ? (unsigned char)0 : g.m_col[i].a } );
+        mb.m_col.insert( mb.m_col.end(), { c.r, c.g, c.b, g.m_slot[i] >= 0 ? (unsigned char)1 : g.m_col[i].a } );   // 1: paint, the livery goes there
     }
     return mb.mesh( upload );
 }

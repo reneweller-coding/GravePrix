@@ -26,7 +26,7 @@ namespace grave
 /** @brief The screens. */
 enum class ScreenE : int
 {
-    TITLE, NEWGAME, HUB, OFFERS, GARAGE, MARKET, SHARK, SPONSOR, NEWS, TABLE, STORY, RACE, RESULTS, QUICK, OPTIONS,
+    TITLE, NEWGAME, HUB, OFFERS, GARAGE, PAINT, MARKET, SHARK, SPONSOR, NEWS, TABLE, STORY, RACE, RESULTS, QUICK, OPTIONS,
     CONTROLS, GRAVEYARD, CRYPT, SLOTS, CREDITS, SCHOOL, BENCH, REPLAY, COUNT
 };
 
@@ -97,6 +97,8 @@ private:
     void endRace();
     void results();
     void bubble( const std::string &who, const std::string &text, Color c );
+    bool paintShop( Paint &p, int &sel, Rectangle area );   ///< the paint shop's rows; @return whether something changed
+    void paintScreen();
     void gunSight();   ///< the cross of the second person at the gun
     float m_bossFlash = 0.0f;   ///< seconds since the monster's last stage fell, counting down
     void announce( const std::string &event, const std::string &name );

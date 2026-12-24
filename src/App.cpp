@@ -61,6 +61,20 @@ const Paint &scheme( int i )
         };
         for ( int k = 0; k < 10; ++k )
             for ( int j = 0; j < 3; ++j ) p[k].m_c[j] = c[k][j];
+        const struct { const char *m_pattern, *m_emblem, *m_coat; int m_number, m_mark; } wear[10] = {
+            { "stripes", "skull", "gloss", 13, 2 }, { "none", "coffin", "metallic", 0, 1 }, { "ribs", "skull", "matt", 6, 1 }, { "camo", "shovels", "matt", 42, 1 },
+            { "web", "raven", "metallic", 9, 2 },   { "flames", "candle", "gloss", 31, 2 }, { "band", "cross", "gloss", 24, 1 }, { "hazard", "bomb", "gloss", 72, 0 },
+            { "none", "none", "matt", 7, 2 },       { "stripes", "heart", "gloss", 52, 1 },
+        };
+        for ( int k = 0; k < 10; ++k )
+        {
+            p[k].m_pattern = patternOf( wear[k].m_pattern );
+            p[k].m_emblem = emblemOf( wear[k].m_emblem );
+            p[k].m_coat = coatOf( wear[k].m_coat );
+            p[k].m_number = wear[k].m_number;
+            p[k].m_mark = p[k].m_c[wear[k].m_mark];
+            p[k].m_ink = inkOn( p[k].m_c[2], p[k].m_c[0] );
+        }
         made = true;
     }
     return p[( ( i % 10 ) + 10 ) % 10];
@@ -467,6 +481,7 @@ void App::frame( float dt )
     case ScreenE::HUB: hub(); break;
     case ScreenE::OFFERS: offers(); break;
     case ScreenE::GARAGE: garage(); break;
+    case ScreenE::PAINT: paintScreen(); break;
     case ScreenE::MARKET: market(); break;
     case ScreenE::SHARK: shark(); break;
     case ScreenE::SPONSOR: sponsor(); break;
@@ -529,7 +544,7 @@ void App::attract( float dt )
                 const RivalDef &d = g_data.m_rivals.at( rivals[r.below( (int)rivals.size() )] );
                 s.m_car = d.m_car;
                 s.m_driver = d.m_name;
-                for ( int j = 0; j < 3; ++j ) s.m_paint.m_c[j] = d.m_colors[j];
+                s.m_paint = d.m_paint;
                 s.m_skill = d.m_skill;
                 s.m_aggression = d.m_aggression;
                 s.m_weapons = d.m_weapons;
@@ -1151,7 +1166,7 @@ std::vector<CarSetup> App::quickField( const VenueDef *vd, const std::string &ca
     CarSetup              me;
     me.m_car = car;
     me.m_driver = m_inCareer ? m_career.m_name : T( "Du" );
-    me.m_paint = scheme( m_qColor );
+    me.m_paint = m_qColor == 10 ? m_set.m_paint : scheme( m_qColor );
     me.m_human = true;
     me.m_player = true;
     me.m_engine = me.m_tires = me.m_armor = me.m_gunLv = 3;
@@ -1182,7 +1197,7 @@ std::vector<CarSetup> App::quickField( const VenueDef *vd, const std::string &ca
             s.m_rival = pool[i];
             s.m_driver = d.m_name;
             s.m_car = d.m_car;
-            for ( int j = 0; j < 3; ++j ) s.m_paint.m_c[j] = d.m_colors[j];
+            s.m_paint = d.m_paint;
             s.m_skill = d.m_skill;
             s.m_aggression = d.m_aggression;
             s.m_weapons = d.m_weapons;
@@ -1301,7 +1316,7 @@ void App::quick()
         std::string( T( "Strecke: " ) ) + trackLabel,
         std::string( T( "Richtung: " ) ) + ( tour || daily ? std::string( "-" ) : m_qReverse ? T( "rückwärts" ) : T( "vorwärts" ) ),
         std::string( T( "Auto: " ) ) + ( cd ? cd->m_title.get() : cars[m_qCar] ) + ( daily ? T( "  (heute für alle)" ) : "" ),
-        std::string( T( "Lackierung: " ) ) + T( SchemeNames[m_qColor] ),
+        std::string( T( "Lackierung: " ) ) + ( m_qColor == 10 ? T( "eigene  (Eingabe: Werkstatt)" ) : T( SchemeNames[m_qColor] ) ),
         T( "Gegner: " ) + std::to_string( m_qMode == 2 || daily ? 0 : m_qCars - 1 ),
         std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour || daily ? std::string( "-" ) : m_qMode == 5 ? std::to_string( m_qCars ) : std::to_string( m_qLaps ) ),
         std::string( T( "Licht: " ) ) + ( m_qMode == 2 || tour || daily ? std::string( "-" ) : !m_qDay ? std::string( T( "wie immer hier" ) )
@@ -1327,7 +1342,7 @@ void App::quick()
         case 2: if ( slots > 0 ) m_qTrack = ( m_qTrack + dir + slots ) % slots; break;
         case 3: m_qReverse = !m_qReverse; break;
         case 4: m_qCar = ( m_qCar + dir + (int)cars.size() ) % (int)cars.size(); break;
-        case 5: m_qColor = ( m_qColor + dir + 10 ) % 10; break;
+        case 5: m_qColor = ( m_qColor + dir + 11 ) % 11; break;
         case 6: m_qCars = std::clamp( m_qCars + dir, 2, 8 ); break;
         case 7: m_qLaps = std::clamp( m_qLaps + dir, 1, 9 ); break;
         case 8: m_qDay = !m_qDay; break;
@@ -1344,7 +1359,7 @@ void App::quick()
     }
     if ( td && m_qReverse && !td->m_reverse ) m_qReverse = false;
     // The car turning on the right.
-    m_show.showroom( cd ? cd->m_model : "?", scheme( m_qColor ), m_time * 0.6f, 7.5f );
+    m_show.showroom( cd ? cd->m_model : "?", m_qColor == 10 ? m_set.m_paint : scheme( m_qColor ), m_time * 0.6f, 7.5f );
     const Texture2D &t = m_show.texture();
     float            sw = 640 * k, sh = 480 * k;
     Rectangle        pic = { GetScreenWidth() - sw - 60 * k, 200 * k, sw, sh };
@@ -1374,6 +1389,14 @@ void App::quick()
     {
         m_qDay = !m_qDay;
         sound( SfxE::UI_MOVE );
+    }
+    if ( pick == 5 )
+    {
+        // The paint shop, starting from the scheme that was chosen.
+        if ( m_qColor != 10 ) m_set.m_paint = scheme( m_qColor );
+        m_qColor = 10;
+        go( ScreenE::PAINT );
+        return;
     }
     if ( pick == 10 )
     {

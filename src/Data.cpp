@@ -483,6 +483,18 @@ void readRival( const Block &b, RivalDef &r )
     r.m_car = p.str( "car" );
     if ( const Line *c = lineOf( b, "colors" ) )
         for ( size_t i = 0; i < 3 && i < c->m_args.size(); ++i ) r.m_colors[i] = parseColor( c->m_args[i], r.m_colors[i] );
+    for ( int k = 0; k < 3; ++k ) r.m_paint.m_c[k] = r.m_colors[k];
+    // livery PATTERN EMBLEM NUMBER coat=gloss|metallic|matt|chrome mark=1|2|3|#rrggbb (which of the colours)
+    if ( const Line *c = lineOf( b, "livery" ) )
+    {
+        r.m_paint.m_pattern = patternOf( c->arg( 0 ) );
+        r.m_paint.m_emblem = emblemOf( c->arg( 1 ) );
+        r.m_paint.m_number = std::clamp( (int)c->argNum( 2, 0 ), 0, 99 );
+        r.m_paint.m_coat = coatOf( c->str( "coat", "gloss" ) );
+        std::string mark = c->str( "mark", "3" );
+        r.m_paint.m_mark = mark[0] == '#' ? parseColor( mark, r.m_colors[2] ) : inkOn( r.m_colors[std::clamp( atoi( mark.c_str() ), 1, 3 ) - 1], r.m_colors[0] );
+        r.m_paint.m_ink = inkOn( r.m_paint.m_mark, r.m_colors[0] );
+    }
     r.m_skill = clampf( p.num( "skill", 0.5f ), 0, 1 );
     r.m_aggression = clampf( p.num( "aggression", 0.5f ), 0, 1 );
     r.m_weapons = clampf( p.num( "weapons", 0.5f ), 0, 1 );
@@ -801,6 +813,7 @@ void Catalog::check()
     }
     for ( const auto &[n, r] : m_rivals )
     {
+        if ( r.m_paint.m_pattern < 0 || r.m_paint.m_emblem < 0 || r.m_paint.m_coat < 0 ) m_errors.push_back( "rival " + n + ": unknown pattern, emblem or coat in its livery" );
         if ( !m_cars.empty() && !m_cars.count( r.m_car ) )
             m_warnings.push_back( "rival " + n + ": no car \"" + r.m_car + "\"" );
         if ( !r.m_boss.empty() && !m_cars.count( r.m_boss ) )

@@ -10,6 +10,7 @@ rival barry
   league 5
   car rustbucket
   colors #5a4a32 #2b3a22 #d8c9a0
+  livery band shovels 6 mark=3
   skill 0.5
   aggression 0.45
   weapons 0.55
@@ -45,6 +46,7 @@ rival tess
   league 5
   car rustbucket
   colors #a0522d #4a3b2a #e0b070
+  livery hazard skull 13 coat=matt
   skill 0.38
   aggression 0.65
   weapons 0.35
@@ -76,6 +78,7 @@ rival kalle
   league 5
   car brainfreeze
   colors #8fd8c8 #f2a0c0 #ffffff
+  livery band coffin 31 mark=2
   skill 0.42
   aggression 0.35
   weapons 0.45
@@ -107,6 +110,7 @@ rival vic
   league 5
   car tincan
   colors #c8b89a #7a7a80 #e8e0d0
+  livery offset cross 4 mark=2
   skill 0.36
   aggression 0.15
   weapons 0.3
@@ -138,6 +142,7 @@ rival nina
   league 5
   car tincan
   colors #1e1e24 #f0f0f0 #ffb020
+  livery stripes cat 9 mark=3
   skill 0.45
   aggression 0.55
   weapons 0.3
@@ -169,6 +174,7 @@ rival toby
   league 5
   car rustbucket
   colors #2a3a6a #e8c838 #f0f0f0
+  livery checker tomb 3 mark=2
   skill 0.4
   aggression 0.4
   weapons 0.35
@@ -201,6 +207,7 @@ rival lefty
   league 5
   car tincan
   colors #2e8b3e #d4af37 #101010
+  livery bolt dice 7 mark=2 coat=metallic
   skill 0.38
   aggression 0.5
   weapons 0.5
@@ -233,6 +240,7 @@ rival ash
   league 5
   car brainfreeze
   colors #5a5a5e #d84a1a #b0b0b0
+  livery flames candle 20 mark=2
   skill 0.4
   aggression 0.35
   weapons 0.45
@@ -265,6 +273,7 @@ rival betty
   league 5
   car rustbucket
   colors #c8102e #f5f5f5 #1a1a1a
+  livery stripes eight 66 mark=2
   skill 0.42
   aggression 0.5
   weapons 0.5
@@ -299,6 +308,7 @@ rival jack
   league 4
   car shovelhead
   colors #2b4c7e #c0c0c0 #ffcc00
+  livery hazard skull 40 mark=3
   skill 0.62
   aggression 0.78
   weapons 0.55
@@ -334,6 +344,7 @@ rival mina
   league 4
   car hatchet
   colors #5b6b2f #c2b280 #1c1c1c
+  livery camo bomb 15 mark=2 coat=matt
   skill 0.5
   aggression 0.4
   weapons 0.68
@@ -365,6 +376,7 @@ rival anita
   league 4
   car pallbearer
   colors #141018 #5a2a6e #d4c4e0
+  livery web raven 8 mark=3 coat=metallic
   skill 0.56
   aggression 0.32
   weapons 0.45
@@ -396,6 +408,7 @@ rival clyde
   league 4
   car hatchet
   colors #1f5aa6 #ffffff #8a9bb0
+  livery offset crown 1 mark=2
   skill 0.48
   aggression 0.6
   weapons 0.4
@@ -427,6 +440,7 @@ rival vince
   league 4
   car shovelhead
   colors #6e5a3c #e8dcc0 #3a2a1a
+  livery ribs raven 22 mark=2 coat=matt
   skill 0.54
   aggression 0.25
   weapons 0.52
@@ -458,6 +472,7 @@ rival skid
   league 4
   car hatchet
   colors #4b2a7a #39ff14 #1a1a1a
+  livery bolt skull 77 mark=2 coat=metallic
   skill 0.5
   aggression 0.5
   weapons 0.5
@@ -490,6 +505,7 @@ rival dinah
   league 4
   car pallbearer
   colors #b22222 #0a0a0a #ffd700
+  livery flames bomb 12 mark=3
   skill 0.5
   aggression 0.45
   weapons 0.7
@@ -522,6 +538,7 @@ rival rico
   league 4
   car shovelhead
   colors #c9a227 #1b1b1b #e8e8e8
+  livery checker spade 21 mark=2
   skill 0.52
   aggression 0.55
   weapons 0.62
@@ -554,6 +571,7 @@ rival tilly
   league 4
   car hatchet
   colors #e0218a #111111 #f8f8f8
+  livery stripes heart 5 mark=3
   skill 0.48
   aggression 0.8
   weapons 0.35
@@ -588,6 +606,7 @@ rival petra
   league 3
   car widowmaker
   colors #101010 #2e7d6b #e0a020
+  livery hazard skull 95 mark=3 coat=metallic
   skill 0.72
   aggression 0.6
   weapons 0.7
@@ -623,6 +642,7 @@ rival wilbur
   league 3
   car lastcall
   colors #0d0d0d #f2f2f2 #b8860b
+  livery band heart 55 mark=3
   skill 0.6
   aggression 0.8
   weapons 0.5
@@ -654,6 +674,7 @@ rival flatline
   league 3
   car coroner
   colors #e8f0ec #2f8f6f #c81e1e
+  livery band cross 99 mark=3
   skill 0.66
   aggression 0.45
   weapons 0.64
@@ -685,6 +706,7 @@ rival cinder
   league 3
   car widowmaker
   colors #e2581d #2a2a2a #ffd27f
+  livery flames crown 24 mark=#8a1210
   skill 0.62
   aggression 0.5
   weapons 0.66
@@ -716,6 +738,7 @@ rival marsh
   league 3
   car coroner
   colors #4a5d23 #f4c2c2 #8b7355
+  livery camo skull 33 mark=2 coat=matt
   skill 0.58
   aggression 0.35
   weapons 0.72
@@ -747,6 +770,7 @@ rival bodo
   league 3
   car lastcall
   colors #1a1a1a #9a9a9a #f0e68c
+  livery twotone coffin 44 mark=2
   skill 0.58
   aggression 0.6
   weapons 0.6
@@ -779,6 +803,7 @@ rival rex
   league 3
   car widowmaker
   colors #5c4033 #f4d03f #2f2f2f
+  livery ribs shovels 27 mark=2
   skill 0.6
   aggression 0.5
   weapons 0.66
@@ -811,6 +836,7 @@ rival will
   league 3
   car coroner
   colors #1f4d3a #efe6c8 #8b0000
+  livery offset tomb 70 mark=2 coat=metallic
   skill 0.6
   aggression 0.3
   weapons 0.55
@@ -843,6 +869,7 @@ rival ida
   league 3
   car lastcall
   colors #6b7b8c #2bb5a8 #ffffff
+  livery stripes anchor 47 mark=3
   skill 0.62
   aggression 0.45
   weapons 0.58
@@ -877,6 +904,7 @@ rival gloria
   league 2
   car banshee
   colors #e6c200 #ffffff #c0007a
+  livery bolt crown 3 mark=3 coat=metallic
   skill 0.82
   aggression 0.65
   weapons 0.76
@@ -912,6 +940,7 @@ rival sally
   league 2
   car sarcophagus
   colors #d4a548 #1f4e9a #c0392b
+  livery band cat 10 mark=2 coat=metallic
   skill 0.72
   aggression 0.45
   weapons 0.8
@@ -943,6 +972,7 @@ rival audrey
   league 2
   car obituary
   colors #36454f #cc0000 #f5f5dc
+  livery checker spade 19 mark=2
   skill 0.76
   aggression 0.3
   weapons 0.66
@@ -974,6 +1004,7 @@ rival baron
   league 2
   car banshee
   colors #6d1a36 #d4af37 #f0ead6
+  livery twotone crown 1 mark=2 coat=metallic
   skill 0.72
   aggression 0.85
   weapons 0.6
@@ -1005,6 +1036,7 @@ rival dirk
   league 2
   car sarcophagus
   colors #3b1f4a #b5a642 #e6e6fa
+  livery stripes candle 8 mark=2
   skill 0.7
   aggression 0.55
   weapons 0.72
@@ -1036,6 +1068,7 @@ rival bea
   league 2
   car banshee
   colors #111111 #707070 #b03060
+  livery web raven 17 mark=3
   skill 0.7
   aggression 0.6
   weapons 0.7
@@ -1068,6 +1101,7 @@ rival ava
   league 2
   car obituary
   colors #f0f8ff #5dade2 #34495e
+  livery bolt skull 2 mark=2
   skill 0.74
   aggression 0.55
   weapons 0.6
@@ -1100,6 +1134,7 @@ rival gil
   league 2
   car sarcophagus
   colors #1d3b8a #c0c0c0 #8b0000
+  livery hazard scythe 16 mark=3
   skill 0.72
   aggression 0.7
   weapons 0.62
@@ -1132,6 +1167,7 @@ rival uschi
   league 2
   car banshee
   colors #808080 #ff8c00 #202020
+  livery offset heart 50 mark=2
   skill 0.7
   aggression 0.75
   weapons 0.6
@@ -1166,6 +1202,7 @@ rival major
   league 1
   car mausoleum
   colors #4b5320 #c2b280 #8b0000
+  livery camo bomb 7 mark=2 coat=matt
   skill 0.93
   aggression 0.8
   weapons 0.92
@@ -1201,6 +1238,7 @@ rival reverend
   league 1
   car reaper
   colors #0b0b0b #ffffff #c9b037
+  livery band candle 66 mark=2
   skill 0.85
   aggression 0.6
   weapons 0.88
@@ -1232,6 +1270,7 @@ rival mirthless
   league 1
   car requiem
   colors #b22234 #f5f5f5 #e3c000
+  livery checker dice 11 mark=2
   skill 0.82
   aggression 0.75
   weapons 0.8
@@ -1263,6 +1302,7 @@ rival molly
   league 1
   car requiem
   colors #f7e7ce #046307 #d4af37
+  livery offset crown 5 mark=3 coat=metallic
   skill 0.84
   aggression 0.65
   weapons 0.86
@@ -1294,6 +1334,7 @@ rival dee
   league 1
   car reaper
   colors #ece9e2 #0f0f0f #6a0dad
+  livery ribs tomb 6 mark=2
   skill 0.9
   aggression 0.5
   weapons 0.72
@@ -1325,6 +1366,7 @@ rival collateral
   league 1
   car mausoleum
   colors #1c2841 #b5a642 #ff4500
+  livery hazard anchor 9 mark=3
   skill 0.85
   aggression 0.75
   weapons 0.9
@@ -1357,6 +1399,7 @@ rival ophelia
   league 1
   car requiem
   colors #fdfdfd #c8102e #a7c7e7
+  livery stripes cross 12 mark=2
   skill 0.86
   aggression 0.55
   weapons 0.84
@@ -1389,6 +1432,7 @@ rival lou
   league 1
   car mausoleum
   colors #4a4e57 #6b8ba4 #2f2f2f
+  livery web raven 13 mark=2 coat=matt
   skill 0.84
   aggression 0.5
   weapons 0.8
@@ -1421,6 +1465,7 @@ rival earl
   league 1
   car reaper
   colors #0066ff #ffffff #ff2052
+  livery flames skull 17 mark=3 coat=metallic
   skill 0.88
   aggression 0.65
   weapons 0.72
@@ -1455,6 +1500,7 @@ rival mortimer_graves
   league 0
   car undertaker
   colors #0a0a0a #c0c0c0 #4b0082
+  livery none coffin 0 mark=2 coat=metallic
   skill 0.97
   aggression 0.85
   weapons 0.95

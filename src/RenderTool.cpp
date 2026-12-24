@@ -68,6 +68,13 @@ std::vector<CarSetup> testField( const std::string &only )
         s.m_car = cars.empty() ? "?" : cars[(size_t)k % cars.size()];
         s.m_driver = "AI";
         s.m_paint = paintOf( k );
+        for ( const std::string &r : g_data.m_rivalOrder )   // in the livery of somebody who drives it
+            if ( const RivalDef &d = g_data.m_rivals.at( r ); d.m_car == s.m_car )
+            {
+                s.m_paint = d.m_paint;
+                s.m_paint.m_tally = 3 + k * 5;
+                break;
+            }
         s.m_skill = 0.7f;
         s.m_weapons = 0.8f;
         s.m_aggression = 0.6f;
@@ -197,7 +204,7 @@ int toolShot( const Options &opt )
         field[0].m_gun.clear();
         for ( const auto &[key, d] : g_data.m_rivals )
             if ( d.m_boss == boss || d.m_car == boss )
-                for ( int q = 0; q < 3; ++q ) field[0].m_paint.m_c[q] = d.m_colors[q];
+                field[0].m_paint = d.m_paint;
         if ( field.size() > 1 ) field[1].m_player = true;
     }
     std::string mode = opt.value( "--mode" ), weapon = opt.value( "--weapon" );
@@ -395,6 +402,13 @@ int toolShowroom( const Options &opt )
 {
     if ( gpuBusy( opt ) ) return 2;
     std::string name = opt.value( "--showroom" ), file = opt.value2( "--showroom", "work/showroom.png" );
+    Paint paint = paintOf( (int)opt.num( "--paint", 0 ) );
+    if ( const RivalDef *rd = g_data.rival( name ) )   // a rival's car in their livery
+    {
+        paint = rd->m_paint;
+        paint.m_tally = (int)opt.num( "--tally", 0 );
+        name = rd->m_car;
+    }
     if ( const CarDef *cd = g_data.car( name ) ) name = cd->m_model;
     if ( !g_data.model( name ) )
     {
@@ -416,7 +430,7 @@ int toolShowroom( const Options &opt )
     Image all = GenImageColor( w * (int)yaws.size(), h, BLACK );
     for ( size_t k = 0; k < yaws.size(); ++k )
     {
-        r.showroom( name, paintOf( (int)opt.num( "--paint", 0 ) ), yaws[k], opt.num( "--dist", 7.5f ) );
+        r.showroom( name, paint, yaws[k], opt.num( "--dist", 7.5f ) );
         Image img = LoadImageFromTexture( r.texture() );
         ImageFlipVertical( &img );
         ImageDraw( &all, img, { 0, 0, (float)w, (float)h }, { (float)( w * k ), 0, (float)w, (float)h }, WHITE );

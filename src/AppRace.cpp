@@ -245,7 +245,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
             const CarDef    *cd = g_data.car( rd->m_car );
             Renderer::Ghost  gh;
             gh.m_model = cd ? cd->m_model : "?";
-            for ( int c = 0; c < 3; ++c ) gh.m_paint.m_c[c] = rd->m_colors[c];
+            gh.m_paint = rd->m_paint;
             m_view.m_spirits.push_back( gh );
         }
         // Their pace: what the racing line's bends allow, braking ahead of them.

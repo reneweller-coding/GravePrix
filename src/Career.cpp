@@ -265,8 +265,8 @@ CarSetup Career::rivalSetup( const std::string &key, int tier ) const
     s.m_rival = key;
     s.m_driver = d ? d->m_name : key;
     s.m_car = d && g_data.car( d->m_car ) ? d->m_car : m_car;
-    if ( d )
-        for ( int k = 0; k < 3; ++k ) s.m_paint.m_c[k] = d->m_colors[k];
+    if ( d ) s.m_paint = d->m_paint;
+    if ( const RivalState *own = rival( key ) ) s.m_paint.m_tally = own->m_wrecks;
     s.m_skill = d ? d->m_skill : 0.5f;
     s.m_aggression = d ? d->m_aggression : 0.5f;
     s.m_weapons = d ? d->m_weapons : 0.5f;
@@ -326,6 +326,7 @@ CarSetup Career::playerSetup() const
     s.m_car = m_car;
     s.m_driver = m_name;
     s.m_paint = m_paint;
+    if ( s.m_paint.m_tally >= 0 ) s.m_paint.m_tally = m_wrecks;
     s.m_human = true;
     s.m_player = true;
     s.m_engine = m_up[(int)UpE::ENGINE];
@@ -1133,6 +1134,7 @@ bool Career::save( const std::string &path ) const
     fprintf( f, "graveprix_career 1\n" );
     fprintf( f, "name %s\n", m_name.c_str() );
     for ( int k = 0; k < 3; ++k ) fprintf( f, "paint %d %d %d %d\n", k, m_paint.m_c[k].r, m_paint.m_c[k].g, m_paint.m_c[k].b );
+    fprintf( f, "livery %s\n", paintText( m_paint ).c_str() );
     fprintf( f, "difficulty %d\nleague %d\nday %d\nleagueday %d\nmoney %lld\ncar %s\ncarpaid %d\nuppaid %d\n", m_difficulty,
              m_league, m_day, m_leagueDay, m_money, m_car.c_str(), m_carPaid, m_upPaid );
     fprintf( f, "up %d %d %d %d\n", m_up[0], m_up[1], m_up[2], m_up[3] );
@@ -1188,6 +1190,12 @@ bool Career::load( const std::string &path )
             int k, r, g, b;
             ss >> k >> r >> g >> b;
             if ( k >= 0 && k < 3 ) c.m_paint.m_c[k] = { (unsigned char)r, (unsigned char)g, (unsigned char)b, 255 };
+        }
+        else if ( key == "livery" )
+        {
+            std::string l;
+            std::getline( ss, l );
+            readPaint( l, c.m_paint );
         }
         else if ( key == "difficulty" ) ss >> c.m_difficulty;
         else if ( key == "league" ) ss >> c.m_league;

@@ -253,9 +253,33 @@ struct TrackDef
 /** @brief Lines said on events: event -> lines. */
 using Says = std::map<std::string, std::vector<std::string>>;
 
+/** @brief What a car wears (Livery.cpp): the driver's three colours and what the paint shop puts on them. */
+struct Paint
+{
+    Color m_c[3] = { { 150, 40, 36, 255 }, { 30, 30, 34, 255 }, { 200, 200, 196, 255 } };
+    int   m_pattern = 0;                       ///< patternOf: stripes, flames ... (0 none)
+    Color m_mark = { 220, 210, 190, 255 };     ///< the pattern's colour
+    int   m_number = 0;                        ///< the starting number, 1..99 (0 none)
+    int   m_emblem = 0;                        ///< emblemOf: a skull, a coffin ... (0 none)
+    Color m_ink = { 236, 230, 214, 255 };      ///< the emblem's and the tally's colour
+    int   m_coat = 0;                          ///< coatOf: gloss, metallic, matt, chrome
+    int   m_tally = 0;                         ///< wrecks before this race, a stroke each on the doors (-1: not shown)
+};
+constexpr int PatternCount = 12, EmblemCount = 17, CoatCount = 4;
+/** @return a pattern, an emblem, a coat by its name (-1 unknown) */
+int patternOf( const std::string &name );
+int emblemOf( const std::string &name );
+int coatOf( const std::string &name );
+/** @return a colour that shows on the ground: the one wanted, or near black or white */
+Color inkOn( Color want, Color ground );
+/** @return a paint as one line of numbers (without the tally's count), and back */
+std::string paintText( const Paint &p );
+void        readPaint( const std::string &text, Paint &p );
+
 /** @brief A rival driver (data/rivals.txt). */
 struct RivalDef
 {
+    Paint       m_paint;         ///< the colours with stripes, number and emblem
     std::string m_key;
     std::string m_name;
     int         m_league = 5;
