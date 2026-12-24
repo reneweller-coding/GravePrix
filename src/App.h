@@ -7,6 +7,7 @@
 #pragma once
 
 #include "Audio.h"
+#include "Blend.h"
 #include "Career.h"
 #include "Input.h"
 #include "Render.h"
@@ -85,7 +86,7 @@ private:
 
     // AppRace.cpp: the race.
     void startRace( const std::string &track, bool reverse, const std::vector<CarSetup> &field, ModeE mode, int laps,
-                    int player );
+                    int player, bool dayRuns = false );
     void race( float dt );
     void raceStep();
     void raceEvents();
@@ -104,6 +105,9 @@ private:
     void jobHud();
     int  m_jobState = 0;                      ///< 0 open, 1 done, -1 failed
     int  m_jobCar = -1;                       ///< the debtor or the hearse
+    float m_heat = 0.0f;       ///< what the race does to the music's drums (musicHeat), 0..1
+    float m_heatHold = 0.0f;   ///< seconds a kill keeps them up
+    void  musicHeat( float dt );
     bool  m_hot = false;
     float m_closeTime = 0.0f, m_lastQuip = -10.0f;
     bool m_saidTrain = false, m_saidBridge = false;
@@ -338,6 +342,14 @@ private:
     std::string       m_photoFile;             ///< the last photo saved
     float             m_pausedAt = 0.0f;
     float             m_acc = 0.0f;
+    Blend             m_blend;              ///< the cars between two steps, for the picture
+    float             m_slowTime = 0.0f;    ///< seconds of slow motion left (a kill)
+    float             m_hitStop = 0.0f;     ///< seconds time still holds its breath (a hard hit)
+    float             m_hitWait = 0.0f;     ///< seconds until it may again
+    /** @brief How fast the race runs right now (the game speed, a hit, a kill); counts both down. */
+    float pace( float dt );
+    /** @return whether time may play with the player's race: the option, one player, no lesson */
+    bool  punchy() const { return m_set.m_punch == 2 && m_player2 < 0 && !m_schoolOn && !m_tutorialOn; }
     View              m_cam;
     float             m_shake = 0.0f;
     float             m_endTimer = 0.0f;
@@ -375,6 +387,8 @@ private:
     // Quick race and new game.
     int  m_qVenue = 0, m_qTrack = 0, m_qCar = 0, m_qLaps = 3, m_qCars = 6, m_qDiff = 2, m_qColor = 0;
     bool m_qReverse = false;
+    bool m_qDay = false;      ///< quick race: the day passes
+    bool m_dayRuns = false;   ///< it passes in this race (Renderer::passDay)
     int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 daily challenge, 5 the last one goes, 6 the heist
     uint32_t m_qSeed = 1;           ///< the random track's number
     int      m_tour = 0;            ///< the endless tournament's round (0: none running)

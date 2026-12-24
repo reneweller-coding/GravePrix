@@ -74,7 +74,7 @@ public:
     /**
      * @brief Makes the targets for a picture size (the shaders are shared and made once).
      * @param[in] w, h     pixels
-     * @param[in] quality  0 fast (the Steam Deck), 1 balanced, 2 fine
+     * @param[in] quality  0 fast (the Steam Deck), 1 balanced, 2 fine, 3 ultra (every light throws shadows)
      */
     void init( int w, int h, int quality );
 
@@ -82,7 +82,9 @@ public:
     void shutdown();
 
     /** @brief Builds the static scene of a track (the ground, road, walls, props, lamps). */
-    void setTrack( const Track &t );
+    void setTrack( const Track &t, bool dayRuns = false );
+
+    float m_dayTest = -1.0f;   ///< a picture of the passing day at this share of the race (tools)
 
     /** @brief Spawns the effects of the World's last step (call after every step). */
     void events( const World &w );
@@ -164,6 +166,7 @@ public:
     int   m_w = 0, m_h = 0;
     float m_hurt = 0.0f;    ///< a red edge (the player was hit)
     float m_fade = 0.0f;    ///< 0 .. 1 black
+    bool  m_warp = true;    ///< blasts and fires bend the picture (the option "Wucht")
     float m_time = 0.0f;
     Camera3D m_cam = {};
 
@@ -191,6 +194,8 @@ public:
     /** @return the stands' joy after a finish (1 just then, fading over eight seconds) */
     float   joy() const { return m_joy; }
 
+    /** @brief A car's wheel rolls away by itself. @param[in] c the car @param[in] corner 0 front left .. 3 rear right (Car::m_wheelOff) */
+    void throwWheel( const Car &c, int corner );
 private:
     struct Chunk
     {
@@ -222,12 +227,21 @@ private:
     void drawLife( bool shadow );
     void lights( const World &w );
     void shadowPass( const World &w );
+    void lampShadows( const World &w );   ///< what the headlights, the searchlight and the strongest fire throw
     void drawScene( const World &w, bool shadow );
+    /**
+     * @brief What breaks on this track (World::m_pieces): standing, going, lying there.
+     * @param[in] w    the race
+     * @param[in] mat  the material (the picture's or a shadow's)
+     */
+    void drawPieces( const World &w, const Material &mat );
+    void pieceEffects( const World &w, float dt );   ///< its dust, its fire, its warning light
     void drawCar( const World &w, int i, bool shadow );
     void drawDecals( const World &w );
     void drawParticles();
     void drawBullets( const World &w );
     void post();
+    void gatherWarp( const World &w );   ///< the shock waves and the hot air of this picture, for the final shader
     void spawn( const Particle &p );
     void puff( Vector3 at, int n, float speed, float size, Color c0, Color c1, float life, int tex, bool add );
     void setLookUniforms();
@@ -240,20 +254,57 @@ private:
     int                     m_shadowSize = 2048;
     Matrix                  m_lightVP = {};
     Vector3                 m_sunDir = { -0.4f, -0.8f, -0.3f };
-    Mesh                    m_ground = {}, m_road = {}, m_walls = {};
+    Mesh                    m_ground = {}, m_road = {};
     bool                    m_hasScene = false;
     std::vector<Chunk>      m_chunks;
+    std::vector<Mesh>       m_spills;      ///< per Track::m_pieces: what runs over the road (its middle at the origin)
     std::vector<StaticLight> m_lamps;
     std::vector<Particle>   m_parts;
     std::vector<GlowLight>  m_glows;
+    /** @brief A blast's wave running out through the picture. */
+    struct Wave
+    {
+        Vector3 m_pos;
+        float   m_power, m_age, m_life;
+    };
+    std::vector<Wave>       m_waves;
+    static constexpr int    MaxWaves = 4, MaxHeat = 8;
+    std::vector<Vector4>    m_waveNow;   ///< on the picture: where (texture u, v), its radius and strength (heights)
+    std::vector<Vector4>    m_heatNow;   ///< hot air: where, its radius, its strength
     std::vector<Mark>       m_marks;
     size_t                  m_markNext = 0;
+    // The ground remembers (docs/DESIGN.md "The ground's memory"): a map of the track, what the tyres dug into it.
+    /** @brief A stroke of a wheel (or a blast's hole: both ends the same) that waits to be drawn into the map. */
+    struct Dig
+    {
+        Vector2 m_a, m_b;
+        float   m_w, m_deep;
+    };
+    RenderTexture2D         m_ruts = {};
+    Rectangle               m_rutRect = { 0, 0, 1, 1 };
+    std::vector<Dig>        m_digs;
+    void digRuts();
     std::vector<Vector2>    m_lastWheel;   ///< per car, per rear wheel: where its last mark ended
     std::vector<float>      m_smokeTimer;
     std::vector<Vector4>    m_frameLights;   ///< xyz, radius
     std::vector<Vector4>    m_frameColors;   ///< rgb, power
     std::vector<Vector4>    m_spotPos, m_spotDir, m_spotCol;
+    std::vector<int>        m_spotCar;       ///< whose headlights each spot is (-1 the helicopter's)
+    // The lamps' shadows (docs/DESIGN.md "What the headlights throw"): one depth picture cut into tiles.
+    static constexpr int    LampTiles = 12;  ///< eight spots, four sides of a fire
+    RenderTexture2D         m_lampMap = {};
+    int                     m_lampTile = 512, m_lampCols = 2, m_lampSpots = 2;
+    bool                    m_lampFire = false;                ///< the strongest fire throws shadows too
+    Matrix                  m_lampVP[LampTiles] = {};
+    float                   m_lampOn[LampTiles] = {};
+    int                     m_fireLight = -1;                  ///< which of the frame's lights is that fire
     bool                    m_dark = false;
+    float                   m_night = 0.0f;       ///< 0 day .. 1 night: how much the lamps count (a fixed venue: one or the other)
+    bool                    m_dayRuns = false;    ///< the day passes during the race (passDay)
+    float                   m_dayAt = -1.0f;      ///< how far it has come (the race's share, followed smoothly)
+    VenueDef                m_now;                ///< the venue in the light of the moment (m_dayRuns; m_venue points to it)
+    void                    passDay( const World &w );
+    float                   lampOn( float at ) const;   ///< 0..1: a lamp that comes on at this share of the night, flickering first
     float                   m_wet = 0.0f;
     float                   m_wetRace = 0.0f, m_fogRace = 0.0f;   ///< weather that came during the race
     std::vector<std::pair<std::string, Matrix>> m_turning;          ///< props whose spin group turns (wheels, carousels)
@@ -286,7 +337,6 @@ private:
     static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
     const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
     void           throwPanel( const Car &c, int panel );
-    void           throwWheel( const Car &c );
     void           ageDebris( const World &w, float dt );
     void           drawDebris( bool shadow );
     // What is painted on the road.
@@ -377,7 +427,7 @@ private:
     void miniaturePasses( bool tilt );
     void setPostUniforms( Shader &f, bool tilt );
     void sky( const World &w, float dt );
-    void strike( bool inView );
+    void strike( bool inView, const Vector2 *where = nullptr );
     void spawnFlyer( const World &w, int kind, float at );
     void skyLights( const World &w );
     void drawFlyer( bool shadow );

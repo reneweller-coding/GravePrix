@@ -146,7 +146,9 @@ struct Car
     Vector2 m_towAt = { 0, 0 };     ///< where the wreck lay when the hook took it
     bool    m_gone = false;         ///< lifted away: no longer on the track (its m_pos far off)
     int   m_hint = -1;            ///< the track sample it was near
+    int   m_rutAt = -1;           ///< the ground's cell it last drove over (World::m_ruts)
     float m_s = 0.0f;             ///< where along the lap
+    float m_lat = 0.0f;           ///< and metres right of the centre line
     float m_dist = 0.0f;          ///< how far raced (laps x length + s, from the start line)
     int   m_lap = 0;              ///< laps completed
     bool  m_finished = false;
@@ -188,6 +190,7 @@ struct Car
     float m_moverHit = -100.0f;      ///< when a train last threw it
     int   m_partsLost = 0;         ///< how many panels came off so far
     int   m_panels = 0;            ///< which ones, a bit each (PanelCount)
+    int   m_wheelOff = -1;         ///< the wheel it has lost: 0 front left, 1 front right, 2 rear left, 3 rear right, -1 none
     int   m_lastSource = -1;       ///< what did the last damage: 0 guns, 1 explosions, 2 crashes, 3 walls, 4 spikes, 5 other
     int   m_wrecks = 0;            ///< cars it wrecked
     int   m_shots = 0, m_hits = 0;
@@ -283,6 +286,8 @@ enum class EvE : int
     SHOT, HIT, RICOCHET, FLAME, CRASH, WALL, SCRAPE, EXPLODE, WRECK, PICKUP, MINE_DROP, MINE_ARM, ROCKET, NITRO, OIL,
     SPIKES, SMOKE, TIRE_BURST, LAP, FINAL_LAP, FINISH, OVERTAKE, BARREL, COUNTDOWN, GO, HORN, WRONG_WAY, SAY,
     TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, JUMP,
+    WHEEL,     ///< m_car lost a wheel (m_kind Car::m_wheelOff), or -1: a new one is on
+    PIECE,     ///< something large breaks (Track::m_pieces): m_kind 0 it begins (m_text what is shouted), 1 it goes, 2 it is down
     HARPOON,   ///< m_kind 0 fired, 1 hooked (m_other the hooked car), 2 the rope let go
     WREATH,    ///< m_kind 0 thrown, 1 stuck to m_car, 2 its fuse ticks, 3 passed on to m_car by m_other
     COFFIN,    ///< m_kind 0 rolled out, 1 broke apart (m_car whom it hit, -1 none)
@@ -316,6 +321,15 @@ struct Rock
     Vector2 m_pos = { 0, 0 };
     float   m_r = 1.3f;
     float   m_age = 0.0f;   ///< < 0: still falling (seconds to the ground)
+    bool    m_piece = false;   ///< part of what broke (Track::m_pieces): not drawn, it stays
+};
+
+/** @brief How far a track's large thing is with breaking. */
+struct Piece
+{
+    enum PhaseE : int { IDLE, WARN, FALL, DOWN } m_phase = IDLE;
+    float m_t = 0.0f;                        ///< seconds in this phase
+    static constexpr float Warn = 2.2f;      ///< seconds it creaks before it goes
 };
 
 /** @brief One thing that happened. */
@@ -359,6 +373,22 @@ public:
     /** @return the cars in race order (indices) */
     std::vector<int> order() const;
 
+    /**
+     * @brief How firmly the ground is driven down (docs/DESIGN.md "The ground's memory").
+     * @param[in] sample  the track sample
+     * @param[in] lat     metres right of the centre line
+     * @return 0 untouched .. 1 a firm track: loose ground then holds up to RutGrip more
+     */
+    float rut( int sample, float lat ) const;
+    static constexpr float RutGrip = 0.12f;      ///< how much more a firm track holds
+
+    /** @return where to drive at a place of the lap instead of a lane that something broken blocks (Setpieces.cpp) */
+    float pieceLane( float s, float lat ) const;
+    /** @return the ground at a point, or what ran over it when something broke */
+    SurfaceE spilled( Vector2 p, SurfaceE under ) const;
+    /** @return how far what runs out has spread, 0..1, that many seconds after */
+    static float spillShare( float t ) { return t >= 3.0f ? 1.0f : t <= 0 ? 0.0f : 1.0f - ( 1.0f - t / 3.0f ) * ( 1.0f - t / 3.0f ); }
+
     /** @return a mover's phase in its period at a time */
     float moverPhase( const MoverSpot &m, float t ) const;
     /**
@@ -387,10 +417,12 @@ public:
     /** @brief Hurts a car as a hit at a point would (the pictures' tests). */
     void hurt( int i, float amount, Vector2 at ) { damage( i, amount, -1, at ); }
 
+    static constexpr float WheelAt = 0.35f;     ///< under this share of its armour a heavy blow costs a car a wheel
+    static constexpr float WheelGrip = 0.84f, WheelTop = 0.9f, WheelPull = 0.085f;   ///< what is left of the grip and the top speed; radians a second it pulls aside
     static constexpr float TowAfter = 10.0f;    ///< seconds a wreck lies before Graves & Sons' hook comes (not in a derby)
     /** @brief What the simulations leave out, to see what it does to the balance (--without draft,gear,cuts,ramps), and
      *         a side way taken every lap (--cuts always). */
-    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16 };
+    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16, NO_PIECES = 32, NO_WHEELS = 64 };
     static inline int s_without = 0;
     static constexpr int   Sacks = 12;         ///< a heist: sacks the truck loses on the way to a wreck
     static constexpr int   SacksBurst = 5;     ///< a heist: sacks that burst out of the wreck
@@ -430,6 +462,8 @@ public:
     float                 m_countdown = 3.5f;
     float                 m_doneTime = 0.0f;    ///< seconds since the phase became DONE
     int                   m_laps = 3;
+    /** @return how much of the race is over, 0..1 (its leader's way; a derby: its first two and a half minutes) */
+    float                 progress() const;
     std::vector<Car>      m_cars;
     std::vector<Bullet>   m_bullets;
     std::vector<Rocket>   m_rockets;
@@ -438,8 +472,12 @@ public:
     std::vector<Pickup>   m_pickups;
     std::vector<Barrel>   m_barrels;
     std::vector<Rock>     m_rocks;               ///< from rockfalls: falling (age < 0) or lying on the road
+    std::vector<Piece>    m_pieces;              ///< what breaks, one per Track::m_pieces
+    bool                  m_noPieces = false;    ///< nothing breaks (lessons)
     std::vector<Loose>    m_loose;               ///< the shoulders' small things
     std::vector<int>      m_moverCycle;          ///< each rockfall's last rock
+    static constexpr int  RutLanes = 10;         ///< how many lanes across the road and its shoulders the ground remembers
+    std::vector<uint8_t>  m_ruts;                ///< per track sample and lane: how firmly loose ground is driven down (0..255)
     float                 m_wetness = 0.0f;      ///< 0..1: rain that came during the race
     float                 m_fogAdd = 0.0f;       ///< fog that came during the race (added density)
     bool                  m_weatherTurned = false;
@@ -471,6 +509,7 @@ private:
     void hazards();
     void pickups();
     void movers();
+    void pieces();
     void looseThings();
     void vertical( int i );   ///< ramps, leaps, coming down (on the road or on a roof)
     /** @return the height of what a car stands on at a point (a ramp, a drawbridge's raised leaf); way: its slope */
@@ -483,6 +522,7 @@ private:
     void rules();                                        ///< what ends the elimination race and the heist
     void dropLoot( Vector2 at, int hint, int n );        ///< sacks onto the road (a heist)
     void progress( int i );
+    void press( Car &c, const TrackPos &tp );            ///< its tyres press loose ground down
     void places();
     void damage( int victim, float amount, int by, Vector2 at );
     void explode( Vector2 at, float radius, float damage, int by );

@@ -133,7 +133,7 @@ const char *modeRule( ModeE m )
 
 // ---------------------------------------------------------------------------------------------------- start
 
-void App::startRace( const std::string &track, bool reverse, const std::vector<CarSetup> &field, ModeE mode, int laps, int player )
+void App::startRace( const std::string &track, bool reverse, const std::vector<CarSetup> &field, ModeE mode, int laps, int player, bool dayRuns )
 {
     const TrackDef *def = g_data.track( track );
     if ( !def ) return;
@@ -143,6 +143,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_trackName = track;
     m_saidTrain = m_saidBridge = false;
     m_trackReverse = reverse;
+    m_dayRuns = dayRuns;
     m_field = field;
     for ( CarSetup &s : m_field )
         if ( s.m_human ) s.m_assist = m_set.m_assist;
@@ -164,7 +165,9 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_player = player;
     int difficulty = m_inCareer ? m_career.m_difficulty : m_qDiff;
     m_world.init( m_track, m_field, mode, difficulty, (uint32_t)( GetTime() * 1000 ) + 13 );
+    m_world.m_noPieces = m_schoolOn || m_tutorialOn;
     m_hot = false;
+    m_heat = m_heatHold = 0.0f;
     m_tricks.clear();
     m_potShown = 0.0f;
     m_replayHead = m_replayCount = 0;
@@ -179,10 +182,10 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_closeTime = 0.0f;
     m_lastQuip = -10.0f;
     m_racing = true;   // before the views: applySettings (a window resized) keeps them split
-    m_view.setTrack( m_track );
+    m_view.setTrack( m_track, m_dayRuns );
     if ( m_player2 >= 0 )
     {
-        m_view2.setTrack( m_track );
+        m_view2.setTrack( m_track, m_dayRuns );
         m_view2.setSlogan( T( "Graves & Sons – Ihr letzter Boxenstopp" ) );
         const Car &p2 = m_world.m_cars[m_player2];
         m_cam2.m_focus = m_camCar2 = m_camAnchor2 = p2.m_pos;
@@ -192,6 +195,8 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_paused = false;
     m_photoOn = false;
     m_acc = 0;
+    m_blend.forget();
+    m_slowTime = m_hitStop = m_hitWait = 0;
     m_endTimer = 0;
     m_shake = 0;
     m_bubbles.clear();
@@ -299,6 +304,31 @@ void App::bubble( const std::string &who, const std::string &text, Color c )
     m_bubbles.push_back( { who, text, c, 3.6f } );
 }
 
+void App::musicHeat( float dt )
+{
+    // Alone on the road the drums stay back; a car alongside, a hit taken, nitro, the last lap bring them on, and after
+    // a kill they stop for a breath and come back full (docs/DESIGN.md "Music that follows").
+    const Car &me = m_world.m_cars[m_player];
+    m_heatHold = std::max( 0.0f, m_heatHold - dt );
+    float want = 1.0f;
+    if ( m_world.m_phase == World::PhaseE::COUNTDOWN ) want = 0.1f;
+    else if ( me.racing() )
+    {
+        float near = 1e9f;
+        for ( const Car &c : m_world.m_cars )
+            if ( &c != &me && !c.m_wrecked && !c.m_gone ) near = std::min( near, dist2( c.m_pos, me.m_pos ) );
+        want = 0.3f + 0.45f * clampf( 1.35f - std::sqrt( near ) / 40.0f, 0, 1 );
+        if ( m_mode == ModeE::DERBY ) want += 0.2f;
+        if ( m_mode != ModeE::TRIAL && me.m_lap >= m_world.m_laps - 1 ) want += 0.25f;
+        if ( me.m_nitroTime > 0 ) want += 0.2f;
+        if ( me.m_hitFlash > 0.5f ) m_heatHold = std::max( m_heatHold, 2.5f );
+        if ( m_heatHold > 0 ) want = 1.0f;
+    }
+    m_heat += clampf( clampf( want, 0, 1 ) - m_heat, -dt * 0.5f, dt * 2.0f );
+    float slow = m_slowTime > 0 ? clampf( m_slowTime / 0.3f, 0, 1 ) : 0.0f;
+    m_audio.drive( m_heat, 1.0f - 0.16f * slow );
+}
+
 void App::goHot()
 {
     if ( m_hot ) return;
@@ -365,6 +395,26 @@ void App::announce( const std::string &event, const std::string &name )
     m_announceTime = 4.5f;
 }
 
+float App::pace( float dt )
+{
+    // Time holds its breath for a hard hit and stretches for a kill (docs/DESIGN.md "Weight"); the race itself, step
+    // for step, knows nothing of it.
+    float quick = m_schoolOn ? 1.0f : m_set.m_speed;
+    m_hitWait -= dt;
+    if ( m_hitStop > 0 )
+    {
+        m_hitStop -= dt;
+        return quick * 0.06f;
+    }
+    if ( m_slowTime > 0 )
+    {
+        m_slowTime -= dt;
+        float back = 1.0f - clampf( m_slowTime / 0.3f, 0, 1 );
+        return quick * ( 0.32f + 0.68f * back * back );
+    }
+    return quick;
+}
+
 void App::race( float dt )
 {
     if ( !m_paused )
@@ -378,16 +428,21 @@ void App::race( float dt )
             sound( SfxE::UI_OK );
         }
         // The game speed (the option): the race steps slower, the screen keeps its pace.
-        m_acc += dt * ( m_schoolOn ? 1.0f : m_set.m_speed );
+        m_blend.restore( m_world );
+        float quick = pace( dt );
+        m_acc += dt * quick;
         int steps = 0;
         while ( m_acc >= Dt && steps++ < 5 && !m_paused )
         {
             m_acc -= Dt;
+            m_blend.before( m_world );
             raceStep();
         }
         if ( m_acc > Dt * 5 ) m_acc = 0;
-        m_view.update( m_world, dt * ( m_schoolOn ? 1.0f : m_set.m_speed ) );
-        if ( m_player2 >= 0 ) m_view2.update( m_world, dt * m_set.m_speed );
+        // Fewer steps than pictures: the cars stand between two steps.
+        if ( quick < 0.99f || dt < Dt * 0.9f ) m_blend.apply( m_world, clampf( m_acc / Dt, 0, 1 ) );
+        m_view.update( m_world, dt * quick );
+        if ( m_player2 >= 0 ) m_view2.update( m_world, dt * quick );
         watchFrameRate( dt );
         for ( const Renderer::Cue &c : m_view.m_cues )
         {
@@ -531,7 +586,7 @@ void App::racingLine( Renderer &view, int player )
         Color              c = t < 0.5f ? mixColor( go, lift, t * 2.0f ) : mixColor( lift, stop, t * 2.0f - 1.0f );
         float              a = clampf( ( d - 4.0f ) / 6.0f, 0, 1 ) * clampf( ( look - d ) / ( look * 0.3f ), 0, 1 );
         c.a = (unsigned char)( 215 * a );
-        view.m_guide.push_back( { m_track.pointAt( s, ts.m_line ), c } );
+        view.m_guide.push_back( { m_track.pointAt( s, m_world.pieceLane( s, ts.m_line ) ), c } );
     }
 }
 
@@ -761,6 +816,11 @@ void App::raceEvents()
             {
                 m_shake += e.m_power * 0.025f;
                 m_rumbleLow += e.m_power * 0.04f;
+                if ( punchy() && e.m_power > 13 && m_hitWait <= 0 )
+                {
+                    m_hitStop = clampf( 0.02f + e.m_power * 0.0028f, 0.05f, 0.1f );
+                    m_hitWait = 1.2f;
+                }
             }
             break;
         }
@@ -782,11 +842,21 @@ void App::raceEvents()
                 m_shake += 0.6f * ( 1.0f - d / 25.0f );
                 m_rumbleLow += 0.8f * ( 1.0f - d / 25.0f );
             }
+            if ( punchy() && d < 9 && e.m_power >= 4 && m_hitWait <= 0 )
+            {
+                m_hitStop = 0.07f;
+                m_hitWait = 1.2f;
+            }
             break;
         }
         case EvE::WRECK:
         {
             play( SfxE::WRECK, e.m_pos, 1.0f );
+            if ( e.m_other == m_player && e.m_car != m_player )
+            {
+                m_audio.drop( 0.55f );
+                m_heatHold = 7.0f;
+            }
             crowdGasp( e.m_pos );
             const Car  &victim = m_world.m_cars[e.m_car];
             std::string killer = e.m_other >= 0 ? m_world.m_cars[e.m_other].m_setup.m_driver : std::string( "" );
@@ -818,6 +888,13 @@ void App::raceEvents()
                         std::string words = m_career.lastWords( victim.m_setup.m_rival );
                         if ( !words.empty() ) bubble( d->m_name + "  \xE2\x80\xA0", words, { 90, 90, 100, 255 } );
                     }
+                }
+                // The player's kill in sight: time stretches, the band ducks, the blast goes on and on.
+                if ( e.m_other == m_player && punchy() && !me.m_wrecked && dist2( e.m_pos, me.m_pos ) < 42.0f * 42.0f )
+                {
+                    m_slowTime = 0.95f;
+                    m_audio.duck( 0.9f, 0.55f );
+                    play( SfxE::EXPLOSION_BIG, e.m_pos, 0.8f, 0.55f );
                 }
                 if ( e.m_other == m_player )
                 {
@@ -904,6 +981,16 @@ void App::raceEvents()
             break;
         case EvE::SPIKES: play( SfxE::SPIKES_DROP, e.m_pos, 0.7f ); break;
         case EvE::SMOKE: play( SfxE::SMOKE_DROP, e.m_pos, 0.7f ); break;
+        case EvE::WHEEL:
+            if ( e.m_kind < 0 ) break;
+            play( SfxE::METAL_CRUNCH, e.m_pos, 1.0f );
+            if ( mine )
+            {
+                m_rumbleLow += 0.7f;
+                m_feed.push_back( { T( "Ein Rad ist ab! Ein Schraubenschlüssel bringt ein neues." ), 4.0f } );
+                if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
+            }
+            break;
         case EvE::TIRE_BURST:
             play( SfxE::TIRE_BURST, e.m_pos, 0.9f );
             if ( mine ) m_rumbleHigh += 0.6f;
@@ -935,6 +1022,31 @@ void App::raceEvents()
                 play( SfxE::EXPLOSION_SMALL, e.m_pos, 0.6f, 0.5f );
             }
             break;
+        case EvE::PIECE:
+        {
+            // Something large breaks ahead: it groans, everyone shouts, then it comes down.
+            if ( e.m_kind == 0 )
+            {
+                m_center = T( e.m_text.c_str() );
+                m_centerTime = 3.0f;
+                play( SfxE::CREAK, e.m_pos, 1.0f );
+                crowdGasp( e.m_pos );
+            }
+            else if ( e.m_kind == 1 )
+                play( SfxE::CREAK, e.m_pos, 0.8f, 1.35f );
+            else
+            {
+                play( SfxE::EXPLOSION_BIG, e.m_pos, 0.8f, 0.7f );
+                play( SfxE::METAL_CRUNCH, e.m_pos, 1.0f, 0.75f );
+                float d = len( sub( e.m_pos, me.m_pos ) );
+                if ( d < 110 )
+                {
+                    m_shake += 0.8f * ( 1.0f - d / 110.0f );
+                    m_rumbleLow += 1.0f * ( 1.0f - d / 110.0f );
+                }
+            }
+            break;
+        }
         case EvE::WEATHER:
         {
             if ( e.m_kind <= 1 ) speak( e.m_kind == 0 ? "rain" : "fog" );
@@ -1196,6 +1308,7 @@ void App::jobHud()
 
 void App::raceSound( float dt )
 {
+    musicHeat( dt );
     if ( m_paused ) return;
     const VenueDef *v = m_track.m_venue;
     float skid = 0, skidLoose = 0, fire = 0;
@@ -1227,7 +1340,9 @@ void App::raceSound( float dt )
     m_gripSing = sing;
     m_audio.loop( LoopE::TYRE_SING, sing * 0.45f, 0.92f + 0.25f * clampf( me.m_gripUse, 0, 1.2f ) );
     m_audio.loop( LoopE::SKID_LOOSE, skidLoose * 0.6f );
-    m_audio.loop( LoopE::SCRAPE, me.m_scrape * 0.8f );
+    // On three wheels the hub grinds along.
+    float hub = me.m_wheelOff >= 0 && !me.m_wrecked && !me.m_air && !surfaceLoose( me.m_surface ) ? 0.4f * clampf( len( me.m_vel ) / 20.0f, 0, 1 ) : 0.0f;
+    m_audio.loop( LoopE::SCRAPE, std::max( me.m_scrape * 0.8f, hub ) );
     float sp = len( me.m_vel );
     m_audio.loop( LoopE::GRAVEL, me.m_offRoad && !me.m_wrecked ? clampf( sp / 25.0f, 0, 0.7f ) : 0.0f, 0.8f + sp / 80.0f );
     m_audio.loop( LoopE::FLAMER, me.m_firing && me.m_gun->m_heat > 0 ? 0.7f : 0.0f );
@@ -1924,7 +2039,7 @@ void App::racePause()
             startSchool( m_schoolEx );   // the gates and the penalties from the start
         }
         else
-            startRace( m_trackName, m_trackReverse, m_field, m_mode, m_track.m_laps, m_player );
+            startRace( m_trackName, m_trackReverse, m_field, m_mode, m_track.m_laps, m_player, m_dayRuns );
     }
     else if ( pick == 2 )
     {
@@ -2121,7 +2236,12 @@ void App::replay( float dt )
     size_t now = std::min( (size_t)m_replayAt, m_replayClip.size() - 1 );
     for ( size_t s = before + 1; s <= now; ++s ) m_view.events( m_replayClip[s] );
     m_view.m_cues.clear();   // the birds and the dogs of the replay stay silent
-    const World &w = m_replayClip[now];
+    // Between two steps, so the slow motion glides.
+    World &shown = m_replayClip[std::min( now + 1, m_replayClip.size() - 1 )];
+    m_blend.forget();
+    m_blend.before( m_replayClip[now] );
+    m_blend.apply( shown, m_replayAt - (float)now );
+    const World &w = shown;
     m_view.update( w, dt * Slow );
     // The cameras at the track: one waiting where the moment happens, one low behind the car, one wide above the line.
     const Car &c = w.m_cars[(size_t)std::clamp( m_replayCar, 0, (int)w.m_cars.size() - 1 )];
@@ -2157,6 +2277,7 @@ void App::replay( float dt )
         if ( !wreck ) m_audio.play( SfxE::CHEER, 0, 0.6f, 0.8f );
     }
     m_view.render( w, m_replayCam );
+    m_blend.restore( shown );
     float            W = (float)GetScreenWidth(), H = (float)GetScreenHeight(), k = ui::k();
     const Texture2D &tex = m_view.texture();
     DrawTexturePro( tex, { 0, 0, (float)tex.width, (float)-tex.height }, { 0, 0, W, H }, { 0, 0 }, 0, WHITE );

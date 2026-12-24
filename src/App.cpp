@@ -38,7 +38,7 @@ bool steamDeck()
     return d && atoi( d ) == 1;
 }
 
-const float QualityScale[] = { 0.67f, 0.85f, 1.0f };
+const float QualityScale[] = { 0.67f, 0.85f, 1.0f, 1.5f };   ///< ultra draws the picture larger and shrinks it: smooth edges
 
 /** @brief The paint schemes to choose from. */
 const Paint &scheme( int i )
@@ -99,8 +99,8 @@ Image captureScreen()
 
 int App::quality() const
 {
-    if ( m_set.m_quality >= 0 ) return std::clamp( m_set.m_quality, 0, 2 );
-    return m_deck ? 0 : 2;
+    if ( m_set.m_quality >= 0 ) return std::clamp( m_set.m_quality, 0, 3 );
+    return 2;   // the Steam Deck too: 4 to 6 ms a picture there (docs/DESIGN.md "The benchmark and the automatic miniature look")
 }
 
 bool App::init( const Options &o )
@@ -182,8 +182,8 @@ void App::applySettings()
     if ( m_racing && m_player2 >= 0 )
     {
         splitViews( true );
-        m_view.setTrack( m_track );
-        m_view2.setTrack( m_track );
+        m_view.setTrack( m_track, m_dayRuns );
+        m_view2.setTrack( m_track, m_dayRuns );
         return;
     }
     int   q = quality();
@@ -191,7 +191,8 @@ void App::applySettings()
     m_view.shutdown();
     m_view.init( std::max( 320, (int)( GetScreenWidth() * s ) ), std::max( 200, (int)( GetScreenHeight() * s ) ), q );
     m_view.m_miniature = miniatureOn();
-    if ( m_racing ) m_view.setTrack( m_track );
+    m_view.m_warp = m_view2.m_warp = m_set.m_punch > 0;
+    if ( m_racing ) m_view.setTrack( m_track, m_dayRuns );
     else if ( m_atReady ) m_view.setTrack( m_atTrack );
 }
 
@@ -1296,6 +1297,8 @@ void App::quick()
         std::string( T( "Lackierung: " ) ) + T( SchemeNames[m_qColor] ),
         T( "Gegner: " ) + std::to_string( m_qMode == 2 || daily ? 0 : m_qCars - 1 ),
         std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour || daily ? std::string( "-" ) : m_qMode == 5 ? std::to_string( m_qCars ) : std::to_string( m_qLaps ) ),
+        std::string( T( "Licht: " ) ) + ( m_qMode == 2 || tour || daily ? std::string( "-" ) : !m_qDay ? std::string( T( "wie immer hier" ) )
+                                              : vd && vd->dawns() ? std::string( T( "aus der Nacht in den Morgen" ) ) : std::string( T( "vom Abend in die Nacht" ) ) ),
         T( "Schwierigkeit: " ) + g_data.difficulty( m_qDiff ).m_title.get(),
         std::string( T( "Spieler: " ) ) + ( m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
                                            : m_qPlayers == 2 && !twoPads ? std::string( T( "2  (Spieler 2 braucht ein Pad)" ) )
@@ -1318,8 +1321,9 @@ void App::quick()
         case 5: m_qColor = ( m_qColor + dir + 10 ) % 10; break;
         case 6: m_qCars = std::clamp( m_qCars + dir, 2, 8 ); break;
         case 7: m_qLaps = std::clamp( m_qLaps + dir, 1, 9 ); break;
-        case 8: m_qDiff = std::clamp( m_qDiff + dir, 0, (int)g_data.m_difficulties.size() - 1 ); break;
-        case 9: m_qPlayers = 3 - m_qPlayers; break;
+        case 8: m_qDay = !m_qDay; break;
+        case 9: m_qDiff = std::clamp( m_qDiff + dir, 0, (int)g_data.m_difficulties.size() - 1 ); break;
+        case 10: m_qPlayers = 3 - m_qPlayers; break;
         default: break;
         }
     }
@@ -1357,12 +1361,17 @@ void App::quick()
         go( ScreenE::TITLE );
         return;
     }
-    if ( pick == 9 )
+    if ( pick == 8 )
+    {
+        m_qDay = !m_qDay;
+        sound( SfxE::UI_MOVE );
+    }
+    if ( pick == 10 )
     {
         m_qPlayers = 3 - m_qPlayers;
         sound( SfxE::UI_MOVE );
     }
-    if ( pick != 10 ) return;
+    if ( pick != 11 ) return;
     if ( tour )
     {
         m_tour = 1;
@@ -1397,7 +1406,8 @@ void App::quick()
         field.insert( field.begin(), moneyTruck() );
         if ( m_player2 >= 0 ) ++m_player2;
     }
-    startRace( td->m_name, m_qReverse && !daily, field, mode, m_qMode == 1 ? 1 : daily ? 3 : m_qLaps, (int)field.size() - 1 );
+    startRace( td->m_name, m_qReverse && !daily, field, mode, m_qMode == 1 ? 1 : daily ? 3 : m_qLaps, (int)field.size() - 1,
+               m_qDay && !daily && mode != ModeE::TRIAL );
 }
 
 // ---------------------------------------------------------------------------------------------------- options
@@ -1434,7 +1444,7 @@ void App::options()
         }
         ui::text( m_in.padUsed() ? T( "LB / RB: Reiter" ) : T( "Q / E: Reiter" ), tx + 20 * k, 192 * k, 24, ui::Dim );
     }
-    static const char *qual[] = { "Schnell", "Ausgewogen", "Fein" };
+    static const char *qual[] = { "Schnell", "Ausgewogen", "Fein", "Ultra" };
     static const char *palettes[] = { "wie gemacht", "Rot-Grün-Schwäche", "Blau-Gelb-Schwäche" };
     static const char *looks[] = { "aus", "an", "automatisch" };
     static const int   rates[] = { 30, 40, 60, 0 };
@@ -1456,8 +1466,8 @@ void App::options()
                              m_set.m_fullscreen = !m_set.m_fullscreen;
                          } } );
         rows.push_back( { std::string( T( "Grafik: " ) ) + T( qual[quality()] ) + ( m_set.m_quality < 0 ? T( " (automatisch)" ) : "" ),
-                          [this]( int d ) { m_set.m_quality = ( quality() + d + 3 ) % 3; },
-                          T( "Schnell rechnet das Bild kleiner und lässt Schatten und Spiegelungen weg." ), true } );
+                          [this]( int d ) { m_set.m_quality = ( quality() + d + 4 ) % 4; },
+                          T( "Schnell rechnet das Bild kleiner, mit gröberen Schatten. Ultra zeichnet es größer: glatte Kanten, jedes Licht wirft Schatten. Für starke Grafikkarten." ), true } );
         rows.push_back( { std::string( T( "Bildrate: " ) ) + ( m_set.m_fps > 0 ? std::to_string( m_set.m_fps ) : std::string( T( "unbegrenzt" ) ) ),
                           [this]( int d ) {
                               int at = 0;
@@ -1474,6 +1484,13 @@ void App::options()
                           T( "Oben und unten unscharf, wie bei einer Modellbahn. Automatisch: aus, sobald die Bildrate nicht mehr hält." ) } );
         rows.push_back( { T( "Kamerahöhe: " ) + pct( m_set.m_zoom ), [this]( int d ) { m_set.m_zoom = clampf( m_set.m_zoom + d * 0.1f, 0.6f, 1.6f ); } } );
         rows.push_back( { T( "Bildwackeln: " ) + pct( m_set.m_shake ), [this]( int d ) { m_set.m_shake = clampf( m_set.m_shake + d * 0.25f, 0, 1.5f ); } } );
+        static const char *punch[] = { "aus", "nur im Bild", "an" };
+        rows.push_back( { std::string( T( "Wucht: " ) ) + T( punch[std::clamp( m_set.m_punch, 0, 2 )] ),
+                          [this]( int d ) {
+                              m_set.m_punch = ( m_set.m_punch + d + 3 ) % 3;
+                              m_view.m_warp = m_view2.m_warp = m_set.m_punch > 0;
+                          },
+                          T( "Explosionen verbiegen das Bild, Feuer lässt die Luft flimmern. An: Harte Treffer und Abschüsse halten auch kurz die Zeit an." ) } );
         rows.push_back( { T( "Leistungstest" ), nullptr,
                           T( "Fährt eine halbe Minute über die schwerste Strecke, misst die Bildrate mit und ohne Miniatur-Look "
                              "und stellt beides passend ein." ),

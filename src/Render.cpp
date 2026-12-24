@@ -3,6 +3,7 @@
  * @brief The renderer: shaders, the static scene, cars, effects, lights, shadows and the picture's last steps.
  * @author Rene Weller
  */
+#include "Gpu.h"
 #include "Render.h"
 
 #include "People.h"
@@ -162,10 +163,26 @@ uniform int spotCount;
 uniform vec4 spotPos[8];
 uniform vec4 spotDir[8];
 uniform vec4 spotCol[8];
-uniform sampler2D shadowMap;
+uniform sampler2DShadow shadowMap;
 uniform mat4 lightVP;
 uniform float shadowOn;
 uniform float flash;
+// What the lamps throw: tiles in one depth picture, a spot's own, the strongest fire's four sides after them.
+uniform sampler2DShadow lampMap;
+uniform mat4 lampVP[12];
+uniform float lampOn[12];
+uniform int fireLight;      // which light is that fire (-1 none)
+uniform float lampTexel;
+float lampShadow( int tile, vec3 p, vec3 n )
+{
+    vec4 q = lampVP[tile] * vec4( p + n * 0.08, 1.0 );
+    if ( q.w <= 0.0 ) return 1.0;
+    vec3 s = q.xyz / q.w;
+    s.z -= 0.0004;
+    float e = lampTexel * 0.8;
+    return 0.25 * ( texture( lampMap, s + vec3( -e, -e, 0.0 ) ) + texture( lampMap, s + vec3( e, -e, 0.0 ) ) +
+                    texture( lampMap, s + vec3( -e, e, 0.0 ) ) + texture( lampMap, s + vec3( e, e, 0.0 ) ) );
+}
 // The baked contact shadows (RenderLook.cpp): r beside things standing on the ground, g under and beside tall ones.
 uniform sampler2D contactMap;
 uniform vec4 contactRect;   // x0, z0, 1 / size, on
@@ -186,12 +203,11 @@ float shadowAt( vec3 p, vec3 n )
     vec4 q = lightVP * vec4( p + n * 0.06, 1.0 );
     vec3 s = q.xyz / q.w * 0.5 + 0.5;
     if ( s.x <= 0.0 || s.x >= 1.0 || s.y <= 0.0 || s.y >= 1.0 || s.z >= 1.0 ) return 1.0;
-    vec2 texel = 1.0 / vec2( textureSize( shadowMap, 0 ) );
-    float sum = 0.0;
-    for ( int x = -1; x <= 1; ++x )
-        for ( int y = -1; y <= 1; ++y )
-            sum += ( s.z - 0.0012 > texture( shadowMap, s.xy + vec2( x, y ) * texel ).r ) ? 0.0 : 1.0;
-    return sum / 9.0;
+    // Four reads, each compared and smoothed over four texels by the card (compareDepth), cover the same 3 x 3.
+    vec2  e = 0.75 / vec2( textureSize( shadowMap, 0 ) );
+    float z = s.z - 0.0012;
+    return 0.25 * ( texture( shadowMap, vec3( s.xy + vec2( -e.x, -e.y ), z ) ) + texture( shadowMap, vec3( s.xy + vec2( e.x, -e.y ), z ) ) +
+                    texture( shadowMap, vec3( s.xy + vec2( -e.x, e.y ), z ) ) + texture( shadowMap, vec3( s.xy + e, z ) ) );
 }
 vec3 lighting( vec3 p, vec3 n, vec3 albedo, float spec, float rough )
 {
@@ -209,9 +225,18 @@ vec3 lighting( vec3 p, vec3 n, vec3 albedo, float spec, float rough )
     for ( int i = 0; i < lightCount; ++i )
     {
         vec3 L = lightPos[i].xyz - p;
-        float d = length( L );
-        float att = clamp( 1.0 - d / lightPos[i].w, 0.0, 1.0 );
+        float d2 = dot( L, L );
+        if ( d2 >= lightPos[i].w * lightPos[i].w ) continue;   // most lamps are out of a pixel's reach
+        float d = sqrt( d2 );
+        float att = 1.0 - d / lightPos[i].w;
         att *= att;
+        if ( i == fireLight )
+        {
+            // The side of the fire this point lies on; right under it no tile looks.
+            int   side = abs( L.x ) > abs( L.z ) ? ( L.x > 0.0 ? 0 : 1 ) : ( L.z > 0.0 ? 2 : 3 );
+            float out2 = max( abs( L.x ), abs( L.z ) );
+            if ( out2 > abs( L.y ) * 1.05 ) att *= mix( 0.12, 1.0, lampShadow( 8 + side, p, n ) );
+        }
         vec3 Ld = L / max( d, 0.001 );
         float nl = max( dot( n, Ld ), 0.0 ) * 0.8 + 0.2;
         vec3 lc = lightCol[i].rgb * lightCol[i].a * att;
@@ -223,10 +248,14 @@ vec3 lighting( vec3 p, vec3 n, vec3 albedo, float spec, float rough )
         float d = length( L );
         vec3 Ld = L / max( d, 0.001 );
         float cone = dot( -Ld, spotDir[i].xyz );
+        if ( cone <= spotDir[i].w || d >= spotPos[i].w ) continue;
         float edge = smoothstep( spotDir[i].w, spotDir[i].w + 0.1, cone );
-        float att = clamp( 1.0 - d / spotPos[i].w, 0.0, 1.0 );
+        float att = 1.0 - d / spotPos[i].w;
+        if ( lampOn[i] > 0.0 ) att *= mix( 1.0, lampShadow( i, p, n ), lampOn[i] );
         vec3 lc = spotCol[i].rgb * spotCol[i].a * edge * att;
-        col += albedo * lc * max( dot( n, Ld ), 0.0 ) + lc * pow( max( dot( n, normalize( Ld + v ) ), 0.0 ), rough ) * spec;
+        // A lamp a metre up hits the road at a glancing angle: some of it counts however flat, or the beams would end
+        // after ten metres.
+        col += albedo * lc * ( 0.17 + 0.83 * max( dot( n, Ld ), 0.0 ) ) + lc * pow( max( dot( n, normalize( Ld + v ) ), 0.0 ), rough ) * spec;
     }
     // Lightning: a cold light from the sky that throws the shadows of the moon's direction for a moment.
     col += albedo * flash * vec3( 0.7, 0.75, 1.0 ) * ( 0.3 + 0.7 * sh ) * ao;
@@ -351,6 +380,8 @@ uniform vec4 adRow[4];     // the row's top and height in the texture, which way
 uniform vec4 mouth[2];     // where a side way leaves and meets the road: from, to (along the lap), its side, on
 uniform float landStyle;   // the venue's ground: 1 junk, 2 desert, 3 cemetery, 4 docks, 5 snow, 6 swamp, 7 refinery, 8 city, 9 fair, 10 proving, 11 estate
 uniform float time;
+uniform sampler2D rutMap;     // what the tyres dug into loose ground
+uniform vec4 rutK;            // the map's corner, 1 / its size, a point of it (share)
 out vec4 finalColor;
 // A hash without sin(): stays smooth far from the origin (the sin hash turns blocky at large world coordinates).
 float hash( vec2 p )
@@ -359,18 +390,15 @@ float hash( vec2 p )
     p3 += dot( p3, p3.yzx + 33.33 );
     return fract( ( p3.x + p3.y ) * p3.z );
 }
+uniform sampler2D noiseMap;   // 256 x 256 random values: smooth noise with one read
+uniform sampler2D fbmMap;     // four octaves of it over 64 x 64 cells, made once (Renderer's makeShared)
 float noise( vec2 p )
 {
     vec2 i = floor( p ), f = fract( p );
     f = f * f * ( 3.0 - 2.0 * f );
-    return mix( mix( hash( i ), hash( i + vec2( 1, 0 ) ), f.x ), mix( hash( i + vec2( 0, 1 ) ), hash( i + vec2( 1, 1 ) ), f.x ), f.y );
+    return textureLod( noiseMap, ( i + f + 0.5 ) / 256.0, 0.0 ).r;
 }
-float fbm( vec2 p )
-{
-    float a = 0.5, s = 0.0;
-    for ( int i = 0; i < 4; ++i ) { s += a * noise( p ); p = p * 2.03 + 1.7; a *= 0.5; }
-    return s;
-}
+float fbm( vec2 p ) { return textureLod( fbmMap, p / 64.0, 0.0 ).r; }
 vec2 cells( vec2 p )
 {
     vec2 i = floor( p ), f = fract( p );
@@ -440,7 +468,7 @@ void main()
     else if ( kind == 3 )   // dirt: ruts along the way
     {
         col = base * ( 0.72 + 0.4 * mid ) * ( 0.9 + 0.2 * fine );
-        if ( role == 0 ) col *= 1.0 - 0.18 * smoothstep( 1.4, 0.2, abs( abs( lat ) - halfW * 0.45 ) );
+        if ( role == 0 ) col *= 1.0 - 0.09 * smoothstep( 1.4, 0.2, abs( abs( lat ) - halfW * 0.45 ) );
         col *= 0.85 + 0.3 * step( 0.93, hash( floor( w * 9.0 ) ) );   // pebbles
         hard = 0.4;
     }
@@ -454,7 +482,7 @@ void main()
     {
         float rip = sin( ( w.x * 0.8 + w.y * 0.5 ) * 3.0 + mid * 6.0 );
         col = base * ( 0.88 + 0.12 * rip ) * ( 0.9 + 0.15 * mid );
-        if ( role == 0 ) col *= 1.0 - 0.12 * smoothstep( 1.4, 0.2, abs( abs( lat ) - halfW * 0.45 ) );
+        if ( role == 0 ) col *= 1.0 - 0.05 * smoothstep( 1.4, 0.2, abs( abs( lat ) - halfW * 0.45 ) );
         n = normalize( vec3( cos( ( w.x * 0.8 + w.y * 0.5 ) * 3.0 ) * 0.08, 1.0, 0.0 ) );
         hard = 0.2;
     }
@@ -466,14 +494,9 @@ void main()
         rough = mix( 16.0, 90.0, pud );
         hard = 0.2;
     }
-    else if ( kind == 7 )   // snow: bright, the wheel tracks pressed and greyer
+    else if ( kind == 7 )   // snow: bright; the wheel tracks come with the race (rutMap)
     {
         col = base * ( 0.92 + 0.1 * mid );
-        if ( role == 0 )
-        {
-            float tr = smoothstep( 1.5, 0.3, abs( abs( lat ) - halfW * 0.42 ) ) + smoothstep( 1.0, 0.2, abs( lat ) ) * 0.4;
-            col = mix( col, base * vec3( 0.72, 0.76, 0.84 ), tr * 0.6 );
-        }
         spec = 0.25 * step( 0.985, hash( floor( w * 30.0 ) ) ) + 0.05;
         rough = 60.0;
         hard = 0.0;
@@ -481,7 +504,8 @@ void main()
     else if ( kind == 8 )   // ice: glossy, cracked
     {
         col = base * ( 0.85 + 0.2 * mid );
-        float crack = smoothstep( 0.02, 0.0, abs( cells( w * 0.7 ).y - cells( w * 0.7 ).x ) );
+        vec2  c = cells( w * 0.7 );
+        float crack = smoothstep( 0.02, 0.0, c.y - c.x );
         col = mix( col, vec3( 0.9, 0.96, 1.0 ), crack * 0.5 );
         spec = 0.9;
         rough = 140.0;
@@ -566,9 +590,12 @@ void main()
         else if ( st == 2 )   // desert: cracked hardpan in the hollows
         {
             float pan = smoothstep( 0.55, 0.65, fbm( w * 0.03 + 5.0 ) );
-            vec2  c = cells( w * 0.55 );
             col = mix( col, col * vec3( 1.08, 1.0, 0.9 ), pan );
-            col *= 1.0 - 0.35 * pan * smoothstep( 0.06, 0.0, c.y - c.x );
+            if ( pan > 0.0 )
+            {
+                vec2 c = cells( w * 0.55 );
+                col *= 1.0 - 0.35 * pan * smoothstep( 0.06, 0.0, c.y - c.x );
+            }
         }
         else if ( st == 3 || st == 11 )   // cemetery, estate: gravel paths between the graves; the estate's lawn mown in stripes
         {
@@ -641,6 +668,36 @@ void main()
         col = mix( col, earth * ( 0.62 + 0.25 * mid ), smoothstep( 0.2, 1.4, fray ) );
         col *= 1.0 - 0.34 * rut - 0.12 * rut * tread;
         col *= 0.85 + 0.35 * step( 0.95, hash( floor( w * 7.0 ) ) );
+    }
+    if ( ( kind >= 3 && kind <= 7 ) || kind == 12 )
+    {
+        // Wheel tracks: pressed into the ground, their edges thrown up; the light falls into them.
+        vec2  q = vec2( ( w.x - rutK.x ) * rutK.z, 1.0 - ( w.y - rutK.y ) * rutK.z );
+        float dug = texture( rutMap, q ).r;
+        float dx = texture( rutMap, q + vec2( rutK.w, 0.0 ) ).r - dug, dz = texture( rutMap, q - vec2( 0.0, rutK.w ) ).r - dug;
+        float edge = min( abs( dx ) + abs( dz ), 0.6 );
+        if ( dug + edge > 0.004 )
+        {
+            n = normalize( n + vec3( dx, 0.0, dz ) * ( kind == 7 || kind == 5 ? 2.6 : kind == 12 ? 1.0 : 1.9 ) );
+            float d = ( 1.0 - ( 1.0 - dug ) * ( 1.0 - dug ) ) * ( 0.8 + 0.3 * fine );   // the first car shows most
+            if ( kind == 7 )       // snow: pressed and grey-blue, slush where many drove
+            {
+                col = mix( col, base * vec3( 0.60, 0.66, 0.76 ), d * 0.8 );
+                col = mix( col, vec3( 0.40, 0.39, 0.39 ), smoothstep( 0.6, 1.0, d ) * 0.55 );
+                spec += 0.12 * d;
+            }
+            else if ( kind == 6 )  // mud: water stands in them
+            {
+                col *= 1.0 - 0.45 * d;
+                spec = mix( spec, 1.0, d * 0.75 );
+                rough = mix( rough, 100.0, d );
+            }
+            else if ( kind == 12 ) // grass: torn up, the earth shows
+                col = mix( col, vec3( 0.21, 0.16, 0.10 ) * ( 0.7 + 0.5 * mid ), d * 0.85 );
+            else
+                col *= 1.0 - ( kind == 5 ? 0.30 : 0.42 ) * d;
+            col *= 1.0 + 0.35 * edge * ( 1.0 - dug );
+        }
     }
     float bare = 0.0;   // 1: no centre line here
     if ( role == 0 && kind <= 2 && roadK.z > 0.0 )
@@ -750,6 +807,37 @@ void main()
 }
 )";
 
+// Four octaves of smooth noise over 64 x 64 cells that repeat without a seam, drawn once into a float texture.
+const char *FbmFs = R"(#version 330
+in vec2 fragTexCoord;
+out vec4 finalColor;
+float hash( vec2 p )
+{
+    vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
+    p3 += dot( p3, p3.yzx + 33.33 );
+    return fract( ( p3.x + p3.y ) * p3.z );
+}
+float octave( vec2 p, float period, float seed )
+{
+    vec2 i = floor( p ), f = fract( p );
+    f = f * f * ( 3.0 - 2.0 * f );
+    vec2 a = mod( i, period ) + seed, b = mod( i + 1.0, period ) + seed;
+    return mix( mix( hash( a ), hash( vec2( b.x, a.y ) ), f.x ), mix( hash( vec2( a.x, b.y ) ), hash( b ), f.x ), f.y );
+}
+void main()
+{
+    vec2  p = fragTexCoord * 64.0;
+    float s = 0.0, a = 0.5, k = 1.0;
+    for ( int i = 0; i < 4; ++i )
+    {
+        s += a * octave( p * k + 0.37 * float( i ), 64.0 * k, 131.0 * float( i ) );
+        a *= 0.5;
+        k *= 2.0;
+    }
+    finalColor = vec4( s, 0.0, 0.0, 1.0 );
+}
+)";
+
 const char *DepthVsHead = R"(#version 330
 in vec3 vertexPosition;
 in vec3 vertexNormal;
@@ -780,6 +868,79 @@ void main()
 {
     vec4 t = texture( texture0, fragTexCoord );
     finalColor = vec4( t.rgb * fragColor.rgb * boost, t.a * fragColor.a );
+}
+)";
+
+// Smoke, dust, steam (docs/DESIGN.md "Smoke with a body"): each puff a ball, its corners lit by the sun, the lamps and
+// the fires about it, so that a headlight stands in it and an explosion glows through it from inside.
+const char *SmokeVs = R"(
+in vec3 vertexPosition;
+in vec2 vertexTexCoord;
+in vec3 vertexNormal;
+in vec4 vertexColor;
+uniform mat4 mvp;
+out vec2 fragTexCoord;
+out vec4 fragColor;
+out vec3 fragLight;
+out vec3 fragPos;
+void main()
+{
+    vec3 p = vertexPosition, n = normalize( vertexNormal );
+    // Light goes a good way into smoke: the far side still gets a third of it.
+    float sh = shadowAt( p, vec3( 0.0, 1.0, 0.0 ) );
+    vec3 l = ambient * ( 0.75 + 0.25 * n.y ) + sunColor * sh * ( 0.32 + 0.38 * max( dot( n, -sunDir ) * 0.6 + 0.4, 0.0 ) );
+    for ( int i = 0; i < lightCount; ++i )
+    {
+        vec3  L = lightPos[i].xyz - p;
+        float d2 = dot( L, L ), R = lightPos[i].w;
+        if ( d2 >= R * R ) continue;
+        float d = sqrt( d2 ), att = 1.0 - d / R;
+        // Inside the smoke the light has no side.
+        float side = mix( 1.0, dot( n, L / max( d, 0.001 ) ) * 0.45 + 0.55, clamp( d * 0.35, 0.0, 1.0 ) );
+        l += lightCol[i].rgb * lightCol[i].a * att * att * side * 0.9;
+    }
+    for ( int i = 0; i < spotCount; ++i )
+    {
+        vec3  L = spotPos[i].xyz - p;
+        float d = length( L );
+        if ( d >= spotPos[i].w ) continue;
+        vec3  Ld = L / max( d, 0.001 );
+        float cone = dot( -Ld, spotDir[i].xyz );
+        float edge = smoothstep( spotDir[i].w - 0.04, spotDir[i].w + 0.12, cone );
+        if ( edge <= 0.0 ) continue;
+        float att = 1.0 - d / spotPos[i].w;
+        if ( lampOn[i] > 0.0 ) att *= mix( 1.0, lampShadow( i, p, vec3( 0.0, 1.0, 0.0 ) ), lampOn[i] );
+        l += spotCol[i].rgb * spotCol[i].a * edge * att * ( dot( n, Ld ) * 0.35 + 0.65 ) * 0.8;
+    }
+    l += flash * vec3( 0.7, 0.75, 1.0 ) * 0.7;
+    fragLight = l;
+    fragTexCoord = vertexTexCoord;
+    fragColor = vertexColor;
+    fragPos = p;
+    gl_Position = mvp * vec4( p, 1.0 );
+}
+)";
+
+const char *SmokeFs = R"(#version 330
+in vec2 fragTexCoord;
+in vec4 fragColor;
+in vec3 fragLight;
+in vec3 fragPos;
+uniform sampler2D texture0;
+uniform vec3 fogColor;
+uniform float fogDensity;
+uniform vec2 focus;
+out vec4 finalColor;
+void main()
+{
+    float a = texture( texture0, fragTexCoord ).a;
+    // Its own body: thicker towards the middle, and the lumps shade each other a little.
+    float lump = texture( texture0, fragTexCoord * 0.55 + 0.2 ).a;
+    // No hard edge where it meets the ground.
+    a *= smoothstep( 0.0, 0.7, fragPos.y );
+    vec3  c = fragColor.rgb * fragLight * ( 0.72 + 0.42 * lump );
+    float f = 1.0 - exp( -length( fragPos.xz - focus ) * fogDensity );
+    finalColor = vec4( mix( c, fogColor, clamp( f, 0.0, 0.97 ) ), a * fragColor.a );
 }
 )";
 
@@ -856,14 +1017,42 @@ uniform vec3 tilt;            // strength (0 off), the sharp band's middle and i
 uniform vec3 gradeLo;         // the tint of the darks
 uniform vec3 gradeHi;         // of the lights
 uniform vec4 gradeK;          // how much of the tints, saturation, contrast, vignette
+// What bends the picture: shock waves (where, radius, strength in picture heights) and hot air over fires.
+uniform vec4 waves[4];
+uniform int waveCount;
+uniform vec4 heat[8];
+uniform int heatCount;
+uniform vec2 warpK;           // the picture's width over its height, the time
 out vec4 finalColor;
+vec2 bend( vec2 uv )
+{
+    vec2 off = vec2( 0.0 );
+    for ( int i = 0; i < waveCount; ++i )
+    {
+        vec2  d = ( uv - waves[i].xy ) * vec2( warpK.x, 1.0 );
+        float r = length( d ), w = 0.02 + waves[i].z * 0.3;
+        float x = 1.0 - min( abs( r - waves[i].z ) / w, 1.0 );
+        off -= d / max( r, 0.001 ) * x * x * ( 3.0 - 2.0 * x ) * waves[i].w;
+    }
+    for ( int i = 0; i < heatCount; ++i )
+    {
+        vec2  d = ( uv - heat[i].xy ) * vec2( warpK.x, 1.0 );
+        d.y = d.y > 0.0 ? d.y * 0.6 : d.y * 1.4;   // hot air rises: up the picture
+        float k = max( 1.0 - dot( d, d ) / ( heat[i].z * heat[i].z ), 0.0 );
+        if ( k <= 0.0 ) continue;
+        float f = 34.0 / heat[i].z * 0.1;
+        off += vec2( sin( uv.y * f * 3.1 - warpK.y * 9.0 + sin( uv.x * f * 2.3 ) ), cos( uv.x * f * 2.7 - warpK.y * 6.0 + uv.y * f * 1.9 ) ) *
+               k * k * heat[i].w;
+    }
+    return clamp( uv + off / vec2( warpK.x, 1.0 ), 0.001, 0.999 );
+}
 vec3 aces( vec3 x )
 {
     return clamp( ( x * ( 2.51 * x + 0.03 ) ) / ( x * ( 2.43 * x + 0.59 ) + 0.14 ), 0.0, 1.0 );
 }
 void main()
 {
-    vec2 uv = fragTexCoord;
+    vec2 uv = waveCount + heatCount > 0 ? bend( fragTexCoord ) : fragTexCoord;
     vec3 c = texture( texture0, uv ).rgb;
     float a = clamp( ( abs( uv.y - tilt.y ) - tilt.z ) / 0.3, 0.0, 1.0 ) * tilt.x;
     if ( a > 0.0 )
@@ -884,7 +1073,7 @@ void main()
     l = dot( c, vec3( 0.3, 0.55, 0.15 ) );
     c = max( mix( vec3( l ), c, gradeK.y ), 0.0 );
     c = max( ( c - 0.3 ) * gradeK.z + 0.3, 0.0 );   // round a dark grey: night venues keep their darks
-    vec2 q = uv - 0.5;
+    vec2 q = fragTexCoord - 0.5;
     c *= 1.0 - dot( q, q ) * gradeK.w;
     float r = smoothstep( 0.25, 0.75, length( q ) ) * hurt;
     c = mix( c, vec3( 0.75, 0.04, 0.03 ), r * 0.6 );
@@ -910,13 +1099,18 @@ struct Shared
 {
     AnimLoc   m_anim[2];   ///< the lit shader's, the depth shader's
     int       m_users = 0;
-    Shader    m_lit = {}, m_surface = {}, m_depth = {}, m_sprite = {}, m_prefilter = {}, m_down = {}, m_up = {}, m_final = {};
+    Shader    m_lit = {}, m_surface = {}, m_depth = {}, m_sprite = {}, m_smoke = {}, m_prefilter = {}, m_down = {}, m_up = {}, m_final = {};
     Material  m_litMat = {}, m_surfMat = {}, m_depthMat = {};
     Texture2D m_tex[T_COUNT] = {};
+    Texture2D       m_noise = {};   ///< the ground shader's random values
+    RenderTexture2D m_fbm = {};     ///< and their four octaves
     Forge     m_forge;
     std::map<std::string, ModelDef> m_builtin;
 };
 Shared g;
+
+void fullscreen( Shader s, Texture2D src, int w, int h );
+void setInt( Shader s, const char *name, int v );
 
 float noise2( float x, float y )
 {
@@ -1024,10 +1218,43 @@ void makeShared()
         l.m_joy = GetShaderLocation( s, "crowdJoy" );
     }
     g.m_sprite = LoadShaderFromMemory( nullptr, SpriteFs );
+    g.m_smoke = LoadShaderFromMemory( ( std::string( "#version 330\n" ) + LightGlsl + SmokeVs ).c_str(), SmokeFs );
     g.m_prefilter = LoadShaderFromMemory( nullptr, PrefilterFs );
     g.m_down = LoadShaderFromMemory( nullptr, DownFs );
     g.m_up = LoadShaderFromMemory( nullptr, UpFs );
     g.m_final = LoadShaderFromMemory( nullptr, FinalFs );
+    // The ground's noise: random values, and four octaves of them drawn once.
+    {
+        Image  img = GenImageColor( 256, 256, BLACK );
+        Color *px = (Color *)img.data;
+        Rng    rng;
+        rng.seed( 2027 );
+        for ( int k = 0; k < 256 * 256; ++k )
+        {
+            unsigned char v = (unsigned char)std::min( 255, (int)( rng.range( 0.0f, 256.0f ) ) );
+            px[k] = { v, v, v, 255 };
+        }
+        ImageFormat( &img, PIXELFORMAT_UNCOMPRESSED_GRAYSCALE );
+        g.m_noise = LoadTextureFromImage( img );
+        UnloadImage( img );
+        SetTextureFilter( g.m_noise, TEXTURE_FILTER_BILINEAR );
+        SetTextureWrap( g.m_noise, TEXTURE_WRAP_REPEAT );
+        g.m_fbm = floatTarget( 2048, 2048 );
+        Shader s = LoadShaderFromMemory( nullptr, FbmFs );
+        BeginTextureMode( g.m_fbm );
+        rlDisableColorBlend();
+        fullscreen( s, g.m_noise, 2048, 2048 );
+        rlEnableColorBlend();
+        EndTextureMode();
+        UnloadShader( s );
+        for ( Shader q : { g.m_lit, g.m_surface, g.m_smoke } ) {
+            setInt( q, "shadowMap", 10 );
+            setInt( q, "lampMap", 9 );
+            setInt( q, "rutMap", 8 );
+        }
+        setInt( g.m_surface, "noiseMap", 14 );
+        setInt( g.m_surface, "fbmMap", 15 );
+    }
     g.m_litMat = LoadMaterialDefault();
     g.m_litMat.shader = g.m_lit;
     g.m_surfMat = LoadMaterialDefault();
@@ -1092,16 +1319,19 @@ RenderTexture2D hdrTarget( int w, int h, bool depth )
     return t;
 }
 
-RenderTexture2D depthTarget( int size )
+RenderTexture2D depthTarget( int w, int h )
 {
     RenderTexture2D t = {};
     t.id = rlLoadFramebuffer();
-    t.texture.width = t.texture.height = size;
+    t.texture.width = w;
+    t.texture.height = h;
     rlEnableFramebuffer( t.id );
-    t.depth.id = rlLoadTextureDepth( size, size, false );
-    t.depth.width = t.depth.height = size;
+    t.depth.id = rlLoadTextureDepth( w, h, false );
+    t.depth.width = w;
+    t.depth.height = h;
     t.depth.format = 19;
     t.depth.mipmaps = 1;
+    compareDepth( t.depth.id );
     rlFramebufferAttach( t.id, t.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0 );
     if ( !rlFramebufferComplete( t.id ) ) TraceLog( LOG_ERROR, "GFX: shadow target incomplete" );
     rlDisableFramebuffer();
@@ -1117,11 +1347,11 @@ void fullscreen( Shader s, Texture2D src, int w, int h )
 
 Vector3 v3( Color c, float s = 1.0f ) { return { c.r / 255.0f * s, c.g / 255.0f * s, c.b / 255.0f * s }; }
 
-void setVec3( Shader s, const char *name, Vector3 v ) { SetShaderValue( s, GetShaderLocation( s, name ), &v, SHADER_UNIFORM_VEC3 ); }
-void setFloat( Shader s, const char *name, float v ) { SetShaderValue( s, GetShaderLocation( s, name ), &v, SHADER_UNIFORM_FLOAT ); }
-void setInt( Shader s, const char *name, int v ) { SetShaderValue( s, GetShaderLocation( s, name ), &v, SHADER_UNIFORM_INT ); }
-void setVec2( Shader s, const char *name, Vector2 v ) { SetShaderValue( s, GetShaderLocation( s, name ), &v, SHADER_UNIFORM_VEC2 ); }
-void setVec4( Shader s, const char *name, Vector4 v ) { SetShaderValue( s, GetShaderLocation( s, name ), &v, SHADER_UNIFORM_VEC4 ); }
+void setVec3( Shader s, const char *name, Vector3 v ) { SetShaderValue( s, uniformAt( s, name ), &v, SHADER_UNIFORM_VEC3 ); }
+void setFloat( Shader s, const char *name, float v ) { SetShaderValue( s, uniformAt( s, name ), &v, SHADER_UNIFORM_FLOAT ); }
+void setInt( Shader s, const char *name, int v ) { SetShaderValue( s, uniformAt( s, name ), &v, SHADER_UNIFORM_INT ); }
+void setVec2( Shader s, const char *name, Vector2 v ) { SetShaderValue( s, uniformAt( s, name ), &v, SHADER_UNIFORM_VEC2 ); }
+void setVec4( Shader s, const char *name, Vector4 v ) { SetShaderValue( s, uniformAt( s, name ), &v, SHADER_UNIFORM_VEC4 ); }
 
 /** @return a model: the data's, else a built-in one */
 const ModelMesh &modelOf( const std::string &name, const Paint &paint = Paint() )
@@ -1283,14 +1513,20 @@ Forge &Renderer::forge() { return g.m_forge; }
 void Renderer::init( int w, int h, int quality )
 {
     if ( g.m_users++ == 0 ) makeShared();
-    m_quality = std::clamp( quality, 0, 2 );
+    m_quality = std::clamp( quality, 0, 3 );
     m_w = std::max( 64, w );
     m_h = std::max( 64, h );
     m_hdr = hdrTarget( m_w, m_h, true );
     m_out = LoadRenderTexture( m_w, m_h );
     SetTextureFilter( m_out.texture, TEXTURE_FILTER_BILINEAR );
-    m_shadowSize = m_quality == 0 ? 1024 : m_quality == 1 ? 2048 : 3072;
-    m_shadow = depthTarget( m_shadowSize );
+    m_shadowSize = m_quality == 0 ? 1024 : m_quality == 1 ? 2048 : m_quality == 2 ? 3072 : 4096;
+    m_shadow = depthTarget( m_shadowSize, m_shadowSize );
+    static const int tile[] = { 512, 768, 1024, 1536 }, cols[] = { 2, 2, 4, 4 }, rows[] = { 1, 2, 3, 3 };
+    m_lampTile = tile[m_quality];
+    m_lampCols = cols[m_quality];
+    m_lampSpots = m_quality == 0 ? 2 : m_quality == 1 ? 4 : MaxSpots;
+    m_lampFire = m_quality >= 2;
+    m_lampMap = depthTarget( m_lampTile * cols[m_quality], m_lampTile * rows[m_quality] );
     int bw = m_w / 2, bh = m_h / 2;
     for ( int i = 0; i < ( m_quality == 0 ? 4 : 6 ) && bw >= 4 && bh >= 4; ++i )
     {
@@ -1319,8 +1555,12 @@ void Renderer::shutdown()
         if ( p.m_ok ) UnloadMesh( p.m_mesh );
     m_panelMeshes.clear();
     UnloadRenderTexture( m_out );
-    rlUnloadFramebuffer( m_shadow.id );
-    rlUnloadTexture( m_shadow.depth.id );
+    for ( RenderTexture2D *t : { &m_shadow, &m_lampMap } )
+    {
+        rlUnloadFramebuffer( t->id );
+        rlUnloadTexture( t->depth.id );
+        *t = {};
+    }
     rlUnloadFramebuffer( m_hdr.id );
     rlUnloadTexture( m_hdr.texture.id );
     if ( m_hdr.depth.id ) rlUnloadTexture( m_hdr.depth.id );
@@ -1335,8 +1575,11 @@ void Renderer::shutdown()
     {
         g.m_forge.clear();
         people().unload();
-        for ( Shader s : { g.m_lit, g.m_surface, g.m_depth, g.m_sprite, g.m_prefilter, g.m_down, g.m_up, g.m_final } ) UnloadShader( s );
+        for ( Shader s : { g.m_lit, g.m_surface, g.m_depth, g.m_sprite, g.m_smoke, g.m_prefilter, g.m_down, g.m_up, g.m_final } ) UnloadShader( s );
         for ( Texture2D &t : g.m_tex ) UnloadTexture( t );
+        UnloadTexture( g.m_noise );
+        UnloadRenderTexture( g.m_fbm );
+        forgetUniforms();
     }
 }
 
@@ -1346,23 +1589,29 @@ void Renderer::clearTrack()
     {
         UnloadMesh( m_ground );
         UnloadMesh( m_road );
-        if ( m_walls.vertexCount ) UnloadMesh( m_walls );
         for ( Chunk &c : m_chunks ) UnloadMesh( c.m_mesh );
+        for ( Mesh &m : m_spills )
+            if ( m.vertexCount ) UnloadMesh( m );
+        m_spills.clear();
     }
     if ( m_contact.id ) UnloadRenderTexture( m_contact );
+    if ( m_ruts.id ) UnloadRenderTexture( m_ruts );
+    m_ruts = {};
+    m_digs.clear();
     m_contact = {};
     m_contactRect = { 0, 0, 0, 0 };
     m_chunks.clear();
     m_lamps.clear();
     m_parts.clear();
     m_glows.clear();
+    m_waves.clear();
     m_marks.clear();
     m_markNext = 0;
     m_hasScene = false;
     m_track = nullptr;
 }
 
-void Renderer::setTrack( const Track &t )
+void Renderer::setTrack( const Track &t, bool dayRuns )
 {
     m_debris.clear();
     clearTrack();
@@ -1370,6 +1619,14 @@ void Renderer::setTrack( const Track &t )
     m_venue = t.m_venue;
     const VenueDef *v = m_venue;
     m_dark = v && ( v->m_time == "night" || v->m_time == "dusk" || v->m_time == "dawn" || v->m_weather == "storm" );
+    m_night = m_dark ? 1.0f : 0.0f;
+    m_dayRuns = dayRuns && v;
+    m_dayAt = -1.0f;
+    if ( m_dayRuns )
+    {
+        m_now = *v;
+        m_venue = &m_now;
+    }
     m_wet = v && ( v->m_weather == "rain" || v->m_weather == "storm" ) ? 1.0f : 0.0f;
     float az = ( v ? v->m_sunDir : 40.0f ) * Deg, el = ( v ? v->m_sunHeight : 45.0f ) * Deg;
     Vector3 toSun = { std::sin( az ) * std::cos( el ), std::sin( el ), -std::cos( az ) * std::cos( el ) };
@@ -1390,6 +1647,18 @@ void Renderer::setTrack( const Track &t )
     placeRoadAds();
     lookTrack();
     bakeContact();
+    {
+        // A tenth of a metre a point where the map can be that large.
+        Rectangle b = t.m_bounds;
+        float     size = std::max( b.width, b.height ) + 40.0f;
+        static const int most[] = { 3072, 4096, 6144, 8192 };
+        int       res = std::clamp( (int)std::ceil( size / 0.1f ), 512, most[m_quality] );
+        m_rutRect = { b.x + ( b.width - size ) * 0.5f, b.y + ( b.height - size ) * 0.5f, size, size };
+        m_ruts = byteTarget( res, res );
+        BeginTextureMode( m_ruts );
+        ClearBackground( BLANK );
+        EndTextureMode();
+    }
     m_marks.assign( m_quality == 0 ? 3000 : 6000, Mark{ { 0, 0 }, { 0, 0 }, 0, 0, BLANK } );
     m_markNext = 0;
     m_hasScene = true;
@@ -1529,6 +1798,29 @@ void Renderer::buildRoad()
         }
     }
     m_road = mb.mesh( true );
+    // What runs over the road when something breaks: a round patch, drawn growing.
+    for ( const PieceSpot &p : t.m_pieces )
+    {
+        MeshBuilder pool;
+        pool.m_withUv = true;
+        if ( p.m_spill == SurfaceE::COUNT )
+        {
+            m_spills.push_back( {} );
+            continue;
+        }
+        Color c = surfaceColor( p.m_spill, m_venue, t.sampleAt( p.m_s ).m_surface == p.m_spill ? 0 : 3 );
+        c.a = (unsigned char)p.m_spill;
+        float r1 = p.m_spillR, r0 = std::max( 0.5f, r1 - 3.0f );
+        auto  v = [&]( Vector2 d, float r ) { pool.vert( { d.x * r, 0, d.y * r }, up, c, { d.x * r, d.y * r }, { 0, 3.0f + 0.13f * std::min( 3.0f, r1 - r ) } ); };
+        for ( int k = 0; k < 32; ++k )
+        {
+            Vector2 a = headingDir( k * PI / 16 ), b = headingDir( ( k + 1 ) * PI / 16 );
+            v( a, 0 ), v( b, r0 ), v( a, r0 );
+            v( a, r0 ), v( b, r0 ), v( b, r1 );
+            v( a, r0 ), v( b, r1 ), v( a, r1 );
+        }
+        m_spills.push_back( pool.mesh( true ) );
+    }
 }
 
 void Renderer::buildWalls()
@@ -1791,7 +2083,15 @@ void Renderer::buildWalls()
         }
     }
     buildWays( mb );
-    m_walls = mb.mesh( true );
+    // In pieces like the props: only those near the view, or near a lamp, are drawn.
+    const float cell = 64.0f;
+    for ( auto &[key, mesh] : mb.pieces( cell ) )
+    {
+        Chunk c;
+        c.m_mesh = mesh;
+        c.m_box = { key.first * cell - 8, key.second * cell - 8, cell + 16, cell + 16 };
+        m_chunks.push_back( c );
+    }
 }
 
 void Renderer::buildWays( MeshBuilder &mb )
@@ -2138,7 +2438,7 @@ void Renderer::drawBanners()
     Vector2 f = m_view.m_focus;
     float   reach = m_view.m_height * 1.3f + 40.0f;
     float   density = ( m_venue ? m_venue->m_fogDensity : 0.004f ) + m_fogRace;
-    float   lum = ( m_dark ? 0.62f : 0.95f ) + m_flash * 0.5f;
+    float   lum = lerpf( 0.95f, 0.62f, m_night ) + m_flash * 0.5f;
     Color   fogColor = m_venue ? m_venue->m_fog : Color{ 120, 130, 140, 255 };
     std::vector<std::pair<const BannerSpot *, float>> near;
     for ( const BannerSpot &b : m_banners )
@@ -2266,6 +2566,7 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
     const VenueDef *keep = m_venue;
     m_venue = nullptr;
     m_dark = true;
+    m_night = 1.0f;
     m_sunDir = Vector3Normalize( { -0.3f, -0.8f, -0.5f } );
     m_cam.target = { 1.2f, 1.9f, 0 };
     m_cam.position = { 1.2f, 3.1f, 12.0f };
@@ -2996,21 +3297,22 @@ void Renderer::throwPanel( const Car &c, int panel )
     puff( { at.x, 0.9f, at.y }, 7, 6.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.4f, T_SPARK, true );
 }
 
-void Renderer::throwWheel( const Car &c )
+void Renderer::throwWheel( const Car &c, int corner )
 {
-    // The wreck's front left wheel rolls on by itself, wobbles and falls over.
+    // The wheel that came off (Car::m_wheelOff's corners) rolls on by itself, wobbles and falls over.
+    float side = corner & 1 ? 1.0f : -1.0f;
     const ModelMesh &m = g.m_forge.get( g_data, c.m_def->m_model, c.m_setup.m_paint );
     for ( const WheelSpot &ws : m.m_wheels )
     {
-        if ( !ws.m_front || ws.m_pos.x >= 0 ) continue;
-        Vector2 f = c.fwd(), r = c.right(), at = add( c.m_pos, add( mul( r, ws.m_pos.x - 0.3f ), mul( f, -ws.m_pos.z ) ) );
+        if ( ws.m_front != ( corner < 2 ) || ws.m_pos.x * side <= 0 ) continue;
+        Vector2 f = c.fwd(), r = c.right(), at = add( c.m_pos, add( mul( r, ws.m_pos.x + 0.3f * side ), mul( f, -ws.m_pos.z ) ) );
         Debris  d;
         d.m_model = "";
         d.m_panel = Panels;
         d.m_wheel = { ws.m_w, ws.m_r };
         d.m_paint = ws.m_hub;
         d.m_pos = { at.x, ws.m_r, at.y };
-        float h = c.m_head + m_rng.range( -0.5f, 0.2f ), v = std::max( 7.0f, len( c.m_vel ) * 1.1f );
+        float h = c.m_head + side * m_rng.range( -0.2f, 0.5f ), v = std::max( 7.0f, len( c.m_vel ) * 1.1f );
         d.m_rot = h;
         d.m_vel = { headingDir( h ).x * v, 2.5f, headingDir( h ).y * v };
         d.m_spin = m_rng.range( -0.5f, 0.5f );
@@ -3233,6 +3535,22 @@ void Renderer::events( const World &w )
                 puff( { at.x, 0.4f, at.z }, 4, 2.5f, 0.6f, { 120, 110, 95, 160 }, { 120, 110, 95, 0 }, 0.8f, T_SMOKE, false );
             break;
         }
+        case EvE::PIECE:
+        {
+            const PieceSpot *p = m_track && !m_track->m_pieces.empty() ? &m_track->m_pieces[0] : nullptr;
+            if ( !p ) break;
+            // The old tree: lightning strikes it.
+            if ( e.m_kind == 0 && p->m_fire && p->m_spill == SurfaceE::COUNT ) strike( true, &p->m_foot );
+            if ( e.m_kind != 2 ) break;
+            bool  snow = p->m_spill == SurfaceE::SNOW, wet = p->m_spill == SurfaceE::MUD || p->m_spill == SurfaceE::WATER;
+            Color c = snow ? Color{ 240, 245, 255, 240 } : wet ? Color{ 190, 205, 220, 220 } : Color{ 150, 140, 125, 220 };
+            Color c1 = { c.r, c.g, c.b, 0 };
+            for ( auto &[q, r] : p->m_blocks ) puff( { q.x, 0.8f, q.y }, 7, 6.5f, 1.7f, { c.r, c.g, c.b, (unsigned char)( wet ? 130 : 190 ) }, c1, 1.9f, T_SMOKE, false );
+            puff( { p->m_land.x, 1.0f, p->m_land.y }, 22, 11.0f, wet || snow ? 0.35f : 0.3f, c, c1, 1.0f, wet || snow ? T_SOFT : T_CHIP, false );
+            if ( !snow && !wet ) puff( { p->m_land.x, 0.6f, p->m_land.y }, 20, 10.0f, 0.35f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.6f, T_SPARK, true );
+            m_waves.push_back( { { p->m_land.x, 0.5f, p->m_land.y }, 5.0f, 0.0f, 0.5f } );
+            break;
+        }
         case EvE::ROCK:
             if ( e.m_kind == 1 )
                 puff( { at.x, 0.8f, at.z }, 16, 5.0f, 2.2f, { 150, 140, 125, 230 }, { 170, 160, 145, 0 }, 2.2f, T_SMOKE, false );
@@ -3253,6 +3571,7 @@ void Renderer::events( const World &w )
             ring.m_tex = T_RING;
             spawn( ring );
             m_glows.push_back( { { at.x, 3.0f, at.z }, { 255, 150, 60, 255 }, r * 6.0f, 4.0f, 0, 0.6f } );
+            m_waves.push_back( { { at.x, 0.6f, at.z }, r, 0.0f, 0.38f + r * 0.03f } );
             Mark mk;
             mk.m_a = mk.m_b = e.m_pos;
             mk.m_w = r * 0.9f;
@@ -3260,6 +3579,7 @@ void Renderer::events( const World &w )
             mk.m_color = { 6, 5, 4, 255 };
             m_marks[m_markNext] = mk;
             m_markNext = ( m_markNext + 1 ) % m_marks.size();
+            if ( r >= 4 ) m_digs.push_back( { e.m_pos, e.m_pos, r * 0.32f, 0.9f } );   // a hole where the ground is soft
             break;
         }
         case EvE::WRECK:
@@ -3268,7 +3588,7 @@ void Renderer::events( const World &w )
             {
                 Color p = w.m_cars[e.m_car].m_setup.m_paint.m_c[0];
                 puff( { at.x, 1.2f, at.z }, 10, 9.0f, 0.35f, p, { p.r, p.g, p.b, 0 }, 1.4f, T_SOFT, false );   // splinters of paint
-                throwWheel( w.m_cars[e.m_car] );
+                if ( w.m_cars[e.m_car].m_wheelOff != 0 ) throwWheel( w.m_cars[e.m_car], 0 );
             }
             break;
         case EvE::PICKUP:
@@ -3291,6 +3611,14 @@ void Renderer::events( const World &w )
             break;
         case EvE::OIL:
             if ( e.m_kind == 0 ) puff( { at.x, 0.3f, at.z }, 6, 3.0f, 0.4f, { 20, 20, 20, 220 }, { 20, 20, 20, 0 }, 0.5f, T_SOFT, false );
+            break;
+        case EvE::WHEEL:
+            if ( e.m_kind < 0 ) puff( { at.x, 0.8f, at.z }, 10, 5.0f, 0.3f, { 160, 220, 255, 255 }, { 80, 140, 255, 0 }, 0.5f, T_SPARK, true );
+            else if ( e.m_car >= 0 )
+            {
+                throwWheel( w.m_cars[e.m_car], e.m_kind );
+                puff( { at.x, 0.5f, at.z }, 18, 8.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 90, 10, 0 }, 0.6f, T_SPARK, true );
+            }
             break;
         case EvE::TIRE_BURST:
             puff( at, 8, 5.0f, 0.3f, { 30, 30, 30, 255 }, { 30, 30, 30, 0 }, 0.6f, T_SOFT, false );
@@ -3349,6 +3677,7 @@ void Renderer::update( const World &w, float dt )
 {
     m_time += dt;
     ageDebris( w, dt );
+    if ( m_track ) pieceEffects( w, dt );
     m_wetRace = w.m_wetness;
     m_fogRace = w.m_fogAdd;
     life( w, dt );
@@ -3411,9 +3740,37 @@ void Renderer::update( const World &w, float dt )
         }
     for ( const Rock &r : w.m_rocks )
         if ( r.m_age < 0 && blink ) m_glows.push_back( { { r.m_pos.x, 0.5f, r.m_pos.y }, { 255, 120, 30, 255 }, 5.0f, 2.0f, 0, dt * 1.5f } );
+    // Cars drive through the smoke: it parts before them and is drawn into the wake, curling to both sides.
+    struct Stirrer
+    {
+        Vector2 m_at, m_dir, m_right;
+        float   m_speed;
+    };
+    std::vector<Stirrer> stirrers;
+    for ( const Car &c : w.m_cars )
+        if ( float sp = len( c.m_vel ); sp > 5.0f && dist2( c.m_pos, m_view.m_focus ) < 6400.0f )
+        {
+            Vector2 d = mul( c.m_vel, 1.0f / sp );
+            stirrers.push_back( { c.m_pos, d, { -d.y, d.x }, std::min( sp, 40.0f ) } );
+        }
     for ( Particle &p : m_parts )
     {
         p.m_age += dt;
+        if ( !p.m_add && p.m_tex == T_SMOKE && p.m_pos.y < 3.0f )
+            for ( const Stirrer &q : stirrers )
+            {
+                Vector2 o = { p.m_pos.x - q.m_at.x, p.m_pos.z - q.m_at.y };
+                float   along = o.x * q.m_dir.x + o.y * q.m_dir.y;
+                if ( along > 4.0f || along < -6.5f ) continue;
+                float   side = o.x * q.m_right.x + o.y * q.m_right.y;
+                if ( std::fabs( side ) > 3.2f ) continue;
+                float   k = ( 1.0f - std::fabs( side ) / 3.2f ) * dt * q.m_speed, s = side < 0 ? -1.0f : 1.0f;
+                float   out = along > 0 ? 1.1f : -0.5f, with = along > 0 ? 0.35f : 0.75f;   // parted in front, drawn in behind
+                p.m_vel.x += ( q.m_right.x * s * out + q.m_dir.x * with ) * k;
+                p.m_vel.z += ( q.m_right.y * s * out + q.m_dir.y * with ) * k;
+                p.m_vel.y += 0.25f * k;
+                p.m_spin = clampf( p.m_spin - s * k * 1.4f, -6.0f, 6.0f );
+            }
         p.m_vel = Vector3Scale( p.m_vel, std::max( 0.0f, 1.0f - p.m_drag * dt ) );
         p.m_vel.y += p.m_rise * dt;
         p.m_pos = Vector3Add( p.m_pos, Vector3Scale( p.m_vel, dt ) );
@@ -3433,6 +3790,8 @@ void Renderer::update( const World &w, float dt )
     m_parts.erase( std::remove_if( m_parts.begin(), m_parts.end(), []( const Particle &p ) { return p.m_age >= p.m_life; } ), m_parts.end() );
     for ( GlowLight &l : m_glows ) l.m_age += dt;
     m_glows.erase( std::remove_if( m_glows.begin(), m_glows.end(), []( const GlowLight &l ) { return l.m_age >= l.m_life; } ), m_glows.end() );
+    for ( Wave &v : m_waves ) v.m_age += dt;
+    m_waves.erase( std::remove_if( m_waves.begin(), m_waves.end(), []( const Wave &v ) { return v.m_age >= v.m_life; } ), m_waves.end() );
     if ( !m_track ) return;
     if ( m_lastWheel.size() != w.m_cars.size() * 2 ) m_lastWheel.assign( w.m_cars.size() * 2, { 1e9f, 1e9f } );
     if ( m_smokeTimer.size() != w.m_cars.size() ) m_smokeTimer.assign( w.m_cars.size(), 0.0f );
@@ -3447,18 +3806,24 @@ void Renderer::update( const World &w, float dt )
         {
             Vector2 wheel = add( c.m_pos, add( mul( f, -c.m_len * 0.32f ), mul( r, ( k ? 1.0f : -1.0f ) * c.m_wid * 0.4f ) ) );
             Vector2 &last = m_lastWheel[i * 2 + k];
-            float    mark = c.m_wrecked || c.m_y > 0.1f ? 0.0f : std::max( c.m_skid, loose && sp > 3 ? 0.35f : 0.0f );
+            float    mark = c.m_wrecked || c.m_gone || c.m_y > 0.1f ? 0.0f : std::max( c.m_skid, loose && sp > 1 ? 0.35f : 0.0f );
             if ( mark > 0.12f && last.x < 1e8f )
             {
-                if ( dist2( last, wheel ) > 0.35f * 0.35f )
+                float moved = dist2( last, wheel );
+                if ( loose && moved > 0.3f * 0.3f )
+                {
+                    // Into the ground's memory: a stroke, deeper where the wheel slides or spins.
+                    if ( moved < 36.0f ) m_digs.push_back( { last, wheel, 0.3f + c.m_wid * 0.05f, 0.16f + 0.3f * clampf( c.m_skid, 0, 1 ) } );
+                    last = wheel;
+                }
+                else if ( !loose && moved > 0.35f * 0.35f )
                 {
                     Mark mk;
                     mk.m_a = last;
                     mk.m_b = wheel;
                     mk.m_w = 0.26f;
-                    mk.m_alpha = clampf( mark, 0, 1 ) * ( loose ? 0.35f : 0.55f );
-                    mk.m_color = loose ? ( c.m_surface == SurfaceE::SNOW ? Color{ 120, 130, 150, 255 } : Color{ 40, 30, 20, 255 } )
-                                       : Color{ 8, 8, 8, 255 };
+                    mk.m_alpha = clampf( mark, 0, 1 ) * 0.55f;
+                    mk.m_color = { 8, 8, 8, 255 };
                     m_marks[m_markNext] = mk;
                     m_markNext = ( m_markNext + 1 ) % m_marks.size();
                     last = wheel;
@@ -3493,30 +3858,42 @@ void Renderer::update( const World &w, float dt )
         st = m_quality == 0 ? 0.07f : 0.04f;
         float hp = c.m_maxHp > 0 ? c.m_hp / c.m_maxHp : 1.0f;
         Vector3 rear = { c.m_pos.x - f.x * c.m_len * 0.4f, 0.4f, c.m_pos.y - f.y * c.m_len * 0.4f };
+        // A trail, not a string of beads: anywhere on the way since the last one, under one wheel or the other.
+        auto behind = [&]() {
+            float back = m_rng.range( 0.0f, sp * st ), side = m_rng.range( -0.7f, 0.7f );
+            return Vector3{ rear.x - c.m_vel.x / std::max( sp, 1.0f ) * back - f.y * side, m_rng.range( 0.3f, 0.7f ), rear.z - c.m_vel.y / std::max( sp, 1.0f ) * back + f.x * side };
+        };
+        int thick = m_quality > 0 && sp > 18.0f ? 2 : 1;
         if ( c.m_skid > 0.4f && !loose && sp > 5 )
-            puff( rear, 1, 1.5f, 1.0f, { 200, 200, 200, 110 }, { 220, 220, 220, 0 }, 1.2f, T_SMOKE, false );
+            for ( int n = 0; n < thick; ++n ) puff( behind(), 1, 1.5f, 1.0f, { 200, 200, 200, 110 }, { 220, 220, 220, 0 }, 1.2f, T_SMOKE, false );
         if ( loose && sp > 8 )
         {
             Color d = c.m_surface == SurfaceE::SNOW ? Color{ 240, 244, 255, 130 } : m_venue ? m_venue->m_groundColor : Color{ 140, 120, 90, 130 };
             d.a = 120;
-            puff( rear, 1, 2.0f, 1.2f, d, { d.r, d.g, d.b, 0 }, 1.0f, T_SMOKE, false );
+            for ( int n = 0; n < thick; ++n ) puff( behind(), 1, 2.0f, 1.2f, d, { d.r, d.g, d.b, 0 }, 1.0f, T_SMOKE, false );
         }
         Vector3 hood = { c.m_pos.x + f.x * c.m_len * 0.25f, 1.0f, c.m_pos.y + f.y * c.m_len * 0.25f };
+        float   since = m_rng.range( 0.0f, st );
+        Vector3 plume = { hood.x - c.m_vel.x * since, 1.0f + since * 2.0f, hood.z - c.m_vel.y * since };
         if ( c.m_wrecked )
         {
             if ( c.m_wreckTime < 25.0f )
             {
-                puff( { c.m_pos.x, 1.0f, c.m_pos.y }, 1, 1.2f, 0.9f, { 255, 160, 60, 255 }, { 255, 60, 10, 0 }, 0.5f, T_FLAME, true );
-                puff( { c.m_pos.x, 1.8f, c.m_pos.y }, 1, 1.0f, 1.4f, { 30, 28, 26, 200 }, { 40, 38, 36, 0 }, 2.5f, T_SMOKE, false );
+                // Tongues of flame, yellow at the foot and red where they tear off, a column of smoke over them.
+                float ox = m_rng.range( -0.7f, 0.7f ), oz = m_rng.range( -0.7f, 0.7f );
+                puff( { c.m_pos.x + ox, 0.9f, c.m_pos.y + oz }, 1, 1.2f, 1.0f, { 255, 190, 90, 255 }, { 255, 50, 8, 0 }, 0.55f, T_FLAME, true );
+                puff( { c.m_pos.x + ox, 2.0f, c.m_pos.y + oz }, 1, 0.9f, 1.5f, { 46, 42, 39, 210 }, { 74, 70, 66, 0 }, m_quality == 0 ? 2.4f : 3.4f, T_SMOKE, false );
             }
         }
         else if ( hp < 0.25f )
         {
-            puff( hood, 1, 1.0f, 0.6f, { 255, 150, 50, 255 }, { 255, 60, 10, 0 }, 0.35f, T_FLAME, true );
-            puff( hood, 1, 1.0f, 1.0f, { 30, 28, 26, 180 }, { 40, 38, 36, 0 }, 1.6f, T_SMOKE, false );
+            puff( hood, 1, 1.0f, 0.75f, { 255, 170, 70, 255 }, { 255, 60, 10, 0 }, 0.35f, T_FLAME, true );
+            Vector3 &fv = m_parts.back().m_vel;   // the flames stay with the car, torn back by the wind
+            fv = { fv.x + c.m_vel.x * 0.8f, fv.y + 1.0f, fv.z + c.m_vel.y * 0.8f };
+            puff( plume, thick, 1.0f, 1.0f, { 40, 37, 34, 180 }, { 60, 57, 54, 0 }, 1.8f, T_SMOKE, false );
         }
         else if ( hp < 0.5f )
-            puff( hood, 1, 1.0f, 0.8f, { 120, 120, 120, 140 }, { 140, 140, 140, 0 }, 1.4f, T_SMOKE, false );
+            puff( plume, thick, 1.0f, 1.0f, { 120, 120, 120, 110 }, { 140, 140, 140, 0 }, 1.4f, T_SMOKE, false );
         if ( c.m_nitroTime > 0 )
         {
             Particle p;
@@ -3530,6 +3907,23 @@ void Renderer::update( const World &w, float dt )
             p.m_tex = T_FLAME;
             p.m_boost = 3.0f;
             spawn( p );
+        }
+        if ( c.m_wheelOff >= 0 && !c.m_wrecked && !c.m_air && sp > 3.0f )
+        {
+            // The bare hub grinds over the road.
+            Vector2 hub = add( c.m_pos, add( mul( f, c.m_len * ( c.m_wheelOff < 2 ? 0.32f : -0.32f ) ), mul( c.right(), c.m_wid * ( c.m_wheelOff & 1 ? 0.42f : -0.42f ) ) ) );
+            if ( surfaceLoose( c.m_surface ) ) m_digs.push_back( { sub( hub, mul( c.m_vel, st ) ), hub, 0.35f, 0.5f } );
+            else
+            {
+                size_t from = m_parts.size();
+                puff( { hub.x, 0.15f, hub.y }, m_quality == 0 ? 3 : 6, 5.0f, 0.3f, { 255, 225, 150, 255 }, { 255, 90, 10, 0 }, 0.4f, T_SPARK, true );
+                for ( size_t k = std::min( from, m_parts.size() ); k < m_parts.size(); ++k )
+                {
+                    m_parts[k].m_vel.x += c.m_vel.x * 0.45f;
+                    m_parts[k].m_vel.z += c.m_vel.y * 0.45f;
+                }
+                if ( m_rng.chance( 0.3f ) ) m_glows.push_back( { { hub.x, 0.4f, hub.y }, { 255, 180, 90, 255 }, 5.0f, 1.6f, 0, 0.08f } );
+            }
         }
         if ( c.m_scrape > 0.5f )
             puff( { c.m_pos.x, 0.6f, c.m_pos.y }, 2, 6.0f, 0.25f, { 255, 220, 140, 255 }, { 255, 90, 10, 0 }, 0.3f, T_SPARK, true );
@@ -3554,7 +3948,7 @@ void Renderer::update( const World &w, float dt )
     for ( const Rocket &r : w.m_rockets )
     {
         if ( r.m_kind != FrontE::ROCKET ) continue;
-        Vector2 back = sub( r.m_pos, mul( headingDir( r.m_head ), 0.6f ) );
+        Vector2 back = sub( r.m_pos, mul( headingDir( r.m_head ), 0.6f + m_rng.range( 0.0f, 1.0f ) ) );
         puff( { back.x, 0.9f, back.y }, 1, 0.5f, 0.5f, { 200, 196, 190, 160 }, { 200, 196, 190, 0 }, 0.9f, T_SMOKE, false );
         puff( { back.x, 0.9f, back.y }, 1, 0.5f, 0.4f, { 255, 200, 100, 255 }, { 255, 80, 10, 0 }, 0.1f, T_FLARE, true );
     }
@@ -3607,7 +4001,7 @@ void Renderer::update( const World &w, float dt )
                 p.m_vel = { m_rng.range( 1.0f, 3.0f ), 0.1f, m_rng.range( -0.5f, 0.5f ) };
                 p.m_size0 = 6.0f;
                 p.m_size1 = 9.0f;
-                Color fc = m_venue->m_fog;
+                Color fc = mixColor( m_venue->m_fog, WHITE, 0.6f );   // the lamps light it (SmokeVs)
                 p.m_c0 = { fc.r, fc.g, fc.b, 0 };
                 p.m_c1 = { fc.r, fc.g, fc.b, 0 };
                 p.m_c0.a = 60;
@@ -3630,6 +4024,9 @@ void Renderer::lights( const World &w )
     m_spotPos.clear();
     m_spotDir.clear();
     m_spotCol.clear();
+    m_spotCar.clear();
+    m_fireLight = -1;
+    float strongest = 5.0f;   // a lamp's worth is none: only explosions and burning wrecks throw shadows
     int  maxLights = m_quality == 0 ? 10 : m_quality == 1 ? 18 : MaxLights;
     auto light = [&]( Vector3 p, Color c, float r, float power ) {
         if ( (int)m_frameLights.size() >= maxLights ) return;
@@ -3639,12 +4036,28 @@ void Renderer::lights( const World &w )
     for ( const GlowLight &l : m_glows )
     {
         float f = 1.0f - l.m_age / l.m_life;
+        float worth = l.m_radius * l.m_power * f;
+        if ( m_lampFire && m_dark && worth > strongest * 4.0f && dist2( { l.m_pos.x, l.m_pos.z }, m_view.m_focus ) < 90.0f * 90.0f )
+        {
+            strongest = worth * 0.25f;
+            m_fireLight = (int)m_frameLights.size();
+        }
         light( l.m_pos, l.m_color, l.m_radius, l.m_power * f );
     }
     // Burning wrecks.
+    float burning = 1e9f;
     for ( const Car &c : w.m_cars )
         if ( c.m_wrecked && c.m_wreckTime < 25.0f )
+        {
+            // The nearest burning wreck throws shadows when nothing just blew up.
+            float d2 = dist2( c.m_pos, m_view.m_focus );
+            if ( m_lampFire && m_dark && strongest <= 5.0f && ( m_fireLight < 0 || d2 < burning ) && d2 < 70.0f * 70.0f )
+            {
+                burning = d2;
+                m_fireLight = (int)m_frameLights.size();
+            }
             light( { c.m_pos.x, 2.0f, c.m_pos.y }, { 255, 130, 40, 255 }, 14.0f, 1.6f + 0.5f * std::sin( m_time * 17 + c.m_pos.x ) );
+        }
     // At night the cars' own lights (beacons, light bars, candles) shine, blinking now and then.
     if ( m_dark )
         for ( const Car &c : w.m_cars )
@@ -3657,7 +4070,7 @@ void Renderer::lights( const World &w )
             {
                 if ( n++ >= 2 ) break;
                 float blink = 0.6f + 0.4f * std::sin( m_time * 9.0f + l.m_pos.x * 3.0f );
-                light( Vector3Transform( l.m_pos, xf ), l.m_color, 7.0f, 1.3f * blink );
+                light( Vector3Transform( l.m_pos, xf ), l.m_color, 7.0f, 1.3f * blink * m_night );
             }
         }
     // The lamps nearest to where the camera looks.
@@ -3672,23 +4085,33 @@ void Renderer::lights( const World &w )
             if ( d < reach * reach ) near.push_back( { d, (int)i } );
         }
         std::sort( near.begin(), near.end() );
-        for ( auto &[d, i] : near ) light( m_lamps[i].m_pos, m_lamps[i].m_color, m_lamps[i].m_radius, m_lamps[i].m_power );
-        // Headlights.
-        for ( const Car &c : w.m_cars )
+        for ( auto &[d, i] : near )
+            if ( float on = lampOn( 0.3f + 0.35f * std::fmod( std::fabs( m_lamps[i].m_pos.x * 0.37f + m_lamps[i].m_pos.z * 0.71f ), 1.0f ) ); on > 0 )
+                light( m_lamps[i].m_pos, m_lamps[i].m_color, m_lamps[i].m_radius, m_lamps[i].m_power * on );
+        // Headlights: those near the view first, whoever drives there (the nearest throw shadows).
+        std::vector<std::pair<float, int>> lit;
+        for ( size_t i = 0; i < w.m_cars.size(); ++i )
+            lit.push_back( { w.m_cars[i].m_setup.m_human ? -1.0f : dist2( w.m_cars[i].m_pos, m_view.m_focus ), (int)i } );
+        std::sort( lit.begin(), lit.end() );
+        for ( auto &[away, who] : lit )
         {
-            if ( c.m_wrecked || (int)m_spotPos.size() >= MaxSpots ) continue;
+            const Car &c = w.m_cars[(size_t)who];
+            float on = lampOn( 0.2f + 0.04f * (float)( who % 5 ) );
+            if ( c.m_wrecked || on <= 0 || (int)m_spotPos.size() >= MaxSpots ) continue;
             Vector2 fw = c.fwd();
             Vector2 at = add( c.m_pos, mul( fw, c.m_len * 0.45f ) );
             Vector3 dir = Vector3Normalize( { fw.x, -0.22f, fw.y } );
             m_spotPos.push_back( { at.x, 1.0f + c.m_y, at.y, 48.0f } );
             m_spotDir.push_back( { dir.x, dir.y, dir.z, std::cos( 26.0f * Deg ) } );
-            m_spotCol.push_back( { 1.0f, 0.93f, 0.8f, 3.2f } );
+            m_spotCol.push_back( { 1.0f, 0.93f, 0.8f, 3.2f * on * ( 0.55f + 0.45f * m_night ) } );
+            m_spotCar.push_back( who );
         }
     }
     // The pickups glow a little.
     for ( const Pickup &p : w.m_pickups )
         if ( p.m_respawn <= 0 && dist2( p.m_pos, m_view.m_focus ) < 2500 )
             light( { p.m_pos.x, 1.2f, p.m_pos.y }, p.m_kind == "cash" ? Color{ 90, 255, 120, 255 } : Color{ 255, 200, 90, 255 }, 5.0f, 0.8f );
+    if ( m_fireLight >= (int)m_frameLights.size() ) m_fireLight = -1;
     skyLights( w );   // the news helicopter's searchlight at night (RenderLook.cpp)
 }
 
@@ -3701,7 +4124,7 @@ void Renderer::setLookUniforms()
     float ambP = v ? v->m_ambientPower : 0.6f;
     Color fog = v ? v->m_fog : Color{ 120, 130, 140, 255 };
     float fogD = v ? v->m_fogDensity : 0.004f;
-    for ( Shader s : { g.m_lit, g.m_surface } )
+    for ( Shader s : { g.m_lit, g.m_surface, g.m_smoke } )
     {
         setVec3( s, "sunDir", m_sunDir );
         setVec3( s, "sunColor", v3( sun, sunP * 1.6f ) );
@@ -3715,21 +4138,28 @@ void Renderer::setLookUniforms()
         setInt( s, "lightCount", lc );
         if ( lc )
         {
-            SetShaderValueV( s, GetShaderLocation( s, "lightPos" ), m_frameLights.data(), SHADER_UNIFORM_VEC4, lc );
-            SetShaderValueV( s, GetShaderLocation( s, "lightCol" ), m_frameColors.data(), SHADER_UNIFORM_VEC4, lc );
+            SetShaderValueV( s, uniformAt( s, "lightPos" ), m_frameLights.data(), SHADER_UNIFORM_VEC4, lc );
+            SetShaderValueV( s, uniformAt( s, "lightCol" ), m_frameColors.data(), SHADER_UNIFORM_VEC4, lc );
         }
         setInt( s, "spotCount", sc );
         if ( sc )
         {
-            SetShaderValueV( s, GetShaderLocation( s, "spotPos" ), m_spotPos.data(), SHADER_UNIFORM_VEC4, sc );
-            SetShaderValueV( s, GetShaderLocation( s, "spotDir" ), m_spotDir.data(), SHADER_UNIFORM_VEC4, sc );
-            SetShaderValueV( s, GetShaderLocation( s, "spotCol" ), m_spotCol.data(), SHADER_UNIFORM_VEC4, sc );
+            SetShaderValueV( s, uniformAt( s, "spotPos" ), m_spotPos.data(), SHADER_UNIFORM_VEC4, sc );
+            SetShaderValueV( s, uniformAt( s, "spotDir" ), m_spotDir.data(), SHADER_UNIFORM_VEC4, sc );
+            SetShaderValueV( s, uniformAt( s, "spotCol" ), m_spotCol.data(), SHADER_UNIFORM_VEC4, sc );
         }
-        SetShaderValueMatrix( s, GetShaderLocation( s, "lightVP" ), m_lightVP );
+        SetShaderValueMatrix( s, uniformAt( s, "lightVP" ), m_lightVP );
         setFloat( s, "shadowOn", 1.0f );
         setFloat( s, "flash", m_flash );
+        rlEnableShader( s.id );
+        rlSetUniformMatrices( uniformAt( s, "lampVP" ), m_lampVP, LampTiles );
+        SetShaderValueV( s, uniformAt( s, "lampOn" ), m_lampOn, SHADER_UNIFORM_FLOAT, LampTiles );
+        setInt( s, "fireLight", m_fireLight >= 0 && m_lampOn[8] > 0 ? m_fireLight : -1 );
+        setFloat( s, "lampTexel", 1.0f / ( m_lampTile * m_lampCols ) );
+        float rk[4] = { m_rutRect.x, m_rutRect.y, 1.0f / m_rutRect.width, 1.0f / std::max( 1, m_ruts.texture.width ) };
+        SetShaderValue( s, uniformAt( s, "rutK" ), rk, SHADER_UNIFORM_VEC4 );
         int slot = 10;
-        SetShaderValue( s, GetShaderLocation( s, "shadowMap" ), &slot, SHADER_UNIFORM_INT );
+        SetShaderValue( s, uniformAt( s, "shadowMap" ), &slot, SHADER_UNIFORM_INT );
         setContactUniforms( s, s.id == g.m_lit.id ? 0.8f : 0.0f );
     }
     setVec3( g.m_surface, "lineColor", v3( v ? v->m_lineColor : Color{ 210, 210, 190, 255 } ) );
@@ -3747,7 +4177,7 @@ void Renderer::setLookUniforms()
     }
     paintUniforms();
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
-    setFloat( g.m_lit, "emitBoost", m_dark ? 3.0f : 2.0f );
+    setFloat( g.m_lit, "emitBoost", 2.0f + m_night );
     setFloat( g.m_lit, "specular", 0.25f );
 }
 
@@ -3759,10 +4189,10 @@ void Renderer::paintUniforms()
     setInt( g.m_lit, "partOnly", 0 );
     setFloat( g.m_lit, "gloss", 0.0f );
     Vector3 sky = v ? Vector3Scale( v3( v->m_ambient ), 1.1f + v->m_ambientPower ) : Vector3{ 0.5f, 0.55f, 0.65f };
-    Vector3 side = v ? Vector3Scale( v3( v->m_groundColor ), m_dark ? 0.25f : 0.7f ) : Vector3{ 0.12f, 0.12f, 0.14f };
+    Vector3 side = v ? Vector3Scale( v3( v->m_groundColor ), lerpf( 0.7f, 0.25f, m_night ) ) : Vector3{ 0.12f, 0.12f, 0.14f };
     Vector3 lampA = { 0.9f, 0.88f, 0.82f }, lampB = lampA;
     Vector4 way = { 0.8f, 0.6f, 24.0f, 14.0f };   // by day: broad soft clouds
-    if ( v && m_dark )
+    if ( v && m_night > 0.5f )
     {
         // By night: the lamps' own colour in narrow bars; downtown's neon, the fair's coloured bulbs.
         Color c = m_lamps.empty() ? Color{ 255, 220, 170, 255 } : m_lamps[0].m_color;
@@ -3786,7 +4216,7 @@ void Renderer::paintUniforms()
     setVec4( g.m_lit, "envWay", way );
     // The road: how wet, the last picture's bright parts, what is painted on it.
     float wet = v ? std::max( m_wet, m_wetRace ) : 0.0f;
-    setVec4( g.m_surface, "reflK", { m_bloom.empty() ? 0.0f : wet * ( m_dark ? 1.0f : 0.45f ), 1.0f / std::max( 1, m_hdr.texture.width ),
+    setVec4( g.m_surface, "reflK", { m_bloom.empty() ? 0.0f : wet * lerpf( 0.45f, 1.0f, m_night ), 1.0f / std::max( 1, m_hdr.texture.width ),
                                      1.0f / std::max( 1, m_hdr.texture.height ), 0.17f } );
     bool race = m_track && !m_track->m_arena && v;
     setVec4( g.m_surface, "roadK", { m_track ? m_track->m_length : 0.0f, race ? 8.0f : 0.0f, v ? 0.34f : 0.0f, 0.4f } );
@@ -3797,8 +4227,8 @@ void Renderer::paintUniforms()
         at[i] = { a.m_s, a.m_len, a.m_lat, a.m_wid };
         row[i] = { a.m_row * 0.25f, 0.25f, (float)a.m_up, m_paintTex.id ? 1.0f : 0.0f };
     }
-    SetShaderValueV( g.m_surface, GetShaderLocation( g.m_surface, "adAt" ), at, SHADER_UNIFORM_VEC4, 4 );
-    SetShaderValueV( g.m_surface, GetShaderLocation( g.m_surface, "adRow" ), row, SHADER_UNIFORM_VEC4, 4 );
+    SetShaderValueV( g.m_surface, uniformAt( g.m_surface, "adAt" ), at, SHADER_UNIFORM_VEC4, 4 );
+    SetShaderValueV( g.m_surface, uniformAt( g.m_surface, "adRow" ), row, SHADER_UNIFORM_VEC4, 4 );
     Vector4 mouths[2] = {};
     if ( m_track && !m_track->m_cuts.empty() && v )
     {
@@ -3818,10 +4248,10 @@ void Renderer::paintUniforms()
         for ( int k = 0; k < 2; ++k )
             if ( hi[k] > lo[k] && hi[k] - lo[k] < 90.0f ) mouths[k] = { lo[k] - 1.0f, hi[k] + 1.0f, on[k] < 0 ? -1.0f : 1.0f, 1.0f };
     }
-    SetShaderValueV( g.m_surface, GetShaderLocation( g.m_surface, "mouth" ), mouths, SHADER_UNIFORM_VEC4, 2 );
+    SetShaderValueV( g.m_surface, uniformAt( g.m_surface, "mouth" ), mouths, SHADER_UNIFORM_VEC4, 2 );
     int refl = 12, paint = 13;
-    SetShaderValue( g.m_surface, GetShaderLocation( g.m_surface, "reflMap" ), &refl, SHADER_UNIFORM_INT );
-    SetShaderValue( g.m_surface, GetShaderLocation( g.m_surface, "paintMap" ), &paint, SHADER_UNIFORM_INT );
+    SetShaderValue( g.m_surface, uniformAt( g.m_surface, "reflMap" ), &refl, SHADER_UNIFORM_INT );
+    SetShaderValue( g.m_surface, uniformAt( g.m_surface, "paintMap" ), &paint, SHADER_UNIFORM_INT );
     if ( !m_bloom.empty() )
     {
         rlActiveTextureSlot( 12 );
@@ -3932,6 +4362,266 @@ void Renderer::shadowPass( const World &w )
     rlSetClipPlanes( RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR );
 }
 
+void Renderer::digRuts()
+{
+    if ( m_digs.empty() || !m_ruts.id ) return;
+    BeginTextureMode( m_ruts );
+    BeginBlendMode( BLEND_ADDITIVE );
+    rlDisableBackfaceCulling();
+    float k = m_ruts.texture.width / m_rutRect.width;
+    auto  px = [&]( Vector2 p ) { return Vector2{ ( p.x - m_rutRect.x ) * k, ( p.y - m_rutRect.y ) * k }; };
+    rlSetTexture( 0 );
+    for ( const Dig &d : m_digs )
+    {
+        Vector2       a = px( d.m_a ), b = px( d.m_b );
+        float         r = std::max( d.m_w * k, 1.4f );   // at least a point and a half, or it would break into dots
+        unsigned char deep = (unsigned char)( 255 * clampf( d.m_deep * std::min( 1.0f, d.m_w * k / 1.4f ), 0, 1 ) );
+        rlCheckRenderBatchLimit( 60 );
+        rlBegin( RL_TRIANGLES );
+        auto v = [&]( Vector2 p, unsigned char c ) {
+            rlColor4ub( 255, 255, 255, c );
+            rlVertex2f( p.x, p.y );
+        };
+        if ( dist2( a, b ) < 1e-4f )
+            for ( int i = 0; i < 16; ++i )
+            {
+                Vector2 u = headingDir( i * PI / 8 ), w = headingDir( ( i + 1 ) * PI / 8 );
+                v( a, deep );
+                v( add( a, mul( u, r ) ), 0 );
+                v( add( a, mul( w, r ) ), 0 );
+            }
+        else
+        {
+            // Two strips: deep along the middle, nothing at the edges.
+            Vector2 along = sub( b, a ), side = mul( Vector2{ -along.y, along.x }, r / len( along ) );
+            for ( float s : { -1.0f, 1.0f } )
+            {
+                Vector2 a2 = add( a, mul( side, s ) ), b2 = add( b, mul( side, s ) );
+                v( a, deep ), v( b, deep ), v( b2, 0 );
+                v( a, deep ), v( b2, 0 ), v( a2, 0 );
+            }
+        }
+        rlEnd();
+    }
+    EndBlendMode();
+    rlEnableBackfaceCulling();
+    EndTextureMode();
+    m_digs.clear();
+}
+
+void Renderer::lampShadows( const World &w )
+{
+    int spots = std::min( (int)m_spotPos.size(), m_lampSpots );
+    if ( spots == 0 && m_fireLight < 0 ) return;
+    int width = m_lampMap.texture.width, height = m_lampMap.texture.height;
+    BeginTextureMode( m_lampMap );
+    ClearBackground( WHITE );
+    rlEnableDepthTest();
+    rlDisableBackfaceCulling();
+    Matrix keepP = rlGetMatrixProjection(), keepV = rlGetMatrixModelview();
+    auto   tile = [&]( int slot, Vector3 at, Vector3 dir, float cosHalf, float reach, int skip ) {
+        // A lamp's own picture: what stands in its cone, without the car that carries it.
+        int     x = ( slot % m_lampCols ) * m_lampTile, y = ( slot / m_lampCols ) * m_lampTile;
+        double  half = std::tan( std::acos( cosHalf ) ) * 0.4;
+        Vector3 up = std::fabs( dir.y ) > 0.95f ? Vector3{ 0, 0, -1 } : Vector3{ 0, 1, 0 };
+        Matrix  p = MatrixFrustum( -half, half, -half, half, 0.4, reach ), v = MatrixLookAt( at, Vector3Add( at, dir ), up );
+        rlDrawRenderBatchActive();
+        rlViewport( x, y, m_lampTile, m_lampTile );
+        rlSetMatrixProjection( p );
+        rlSetMatrixModelview( v );
+        Vector2 a = { at.x, at.z }, d = { dir.x, dir.z };
+        float   wide = std::sin( std::acos( cosHalf ) );
+        auto    seen = [&]( Vector2 q, float r ) {
+            Vector2 l = sub( q, a );
+            float   along = dot( l, d ), away = len( l );
+            if ( away > reach + r || along < -r ) return false;
+            return std::fabs( l.x * d.y - l.y * d.x ) < std::max( 0.0f, along ) * wide / std::max( 0.2f, cosHalf ) + r + 1.0f;
+        };
+        Material &mat = g.m_depthMat;
+        for ( const Chunk &c : m_chunks )
+        {
+            float cx = clampf( a.x, c.m_box.x, c.m_box.x + c.m_box.width ), cz = clampf( a.y, c.m_box.y, c.m_box.y + c.m_box.height );
+            if ( dist2( { cx, cz }, a ) > reach * reach ) continue;
+            if ( !seen( { c.m_box.x + c.m_box.width * 0.5f, c.m_box.y + c.m_box.height * 0.5f }, c.m_box.width * 0.71f ) ) continue;
+            if ( c.m_anim ) setAnimOn( true, true );
+            DrawMesh( c.m_mesh, mat, MatrixIdentity() );
+            if ( c.m_anim ) setAnimOn( true, false );
+        }
+        for ( const ObstacleSpot &o : m_track->m_obstacles )
+            if ( !o.m_model.empty() && seen( o.m_pos, 2.0f ) )
+            {
+                const ModelMesh &m = modelOf( o.m_model );
+                if ( m.m_hasBase ) DrawMesh( m.m_base, mat, place( o.m_pos, o.m_rot * Deg ) );
+            }
+        for ( const Barrel &b : w.m_barrels )
+            if ( !b.m_gone && seen( b.m_pos, 1.0f ) )
+            {
+                const ModelMesh &m = modelOf( g_data.model( "barrel_explosive" ) ? "barrel_explosive" : "_barrel" );
+                if ( m.m_hasBase ) DrawMesh( m.m_base, mat, place( b.m_pos, 0 ) );
+            }
+        for ( const PieceSpot &broken : m_track->m_pieces )
+            if ( seen( broken.m_land, 16.0f ) )
+            {
+                drawPieces( w, mat );
+                break;
+            }
+        if ( m_quality > 0 )
+            for ( const Loose &l : w.m_loose )
+            {
+                if ( l.m_gone || l.m_fall > 0.5f || !seen( l.m_pos, 1.0f ) ) continue;
+                const LooseSpot &sp = m_track->m_loose[l.m_spot];
+                const ModelMesh &m = modelOf( sp.m_model );
+                if ( m.m_hasBase ) DrawMesh( m.m_base, mat, place( l.m_pos, l.m_rot, l.m_y, sp.m_scale ) );
+            }
+        for ( size_t i = 0; i < w.m_cars.size(); ++i )
+            if ( (int)i != skip && !w.m_cars[i].m_gone && seen( w.m_cars[i].m_pos, 3.0f ) ) drawCar( w, (int)i, true );
+        rlDrawRenderBatchActive();
+        // From the world into this tile of the picture (0 .. 1), so the shader needs one product.
+        float  sx = 0.5f * m_lampTile / width, sy = 0.5f * m_lampTile / height;
+        Matrix fit = { sx, 0, 0, (float)( x + m_lampTile * 0.5f ) / width, 0, sy, 0, (float)( y + m_lampTile * 0.5f ) / height, 0, 0, 0.5f, 0.5f, 0, 0, 0, 1 };
+        m_lampVP[slot] = MatrixMultiply( MatrixMultiply( v, p ), fit );
+        m_lampOn[slot] = 1.0f;
+    };
+    float reachView = m_view.m_height * 1.1f + 12.0f;
+    for ( int i = 0; i < spots; ++i )
+    {
+        const Vector4 &p = m_spotPos[(size_t)i], &d = m_spotDir[(size_t)i];
+        if ( dist2( { p.x, p.z }, m_view.m_focus ) > ( reachView + p.w ) * ( reachView + p.w ) ) continue;
+        tile( i, { p.x, p.y, p.z }, { d.x, d.y, d.z }, std::cos( std::acos( d.w ) + 2.0f * Deg ), p.w, i < (int)m_spotCar.size() ? m_spotCar[(size_t)i] : -1 );
+    }
+    if ( m_fireLight >= 0 )
+    {
+        const Vector4 &p = m_frameLights[(size_t)m_fireLight];
+        // The flames leap: so do the shadows.
+        Vector3 at = { p.x + 0.12f * std::sin( m_time * 21.0f ), std::max( 1.6f, p.y ), p.z + 0.12f * std::sin( m_time * 17.0f + 1.0f ) };
+        static const Vector3 ways[] = { { -1, 0, 0 }, { 1, 0, 0 }, { 0, 0, -1 }, { 0, 0, 1 } };   // where L points away from
+        int burning = -1;
+        for ( size_t i = 0; i < w.m_cars.size(); ++i )
+            if ( dist2( w.m_cars[i].m_pos, { p.x, p.z } ) < 9.0f ) burning = (int)i;
+        for ( int k = 0; k < 4; ++k ) tile( 8 + k, at, ways[k], std::cos( 45.5f * Deg ), p.w, burning );
+    }
+    rlSetMatrixProjection( keepP );
+    rlSetMatrixModelview( keepV );
+    EndTextureMode();
+}
+
+void Renderer::drawPieces( const World &w, const Material &mat )
+{
+    for ( size_t k = 0; k < m_track->m_pieces.size(); ++k )
+    {
+        const PieceSpot &p = m_track->m_pieces[k];
+        if ( dist2( p.m_foot, m_view.m_focus ) > 150.0f * 150.0f ) continue;
+        Piece q = k < w.m_pieces.size() ? w.m_pieces[k] : Piece();
+        float head = headingOf( p.m_dir ), fall = p.fallTime(), t = q.m_t;
+        float shiver = q.m_phase == Piece::WARN ? std::sin( w.m_time * 31.0f ) * t / Piece::Warn : 0.0f;
+        if ( !p.m_stand.empty() && g_data.model( p.m_stand ) )
+        {
+            const ModelMesh &m = modelOf( p.m_stand );
+            float            turn = p.m_how == PieceSpot::ROLL ? head - 0.5f * PI : head;
+            if ( m.m_hasBase ) DrawMesh( m.m_base, mat, place( p.m_foot, turn, 0, p.m_how == PieceSpot::ROLL ? p.m_scale : 1.0f ) );
+        }
+        const ModelMesh &m = modelOf( p.m_model );
+        if ( !m.m_hasBase ) continue;
+        Vector3 over = { p.m_dir.y, 0, -p.m_dir.x };   // up turns towards where it goes
+        Matrix  size = MatrixScale( p.m_scale, p.m_scale, p.m_scale );
+        if ( p.m_how == PieceSpot::TOPPLE )
+        {
+            // Over the edge of its foot, slowly, then faster and faster; it bounces once and lies.
+            float last = 0.5f * PI + 0.09f, a = shiver * 0.02f;
+            if ( q.m_phase == Piece::FALL ) a = last * std::pow( clampf( t / fall, 0, 1 ), 2.6f );
+            else if ( q.m_phase == Piece::DOWN ) a = last - 0.12f * std::exp( -t * 4.0f ) * std::fabs( std::sin( t * 9.0f ) );
+            Matrix xf = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( -head ) ), MatrixTranslate( -p.m_dir.x * p.m_edge, 0, -p.m_dir.y * p.m_edge ) );
+            xf = MatrixMultiply( MatrixMultiply( xf, MatrixRotate( over, a ) ),
+                                 MatrixTranslate( p.m_foot.x + p.m_dir.x * p.m_edge, 0, p.m_foot.y + p.m_dir.y * p.m_edge ) );
+            DrawMesh( m.m_base, mat, xf );
+        }
+        else if ( p.m_how == PieceSpot::DROP )
+        {
+            float y = p.m_tall, tilt = shiver * 0.05f + 0.03f * std::sin( w.m_time * 1.3f );
+            if ( q.m_phase == Piece::FALL ) y = std::max( 0.0f, p.m_tall - 4.9f * t * t ), tilt = 0.16f * t / fall;
+            else if ( q.m_phase == Piece::DOWN ) y = 0.5f * std::exp( -t * 5.0f ) * std::fabs( std::sin( t * 10.0f ) ), tilt = 0.04f;
+            // Its long side across the road.
+            float  turn = p.m_model == "container" ? head - 0.5f * PI : head;
+            Matrix xf = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( -turn ) ), MatrixRotate( over, tilt ) );
+            DrawMesh( m.m_base, mat, MatrixMultiply( xf, MatrixTranslate( p.m_land.x, y, p.m_land.y ) ) );
+        }
+        else
+        {
+            float x = q.m_phase == Piece::FALL ? std::min( p.m_way, 0.5f * PieceSpot::RollAccel * t * t ) : q.m_phase == Piece::DOWN ? p.m_way : 0.0f;
+            if ( q.m_phase == Piece::DOWN && !p.m_rest.empty() )
+            {
+                const ModelMesh &rest = modelOf( p.m_rest );
+                float            up = std::min( 1.0f, 0.55f + t * 2.5f );
+                if ( rest.m_hasBase )
+                    DrawMesh( rest.m_base, mat, MatrixMultiply( MatrixScale( p.m_scale, p.m_scale * up, p.m_scale ), MatrixTranslate( p.m_land.x, 0, p.m_land.y ) ) );
+                continue;
+            }
+            // Its axle along the road; at the end it falls flat on its side.
+            float  flat = q.m_phase == Piece::DOWN ? 0.5f * PI * clampf( t * t / 1.2f, 0, 1 ) : 0.0f, R = p.m_tall;
+            float  thick = p.m_model == "piece_ferris_wheel" ? 1.2f * p.m_scale : 1.1f;
+            Vector2 at = add( p.m_foot, mul( p.m_dir, x ) );
+            Matrix  xf = MatrixMultiply( MatrixMultiply( size, MatrixRotateY( -( head - 0.5f * PI ) ) ), MatrixRotate( over, x / R + shiver * 0.02f ) );
+            xf = MatrixMultiply( xf, MatrixTranslate( 0, R, 0 ) );
+            xf = MatrixMultiply( xf, MatrixRotate( { p.m_dir.x, 0, p.m_dir.y }, flat ) );
+            DrawMesh( m.m_base, mat, MatrixMultiply( xf, MatrixTranslate( at.x, thick * std::sin( flat ), at.y ) ) );
+            // The ferris wheel sheds gondolas on its way.
+            if ( p.m_model == "piece_ferris_wheel" && q.m_phase == Piece::DOWN && g_data.model( "piece_gondola" ) )
+            {
+                const ModelMesh &gondola = modelOf( "piece_gondola" );
+                for ( size_t b = 0; b < p.m_blocks.size(); ++b )
+                    DrawMesh( gondola.m_base, mat, MatrixMultiply( MatrixRotateX( b ? 1.4f : -1.2f ), place( p.m_blocks[b].first, 0.7f + b * 1.9f, 0.7f ) ) );
+            }
+        }
+    }
+}
+
+void Renderer::pieceEffects( const World &w, float dt )
+{
+    for ( size_t k = 0; k < w.m_pieces.size(); ++k )
+    {
+        const PieceSpot &p = m_track->m_pieces[k];
+        const Piece     &q = w.m_pieces[k];
+        if ( q.m_phase == Piece::IDLE ) continue;
+        bool blink = std::fmod( w.m_time, 0.5f ) < 0.25f;
+        if ( q.m_phase != Piece::DOWN )
+        {
+            // Red lamps where it will come down, dust trickling from its foot.
+            if ( blink )
+                for ( float u : { -1.0f, 1.0f } )
+                {
+                    Vector2 at = add( p.m_land, mul( p.m_along, u * 5.0f ) );
+                    m_glows.push_back( { { at.x, 1.2f, at.y }, { 255, 50, 30, 255 }, 11.0f, 3.5f, 0, dt * 1.5f } );
+                }
+            if ( m_rng.chance( std::min( 1.0f, dt * 26.0f ) ) )
+                puff( { p.m_foot.x + m_rng.range( -1.5f, 1.5f ), 0.5f, p.m_foot.y + m_rng.range( -1.5f, 1.5f ) }, 1, 1.2f, 1.0f, { 150, 140, 125, 170 }, { 160, 150, 135, 0 }, 1.4f, T_SMOKE, false );
+        }
+        if ( p.m_how == PieceSpot::ROLL && q.m_phase == Piece::FALL )
+        {
+            // It ploughs over the road: dirt flies, on loose ground a furrow stays.
+            float   x = 0.5f * PieceSpot::RollAccel * q.m_t * q.m_t;
+            Vector2 at = add( p.m_foot, mul( p.m_dir, x ) );
+            bool    snow = p.m_spill == SurfaceE::SNOW;
+            puff( { at.x, 0.3f, at.y }, 2, 4.0f, 1.0f, snow ? Color{ 236, 242, 255, 210 } : Color{ 150, 140, 125, 170 }, snow ? Color{ 236, 242, 255, 0 } : Color{ 150, 140, 125, 0 }, 1.1f,
+                  T_SMOKE, false );
+            m_digs.push_back( { at, sub( at, mul( p.m_dir, 1.2f ) ), 0.9f, 0.4f } );
+        }
+        if ( p.m_fire && ( q.m_phase == Piece::DOWN || ( q.m_phase == Piece::WARN && p.m_spill == SurfaceE::COUNT ) ) )
+        {
+            // What burns: the fallen flare's mouth, the tree the lightning hit.
+            bool    lies = q.m_phase == Piece::DOWN;
+            float   back = p.m_spill == SurfaceE::OIL ? -3.2f : m_rng.range( -3.5f, 3.5f );
+            Vector2 at = lies ? sub( p.m_land, mul( p.m_dir, back ) ) : p.m_foot;
+            float   y = lies ? 0.9f : m_rng.range( 6.0f, 10.0f );
+            if ( m_rng.chance( std::min( 1.0f, dt * 30.0f ) ) )
+            {
+                puff( { at.x, y, at.y }, 1, 1.4f, 1.3f, { 255, 170, 70, 255 }, { 255, 60, 10, 0 }, 0.6f, T_FLAME, true );
+                if ( m_rng.chance( 0.5f ) ) puff( { at.x, y + 1.2f, at.y }, 1, 1.1f, 1.6f, { 34, 31, 28, 190 }, { 44, 42, 40, 0 }, 2.6f, T_SMOKE, false );
+            }
+            m_glows.push_back( { { p.m_land.x, 2.0f, p.m_land.y }, { 255, 135, 45, 255 }, 17.0f, 2.2f + 0.5f * std::sin( m_time * 15.0f ), 0, dt * 1.5f } );
+        }
+    }
+}
+
 void Renderer::drawCar( const World &w, int i, bool shadow )
 {
     const Car       &c = w.m_cars[i];
@@ -3954,8 +4644,16 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     // On a ramp and in the air the nose follows the way it goes.
     lift += c.m_y;
     float nose = c.m_y > 0.02f ? clampf( std::atan2( c.m_vy, std::max( 8.0f, len( c.m_vel ) ) ), -0.4f, 0.5f ) : 0.0f;
-    Matrix base = MatrixMultiply( MatrixMultiply( MatrixRotateZ( c.m_lean * 0.07f + ( c.m_wrecked ? 0.12f : 0.0f ) ),
-                                                  MatrixRotateX( c.m_pitch * 0.04f + ( c.m_wrecked ? 0.05f : 0.0f ) + nose ) ),
+    // On three wheels it hangs down on that corner and jolts.
+    float sagZ = 0.0f, sagX = 0.0f;
+    if ( c.m_wheelOff >= 0 && !c.m_wrecked )
+    {
+        float jolt = 0.012f * std::sin( w.m_time * 43.0f ) * clampf( len( c.m_vel ) / 15.0f, 0, 1 );
+        sagZ = ( c.m_wheelOff & 1 ? -1.0f : 1.0f ) * ( 0.085f + jolt );
+        sagX = ( c.m_wheelOff < 2 ? -1.0f : 1.0f ) * ( 0.04f + jolt );
+    }
+    Matrix base = MatrixMultiply( MatrixMultiply( MatrixRotateZ( c.m_lean * 0.07f + ( c.m_wrecked ? 0.12f : 0.0f ) + sagZ ),
+                                                  MatrixRotateX( c.m_pitch * 0.04f + ( c.m_wrecked ? 0.05f : 0.0f ) + nose + sagX ) ),
                                   place( spot, c.m_head + turn, ( c.m_wrecked ? -0.08f : 0.0f ) + lift ) );
     Material &mat = shadow ? g.m_depthMat : g.m_litMat;
     float     hp = c.m_maxHp > 0 ? clampf( c.m_hp / c.m_maxHp, 0, 1 ) : 1.0f;
@@ -3990,12 +4688,14 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         if ( c.m_panels ) setInt( g.m_lit, "partLost", 0 );
     }
     const Mesh &wheel = g.m_forge.wheel();
-    bool lost = false;   // a wreck has lost its front left wheel (it rolls on by itself: EvE::WRECK)
+    // A wreck has lost its front left wheel (it rolls on by itself: EvE::WRECK), a battered car perhaps another.
+    int gone = ( c.m_wrecked ? 1 : 0 ) | ( c.m_wheelOff >= 0 ? 1 << c.m_wheelOff : 0 );
     for ( const WheelSpot &ws : m.m_wheels )
     {
-        if ( c.m_wrecked && !lost && ws.m_front && ws.m_pos.x < 0 )
+        int corner = ( ws.m_front ? 0 : 2 ) + ( ws.m_pos.x > 0 ? 1 : 0 );
+        if ( gone & ( 1 << corner ) )
         {
-            lost = true;
+            gone &= ~( 1 << corner );   // (of a pair on one corner only the first)
             continue;
         }
         float  steer = ws.m_front ? -c.m_steerVis * 0.45f : 0.0f;
@@ -4041,7 +4741,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         float   hw = c.m_wid * 0.4f, hl = bonnet ? 0.3f : 0.38f, y = at.y + 0.04f, z = at.z + ( bonnet ? 0.8f : 0.0f );
         Vector3 q[4] = { { -hw, y, z + hl }, { hw, y, z + hl }, { hw, y, z - hl }, { -hw, y, z - hl } };
         for ( Vector3 &v : q ) v = Vector3Transform( v, base );
-        float lum = m_dark ? 0.55f : 0.95f;
+        float lum = lerpf( 0.95f, 0.55f, m_night );
         rlDisableBackfaceCulling();
         rlSetTexture( m_stickerTex.texture.id );
         rlBegin( RL_QUADS );
@@ -4093,14 +4793,7 @@ void Renderer::drawScene( const World &w, bool shadow )
             last = p;
         }
     };
-    if ( !shadow )
-    {
-        DrawMesh( m_ground, g.m_surfMat, MatrixIdentity() );
-        DrawMesh( m_road, g.m_surfMat, MatrixIdentity() );
-        drawDecals( w );
-    }
-    if ( m_walls.vertexCount ) DrawMesh( m_walls, lit, MatrixIdentity() );
-    // Props: only the chunks near the view.
+    // Walls and props: only the chunks near the view.
     Vector2 f = m_view.m_focus;
     float   reach = m_view.m_height * 1.3f + 40.0f;
     for ( const Chunk &c : m_chunks )
@@ -4200,6 +4893,7 @@ void Renderer::drawScene( const World &w, bool shadow )
         const ModelMesh &rm = modelOf( rockModel );
         for ( const Rock &r : w.m_rocks )
         {
+            if ( r.m_piece ) continue;
             float y = r.m_age < 0 ? 30.0f * ( r.m_age / -1.8f ) * ( r.m_age / -1.8f ) : 0.0f;
             if ( rm.m_hasBase ) DrawMesh( rm.m_base, lit, place( r.m_pos, r.m_r * 2.3f, y, r.m_r / 1.3f ) );
         }
@@ -4265,6 +4959,30 @@ void Renderer::drawScene( const World &w, bool shadow )
     }
     for ( size_t i = 0; i < w.m_cars.size(); ++i ) drawCar( w, (int)i, shadow );
     drawTow( w, shadow );
+    drawPieces( w, lit );
+    if ( !shadow )
+    {
+        // The ground after all that stands on it, the road before the land under it: its shader is the dearest, and what
+        // is hidden costs nothing.
+        gpuClock().mark( "ground" );
+        for ( int slot = 14; slot < 16; ++slot )
+        {
+            rlActiveTextureSlot( slot );
+            rlEnableTexture( slot == 14 ? g.m_noise.id : g.m_fbm.texture.id );
+        }
+        rlActiveTextureSlot( 0 );
+        for ( size_t k = 0; k < w.m_pieces.size() && k < m_spills.size(); ++k )
+            if ( w.m_pieces[k].m_phase == Piece::DOWN && m_spills[k].vertexCount )
+            {
+                const PieceSpot &p = m_track->m_pieces[k];
+                float            s = std::max( 0.05f, World::spillShare( w.m_pieces[k].m_t ) );
+                DrawMesh( m_spills[k], g.m_surfMat, MatrixMultiply( MatrixScale( s, 1, s ), MatrixTranslate( p.m_land.x, 0.05f, p.m_land.y ) ) );
+            }
+        DrawMesh( m_road, g.m_surfMat, MatrixIdentity() );
+        DrawMesh( m_ground, g.m_surfMat, MatrixIdentity() );
+        gpuClock().mark( "decals" );
+        drawDecals( w );
+    }
     if ( !shadow )
         for ( const Ghost &s : m_spirits )
         {
@@ -4451,7 +5169,7 @@ void Renderer::drawParticles()
     {
         bool additive = pass == 1;
         BeginBlendMode( additive ? BLEND_ADDITIVE : BLEND_ALPHA );
-        BeginShaderMode( g.m_sprite );
+        Vector3 toCam = { view.m2, view.m6, view.m10 };
         for ( int tex = 0; tex < T_COUNT; ++tex )
         {
             bool any = false;
@@ -4462,8 +5180,9 @@ void Renderer::drawParticles()
                     break;
                 }
             if ( !any ) continue;
-            float boost = additive ? 1.6f : 1.0f;
-            setFloat( g.m_sprite, "boost", boost );
+            bool smoke = !additive && tex == T_SMOKE;   // a body the lamps light, not a flat picture
+            BeginShaderMode( smoke ? g.m_smoke : g.m_sprite );
+            if ( !smoke ) setFloat( g.m_sprite, "boost", additive ? 1.6f : 1.0f );
             rlSetTexture( g.m_tex[tex].id );
             rlBegin( RL_QUADS );
             for ( const Particle &p : m_parts )
@@ -4496,16 +5215,25 @@ void Renderer::drawParticles()
                 Vector3 b = Vector3Add( Vector3Subtract( p.m_pos, u2 ), r2 );
                 Vector3 c2 = Vector3Add( Vector3Add( p.m_pos, r2 ), u2 );
                 Vector3 d = Vector3Subtract( Vector3Add( p.m_pos, u2 ), r2 );
-                rlTexCoord2f( 0, 1 ); rlVertex3f( a.x, a.y, a.z );
-                rlTexCoord2f( 1, 1 ); rlVertex3f( b.x, b.y, b.z );
-                rlTexCoord2f( 1, 0 ); rlVertex3f( c2.x, c2.y, c2.z );
-                rlTexCoord2f( 0, 0 ); rlVertex3f( d.x, d.y, d.z );
+                auto corner = [&]( float u, float v, Vector3 q ) {
+                    if ( smoke )
+                    {
+                        Vector3 o = Vector3Scale( Vector3Subtract( q, p.m_pos ), 0.75f / std::max( 0.01f, s ) );
+                        rlNormal3f( o.x + toCam.x * 0.6f, o.y + toCam.y * 0.6f, o.z + toCam.z * 0.6f );
+                    }
+                    rlTexCoord2f( u, v );
+                    rlVertex3f( q.x, q.y, q.z );
+                };
+                corner( 0, 1, a );
+                corner( 1, 1, b );
+                corner( 1, 0, c2 );
+                corner( 0, 0, d );
             }
             rlEnd();
             rlDrawRenderBatchActive();
+            EndShaderMode();
         }
         rlSetTexture( 0 );
-        EndShaderMode();
         EndBlendMode();
     }
     rlEnableDepthMask();
@@ -4550,7 +5278,7 @@ void Renderer::drawBullets( const World &w )
                 rlTexCoord2f( 1, 1 ); rlVertex3f( p.x + 0.35f, high, p.y );
                 rlTexCoord2f( 1, 0 ); rlVertex3f( p.x, high, p.y - 0.35f );
             }
-            if ( m_dark )
+            if ( m_dark && lampOn( 0.2f + 0.04f * (float)( &c - w.m_cars.data() ) ) > 0 )
             {
                 Vector2 p = add( c.m_pos, add( mul( f, c.m_len * 0.5f ), mul( r, sd * c.m_wid * 0.33f ) ) );
                 rlColor4ub( 255, 240, 200, 200 );
@@ -4587,14 +5315,22 @@ void Renderer::render( const World &w, const View &v )
         m_cam.position = { v.m_focus.x - way.x * far * std::cos( e ), far * std::sin( e ), v.m_focus.y - way.y * far * std::cos( e ) };
     }
     m_cam.fovy = 45.0f;
+    if ( m_dayRuns ) passDay( w );
     lookFrame( w );
     lights( w );
     if ( m_stickerDirty ) buildSticker();
     if ( ( m_bannerDirty || !m_paintTex.id ) && !m_roadAds.empty() ) buildPaint();
     if ( m_bannerDirty && !m_banners.empty() ) buildBanners();
     setAnimUniforms( &w, m_joy * 1.5f );
+    gpuClock().mark( "ruts" );
+    digRuts();
+    gpuClock().mark( "shadow" );
     if ( m_track ) shadowPass( w );
+    gpuClock().mark( "lamps" );
+    for ( float &on : m_lampOn ) on = 0.0f;
+    if ( m_track && m_dark ) lampShadows( w );
     BeginTextureMode( m_hdr );
+    gpuClock().mark( "things" );
     Color fog = m_venue ? m_venue->m_fog : Color{ 30, 30, 36, 255 };
     auto lit = [&]( unsigned char c, float add ) { return (unsigned char)std::min( 255.0f, c + add * m_flash ); };
     if ( m_flash > 0 ) fog = { lit( fog.r, 110 ), lit( fog.g, 120 ), lit( fog.b, 150 ), 255 };   // lightning lights the sky
@@ -4604,12 +5340,17 @@ void Renderer::render( const World &w, const View &v )
     rlSetClipPlanes( std::max( 1.0, h * 0.25 ), 1200.0 );
     BeginMode3D( m_cam );
     setLookUniforms();
+    rlActiveTextureSlot( 8 );
+    rlEnableTexture( m_ruts.texture.id );
+    rlActiveTextureSlot( 9 );
+    rlEnableTexture( m_lampMap.depth.id );
     rlActiveTextureSlot( 10 );
     rlEnableTexture( m_shadow.depth.id );
     rlActiveTextureSlot( 0 );
     rlDisableBackfaceCulling();
     if ( m_track ) drawScene( w, false );
     if ( m_track ) drawFlyer( false );   // the helicopter, seen at the picture's edge (RenderLook.cpp)
+    gpuClock().mark( "particles" );
     drawBullets( w );
     drawParticles();
     drawBeam();
@@ -4618,7 +5359,10 @@ void Renderer::render( const World &w, const View &v )
     EndMode3D();
     rlSetClipPlanes( RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR );
     EndTextureMode();
+    gpuClock().mark( "bloom" );
+    gatherWarp( w );
     post();
+    gpuClock().mark( "" );
 }
 
 void Renderer::showroom( const std::string &model, const Paint &paint, float yaw, float dist )
@@ -4634,9 +5378,14 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     m_frameColors.push_back( { 0.6f, 0.7f, 1.0f, 1.2f } );
     m_frameLights.push_back( { 4, 2, -3, 12 } );
     m_frameColors.push_back( { 1.0f, 0.6f, 0.4f, 1.0f } );
+    m_fireLight = -1;
+    m_waveNow.clear();
+    m_heatNow.clear();
+    for ( float &on : m_lampOn ) on = 0.0f;
     const VenueDef *keep = m_venue;
     m_venue = nullptr;
     m_dark = false;
+    m_night = 0.0f;
     m_sunDir = Vector3Normalize( { -0.4f, -0.8f, -0.45f } );
     m_cam.target = { 0, 0.5f, 0 };
     m_cam.position = { dist * 0.55f, dist * 0.55f, dist * 0.8f };
@@ -4701,6 +5450,48 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     m_grade = grade;
 }
 
+void Renderer::gatherWarp( const World &w )
+{
+    m_waveNow.clear();
+    m_heatNow.clear();
+    if ( !m_warp || m_w <= 0 || m_h <= 0 ) return;
+    // A point of the race on the picture (texture coordinates) and how many picture heights a metre is there.
+    auto at = [&]( Vector3 p, float &metre ) {
+        Vector2 a = project( p ), b = project( { p.x + 1.0f, p.y, p.z } );
+        metre = len( sub( b, a ) ) / m_h;
+        return Vector2{ a.x / m_w, 1.0f - a.y / m_h };
+    };
+    auto seen = []( Vector2 p, float r ) { return p.x > -r && p.x < 1 + r && p.y > -r && p.y < 1 + r; };
+    std::vector<Wave> waves = m_waves;
+    std::sort( waves.begin(), waves.end(), []( const Wave &a, const Wave &b ) { return a.m_power * ( 1 - a.m_age / a.m_life ) > b.m_power * ( 1 - b.m_age / b.m_life ); } );
+    for ( const Wave &v : waves )
+    {
+        float   m, t = v.m_age / v.m_life;
+        Vector2 p = at( v.m_pos, m );
+        // Fast at first, then it spends itself.
+        float r = v.m_power * 4.2f * ( 1.0f - ( 1.0f - t ) * ( 1.0f - t ) ) * m;
+        if ( seen( p, r ) && (int)m_waveNow.size() < MaxWaves ) m_waveNow.push_back( { p.x, p.y, r, std::min( 0.28f * v.m_power * m, r * 0.32f ) * ( 1.0f - t ) } );
+    }
+    auto hot = [&]( Vector3 p, float metres, float strength ) {
+        float   m;
+        Vector2 q = at( p, m );
+        if ( seen( q, 0.1f ) && (int)m_heatNow.size() < MaxHeat ) m_heatNow.push_back( { q.x, q.y, metres * m, strength * m } );
+    };
+    for ( const Wave &v : m_waves )
+        if ( v.m_age > 0.1f ) hot( v.m_pos, v.m_power * 1.5f, 0.10f * ( 1.0f - v.m_age / v.m_life ) );
+    for ( const Car &c : w.m_cars )
+    {
+        if ( c.m_gone ) continue;
+        Vector2 f = c.fwd();
+        if ( c.m_wrecked && c.m_wreckTime < 25.0f )
+            hot( { c.m_pos.x, 1.2f, c.m_pos.y }, 4.6f, 0.09f * clampf( ( 25.0f - c.m_wreckTime ) / 6.0f, 0, 1 ) );
+        else if ( !c.m_wrecked && c.m_nitroTime > 0 )
+            hot( { c.m_pos.x - f.x * c.m_len * 0.9f, 0.6f, c.m_pos.y - f.y * c.m_len * 0.9f }, 2.8f, 0.10f );
+        else if ( !c.m_wrecked && c.m_hp < c.m_maxHp * 0.25f )
+            hot( { c.m_pos.x, 1.0f, c.m_pos.y }, 2.4f, 0.06f );
+    }
+}
+
 void Renderer::post()
 {
     Texture2D src = m_hdr.texture;
@@ -4729,15 +5520,23 @@ void Renderer::post()
         EndBlendMode();
         EndTextureMode();
     }
+    gpuClock().mark( "blur" );
     miniaturePasses( m_tiltNow );
+    gpuClock().mark( "final" );
     BeginTextureMode( m_out );
     Shader &f = g.m_final;
     setFloat( f, "exposure", 1.0f + m_flash * 0.8f );
     setFloat( f, "bloom", 0.5f );
     setFloat( f, "hurt", m_hurt );
     setFloat( f, "fade", m_fade );
+    int waves = m_warp ? std::min( (int)m_waveNow.size(), MaxWaves ) : 0, heat = m_warp ? std::min( (int)m_heatNow.size(), MaxHeat ) : 0;
+    setInt( f, "waveCount", waves );
+    setInt( f, "heatCount", heat );
+    if ( waves ) SetShaderValueV( f, uniformAt( f, "waves" ), m_waveNow.data(), SHADER_UNIFORM_VEC4, waves );
+    if ( heat ) SetShaderValueV( f, uniformAt( f, "heat" ), m_heatNow.data(), SHADER_UNIFORM_VEC4, heat );
+    setVec2( f, "warpK", { (float)m_w / std::max( 1, m_h ), std::fmod( m_time, 600.0f ) } );
     BeginShaderMode( f );
-    SetShaderValueTexture( f, GetShaderLocation( f, "bloomTex" ), m_bloom[0].texture );
+    SetShaderValueTexture( f, uniformAt( f, "bloomTex" ), m_bloom[0].texture );
     setPostUniforms( f, m_tiltNow );
     DrawTexturePro( src, { 0, 0, (float)src.width, (float)-src.height }, { 0, 0, (float)m_w, (float)m_h }, { 0, 0 }, 0, WHITE );
     EndShaderMode();

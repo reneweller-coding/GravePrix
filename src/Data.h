@@ -170,6 +170,8 @@ struct VenueDef
     std::vector<std::pair<std::string, float>> m_loose;   ///< things on the shoulders that cars knock over: model, weight
     float       m_density = 1.0f;
     std::string m_music, m_ambience;
+    /** @return whether a race in which the day passes goes from the night into the morning here (else into the night) */
+    bool        dawns() const { return m_time == "night" || m_time == "dawn" || m_weather == "storm"; }
     std::vector<Line> m_extra;   ///< other lines (the renderer's own values)
 };
 
@@ -213,6 +215,7 @@ struct TrackDef
     bool                    m_reverse = false, m_mirror = false, m_arena = false;
     float                   m_density = 1.0f;   ///< the venue's scattered props
     bool                    m_shortcuts = true, m_ramps = true;   ///< the track may look for a side way and ramps
+    bool                    m_piece = true;                       ///< and for a place where something breaks
     std::string             m_where;
     std::string             m_weatherTo;      ///< the weather turns to (rain, fog) ...
     int                     m_weatherLap = 0; ///< ... when the leader starts this lap (0 never)

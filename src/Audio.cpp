@@ -48,7 +48,7 @@ const char *const SfxNames[] = {
     "mine_drop",    "mine_arm",    "spikes_drop", "oil_drop",     "smoke_drop", "nitro",           "tire_burst",
     "crash_light",  "crash_heavy", "crash_wall",  "metal_crunch", "glass",      "explosion_small", "explosion_big",
     "wreck",        "barrel",      "count_beep",  "count_go",     "lap",        "final_lap",       "finish",
-    "wrong_way",    "bell",        "funeral_march", "cheer", "gasp", "applause", "birds_up",   "dog_bark",    "thunder_near", "thunder_far", "pick_cash",   "pick_wrench",  "pick_ammo",  "pick_nitro",      "pick_weapon",
+    "wrong_way",    "bell",        "funeral_march", "cheer", "gasp", "applause", "birds_up",   "dog_bark",    "thunder_near", "thunder_far", "creak", "pick_cash",   "pick_wrench",  "pick_ammo",  "pick_nitro",      "pick_weapon",
     "pick_mystery", "horn_plain",  "horn_truck",  "horn_dixie",   "horn_ice",   "horn_funeral",    "horn_siren",
     "horn_klaxon",  "ui_move",     "ui_ok",       "ui_back",      "ui_buy",     "ui_deny",         "ui_cash",
     "ui_paper",     "ui_stamp"
@@ -1577,6 +1577,22 @@ std::vector<float> makeSfx( SfxE e )
         s.filter( Flt::BP, 850, 0.8f );
         s.saturate( 2.2f );
         return s.finish( -20 );
+    }
+    case SfxE::CREAK:
+    {
+        // Something large gives way: steel groaning slowly downwards, rivets popping, the ground trembling.
+        Fx s( 2.6f, 97 );
+        for ( int k = 0; k < 7; ++k )
+        {
+            float t = 0.05f + k * 0.31f, f = 210.0f - k * 14.0f + ( k % 3 ) * 37.0f;
+            s.modal( t, 0.16f + k * 0.03f, { { f, 0.5f, 1 }, { f * 1.47f, 0.4f, 0.8f }, { f * 2.09f, 0.3f, 0.6f }, { f * 3.4f, 0.15f, 0.35f } } );
+            s.grains( t, 0.26f, 60 + k * 14, 40, 0.35f, 300, 1500, 0.004f, 0.02f, 1.2f );
+        }
+        for ( float t : { 0.5f, 1.1f, 1.45f, 1.9f, 2.05f } ) s.modal( t, 0.3f, { { 1250, 0.05f, 1 }, { 2900, 0.03f, 0.7f } } );
+        s.noise( 0, 2.4f, 0.5f, { 0.5f, 0.8f, 0.9f }, Flt::LP, 140, 90, 0.2f );
+        s.saturate( 2.2f );
+        s.reverb( 0.2f, 0.8f, 0.6f, 0.4f );
+        return s.finish( -15, -2 );
     }
     case SfxE::THUNDER_NEAR:
     {
@@ -3727,7 +3743,9 @@ struct Audio::Impl : Mixer
     std::atomic<bool> building{ false };
 
     Music       music[2] = {};
-    bool        has[2] = {};
+    Music       drums[2] = {};         ///< its drums, if the piece comes in two layers: played beside it, never apart
+    bool        has[2] = {}, hasDrums[2] = {};
+    float       heat = 0.8f, drumGain = 1.0f, driven = 0.0f, dropTime = 0.0f, pitch = 1.0f;   ///< Audio::drive, drop
     float       mgain[2] = {};
     int         cur = 0;
     std::string musicName;
@@ -3737,16 +3755,27 @@ struct Audio::Impl : Mixer
     std::vector<std::string> takes;   ///< the playing piece's takes (<name>, <name>_2, ...)
     int                      take = 0;
 
-    /** @brief Starts takes[take] in the free slot; the update crossfades to it. */
-    void playTake()
+    /** @brief Lets a slot's piece go, both its layers. */
+    void letGo( int slot )
     {
-        int slot = 1 - cur;
         if ( has[slot] )
         {
             StopMusicStream( music[slot] );
             UnloadMusicStream( music[slot] );
-            has[slot] = false;
         }
+        if ( hasDrums[slot] )
+        {
+            StopMusicStream( drums[slot] );
+            UnloadMusicStream( drums[slot] );
+        }
+        has[slot] = hasDrums[slot] = false;
+    }
+
+    /** @brief Starts takes[take] in the free slot; the update crossfades to it. */
+    void playTake()
+    {
+        int slot = 1 - cur;
+        letGo( slot );
         if ( !takes.empty() )
         {
             music[slot] = LoadMusicStream( takes[(size_t)take].c_str() );
@@ -3756,7 +3785,21 @@ struct Audio::Impl : Mixer
                 music[slot].looping = takes.size() == 1;   // several takes follow one another instead
                 mgain[slot] = 0.0f;
                 SetMusicVolume( music[slot], 0.0f );
+                std::string     path = takes[(size_t)take];
+                std::string     beat = path.substr( 0, path.rfind( '.' ) ) + ".drums" + path.substr( path.rfind( '.' ) );
+                std::error_code ec;
+                if ( std::filesystem::exists( beat, ec ) )
+                {
+                    drums[slot] = LoadMusicStream( beat.c_str() );
+                    hasDrums[slot] = IsMusicValid( drums[slot] );
+                }
+                if ( hasDrums[slot] )
+                {
+                    drums[slot].looping = music[slot].looping;
+                    SetMusicVolume( drums[slot], 0.0f );
+                }
                 PlayMusicStream( music[slot] );
+                if ( hasDrums[slot] ) PlayMusicStream( drums[slot] );
             }
         }
         cur = slot;
@@ -3858,13 +3901,7 @@ void Audio::shutdown()
         UnloadSound( m.voiceSnd );
         m.hasVoice = false;
     }
-    for ( int i = 0; i < 2; ++i )
-        if ( m.has[i] )
-        {
-            StopMusicStream( m.music[i] );
-            UnloadMusicStream( m.music[i] );
-            m.has[i] = false;
-        }
+    for ( int i = 0; i < 2; ++i ) m.letGo( i );
     if ( m.soundsOk )
         for ( int e = 0; e < SfxCount; ++e )
         {
@@ -4040,21 +4077,51 @@ void Audio::update( float dt )
         m.playTake();
     }
 
+    // how the race drives the drums: quick to come, slow to go; without a race the piece as it was made
+    m.driven = std::max( 0.0f, m.driven - dt );
+    m.dropTime = std::max( 0.0f, m.dropTime - dt );
+    if ( m.driven <= 0 ) m.pitch = 1.0f;
+    {
+        float goal = m.driven > 0 ? 0.18f + 1.12f * m.heat : 1.0f;
+        if ( m.dropTime > 0 ) m.drumGain = std::max( 0.0f, m.drumGain - dt * 9.0f );
+        else if ( goal > m.drumGain ) m.drumGain = std::min( goal, m.drumGain + dt * ( m.drumGain < 0.1f ? 30.0f : 1.4f ) );
+        else m.drumGain = std::max( goal, m.drumGain - dt * 0.22f );
+    }
+
     // the music, crossfaded over 1.5 s
     for ( int i = 0; i < 2; ++i )
     {
         if ( !m.has[i] ) continue;
         float goal = i == m.cur ? 1.0f : 0.0f;
         m.mgain[i] += clampf( goal - m.mgain[i], -dt / 1.5f, dt / 1.5f );
-        SetMusicVolume( m.music[i], m.mgain[i] * m_musicVolume * duckGain );
+        float vol = m.mgain[i] * m_musicVolume * duckGain;
+        SetMusicVolume( m.music[i], vol );
+        SetMusicPitch( m.music[i], m.pitch );
+        if ( m.hasDrums[i] )
+        {
+            SetMusicVolume( m.drums[i], vol * m.drumGain );
+            SetMusicPitch( m.drums[i], m.pitch );
+        }
         UpdateMusicStream( m.music[i] );
+        if ( m.hasDrums[i] ) UpdateMusicStream( m.drums[i] );
         if ( i != m.cur && m.mgain[i] <= 0.0f )
         {
-            StopMusicStream( m.music[i] );
-            UnloadMusicStream( m.music[i] );
-            m.has[i] = false;
+            m.letGo( i );
         }
     }
+}
+
+void Audio::drive( float heat, float pitch )
+{
+    if ( !m_on || !m_impl ) return;
+    m_impl->heat = clampf( heat, 0, 1 );
+    m_impl->pitch = clampf( pitch, 0.5f, 1.0f );
+    m_impl->driven = 0.25f;
+}
+
+void Audio::drop( float seconds )
+{
+    if ( m_on && m_impl ) m_impl->dropTime = std::max( m_impl->dropTime, seconds );
 }
 
 void Audio::dump( const std::string &dir )

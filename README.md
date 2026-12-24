@@ -65,7 +65,10 @@ SmartScreen may warn once ("More info", "Run anyway").
 - **Rivals with a memory:** wreck one twice and you have a feud. Rivals who are wrecked may die; they get a stone in
   the Graveyard of Honour, with their last words, and a newcomer takes their seat.
 - **Tracks that fight back:** level crossings and trains that do not brake, drawbridges, falling rocks on the pass,
-  weather that turns in the middle of a race.
+  weather that turns in the middle of a race, and once a race something big that gives way: a crane's load, a water
+  tower, a Ferris wheel. Tyres dig tracks into snow and mud that stay.
+- **Races into the night** or into the sunrise: in some the day passes while you drive, lamps and headlights flicker on.
+- **Damage you drive:** panels fly, a heavy blow costs a wheel, and the car limps on in a shower of sparks.
 - **Jobs for Graves:** carry a coffin on the roof without losing it, wreck a debtor, see the firm's hearse home
   through a field that wants it dead, pick up the wreaths before the others flatten them.
 - **A world that reacts:** bins, crates, grave crosses, garden gnomes and snowmen on the shoulders fly when hit,

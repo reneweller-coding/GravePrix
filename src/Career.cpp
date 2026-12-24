@@ -423,6 +423,15 @@ std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
     return out;
 }
 
+bool Career::dayPasses( const Offer &o ) const
+{
+    if ( o.m_mode == ModeE::DERBY || o.m_laps < 3 ) return false;
+    uint32_t h = 2166136261u;
+    for ( char c : o.m_track ) h = ( h ^ (unsigned char)c ) * 16777619u;
+    h = ( h ^ (uint32_t)m_day ) * 2654435761u;
+    return ( h >> 13 ) % 3 == 0;
+}
+
 bool Career::enter( const Offer &o )
 {
     if ( m_money < o.m_fee ) return false;

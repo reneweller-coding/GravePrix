@@ -145,6 +145,9 @@ public:
      */
     std::vector<CarSetup> field( const Offer &o, int &player ) const;
 
+    /** @return whether the day passes during this race (about one in three of the longer ones, the same all day long) */
+    bool dayPasses( const Offer &o ) const;
+
     /** @brief Pays the fee (false: too poor). */
     bool enter( const Offer &o );
 

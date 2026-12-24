@@ -5,6 +5,7 @@
  *        (G:/Tools/Games/GPU_BELEGT.txt).
  * @author Rene Weller
  */
+#include "Gpu.h"
 #include "Career.h"
 #include "People.h"
 #include "Render.h"
@@ -87,7 +88,7 @@ int toolDeckCheck( const Options &opt )
     // night, rain, neon and the most props, the hardest pictures.
     std::vector<std::string> tracks = { "dwn_welle", "cem_overcoat", "ref_oelung", "fair_lastride", "est_finale" };
     if ( opt.has( "--deckcheck" ) && !opt.value( "--deckcheck" ).empty() ) tracks = { opt.value( "--deckcheck" ) };
-    static const float scale[] = { 0.67f, 0.85f, 1.0f };   // App.cpp's QualityScale
+    static const float scale[] = { 0.67f, 0.85f, 1.0f, 1.5f };   // App.cpp's QualityScale
     int                frames = (int)opt.num( "--frames", 600 );
     hiddenWindow( opt, 1280, 800 );
     SetTargetFPS( 0 );
@@ -99,7 +100,7 @@ int toolDeckCheck( const Options &opt )
         std::vector<std::string> errors, warnings;
         Track                    t;
         if ( !t.build( *def, g_data.venue( def->m_venue ), false, false, errors, warnings ) ) continue;
-        for ( int q = 0; q <= 1; ++q )
+        for ( int q = opt.has( "--quality" ) ? std::clamp( (int)opt.num( "--quality", 0 ), 0, 3 ) : 0; q <= ( opt.has( "--quality" ) ? (int)opt.num( "--quality", 0 ) : 1 ); ++q )
         {
             Renderer r;
             r.init( (int)( 1280 * scale[q] ), (int)( 800 * scale[q] ), q );
@@ -110,6 +111,7 @@ int toolDeckCheck( const Options &opt )
             world.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, 2, 11 );
             std::vector<CarInput> none( field.size() );
             std::vector<double>   cpu, frame;
+            if ( opt.has( "--passes" ) ) gpuClock().enable( true );
             using Clock = std::chrono::steady_clock;
             for ( int f = 0; f < frames + 60; ++f )
             {
@@ -137,6 +139,18 @@ int toolDeckCheck( const Options &opt )
             };
             auto c = stat( cpu ), fr = stat( frame );
             printf( "%-16s %7d  %6.2f / %6.2f    %6.2f / %6.2f\n", name.c_str(), q, c.first, c.second, fr.first, fr.second );
+            if ( opt.has( "--passes" ) )
+            {
+                printf( "    gpu ms:" );
+                double sum = 0;
+                for ( const auto &[step, ms] : gpuClock().result() )
+                {
+                    printf( " %s %.2f", step.c_str(), ms );
+                    sum += ms;
+                }
+                printf( " = %.2f\n", sum );
+                gpuClock().enable( false );
+            }
             r.shutdown();
         }
     }
@@ -167,7 +181,8 @@ int toolShot( const Options &opt )
     }
     Renderer r;
     r.init( w, h, (int)opt.num( "--quality", 2 ) );
-    r.setTrack( t );
+    r.setTrack( t, opt.has( "--day" ) );   // --day SHARE: the passing day at that share of the race
+    r.m_dayTest = opt.num( "--day", -1.0f );
     r.m_miniature = opt.num( "--miniature", 1 ) != 0;
     if ( opt.has( "--sky" ) ) r.skyTest( (int)opt.num( "--sky", 0 ) );   // 0 the airship, 1 the helicopter, 2 lightning
     World                 world;
@@ -237,6 +252,21 @@ int toolShot( const Options &opt )
         }
         r.events( world );
         r.update( world, Dt );
+        // --wheel CORNER: the leader has lost that wheel a second before the picture (0 front left .. 3 rear right).
+        if ( opt.has( "--wheel" ) && k == (int)( ( seconds - 1.0f ) * 60 ) )
+        {
+            Car &c = world.m_cars[(size_t)world.m_leader];
+            c.m_hp = std::min( c.m_hp, c.m_maxHp * 0.3f );
+            c.m_wheelOff = (int)opt.num( "--wheel", 0 );
+            r.throwWheel( c, c.m_wheelOff );
+        }
+        // --piece SECONDS: what breaks on this track began that long before the picture.
+        if ( opt.has( "--piece" ) && k == (int)( ( seconds - opt.num( "--piece", 3.0f ) ) * 60 ) && !t.m_pieces.empty() )
+        {
+            if ( world.m_pieces.empty() ) world.m_pieces.assign( t.m_pieces.size(), Piece() );
+            world.m_pieces[0].m_phase = Piece::WARN;
+            printf( "piece at s %.0f (%s), open %.1f\n", t.m_pieces[0].m_s, t.m_pieces[0].m_model.c_str(), t.m_pieces[0].m_free );
+        }
     }
     View v;
     // --free YAW TILT: the photo mode's camera (degrees).
@@ -250,6 +280,8 @@ int toolShot( const Options &opt )
         v.m_focus = t.pointAt( opt.num( "--at", 0 ), 0 );
     else
         v.m_focus = world.m_cars[(size_t)( world.m_truck >= 0 ? world.m_truck : world.m_leader )].m_pos;
+    if ( opt.has( "--piece" ) && !t.m_pieces.empty() ) v.m_focus = t.pointAt( t.m_pieces[0].m_s, 0 );
+    if ( opt.has( "--on" ) ) v.m_focus = world.m_cars[(size_t)std::clamp( (int)opt.num( "--on", 0 ), 0, (int)world.m_cars.size() - 1 )].m_pos;   // a car
     v.m_height = opt.num( "--height", 80.0f );
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).
     if ( opt.has( "--near" ) )

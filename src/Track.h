@@ -113,6 +113,29 @@ struct MoverSpot
     float       m_half = 8.0f;           ///< the road's half width there
 };
 
+/** @brief Something large beside the road that breaks once a race and then narrows it (Setpieces.cpp). */
+struct PieceSpot
+{
+    /** @brief How it goes: it tips over its foot, it drops from a crane, it rolls across the road. */
+    enum HowE : int { TOPPLE, DROP, ROLL } m_how = TOPPLE;
+    std::string m_stand, m_model, m_rest;   ///< what stays ("" nothing), what falls, what is left of it ("" the same)
+    std::string m_call;                     ///< what is shouted when it begins (a German key)
+    float       m_s = 0.0f, m_side = 1.0f;  ///< where along the lap, on which side it stands (1 right)
+    Vector2     m_foot = { 0, 0 }, m_land = { 0, 0 };          ///< where it stands, where it comes to rest
+    Vector2     m_dir = { 1, 0 }, m_along = { 0, -1 };         ///< its way over the road, the way of travel there
+    float       m_scale = 1.0f, m_edge = 0.0f, m_tall = 10.0f; ///< TOPPLE: its foot's edge and height; DROP: how high it hangs; ROLL: its radius
+    float       m_way = 0.0f;                                  ///< ROLL: how far
+    std::vector<std::pair<Vector2, float>> m_blocks;           ///< what then stands in the way (a middle, a radius)
+    float       m_lat0 = 0.0f, m_lat1 = 0.0f, m_free = 0.0f;   ///< what of the road it takes (metres right of the centre), the lane left open
+    SurfaceE    m_spill = SurfaceE::COUNT;                     ///< what runs over the road (COUNT nothing)
+    float       m_spillR = 0.0f;
+    bool        m_fire = false;
+
+    static constexpr float RollAccel = 7.0f;   ///< m/s²
+    /** @return seconds from letting go to lying there */
+    float fallTime() const;
+};
+
 /** @brief A patch of another surface on the road. */
 struct PatchSpot
 {
@@ -261,6 +284,7 @@ public:
     std::vector<LooseSpot>    m_loose;          ///< what stands on the shoulders and falls over
     std::vector<Shortcut>     m_cuts;           ///< side ways (at most one a track)
     std::vector<RampSpot>     m_ramps;
+    std::vector<PieceSpot>    m_pieces;         ///< what breaks during a race (at most one a track)
     std::vector<GateSpot>     m_gates;          ///< the driving school's slalom gates (their cones are in m_loose)
     std::vector<Vector2>      m_problems;       ///< where the checks found something (drawn on the map)
     int                       m_crossings = 0;
@@ -281,6 +305,7 @@ private:
     void loose( const Catalog &cat );
     void findShortcuts();
     void findRamps();
+    void findPiece( const Catalog &cat );
     void dressShortcuts( const Catalog &cat );
     float outsideCuts( Vector2 p, Vector2 &nearest ) const;   ///< metres outside every side way
     float segDist( int i, Vector2 p, float &t ) const;

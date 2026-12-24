@@ -49,7 +49,7 @@ int tyreRow( const Car &c ) { return c.m_setup.m_assist > 0 ? 1 : 0; }
 
 }   // namespace
 
-float sideGrip( const Car &c ) { return LatAccel * TyreHold[tyreRow( c )] * c.m_grip; }
+float sideGrip( const Car &c ) { return LatAccel * TyreHold[tyreRow( c )] * c.m_grip * ( c.m_wheelOff >= 0 ? World::WheelGrip : 1.0f ); }
 
 float fullLock( const Car &c, float speed )
 {
@@ -179,6 +179,11 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     if ( mode == ModeE::LAST ) m_laps = std::max( 2, (int)cars.size() );   // a lap to sort the field, then one car less with every lap
     m_cars.clear();
     m_bullets.clear();
+    m_ruts.clear();
+    m_rocks.clear();
+    m_ropes.clear();
+    m_moverCycle.clear();
+    m_pieces.clear();
     m_rockets.clear();
     m_hazards.clear();
     m_pickups.clear();
@@ -389,6 +394,7 @@ void World::step( const std::vector<CarInput> &inputs )
     hazards();
     pickups();
     movers();
+    pieces();
     looseThings();
     for ( size_t i = 0; i < m_cars.size(); ++i ) style( (int)i );
     for ( size_t i = 0; i < m_cars.size(); ++i ) progress( (int)i );
@@ -461,7 +467,7 @@ void World::stepCar( int i, const CarInput &inRaw )
         *t = std::max( 0.0f, *t - Dt );
     c.m_hitFlash = std::max( 0.0f, c.m_hitFlash - Dt * 4 );
     c.m_scrape = std::max( 0.0f, c.m_scrape - Dt * 6 );
-    c.m_surface = m_track->surfaceAt( c.m_pos, c.m_hint );
+    c.m_surface = spilled( c.m_pos, m_track->surfaceAt( c.m_pos, c.m_hint ) );
     {
         TrackPos           tp = m_track->locate( c.m_pos, c.m_hint );
         const TrackSample &t = m_track->m_s[tp.m_i];
@@ -677,11 +683,16 @@ void World::physics( Car &c, const CarInput &in, float dt )
     Vector2 f = c.fwd(), r = c.right();
     float   vl = dot( c.m_vel, f ), vlat = dot( c.m_vel, r );
     float   gS = surfaceGrip( c.m_surface );
-    if ( surfaceLoose( c.m_surface ) ) gS = std::min( 1.05f, gS * c.m_offroad );
+    float firm = 0.0f;
+    if ( surfaceLoose( c.m_surface ) )
+    {
+        firm = c.m_cut < 0 && c.m_hint >= 0 ? rut( c.m_hint, c.m_lat ) : 0.0f;
+        gS = std::min( 1.05f, gS * c.m_offroad * ( 1.0f + RutGrip * firm ) );
+    }
     else gS *= 1.0f - 0.16f * m_wetness;   // rain that came during the race
     if ( c.m_oilSlip > 0 ) gS *= 0.18f;
     if ( c.m_spiked > 0 ) gS *= 0.55f;
-    float drag = surfaceDrag( c.m_surface ) + ( c.m_spiked > 0 ? 0.12f : 0.0f );
+    float drag = surfaceDrag( c.m_surface ) * ( 1.0f - 0.3f * firm ) + ( c.m_spiked > 0 ? 0.12f : 0.0f );
     bool  nitro = c.m_nitroTime > 0;
     float top = c.m_top * ( nitro ? 1.18f : 1.0f ) * ( c.m_spiked > 0 ? 0.8f : 1.0f ) * ( 1.0f + DraftTop * c.m_draft );
     float a = 0;
@@ -690,6 +701,7 @@ void World::physics( Car &c, const CarInput &in, float dt )
     int   row = tyreRow( c );
     // The tyres: the most they hold sideways (a tuned engine on full throttle pushes the rear out; lift off and it
     // bites again) and how quickly they swing the path round to the nose. The handbrake lets the rear go.
+    if ( c.m_wheelOff >= 0 ) gS *= WheelGrip, top *= WheelTop;
     float hold = LatAccel * TyreHold[row] * c.m_grip * gS * ( in.m_handbrake ? 0.35f : 1.0f );
     float bite = TyreBite[row] * std::min( gS, 1.0f ) * ( in.m_handbrake ? 0.35f : 1.0f );
     if ( c.m_slip > 0 )
@@ -766,6 +778,8 @@ void World::physics( Car &c, const CarInput &in, float dt )
     // is let go. The handbrake lets the rear swing out.
     float dir = vl >= -0.3f ? 1.0f : -1.0f;
     float target = clampf( in.m_steer, -1, 1 ) * fullLock( c, sp ) * dir * ( in.m_handbrake ? 1.5f : 1.0f );
+    // On three wheels it pulls to the side that scrapes, the harder the faster.
+    if ( c.m_wheelOff >= 0 ) target += ( c.m_wheelOff & 1 ? 1.0f : -1.0f ) * WheelPull * clampf( vl / 18.0f, 0, 1.2f );
     if ( !in.m_handbrake && vl > 2 ) target += TyreAlign[row] * std::min( gS, 1.0f ) * std::atan2( vlat, vl );
     float resp = clampf( dt * 9.0f * ( 0.35f + 0.65f * std::min( gS, 1.0f ) ), 0, 1 );
     c.m_yaw += ( target - c.m_yaw ) * resp;
@@ -1674,6 +1688,11 @@ void World::pickups()
             else if ( kind == "cash3" ) c.m_cash += 3;
             else if ( kind == "wrench" ) c.m_hp = std::min( c.m_maxHp, c.m_hp + c.m_maxHp * 0.3f );
             else if ( kind == "repair" ) c.m_hp = c.m_maxHp;
+            if ( ( kind == "wrench" || kind == "repair" ) && c.m_wheelOff >= 0 )
+            {
+                c.m_wheelOff = -1;
+                event( EvE::WHEEL, (int)k, c.m_pos, 0, -1 );
+            }
             else if ( kind == "ammo" )
             {
                 c.m_ammo = std::min( c.m_maxAmmo, c.m_ammo + c.m_maxAmmo * 0.4f );
@@ -1820,6 +1839,34 @@ void World::rules()
     }
 }
 
+float World::rut( int sample, float lat ) const
+{
+    if ( m_ruts.empty() || sample < 0 || sample >= (int)m_track->m_s.size() ) return 0.0f;
+    const TrackSample &s = m_track->m_s[(size_t)sample];
+    float              wide = s.m_half + s.m_shoulder;
+    int                lane = (int)( ( lat / wide * 0.5f + 0.5f ) * RutLanes );
+    if ( lane < 0 || lane >= RutLanes ) return 0.0f;
+    return m_ruts[(size_t)sample * RutLanes + (size_t)lane] / 255.0f;
+}
+
+void World::press( Car &c, const TrackPos &tp )
+{
+    // Each car that drives over a cell presses it a little firmer, its neighbours less: after a lap of the field the
+    // line shows, after two or three it holds as well as it ever will.
+    if ( m_track->m_s.empty() || tp.m_cut >= 0 || c.m_air || !surfaceLoose( c.m_surface ) ) return;
+    if ( m_ruts.empty() ) m_ruts.assign( m_track->m_s.size() * RutLanes, 0 );
+    const TrackSample &s = m_track->m_s[(size_t)tp.m_i];
+    int                lane = (int)( ( tp.m_lat / ( s.m_half + s.m_shoulder ) * 0.5f + 0.5f ) * RutLanes );
+    if ( lane < 0 || lane >= RutLanes ) return;
+    int cell = tp.m_i * RutLanes + lane;
+    if ( cell == c.m_rutAt ) return;
+    c.m_rutAt = cell;
+    auto more = [&]( int at, int by ) { m_ruts[(size_t)at] = (uint8_t)std::min( 255, m_ruts[(size_t)at] + by ); };
+    more( cell, 26 );
+    if ( lane > 0 ) more( cell - 1, 9 );
+    if ( lane + 1 < RutLanes ) more( cell + 1, 9 );
+}
+
 void World::progress( int i )
 {
     Car     &c = m_cars[i];
@@ -1827,6 +1874,8 @@ void World::progress( int i )
     c.m_hint = tp.m_i;
     float ds = m_track->delta( c.m_s, tp.m_s );
     c.m_s = tp.m_s;
+    c.m_lat = tp.m_lat;
+    if ( !c.m_wrecked ) press( c, tp );
     if ( c.m_wrecked || c.m_finished || m_mode == ModeE::DERBY ) return;
     c.m_dist += ds;
     float L = m_track->m_length;
@@ -1939,6 +1988,15 @@ void World::damage( int victim, float amount, int by, Vector2 at )
     // The panel nearest to the hit flies off when the armour falls below the next of these shares.
     float share = c.m_maxHp > 0 ? c.m_hp / c.m_maxHp : 1.0f;
     while ( c.m_partsLost < PanelCount && share < PanelOff[c.m_partsLost] ) losePanel( victim, at );
+    // A heavy blow on a car already battered tears off the wheel nearest to it (guns never do; docs/DESIGN.md "A wheel
+    // off"). It drives on, on three.
+    if ( c.m_hp > 0 && share < WheelAt && c.m_wheelOff < 0 && c.m_lastSource >= 1 && c.m_lastSource <= 3 && amount > c.m_maxHp * 0.07f &&
+         victim != m_truck && !( s_without & NO_WHEELS ) )
+    {
+        Vector2 q = local( c, at );
+        c.m_wheelOff = ( q.y >= 0 ? 0 : 2 ) + ( q.x >= 0 ? 1 : 0 );
+        event( EvE::WHEEL, victim, c.m_pos, 1, c.m_wheelOff, by );
+    }
     c.m_hitFlash = 1.0f;
     if ( by >= 0 && by != victim )
     {
@@ -1950,6 +2008,14 @@ void World::damage( int victim, float amount, int by, Vector2 at )
         int killer = by >= 0 && by != victim ? by : ( m_time - c.m_lastHitTime < 6.0f ? c.m_lastHitBy : -1 );
         wreck( victim, killer );
     }
+}
+
+float World::progress() const
+{
+    if ( m_mode == ModeE::DERBY || !m_track || m_track->m_arena ) return clampf( m_time / 150.0f, 0, 1 );
+    float far = 0.0f;
+    for ( const Car &c : m_cars ) far = std::max( far, c.m_finished ? 1e9f : c.m_dist );
+    return clampf( far / std::max( 1.0f, m_track->m_length * std::max( 1, m_laps ) ), 0, 1 );
 }
 
 void World::losePanel( int i, Vector2 at )

@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+Eight ideas for more weight, more light and a track that does not stay the same:
+
+- **Lights throw shadows:** headlights, the news helicopter's searchlight, explosions and burning wrecks throw real
+  shadows of cars, walls, trees and people at night. A new picture setting *Ultra* draws larger and gives every light
+  its shadow; the Steam Deck gets a leaner version.
+- **Impact** (option): shock waves bend the picture, hot air shimmers over fire and nitro, a hard hit holds time for a
+  blink, and your kills run in slow motion for a moment. "Picture only" leaves time alone, "off" takes all of it away.
+- **The ground remembers:** tyres dig tracks into snow, mud, sand and grass that stay for the whole race. The driven
+  line grips better and slows less, and the rivals know it.
+- **Tracks that break:** once in a race, on most tracks, something big gives way, announced by a call, creaking and
+  red lamps: the crane drops its load, the water tower floods the road, the Reaper's statue falls, lightning fells the
+  old tree, the Ferris wheel rolls off across the track, an avalanche comes down. One side stays free, and the road
+  is a different one afterwards.
+- **Smoke with a body:** headlights, the sun and fires light the smoke, explosions glow through it, and cars tear
+  through it and drag it along in their wake.
+- **A wheel off:** a heavy blow on a battered car tears off a wheel. It rolls on by itself; the car hangs down on that
+  corner, grinds sparks out of the road, pulls to one side and is a little slower. A wrench puts a new one on.
+- **The day passes:** in some career races, and in the quick race with "Light", the sun goes down while you race and
+  lamps and headlights flicker on, or you race out of the night into the sunrise.
+- **Music that follows:** alone on the road the drums stay back; a duel, a hit, nitro and the last lap bring them on,
+  and after a kill they stop for a breath and come back full.
+- **Faster:** the ground's shader, the walls and the lamps cost much less. A picture on the Steam Deck takes about half
+  the time, so the Deck now starts in the fine setting at full resolution.
+- **Fixed:** rocks and harpoon ropes of the race before could still be there in the next one.
+
 Ten ideas for the race itself: what the cars do to each other, what the roads look like, and two new ways to race.
 
 - **Slipstream:** close behind another car the air tows you: up to a tenth more pull and top speed, wisps of wind

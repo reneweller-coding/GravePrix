@@ -44,6 +44,7 @@ struct Settings
     float       m_speed = 1.0f;              ///< the race's pace: 0.7 .. 1 (everything slower, the same race)
     bool        m_lookDropped = false;       ///< the automatic miniature look was turned off: the frame rate did not hold
     bool        m_replay = true;             ///< the finish again in slow motion after a race
+    int         m_punch = 2;                 ///< hits with weight: 0 off, 1 blasts bend the picture, 2 also time catches its breath
 
     /** @brief Reads them (missing values stay at their defaults). */
     void load( const std::string &path );
