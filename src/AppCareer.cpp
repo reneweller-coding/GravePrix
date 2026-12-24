@@ -316,6 +316,8 @@ void App::offers()
         ui::text( ( vd ? vd->m_title.get() : "" ) + ( o.m_reverse ? T( "  ·  rückwärts" ) : "" ), r.x + 24 * k, y, 24, ui::Dim );
         y += 40 * k;
         if ( o.m_mode != ModeE::DERBY ) ui::text( tf( "%d Runden", o.m_laps ), r.x + 24 * k, y, 28, ui::Ink );
+        if ( vd && m_career.dayPasses( o ) )
+            ui::text( vd->dawns() ? T( "in den Morgen hinein" ) : T( "in die Nacht hinein" ), r.x + r.width - 24 * k, y + 3 * k, 24, ui::Accent, ui::AlignE::RIGHT );
         y += 44 * k;
         ui::text( ( o.m_mode == ModeE::HEIST ? T( "Je Geldsack: " ) + formatMoney( (long long)( o.m_purse * SackShare ) )
                                              : T( "Siegprämie: " ) + formatMoney( o.m_purse ) ), r.x + 24 * k, y, 28, ui::Gold );
@@ -378,7 +380,7 @@ void App::offers()
         m_offer = o;
         int  player = 0;
         auto field = m_career.field( o, player );
-        startRace( o.m_track, o.m_reverse, field, o.m_mode, o.m_laps, player );
+        startRace( o.m_track, o.m_reverse, field, o.m_mode, o.m_laps, player, m_career.dayPasses( o ) );
     }
 }
 

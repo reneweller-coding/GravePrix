@@ -2010,6 +2010,14 @@ void World::damage( int victim, float amount, int by, Vector2 at )
     }
 }
 
+float World::progress() const
+{
+    if ( m_mode == ModeE::DERBY || !m_track || m_track->m_arena ) return clampf( m_time / 150.0f, 0, 1 );
+    float far = 0.0f;
+    for ( const Car &c : m_cars ) far = std::max( far, c.m_finished ? 1e9f : c.m_dist );
+    return clampf( far / std::max( 1.0f, m_track->m_length * std::max( 1, m_laps ) ), 0, 1 );
+}
+
 void World::losePanel( int i, Vector2 at )
 {
     // Where each panel sits, in shares of the half length forwards and the half width to the right.

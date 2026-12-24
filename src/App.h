@@ -86,7 +86,7 @@ private:
 
     // AppRace.cpp: the race.
     void startRace( const std::string &track, bool reverse, const std::vector<CarSetup> &field, ModeE mode, int laps,
-                    int player );
+                    int player, bool dayRuns = false );
     void race( float dt );
     void raceStep();
     void raceEvents();
@@ -384,6 +384,8 @@ private:
     // Quick race and new game.
     int  m_qVenue = 0, m_qTrack = 0, m_qCar = 0, m_qLaps = 3, m_qCars = 6, m_qDiff = 2, m_qColor = 0;
     bool m_qReverse = false;
+    bool m_qDay = false;      ///< quick race: the day passes
+    bool m_dayRuns = false;   ///< it passes in this race (Renderer::passDay)
     int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 daily challenge, 5 the last one goes, 6 the heist
     uint32_t m_qSeed = 1;           ///< the random track's number
     int      m_tour = 0;            ///< the endless tournament's round (0: none running)

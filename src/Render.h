@@ -82,7 +82,9 @@ public:
     void shutdown();
 
     /** @brief Builds the static scene of a track (the ground, road, walls, props, lamps). */
-    void setTrack( const Track &t );
+    void setTrack( const Track &t, bool dayRuns = false );
+
+    float m_dayTest = -1.0f;   ///< a picture of the passing day at this share of the race (tools)
 
     /** @brief Spawns the effects of the World's last step (call after every step). */
     void events( const World &w );
@@ -297,6 +299,12 @@ private:
     float                   m_lampOn[LampTiles] = {};
     int                     m_fireLight = -1;                  ///< which of the frame's lights is that fire
     bool                    m_dark = false;
+    float                   m_night = 0.0f;       ///< 0 day .. 1 night: how much the lamps count (a fixed venue: one or the other)
+    bool                    m_dayRuns = false;    ///< the day passes during the race (passDay)
+    float                   m_dayAt = -1.0f;      ///< how far it has come (the race's share, followed smoothly)
+    VenueDef                m_now;                ///< the venue in the light of the moment (m_dayRuns; m_venue points to it)
+    void                    passDay( const World &w );
+    float                   lampOn( float at ) const;   ///< 0..1: a lamp that comes on at this share of the night, flickering first
     float                   m_wet = 0.0f;
     float                   m_wetRace = 0.0f, m_fogRace = 0.0f;   ///< weather that came during the race
     std::vector<std::pair<std::string, Matrix>> m_turning;          ///< props whose spin group turns (wheels, carousels)

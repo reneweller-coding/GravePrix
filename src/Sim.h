@@ -462,6 +462,8 @@ public:
     float                 m_countdown = 3.5f;
     float                 m_doneTime = 0.0f;    ///< seconds since the phase became DONE
     int                   m_laps = 3;
+    /** @return how much of the race is over, 0..1 (its leader's way; a derby: its first two and a half minutes) */
+    float                 progress() const;
     std::vector<Car>      m_cars;
     std::vector<Bullet>   m_bullets;
     std::vector<Rocket>   m_rockets;

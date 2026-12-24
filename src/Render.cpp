@@ -1611,7 +1611,7 @@ void Renderer::clearTrack()
     m_track = nullptr;
 }
 
-void Renderer::setTrack( const Track &t )
+void Renderer::setTrack( const Track &t, bool dayRuns )
 {
     m_debris.clear();
     clearTrack();
@@ -1619,6 +1619,14 @@ void Renderer::setTrack( const Track &t )
     m_venue = t.m_venue;
     const VenueDef *v = m_venue;
     m_dark = v && ( v->m_time == "night" || v->m_time == "dusk" || v->m_time == "dawn" || v->m_weather == "storm" );
+    m_night = m_dark ? 1.0f : 0.0f;
+    m_dayRuns = dayRuns && v;
+    m_dayAt = -1.0f;
+    if ( m_dayRuns )
+    {
+        m_now = *v;
+        m_venue = &m_now;
+    }
     m_wet = v && ( v->m_weather == "rain" || v->m_weather == "storm" ) ? 1.0f : 0.0f;
     float az = ( v ? v->m_sunDir : 40.0f ) * Deg, el = ( v ? v->m_sunHeight : 45.0f ) * Deg;
     Vector3 toSun = { std::sin( az ) * std::cos( el ), std::sin( el ), -std::cos( az ) * std::cos( el ) };
@@ -2430,7 +2438,7 @@ void Renderer::drawBanners()
     Vector2 f = m_view.m_focus;
     float   reach = m_view.m_height * 1.3f + 40.0f;
     float   density = ( m_venue ? m_venue->m_fogDensity : 0.004f ) + m_fogRace;
-    float   lum = ( m_dark ? 0.62f : 0.95f ) + m_flash * 0.5f;
+    float   lum = lerpf( 0.95f, 0.62f, m_night ) + m_flash * 0.5f;
     Color   fogColor = m_venue ? m_venue->m_fog : Color{ 120, 130, 140, 255 };
     std::vector<std::pair<const BannerSpot *, float>> near;
     for ( const BannerSpot &b : m_banners )
@@ -2558,6 +2566,7 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
     const VenueDef *keep = m_venue;
     m_venue = nullptr;
     m_dark = true;
+    m_night = 1.0f;
     m_sunDir = Vector3Normalize( { -0.3f, -0.8f, -0.5f } );
     m_cam.target = { 1.2f, 1.9f, 0 };
     m_cam.position = { 1.2f, 3.1f, 12.0f };
@@ -4061,7 +4070,7 @@ void Renderer::lights( const World &w )
             {
                 if ( n++ >= 2 ) break;
                 float blink = 0.6f + 0.4f * std::sin( m_time * 9.0f + l.m_pos.x * 3.0f );
-                light( Vector3Transform( l.m_pos, xf ), l.m_color, 7.0f, 1.3f * blink );
+                light( Vector3Transform( l.m_pos, xf ), l.m_color, 7.0f, 1.3f * blink * m_night );
             }
         }
     // The lamps nearest to where the camera looks.
@@ -4076,7 +4085,9 @@ void Renderer::lights( const World &w )
             if ( d < reach * reach ) near.push_back( { d, (int)i } );
         }
         std::sort( near.begin(), near.end() );
-        for ( auto &[d, i] : near ) light( m_lamps[i].m_pos, m_lamps[i].m_color, m_lamps[i].m_radius, m_lamps[i].m_power );
+        for ( auto &[d, i] : near )
+            if ( float on = lampOn( 0.3f + 0.35f * std::fmod( std::fabs( m_lamps[i].m_pos.x * 0.37f + m_lamps[i].m_pos.z * 0.71f ), 1.0f ) ); on > 0 )
+                light( m_lamps[i].m_pos, m_lamps[i].m_color, m_lamps[i].m_radius, m_lamps[i].m_power * on );
         // Headlights: those near the view first, whoever drives there (the nearest throw shadows).
         std::vector<std::pair<float, int>> lit;
         for ( size_t i = 0; i < w.m_cars.size(); ++i )
@@ -4085,13 +4096,14 @@ void Renderer::lights( const World &w )
         for ( auto &[away, who] : lit )
         {
             const Car &c = w.m_cars[(size_t)who];
-            if ( c.m_wrecked || (int)m_spotPos.size() >= MaxSpots ) continue;
+            float on = lampOn( 0.2f + 0.04f * (float)( who % 5 ) );
+            if ( c.m_wrecked || on <= 0 || (int)m_spotPos.size() >= MaxSpots ) continue;
             Vector2 fw = c.fwd();
             Vector2 at = add( c.m_pos, mul( fw, c.m_len * 0.45f ) );
             Vector3 dir = Vector3Normalize( { fw.x, -0.22f, fw.y } );
             m_spotPos.push_back( { at.x, 1.0f + c.m_y, at.y, 48.0f } );
             m_spotDir.push_back( { dir.x, dir.y, dir.z, std::cos( 26.0f * Deg ) } );
-            m_spotCol.push_back( { 1.0f, 0.93f, 0.8f, 3.2f } );
+            m_spotCol.push_back( { 1.0f, 0.93f, 0.8f, 3.2f * on * ( 0.55f + 0.45f * m_night ) } );
             m_spotCar.push_back( who );
         }
     }
@@ -4165,7 +4177,7 @@ void Renderer::setLookUniforms()
     }
     paintUniforms();
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
-    setFloat( g.m_lit, "emitBoost", m_dark ? 3.0f : 2.0f );
+    setFloat( g.m_lit, "emitBoost", 2.0f + m_night );
     setFloat( g.m_lit, "specular", 0.25f );
 }
 
@@ -4177,10 +4189,10 @@ void Renderer::paintUniforms()
     setInt( g.m_lit, "partOnly", 0 );
     setFloat( g.m_lit, "gloss", 0.0f );
     Vector3 sky = v ? Vector3Scale( v3( v->m_ambient ), 1.1f + v->m_ambientPower ) : Vector3{ 0.5f, 0.55f, 0.65f };
-    Vector3 side = v ? Vector3Scale( v3( v->m_groundColor ), m_dark ? 0.25f : 0.7f ) : Vector3{ 0.12f, 0.12f, 0.14f };
+    Vector3 side = v ? Vector3Scale( v3( v->m_groundColor ), lerpf( 0.7f, 0.25f, m_night ) ) : Vector3{ 0.12f, 0.12f, 0.14f };
     Vector3 lampA = { 0.9f, 0.88f, 0.82f }, lampB = lampA;
     Vector4 way = { 0.8f, 0.6f, 24.0f, 14.0f };   // by day: broad soft clouds
-    if ( v && m_dark )
+    if ( v && m_night > 0.5f )
     {
         // By night: the lamps' own colour in narrow bars; downtown's neon, the fair's coloured bulbs.
         Color c = m_lamps.empty() ? Color{ 255, 220, 170, 255 } : m_lamps[0].m_color;
@@ -4204,7 +4216,7 @@ void Renderer::paintUniforms()
     setVec4( g.m_lit, "envWay", way );
     // The road: how wet, the last picture's bright parts, what is painted on it.
     float wet = v ? std::max( m_wet, m_wetRace ) : 0.0f;
-    setVec4( g.m_surface, "reflK", { m_bloom.empty() ? 0.0f : wet * ( m_dark ? 1.0f : 0.45f ), 1.0f / std::max( 1, m_hdr.texture.width ),
+    setVec4( g.m_surface, "reflK", { m_bloom.empty() ? 0.0f : wet * lerpf( 0.45f, 1.0f, m_night ), 1.0f / std::max( 1, m_hdr.texture.width ),
                                      1.0f / std::max( 1, m_hdr.texture.height ), 0.17f } );
     bool race = m_track && !m_track->m_arena && v;
     setVec4( g.m_surface, "roadK", { m_track ? m_track->m_length : 0.0f, race ? 8.0f : 0.0f, v ? 0.34f : 0.0f, 0.4f } );
@@ -4729,7 +4741,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         float   hw = c.m_wid * 0.4f, hl = bonnet ? 0.3f : 0.38f, y = at.y + 0.04f, z = at.z + ( bonnet ? 0.8f : 0.0f );
         Vector3 q[4] = { { -hw, y, z + hl }, { hw, y, z + hl }, { hw, y, z - hl }, { -hw, y, z - hl } };
         for ( Vector3 &v : q ) v = Vector3Transform( v, base );
-        float lum = m_dark ? 0.55f : 0.95f;
+        float lum = lerpf( 0.95f, 0.55f, m_night );
         rlDisableBackfaceCulling();
         rlSetTexture( m_stickerTex.texture.id );
         rlBegin( RL_QUADS );
@@ -5266,7 +5278,7 @@ void Renderer::drawBullets( const World &w )
                 rlTexCoord2f( 1, 1 ); rlVertex3f( p.x + 0.35f, high, p.y );
                 rlTexCoord2f( 1, 0 ); rlVertex3f( p.x, high, p.y - 0.35f );
             }
-            if ( m_dark )
+            if ( m_dark && lampOn( 0.2f + 0.04f * (float)( &c - w.m_cars.data() ) ) > 0 )
             {
                 Vector2 p = add( c.m_pos, add( mul( f, c.m_len * 0.5f ), mul( r, sd * c.m_wid * 0.33f ) ) );
                 rlColor4ub( 255, 240, 200, 200 );
@@ -5303,6 +5315,7 @@ void Renderer::render( const World &w, const View &v )
         m_cam.position = { v.m_focus.x - way.x * far * std::cos( e ), far * std::sin( e ), v.m_focus.y - way.y * far * std::cos( e ) };
     }
     m_cam.fovy = 45.0f;
+    if ( m_dayRuns ) passDay( w );
     lookFrame( w );
     lights( w );
     if ( m_stickerDirty ) buildSticker();
@@ -5372,6 +5385,7 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     const VenueDef *keep = m_venue;
     m_venue = nullptr;
     m_dark = false;
+    m_night = 0.0f;
     m_sunDir = Vector3Normalize( { -0.4f, -0.8f, -0.45f } );
     m_cam.target = { 0, 0.5f, 0 };
     m_cam.position = { dist * 0.55f, dist * 0.55f, dist * 0.8f };

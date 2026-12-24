@@ -133,7 +133,7 @@ const char *modeRule( ModeE m )
 
 // ---------------------------------------------------------------------------------------------------- start
 
-void App::startRace( const std::string &track, bool reverse, const std::vector<CarSetup> &field, ModeE mode, int laps, int player )
+void App::startRace( const std::string &track, bool reverse, const std::vector<CarSetup> &field, ModeE mode, int laps, int player, bool dayRuns )
 {
     const TrackDef *def = g_data.track( track );
     if ( !def ) return;
@@ -143,6 +143,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_trackName = track;
     m_saidTrain = m_saidBridge = false;
     m_trackReverse = reverse;
+    m_dayRuns = dayRuns;
     m_field = field;
     for ( CarSetup &s : m_field )
         if ( s.m_human ) s.m_assist = m_set.m_assist;
@@ -180,10 +181,10 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_closeTime = 0.0f;
     m_lastQuip = -10.0f;
     m_racing = true;   // before the views: applySettings (a window resized) keeps them split
-    m_view.setTrack( m_track );
+    m_view.setTrack( m_track, m_dayRuns );
     if ( m_player2 >= 0 )
     {
-        m_view2.setTrack( m_track );
+        m_view2.setTrack( m_track, m_dayRuns );
         m_view2.setSlogan( T( "Graves & Sons – Ihr letzter Boxenstopp" ) );
         const Car &p2 = m_world.m_cars[m_player2];
         m_cam2.m_focus = m_camCar2 = m_camAnchor2 = p2.m_pos;
@@ -2006,7 +2007,7 @@ void App::racePause()
             startSchool( m_schoolEx );   // the gates and the penalties from the start
         }
         else
-            startRace( m_trackName, m_trackReverse, m_field, m_mode, m_track.m_laps, m_player );
+            startRace( m_trackName, m_trackReverse, m_field, m_mode, m_track.m_laps, m_player, m_dayRuns );
     }
     else if ( pick == 2 )
     {

@@ -426,6 +426,88 @@ void Renderer::skyTest( int kind )
     m_skyTest = kind;
 }
 
+float Renderer::lampOn( float at ) const
+{
+    if ( !m_dayRuns ) return 1.0f;
+    float k = ( m_night - at ) * 14.0f;
+    if ( k <= 0 ) return 0.0f;
+    if ( k >= 1 ) return 1.0f;
+    return std::sin( m_time * 37.0f + at * 90.0f ) > 0.9f - 1.6f * k ? 0.35f + 0.65f * k : 0.05f;   // it flickers, then burns
+}
+
+void Renderer::passDay( const World &w )
+{
+    // The day passes during the race (docs/DESIGN.md "The day passes"): a place of the day runs from the golden evening
+    // into the night, a place of the night into the sunrise. Between them the sun's power is nothing: there its
+    // direction may change over to the moon's (or back) without a shadow jumping.
+    const VenueDef *own = m_track ? m_track->m_venue : nullptr;
+    if ( !own ) return;
+    float at = m_dayTest >= 0 ? m_dayTest : w.progress();
+    if ( at < m_dayAt && m_dayAt - at < 0.2f ) at = m_dayAt;   // never back
+    m_dayAt = m_dayAt < 0 || std::fabs( at - m_dayAt ) > 0.2f ? at : m_dayAt + ( at - m_dayAt ) * 0.02f;
+    struct Light
+    {
+        float m_dir, m_height, m_power;
+        Color m_sun, m_ambient;
+        float m_ambientPower;
+        Color m_fog;
+        float m_fogDensity, m_night;
+    };
+    bool  dark = own->m_time == "night" || own->m_time == "dusk" || own->m_time == "dawn" || own->m_weather == "storm";
+    bool  morning = own->dawns();
+    // Its own night where it has one.
+    Color nightAmb = dark && own->m_time == "night" ? own->m_ambient : mixColor( own->m_ambient, { 44, 54, 84, 255 }, 0.8f );
+    Color nightFog = dark && own->m_time == "night" ? own->m_fog : mixColor( own->m_fog, { 24, 28, 42, 255 }, 0.85f );
+    float side = morning ? own->m_sunDir + 130.0f : own->m_sunDir;
+    Light sunny = { side, morning ? 30.0f : 24.0f, morning ? 1.35f : 0.95f, morning ? Color{ 255, 196, 140, 255 } : Color{ 255, 176, 104, 255 },
+                    mixColor( own->m_ambient, morning ? Color{ 128, 132, 152, 255 } : Color{ 138, 118, 134, 255 }, dark ? 0.75f : 0.45f ), morning ? 1.15f : 0.78f,
+                    mixColor( own->m_fog, morning ? Color{ 200, 176, 164, 255 } : Color{ 196, 150, 122, 255 }, dark ? 0.7f : 0.45f ), own->m_fogDensity, 0.0f };
+    Light low = sunny;   // the sun on the horizon: its last (or first) light, long shadows
+    low.m_height = 9.0f;
+    low.m_power = 0.55f;
+    low.m_sun = { 255, 112, 58, 255 };
+    low.m_ambient = mixColor( sunny.m_ambient, { 92, 78, 112, 255 }, 0.6f );
+    low.m_ambientPower = 0.85f;
+    low.m_fog = mixColor( sunny.m_fog, { 132, 84, 86, 255 }, 0.6f );
+    low.m_night = 0.3f;
+    Light blue = low;    // the blue hour: no sun, no moon
+    blue.m_height = 6.0f;
+    blue.m_power = 0.0f;
+    blue.m_ambient = mixColor( nightAmb, { 74, 78, 118, 255 }, 0.65f );
+    blue.m_ambientPower = 0.95f;
+    blue.m_fog = mixColor( nightFog, { 58, 58, 84, 255 }, 0.5f );
+    blue.m_night = 0.7f;
+    Light night = { own->m_sunDir + ( morning ? 0.0f : 150.0f ), 38.0f, own->m_time == "night" ? own->m_sunPower : 0.4f,
+                    own->m_time == "night" ? own->m_sunColor : Color{ 138, 154, 208, 255 }, nightAmb, own->m_time == "night" ? own->m_ambientPower : 1.0f, nightFog,
+                    own->m_fogDensity, 1.0f };
+    Light moonset = blue;
+    moonset.m_dir = night.m_dir;
+    moonset.m_height = night.m_height;
+    moonset.m_sun = night.m_sun;
+    // Where each stands in the race; the blue hour twice, once under each of the two directions.
+    const Light *way[5] = { &sunny, &low, &blue, &moonset, &night };
+    float        when[5] = { 0.05f, 0.3f, 0.52f, 0.52f, 0.78f };
+    float        t = morning ? 1.0f - m_dayAt : m_dayAt;
+    if ( morning )
+        when[0] = 0.04f, when[1] = 0.24f, when[2] = when[3] = 0.46f, when[4] = 0.8f;
+    int k = 0;
+    while ( k < 3 && t > when[k + 1] ) ++k;
+    float u = clampf( ( t - when[k] ) / std::max( 1e-4f, when[k + 1] - when[k] ), 0, 1 );
+    const Light &a = *way[k], &b = *way[k + 1];
+    m_now.m_sunColor = mixColor( a.m_sun, b.m_sun, u );
+    m_now.m_sunPower = lerpf( a.m_power, b.m_power, u );
+    m_now.m_ambient = mixColor( a.m_ambient, b.m_ambient, u );
+    m_now.m_ambientPower = lerpf( a.m_ambientPower, b.m_ambientPower, u );
+    m_now.m_fog = mixColor( a.m_fog, b.m_fog, u );
+    m_now.m_fogDensity = lerpf( a.m_fogDensity, b.m_fogDensity, u );
+    m_now.m_sunDir = lerpf( a.m_dir, b.m_dir, u );
+    m_now.m_sunHeight = lerpf( a.m_height, b.m_height, u );
+    m_night = lerpf( a.m_night, b.m_night, u );
+    m_dark = m_night > 0.15f;
+    float az = m_now.m_sunDir * Deg, el = m_now.m_sunHeight * Deg;
+    m_sunDir = Vector3Negate( Vector3Normalize( { std::sin( az ) * std::cos( el ), std::sin( el ), -std::cos( az ) * std::cos( el ) } ) );
+}
+
 void Renderer::strike( bool inView, const Vector2 *where )
 {
     m_flashTimer = m_rng.range( 6.0f, 16.0f );
@@ -844,7 +926,7 @@ void Renderer::setContactUniforms( Shader &s, float up )
     bool    on = m_venue && m_contact.id;
     Vector4 rect = on ? m_contactRect : Vector4{ 0, 0, 0, 0 };
     // Darker at night: the sky's light is most of what there is.
-    Vector3 k = { m_dark ? 0.62f : 0.55f, m_dark ? 0.34f : 0.3f, up };
+    Vector3 k = { lerpf( 0.55f, 0.62f, m_night ), lerpf( 0.3f, 0.34f, m_night ), up };
     SetShaderValue( s, uniformAt( s, "contactRect" ), &rect, SHADER_UNIFORM_VEC4 );
     SetShaderValue( s, uniformAt( s, "contactK" ), &k, SHADER_UNIFORM_VEC3 );
     int slot = 11;

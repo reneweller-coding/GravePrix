@@ -181,7 +181,8 @@ int toolShot( const Options &opt )
     }
     Renderer r;
     r.init( w, h, (int)opt.num( "--quality", 2 ) );
-    r.setTrack( t );
+    r.setTrack( t, opt.has( "--day" ) );   // --day SHARE: the passing day at that share of the race
+    r.m_dayTest = opt.num( "--day", -1.0f );
     r.m_miniature = opt.num( "--miniature", 1 ) != 0;
     if ( opt.has( "--sky" ) ) r.skyTest( (int)opt.num( "--sky", 0 ) );   // 0 the airship, 1 the helicopter, 2 lightning
     World                 world;

@@ -182,8 +182,8 @@ void App::applySettings()
     if ( m_racing && m_player2 >= 0 )
     {
         splitViews( true );
-        m_view.setTrack( m_track );
-        m_view2.setTrack( m_track );
+        m_view.setTrack( m_track, m_dayRuns );
+        m_view2.setTrack( m_track, m_dayRuns );
         return;
     }
     int   q = quality();
@@ -192,7 +192,7 @@ void App::applySettings()
     m_view.init( std::max( 320, (int)( GetScreenWidth() * s ) ), std::max( 200, (int)( GetScreenHeight() * s ) ), q );
     m_view.m_miniature = miniatureOn();
     m_view.m_warp = m_view2.m_warp = m_set.m_punch > 0;
-    if ( m_racing ) m_view.setTrack( m_track );
+    if ( m_racing ) m_view.setTrack( m_track, m_dayRuns );
     else if ( m_atReady ) m_view.setTrack( m_atTrack );
 }
 
@@ -1297,6 +1297,8 @@ void App::quick()
         std::string( T( "Lackierung: " ) ) + T( SchemeNames[m_qColor] ),
         T( "Gegner: " ) + std::to_string( m_qMode == 2 || daily ? 0 : m_qCars - 1 ),
         std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour || daily ? std::string( "-" ) : m_qMode == 5 ? std::to_string( m_qCars ) : std::to_string( m_qLaps ) ),
+        std::string( T( "Licht: " ) ) + ( m_qMode == 2 || tour || daily ? std::string( "-" ) : !m_qDay ? std::string( T( "wie immer hier" ) )
+                                              : vd && vd->dawns() ? std::string( T( "aus der Nacht in den Morgen" ) ) : std::string( T( "vom Abend in die Nacht" ) ) ),
         T( "Schwierigkeit: " ) + g_data.difficulty( m_qDiff ).m_title.get(),
         std::string( T( "Spieler: " ) ) + ( m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
                                            : m_qPlayers == 2 && !twoPads ? std::string( T( "2  (Spieler 2 braucht ein Pad)" ) )
@@ -1319,8 +1321,9 @@ void App::quick()
         case 5: m_qColor = ( m_qColor + dir + 10 ) % 10; break;
         case 6: m_qCars = std::clamp( m_qCars + dir, 2, 8 ); break;
         case 7: m_qLaps = std::clamp( m_qLaps + dir, 1, 9 ); break;
-        case 8: m_qDiff = std::clamp( m_qDiff + dir, 0, (int)g_data.m_difficulties.size() - 1 ); break;
-        case 9: m_qPlayers = 3 - m_qPlayers; break;
+        case 8: m_qDay = !m_qDay; break;
+        case 9: m_qDiff = std::clamp( m_qDiff + dir, 0, (int)g_data.m_difficulties.size() - 1 ); break;
+        case 10: m_qPlayers = 3 - m_qPlayers; break;
         default: break;
         }
     }
@@ -1358,12 +1361,17 @@ void App::quick()
         go( ScreenE::TITLE );
         return;
     }
-    if ( pick == 9 )
+    if ( pick == 8 )
+    {
+        m_qDay = !m_qDay;
+        sound( SfxE::UI_MOVE );
+    }
+    if ( pick == 10 )
     {
         m_qPlayers = 3 - m_qPlayers;
         sound( SfxE::UI_MOVE );
     }
-    if ( pick != 10 ) return;
+    if ( pick != 11 ) return;
     if ( tour )
     {
         m_tour = 1;
@@ -1398,7 +1406,8 @@ void App::quick()
         field.insert( field.begin(), moneyTruck() );
         if ( m_player2 >= 0 ) ++m_player2;
     }
-    startRace( td->m_name, m_qReverse && !daily, field, mode, m_qMode == 1 ? 1 : daily ? 3 : m_qLaps, (int)field.size() - 1 );
+    startRace( td->m_name, m_qReverse && !daily, field, mode, m_qMode == 1 ? 1 : daily ? 3 : m_qLaps, (int)field.size() - 1,
+               m_qDay && !daily && mode != ModeE::TRIAL );
 }
 
 // ---------------------------------------------------------------------------------------------------- options
