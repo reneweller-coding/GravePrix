@@ -60,9 +60,15 @@ void App::carCard( Rectangle r )
                   m_career.m_up[3], m_career.upgradeLevels( UpE::GUN ) ),
               r.x + 24 * k, y, 22, ui::Dim );
     y += 30 * k;
-    ui::text( tf( "Minen %d  Krähenfüße %d  Öl %d  Nebel %d  Raketen %d  Lachgas %d", m_career.m_rear[0], m_career.m_rear[1],
-                  m_career.m_rear[2], m_career.m_rear[3], m_career.m_rockets, m_career.m_nitro ),
-              r.x + 24 * k, y, 22, ui::Dim );
+    // Only what is there.
+    const std::pair<const char *, int> have[] = {
+        { "Minen %d", m_career.m_rear[0] },       { "Krähenfüße %d", m_career.m_rear[1] }, { "Öl %d", m_career.m_rear[2] },
+        { "Nebel %d", m_career.m_rear[3] },       { "Särge %d", m_career.m_rear[4] },      { "Raketen %d", m_career.m_front[0] },
+        { "Harpunen %d", m_career.m_front[1] },   { "Kränze %d", m_career.m_front[2] },    { "Lachgas %d", m_career.m_nitro } };
+    std::string gear;
+    for ( const auto &h : have )
+        if ( h.second > 0 ) gear += ( gear.empty() ? "" : "  " ) + std::string( tf( h.first, h.second ) );
+    ui::text( gear.empty() ? T( "Nichts an Bord" ) : gear, r.x + 24 * k, y, 22, ui::Dim );
 }
 
 // ---------------------------------------------------------------------------------------------------- the paddock

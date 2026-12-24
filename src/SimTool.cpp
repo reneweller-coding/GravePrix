@@ -38,17 +38,21 @@ std::vector<CarSetup> testField( int n, Rng &rng, const std::string &carName )
         s.m_weapons = rng.range( 0.3f, 0.9f );
         s.m_engine = s.m_tires = s.m_armor = s.m_gunLv = 2;
         s.m_rear[(int)RearE::MINE] = 3;
-        s.m_rockets = 2;
+        s.m_front[(int)FrontE::ROCKET] = 2;
         s.m_nitro = 2;
-        static const char *likes[] = { "mine", "oil", "spikes", "smoke" };
-        s.m_likes = likes[k % 4];
+        static const char *likes[] = { "mine", "oil", "spikes", "smoke", "coffin", "wreath", "harpoon" };
+        s.m_likes = likes[k % 7];
         s.m_rear[(int)RearE::OIL] = 1;
+        if ( k % 7 == 4 ) s.m_rear[(int)RearE::COFFIN] = 3;
+        if ( k % 7 == 5 ) s.m_front[(int)FrontE::WREATH] = 3;
+        if ( k % 7 == 2 ) s.m_front[(int)FrontE::HARPOON] = 3;
         out.push_back( s );
     }
     return out;
 }
 
 float g_dmg[6] = {};
+int   g_gear[8] = {};   ///< harpoons fired, hooked; wreaths thrown, stuck, handed on; coffins rolled out, hit, fallen apart
 
 struct SimResult
 {
@@ -127,6 +131,9 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
             r.m_knocked += e.m_type == EvE::LOOSE ? 1 : 0;
             r.m_walls += e.m_type == EvE::WALL ? 1 : 0;   // hits hard enough to hurt (above 7 m/s)
             r.m_jumps += e.m_type == EvE::JUMP && e.m_kind == 0 ? 1 : 0;
+            if ( e.m_type == EvE::HARPOON && e.m_kind < 2 ) ++g_gear[e.m_kind];
+            if ( e.m_type == EvE::WREATH && e.m_kind != 2 ) ++g_gear[e.m_kind == 3 ? 4 : 2 + e.m_kind];
+            if ( e.m_type == EvE::COFFIN ) ++g_gear[e.m_kind == 0 ? 5 : e.m_car >= 0 ? 6 : 7];
         }
         if ( verbose )
             for ( const Event &e : w.m_events )
@@ -242,6 +249,8 @@ int toolSim( const Options &opt )
         if ( fail ) ++bad;
     }
     if ( names.size() > 1 )
+        printf( "gear: harpoons %d hooked %d, wreaths %d stuck %d handed on %d, coffins %d hit %d missed %d\n", g_gear[0], g_gear[1], g_gear[2],
+                g_gear[3], g_gear[4], g_gear[5], g_gear[6], g_gear[7] );
         printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d, side ways on %d tracks taken %d times, %d ramps, %d leaps\n",
                 races, races ? paceAll / races : 0.0, stuckAll, wallsAll, waysAll, cutsAll, rampsAll, jumpsAll );
     float total = 0;

@@ -68,7 +68,7 @@ void shop( Career &c )
         if ( cheapest < 0 || cost + reserve > c.m_money ) break;
         c.upgrade( (UpE)cheapest );
     }
-    for ( const char *g : { "mine", "nitro", "rocket", "oil" } )
+    for ( const char *g : { "mine", "nitro", "rocket", "oil", "wreath", "harpoon", "coffin" } )
         if ( !outclassed && g_data.gear( g ) && c.gearPrice( g ) + reserve * 2 < c.m_money && c.gearCount( g ) < 3 ) c.buyGear( g );
 }
 

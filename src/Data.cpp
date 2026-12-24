@@ -156,7 +156,8 @@ namespace
 
 GearE gearKind( const std::string &s, bool &ok )
 {
-    static const char *names[] = { "mine", "rocket", "spikes", "oil", "smoke", "nitro", "ram", "plating" };
+    static const char *names[] = { "mine", "rocket", "spikes", "oil", "smoke", "nitro", "ram", "plating",
+                                   "harpoon", "wreath", "coffin" };
     for ( int i = 0; i < (int)GearE::COUNT; ++i )
         if ( s == names[i] )
         {
@@ -531,6 +532,7 @@ bool Catalog::load( const std::string &dir )
             g.m_cone = p.num( "cone", g.m_cone );
             g.m_slow = p.num( "slow", g.m_slow );
             g.m_boost = p.num( "boost", g.m_boost );
+            g.m_pull = p.num( "pull", g.m_pull );
             g.m_dur = p.num( "dur", g.m_dur );
             g.m_mult = p.num( "mult", g.m_mult );
             g.m_self = p.num( "self", g.m_self );

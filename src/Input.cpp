@@ -75,6 +75,7 @@ void Input::reset()
     set( ActE::ROCKET, KEY_Q, KEY_L, GAMEPAD_BUTTON_RIGHT_FACE_UP, 0 );
     set( ActE::NITRO, KEY_LEFT_SHIFT, KEY_I, GAMEPAD_BUTTON_RIGHT_TRIGGER_1, 0 );
     set( ActE::CYCLE, KEY_TAB, KEY_R, GAMEPAD_BUTTON_LEFT_TRIGGER_1, 0 );
+    set( ActE::CYCLE_FRONT, KEY_F, KEY_O, GAMEPAD_BUTTON_LEFT_FACE_UP, 0 );
     set( ActE::HORN, KEY_H, 0, GAMEPAD_BUTTON_LEFT_THUMB, 0 );
     set( ActE::PAUSE, KEY_ESCAPE, KEY_P, GAMEPAD_BUTTON_MIDDLE_RIGHT, 0 );
     set( ActE::RESET, KEY_BACKSPACE, KEY_T, GAMEPAD_BUTTON_MIDDLE_LEFT, 0 );
@@ -149,7 +150,7 @@ void Input::update()
         int  mask = 0;
         bool keys = false;
         route( i, mask, keys );
-        for ( ActE a : { ActE::DROP, ActE::ROCKET, ActE::NITRO, ActE::CYCLE, ActE::HORN, ActE::RESET } )
+        for ( ActE a : { ActE::DROP, ActE::ROCKET, ActE::NITRO, ActE::CYCLE, ActE::CYCLE_FRONT, ActE::HORN, ActE::RESET } )
             if ( pressedAct( a, mask, keys ) ) m_latch[i][(int)a] = true;
     }
 }
@@ -243,6 +244,7 @@ CarInput Input::car( int i, int players, const Car *aim )
     in.m_rocket = m_latch[i][(int)ActE::ROCKET];
     in.m_nitro = m_latch[i][(int)ActE::NITRO];
     in.m_cycle = m_latch[i][(int)ActE::CYCLE];
+    in.m_cycleFront = m_latch[i][(int)ActE::CYCLE_FRONT];
     in.m_horn = held( ActE::HORN, mask, keys );
     return in;
 }
@@ -321,7 +323,7 @@ int Input::capturedPad() const
 const char *Input::name( ActE a )
 {
     static const char *n[] = { "accel", "brake", "left", "right", "handbrake", "fire", "drop",
-                               "rocket", "nitro", "cycle", "horn", "pause", "reset" };
+                               "rocket", "nitro", "cycle", "horn", "pause", "reset", "cyclefront" };
     return n[(int)a];
 }
 

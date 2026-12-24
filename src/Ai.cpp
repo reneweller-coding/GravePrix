@@ -29,6 +29,7 @@ int rearOf( const std::string &likes )
     if ( likes == "spikes" ) return (int)RearE::SPIKES;
     if ( likes == "oil" ) return (int)RearE::OIL;
     if ( likes == "smoke" ) return (int)RearE::SMOKE;
+    if ( likes == "coffin" ) return (int)RearE::COFFIN;
     return -1;
 }
 
@@ -332,6 +333,20 @@ CarInput World::ai( int i )
                 break;
             }
         }
+        if ( c.m_bomb > 0 && !calm )
+        {
+            // A wreath ticks on the roof: over to the nearest one, and hand it on.
+            float near = 26.0f;
+            for ( size_t k = 0; k < m_cars.size(); ++k )
+            {
+                const Car &o = m_cars[k];
+                float      ds = T.delta( c.m_s, o.m_s );
+                if ( (int)k == i || o.m_wrecked || std::fabs( ds ) > near ) continue;
+                near = std::fabs( ds );
+                a.m_target = (int)k;
+                a.m_ram = 0.6f;
+            }
+        }
         if ( a.m_ram > 0 && a.m_target >= 0 )
         {
             TrackPos op = T.locate( m_cars[a.m_target].m_pos, m_cars[a.m_target].m_hint );
@@ -471,7 +486,7 @@ CarInput World::ai( int i )
     if ( calm || m_mode == ModeE::TRIAL ) return in;
 
     // Guns: whoever is in front, within range and in the sights.
-    int   inSights = -1, behind = -1, rocketT = -1;
+    int   inSights = -1, behind = -1, rocketT = -1, hookT = -1, wreathT = -1;
     float gunRange = c.m_gun->m_range * 0.7f;
     for ( size_t k = 0; k < m_cars.size(); ++k )
     {
@@ -484,6 +499,8 @@ CarInput World::ai( int i )
         float wide = o.m_setup.m_escort ? 2.0f : 1.0f;
         if ( dl < gunRange && oa < ( 0.12f + 0.6f / std::max( dl, 1.0f ) ) * wide ) inSights = (int)k;
         if ( dl > 25 && dl < 120 && oa < 0.35f * wide ) rocketT = (int)k;
+        if ( dl > 9 && dl < 30 && oa < 0.12f * wide ) hookT = (int)k;
+        if ( dl > 7 && dl < 32 && oa < 0.3f * wide && o.m_bomb <= 0 ) wreathT = (int)k;
         // Behind: close and in its tracks (what it drops will be driven over).
         float side = std::fabs( dot( dd, c.right() ) );
         if ( dl > 4 && dl < 20 && oa > 2.75f && side < 2.4f ) behind = (int)k;
@@ -503,8 +520,13 @@ CarInput World::ai( int i )
             in.m_drop = true;
             a.m_gearWait = m_rng.range( 6.0f, 12.0f ) * ( 1.3f - trigger * 0.5f );
         }
-        if ( rocketT >= 0 && c.m_rockets > 0 && a.m_gearWait <= 0 && m_rng.chance( trigger * 0.15f ) )
+        FrontE front = hookT >= 0 && c.m_front[(int)FrontE::HARPOON] > 0    ? FrontE::HARPOON
+                       : wreathT >= 0 && c.m_front[(int)FrontE::WREATH] > 0 ? FrontE::WREATH
+                       : rocketT >= 0 && c.m_front[(int)FrontE::ROCKET] > 0 ? FrontE::ROCKET
+                                                                            : FrontE::COUNT;
+        if ( front != FrontE::COUNT && a.m_gearWait <= 0 && m_rng.chance( trigger * 0.15f ) )
         {
+            c.m_frontSel = (int)front;
             in.m_rocket = true;
             a.m_gearWait = m_rng.range( 6.0f, 12.0f );
         }

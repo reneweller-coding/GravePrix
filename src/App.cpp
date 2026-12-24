@@ -532,7 +532,7 @@ void App::attract( float dt )
                 s.m_paint = scheme( k );
             }
             s.m_rear[(int)RearE::MINE] = 3;
-            s.m_rockets = 2;
+            s.m_front[(int)FrontE::ROCKET] = 2;
             s.m_nitro = 2;
             s.m_engine = s.m_tires = s.m_armor = s.m_gunLv = 3;
             field.push_back( s );
@@ -1149,7 +1149,7 @@ std::vector<CarSetup> App::quickField( const VenueDef *vd, const std::string &ca
     me.m_engine = me.m_tires = me.m_armor = me.m_gunLv = 3;
     me.m_rear[(int)RearE::MINE] = 4;
     me.m_rear[(int)RearE::OIL] = 2;
-    me.m_rockets = 3;
+    me.m_front[(int)FrontE::ROCKET] = 3;
     me.m_nitro = 3;
     // Rivals of the venue's league, then any.
     std::vector<std::string> pool;
@@ -1188,7 +1188,7 @@ std::vector<CarSetup> App::quickField( const VenueDef *vd, const std::string &ca
         }
         s.m_engine = s.m_tires = s.m_armor = s.m_gunLv = level;
         s.m_rear[(int)RearE::MINE] = 3;
-        s.m_rockets = 2;
+        s.m_front[(int)FrontE::ROCKET] = 2;
         s.m_nitro = 2;
         field.push_back( s );
     }
@@ -1597,8 +1597,8 @@ void App::controls()
             m_bindAct = -1;
     }
     static const char *names[] = { "Gas", "Bremse / Rückwärts", "Links", "Rechts", "Handbremse", "Bordkanone", "Heckware abwerfen",
-                                   "Rakete", "Lachgas", "Heckware wechseln", "Hupe", "Pause",
-                                   "Zurück auf die Strecke" };
+                                   "Bugware abfeuern", "Lachgas", "Heckware wechseln", "Hupe", "Pause",
+                                   "Zurück auf die Strecke", "Bugware wechseln" };
     std::vector<std::string> items;
     for ( int a = 0; a < (int)ActE::COUNT; ++a )
         items.push_back( std::string( T( names[a] ) ) + ":   " + m_in.label( (ActE)a, false ) + "   |   " + m_in.label( (ActE)a, true ) );

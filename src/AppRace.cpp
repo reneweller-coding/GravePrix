@@ -24,6 +24,10 @@ namespace grave
 namespace
 {
 
+/** @brief The gear's names in the display, by RearE and FrontE. */
+const char *const RearNames[(int)RearE::COUNT] = { "Minen", "Krähenfüße", "Öl", "Nebel", "Särge" };
+const char *const FrontNames[(int)FrontE::COUNT] = { "Raketen", "Harpunen", "Trauerkränze" };
+
 std::string clock( float t )
 {
     if ( t <= 0 ) return "-:--.-";
@@ -825,7 +829,8 @@ void App::raceEvents()
                     { "cash", "Bargeld" }, { "cash3", "Ein Sack voll Bargeld" }, { "wrench", "Reparatur" }, { "repair", "Volle Reparatur" },
                     { "ammo", "Munition" }, { "nitro", "Lachgas" }, { "nitro2", "Zwei Lachgas" }, { "mine", "Minen" }, { "mine3", "Drei Minen" },
                     { "rocket", "Rakete" }, { "rocket2", "Zwei Raketen" }, { "oil2", "Öl" }, { "smoke", "Nebel" }, { "spikes", "Krähenfüße" },
-                    { "curse", "Grabbeigabe: Öl unterm eigenen Wagen" } };
+                    { "curse", "Grabbeigabe: Öl unterm eigenen Wagen" }, { "harpoon2", "Zwei Harpunen" }, { "sympathy2", "Zwei Trauerkränze" },
+                    { "coffin2", "Zwei Särge" } };
                 for ( auto &n : names )
                     if ( e.m_text == n.first )
                     {
@@ -838,6 +843,27 @@ void App::raceEvents()
         case EvE::MINE_DROP: play( SfxE::MINE_DROP, e.m_pos, 0.7f ); break;
         case EvE::MINE_ARM: play( SfxE::MINE_ARM, e.m_pos, 0.4f ); break;
         case EvE::ROCKET: play( SfxE::ROCKET_LAUNCH, e.m_pos, 0.9f ); break;
+        case EvE::HARPOON:
+            if ( e.m_kind == 0 ) play( SfxE::HARPOON, e.m_pos, 0.9f );
+            else if ( e.m_kind == 1 )
+            {
+                play( SfxE::HARPOON_HIT, e.m_pos, 0.9f );
+                if ( mine || e.m_other == m_player ) m_rumbleLow += 0.5f;
+            }
+            break;
+        case EvE::WREATH:
+            if ( e.m_kind == 0 ) play( SfxE::WREATH, e.m_pos, 0.8f );
+            else if ( e.m_kind == 2 ) play( SfxE::MINE_ARM, e.m_pos, mine ? 0.7f : 0.25f );
+            else
+            {
+                play( SfxE::WREATH_STICK, e.m_pos, 0.9f );
+                if ( mine ) m_rumbleLow += 0.4f;
+            }
+            break;
+        case EvE::COFFIN:
+            play( e.m_kind == 0 ? SfxE::COFFIN_DROP : SfxE::COFFIN_BREAK, e.m_pos, 0.9f );
+            if ( mine && e.m_kind == 1 ) m_rumbleLow += 0.6f;
+            break;
         case EvE::NITRO:
             play( SfxE::NITRO, e.m_pos, 0.8f );
             if ( mine ) m_rumbleLow += 0.3f;
@@ -949,7 +975,7 @@ void App::raceEvents()
             if ( mine )
             {
                 static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
-                                               "Applaus verspielt" };
+                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt" };
                 StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
                 Trick  tr;
                 tr.m_time = 2.2f;
@@ -1281,8 +1307,8 @@ void App::splitHud( int player, Rectangle area )
     ui::text( flame ? T( "Hitze" ) : T( "Munition" ), bl.x + 14 * k, bl.y + 42 * k, 22, ui::Dim );
     ui::bar( { bl.x + 140 * k, bl.y + 46 * k, 240 * k, 18 * k },
              flame ? me.m_heat : me.m_maxAmmo > 0 ? me.m_ammo / me.m_maxAmmo : 0, flame && me.m_heat > 0.8f ? ui::Warn : ui::Gold );
-    static const char *rearNames[] = { "Minen", "Krähenfüße", "Öl", "Nebel" };
-    ui::text( tf( "%s %d  ·  Raketen %d  ·  Lachgas %d", T( rearNames[me.m_rearSel] ), me.m_rear[me.m_rearSel], me.m_rockets, me.m_nitro ),
+    ui::text( tf( "%s %d  ·  %s %d  ·  Lachgas %d", T( RearNames[me.m_rearSel] ), me.m_rear[me.m_rearSel], T( FrontNames[me.m_frontSel] ),
+                  me.m_front[me.m_frontSel], me.m_nitro ),
               bl.x + 14 * k, bl.y + 80 * k, 22, ui::Ink );
     float kmh = len( me.m_vel ) * 3.6f;
     ui::text( TextFormat( "%d", (int)kmh ), area.x + area.width - 70 * k, area.height - 120 * k, 72, ui::Ink, ui::AlignE::RIGHT );
@@ -1381,12 +1407,19 @@ void App::raceHudPanels()
         ui::bar( { bl.x + 150 * k, bl.y + 52 * k, 350 * k, 22 * k }, me.m_heat, me.m_heat > 0.8f ? ui::Warn : ui::Gold );
     else
         ui::bar( { bl.x + 150 * k, bl.y + 52 * k, 350 * k, 22 * k }, me.m_maxAmmo > 0 ? me.m_ammo / me.m_maxAmmo : 0, ui::Gold );
-    static const char *rearNames[] = { "Minen", "Krähenfüße", "Öl", "Nebel" };
-    int rearTotal = 0;
+    int rearTotal = 0, frontTotal = 0;
+    for ( int f : me.m_front ) frontTotal += f;
     for ( int r = 0; r < (int)RearE::COUNT; ++r ) rearTotal += me.m_rear[r];
-    std::string rear = rearTotal > 0 ? tf( "%s %d", T( rearNames[me.m_rearSel] ), me.m_rear[me.m_rearSel] ) : T( "Heck leer" );
+    std::string rear = rearTotal > 0 ? tf( "%s %d", T( RearNames[me.m_rearSel] ), me.m_rear[me.m_rearSel] ) : T( "Heck leer" );
     ui::text( rear, bl.x + 18 * k, bl.y + 88 * k, 30, rearTotal > 0 ? ui::Ink : ui::Dim );
-    ui::text( tf( "Raketen %d", me.m_rockets ), bl.x + 18 * k, bl.y + 128 * k, 28, me.m_rockets > 0 ? ui::Ink : ui::Dim );
+    ui::text( frontTotal > 0 ? tf( "%s %d", T( FrontNames[me.m_frontSel] ), me.m_front[me.m_frontSel] ) : T( "Bug leer" ), bl.x + 18 * k,
+              bl.y + 128 * k, 28, frontTotal > 0 ? ui::Ink : ui::Dim );
+    if ( me.m_bomb > 0 )
+    {
+        // Somebody sent flowers: what to do about it.
+        float a = 0.6f + 0.4f * std::sin( m_time * 16.0f );
+        ui::text( T( "KRANZ AUF DEM DACH! Weitergeben: jemanden rammen" ), W * 0.5f, H * 0.24f, 40, Fade( ui::Warn, a ), ui::AlignE::CENTER );
+    }
     ui::text( tf( "Lachgas %d", me.m_nitro ), bl.x + 270 * k, bl.y + 128 * k, 28, me.m_nitroTime > 0 ? ui::Accent : me.m_nitro > 0 ? ui::Ink : ui::Dim );
     // Bottom right: the speed.
     float kmh = len( me.m_vel ) * 3.6f;

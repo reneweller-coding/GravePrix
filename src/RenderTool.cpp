@@ -8,6 +8,7 @@
 #include "People.h"
 #include "Render.h"
 #include "Tools.h"
+#include "Ui.h"
 
 #include <algorithm>
 #include <chrono>
@@ -23,10 +24,11 @@ namespace fs = std::filesystem;
 namespace
 {
 
-void hiddenWindow( int w, int h )
+void hiddenWindow( const Options &opt, int w, int h )
 {
     SetConfigFlags( FLAG_WINDOW_HIDDEN | FLAG_WINDOW_UNFOCUSED );
     InitWindow( w, h, "Grave Prix tool" );
+    ui::init( opt.m_root + "/assets" );   // the words painted on the road, the banners
 }
 
 Paint paintOf( int k )
@@ -68,7 +70,7 @@ std::vector<CarSetup> testField( const std::string &only )
         s.m_weapons = 0.8f;
         s.m_aggression = 0.6f;
         s.m_rear[0] = 3;
-        s.m_rockets = 2;
+        s.m_front[(int)FrontE::ROCKET] = 2;
         field.push_back( s );
     }
     return field;
@@ -86,7 +88,7 @@ int toolDeckCheck( const Options &opt )
     if ( opt.has( "--deckcheck" ) && !opt.value( "--deckcheck" ).empty() ) tracks = { opt.value( "--deckcheck" ) };
     static const float scale[] = { 0.67f, 0.85f, 1.0f };   // App.cpp's QualityScale
     int                frames = (int)opt.num( "--frames", 600 );
-    hiddenWindow( 1280, 800 );
+    hiddenWindow( opt, 1280, 800 );
     SetTargetFPS( 0 );
     printf( "track            quality  cpu ms (avg/p99)   frame ms (avg/p99)\n" );
     for ( const std::string &name : tracks )
@@ -154,7 +156,7 @@ int toolShot( const Options &opt )
         return 1;
     }
     int w = (int)opt.num( "--w", 1600 ), h = (int)opt.num( "--h", 900 );
-    hiddenWindow( 320, 240 );
+    hiddenWindow( opt, 320, 240 );
     std::vector<std::string> errors, warnings;
     Track                    t;
     if ( !t.build( *def, g_data.venue( def->m_venue ), opt.has( "--reverse" ), false, errors, warnings ) )
@@ -257,7 +259,7 @@ int toolShowroom( const Options &opt )
         yaws.push_back( (float)atof( list.substr( at, comma - at ).c_str() ) * Deg );
         at = comma == std::string::npos ? list.size() : comma + 1;
     }
-    hiddenWindow( 320, 240 );
+    hiddenWindow( opt, 320, 240 );
     Renderer r;
     r.init( w, h, 2 );
     Image all = GenImageColor( w * (int)yaws.size(), h, BLACK );
@@ -286,7 +288,7 @@ int toolPodium( const Options &opt )
     if ( opt.has( "--oldpeople" ) ) people().disable();
     if ( file.empty() ) file = "work/podium.png";
     int w = (int)opt.num( "--w", 1600 ), h = (int)opt.num( "--h", 900 );
-    hiddenWindow( 320, 240 );
+    hiddenWindow( opt, 320, 240 );
     Renderer r;
     r.init( w, h, (int)opt.num( "--quality", 2 ) );
     r.m_peopleLineup = opt.has( "--lineup" );

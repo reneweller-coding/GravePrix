@@ -82,7 +82,7 @@ struct GunDef
 /** @brief What the black market sells. */
 enum class GearE : int
 {
-    MINE, ROCKET, SPIKES, OIL, SMOKE, NITRO, RAM, PLATING, COUNT
+    MINE, ROCKET, SPIKES, OIL, SMOKE, NITRO, RAM, PLATING, HARPOON, WREATH, COFFIN, COUNT
 };
 
 /** @brief A good of the black market (data/gear.txt). */
@@ -94,6 +94,7 @@ struct GearDef
     int         m_price = 100, m_pack = 1, m_max = 9;
     float       m_damage = 40.0f, m_radius = 4.0f, m_arm = 0.6f, m_life = 60.0f;
     float       m_speed = 70.0f, m_turn = 120.0f, m_cone = 30.0f, m_slow = 2.0f;
+    float       m_pull = 9000.0f;   ///< a harpoon's rope: newtons
     float       m_boost = 14.0f, m_dur = 2.0f, m_mult = 2.0f, m_self = 0.5f, m_hp = 50.0f;
     int         m_league = 5;   ///< on sale from this league on
 };

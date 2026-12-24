@@ -40,6 +40,7 @@ struct CarInput
     bool  m_rocket = false;    ///< a rocket (pressed: one)
     bool  m_nitro = false;     ///< a nitro canister (pressed: one)
     bool  m_cycle = false;     ///< the next rear gear (pressed)
+    bool  m_cycleFront = false;   ///< the next front gear (pressed)
     bool  m_horn = false;      ///< pressed
 };
 
@@ -49,7 +50,13 @@ constexpr int PanelCount = 6;
 /** @brief The rear gear a car can drop. */
 enum class RearE : int
 {
-    MINE, SPIKES, OIL, SMOKE, COUNT
+    MINE, SPIKES, OIL, SMOKE, COFFIN, COUNT
+};
+
+/** @brief The front gear a car can fire (CarInput::m_rocket fires the chosen one). */
+enum class FrontE : int
+{
+    ROCKET, HARPOON, WREATH, COUNT
 };
 
 /** @brief What a car brings to a race. */
@@ -65,8 +72,9 @@ struct CarSetup
     int         m_pad = 0;             ///< which player (0 or 1) for humans
     int         m_engine = 0, m_tires = 0, m_armor = 0, m_gunLv = 0;   ///< upgrade levels
     std::string m_gun;                 ///< "" the car's own
-    int         m_rear[(int)RearE::COUNT] = {};   ///< mines, spikes, oil, smoke
-    int         m_rockets = 0, m_nitro = 0;
+    int         m_rear[(int)RearE::COUNT] = {};     ///< mines, spikes, oil, smoke, coffins
+    int         m_front[(int)FrontE::COUNT] = {};   ///< rockets, harpoons, wreaths
+    int         m_nitro = 0;
     bool        m_ram = false;         ///< a ram plate
     int         m_plating = 0;         ///< armour plates
     float       m_hpShare = 1.0f;      ///< starts damaged (sabotage)
@@ -149,7 +157,13 @@ struct Car
     bool  m_firing = false;
     int   m_rear[(int)RearE::COUNT] = {};
     int   m_rearSel = 0;
-    int   m_rockets = 0, m_nitro = 0;
+    int   m_front[(int)FrontE::COUNT] = {};
+    int   m_frontSel = 0;
+    int   m_nitro = 0;
+    float m_bomb = 0.0f;          ///< a wreath with a fuse sticks to the car: seconds until it goes off (0 none)
+    int   m_bombBy = -1;          ///< who gets the credit for it
+    float m_bombPass = -100.0f;   ///< the race time it was last passed on
+    int   m_bombHops = 0;         ///< how often it went from roof to roof (three times at most: then it stays)
     float m_nitroTime = 0.0f;
     float m_oilSlip = 0.0f, m_spiked = 0.0f, m_smoked = 0.0f;
     float m_dropTimer = 0.0f, m_rocketTimer = 0.0f;
@@ -207,18 +221,29 @@ struct Bullet
     Color   m_color = { 255, 210, 110, 255 };
 };
 
-/** @brief A rocket. */
+/** @brief A rocket, a harpoon's hook or a funeral wreath in the air. */
 struct Rocket
 {
+    FrontE  m_kind = FrontE::ROCKET;
     Vector2 m_pos = { 0, 0 }, m_vel = { 0, 0 };
     float   m_head = 0.0f, m_life = 4.0f, m_damage = 50.0f, m_radius = 5.0f, m_turn = 2.0f, m_speed = 70.0f;
     int     m_owner = -1, m_target = -1;
 };
 
-/** @brief Something lying on the track: a mine, an oil slick, spikes, a smoke cloud. */
+/** @brief A harpoon's rope between two cars: it pulls the one in front back and the one behind forward. */
+struct Rope
+{
+    int   m_from = -1, m_to = -1;
+    float m_life = 3.0f, m_rest = 8.0f, m_pull = 9000.0f;   ///< seconds left, the length it lets them (m), its force (N)
+};
+
+/** @brief Something on the track: a mine, an oil slick, spikes, a smoke cloud, a coffin rolling down the road. */
 struct Hazard
 {
-    enum KindE : int { MINE, OIL, SPIKES, SMOKE } m_kind = MINE;
+    enum KindE : int { MINE, OIL, SPIKES, SMOKE, COFFIN } m_kind = MINE;
+    Vector2 m_vel = { 0, 0 };      ///< a coffin's
+    int     m_hint = -1;           ///< a coffin's place on the track
+    bool    m_wreath = false;      ///< a mine that is a wreath nobody caught
     Vector2 m_pos = { 0, 0 };
     Vector2 m_dir = { 1, 0 };      ///< spikes: across the road
     float   m_r = 2.0f;
@@ -251,13 +276,17 @@ enum class EvE : int
 {
     SHOT, HIT, RICOCHET, FLAME, CRASH, WALL, SCRAPE, EXPLODE, WRECK, PICKUP, MINE_DROP, MINE_ARM, ROCKET, NITRO, OIL,
     SPIKES, SMOKE, TIRE_BURST, LAP, FINAL_LAP, FINISH, OVERTAKE, BARREL, COUNTDOWN, GO, HORN, WRONG_WAY, SAY,
-    TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, JUMP, COUNT
+    TRAIN, BRIDGE, ROCK, WEATHER, PART, LOOSE, STYLE, JUMP,
+    HARPOON,   ///< m_kind 0 fired, 1 hooked (m_other the hooked car), 2 the rope let go
+    WREATH,    ///< m_kind 0 thrown, 1 stuck to m_car, 2 its fuse ticks, 3 passed on to m_car by m_other
+    COFFIN,    ///< m_kind 0 rolled out, 1 broke apart (m_car whom it hit, -1 none)
+    COUNT
 };
 
 /** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
 enum class StyleE : int
 {
-    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, LOST, COUNT
+    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, COUNT
 };
 
 /** @brief A small thing from the shoulders (Track::m_loose): standing, knocked flying, lying. */
@@ -385,6 +414,7 @@ public:
     std::vector<Car>      m_cars;
     std::vector<Bullet>   m_bullets;
     std::vector<Rocket>   m_rockets;
+    std::vector<Rope>     m_ropes;
     std::vector<Hazard>   m_hazards;
     std::vector<Pickup>   m_pickups;
     std::vector<Barrel>   m_barrels;
@@ -414,6 +444,11 @@ private:
     void weapons( int i, const CarInput &in );
     void bullets();
     void rockets();
+    void fire( int i );                           ///< the chosen front gear
+    void ropes();                                 ///< the harpoons' ropes pull
+    void bomb( int i );                           ///< a wreath's fuse on a car
+    void coffin( Hazard &h );                     ///< a coffin rolls on
+    void stick( int i, int by, float fuse );      ///< a wreath sticks to a car
     void hazards();
     void pickups();
     void movers();

@@ -234,7 +234,8 @@ public:
     std::string m_gun;                 ///< "" the car's own
     float       m_damage = 0.0f;       ///< 0 whole .. 1 a wreck
     int         m_rear[(int)RearE::COUNT] = {};
-    int         m_rockets = 0, m_nitro = 0;
+    int         m_front[(int)FrontE::COUNT] = {};   ///< rockets, harpoons, wreaths
+    int         m_nitro = 0;
     bool        m_ram = false;
     int         m_plating = 0;
     long long   m_loan = 0;

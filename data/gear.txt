@@ -89,3 +89,36 @@ gear plating
   max 3
   league 5
   hp 40
+
+gear harpoon
+  title "Letztes Geleit" title_en "Last Escort"
+  desc "Eine Harpune mit Seilwinde: Der Vordermann nimmt dich mit, ob er will oder nicht. Du wirst schneller, er langsamer."
+  desc_en "A harpoon on a winch: the car in front gives you a tow, like it or not. You speed up, it slows down."
+  kind harpoon
+  price 420
+  pack 2
+  max 4
+  league 4
+  damage 8 speed=70 turn=50 cone=20 life=0.5 dur=3.2 pull=9500
+
+gear wreath
+  title "Stille Anteilnahme" title_en "Deepest Sympathy"
+  desc "Ein Trauerkranz mit Zünder. Klebt auf dem Dach des Vordermanns und tickt. Wer jemanden rammt, reicht das Beileid weiter."
+  desc_en "A funeral wreath with a fuse. Sticks to the roof in front and ticks. Whoever rams somebody passes the sympathy on."
+  kind wreath
+  price 480
+  pack 2
+  max 4
+  league 4
+  damage 36 radius=4.5 speed=26 turn=150 cone=40 life=1.2 dur=4.5
+
+gear coffin
+  title "Holzklasse" title_en "Coach Class"
+  desc "Ein Sarg auf Rollen, durch die Heckklappe auf die Reise geschickt – dem Hintermann entgegen. Massive Eiche, einfache Fahrt."
+  desc_en "A coffin on wheels, sent off through the tailgate – towards the car behind. Solid oak, one way only."
+  kind coffin
+  price 200
+  pack 2
+  max 6
+  league 5
+  damage 24 speed=14 life=11

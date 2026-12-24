@@ -277,7 +277,7 @@ void App::startTutorial()
     }
     s.m_hpShare = 1.0f;
     s.m_rear[(int)RearE::MINE] = std::max( s.m_rear[(int)RearE::MINE], 3 );
-    s.m_rockets = std::max( s.m_rockets, 3 );
+    s.m_front[(int)FrontE::ROCKET] = std::max( s.m_front[(int)FrontE::ROCKET], 3 );
     s.m_nitro = std::max( s.m_nitro, 2 );
     m_tutorialOn = true;
     m_tutStep = 0;
