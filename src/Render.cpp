@@ -378,7 +378,9 @@ uniform sampler2D paintMap;   // what is painted on the road: rows of text, whit
 uniform vec4 adAt[4];      // where along the lap, its length, its middle across, its width
 uniform vec4 adRow[4];     // the row's top and height in the texture, which way up (0..3), on
 uniform vec4 mouth[2];     // where a side way leaves and meets the road: from, to (along the lap), its side, on
-uniform float landStyle;   // the venue's ground: 1 junk, 2 desert, 3 cemetery, 4 docks, 5 snow, 6 swamp, 7 refinery, 8 city, 9 fair, 10 proving, 11 estate
+uniform float landStyle;   // the venue's ground: 1 junk, 2 desert, 3 cemetery, 4 docks, 5 snow, 6 swamp, 7 refinery, 8 city, 9 fair, 10 proving, 11 estate, 12 underground, 13 lake, 14 airport
+uniform int  iceCount;        // the lake's thin places near the view
+uniform vec4 iceAt[8];        // where (x, z), how wide, how cracked (0..1; 2 and the seconds since: a hole)
 uniform float time;
 uniform sampler2D rutMap;     // what the tyres dug into loose ground
 uniform vec4 rutK;            // the map's corner, 1 / its size, a point of it (share)
@@ -500,6 +502,17 @@ void main()
         spec = 0.25 * step( 0.985, hash( floor( w * 30.0 ) ) ) + 0.05;
         rough = 60.0;
         hard = 0.0;
+    }
+    if ( kind == 7 && role < 2 && int( landStyle + 0.5 ) == 13 )
+    {
+        // The road over the lake: the wind has swept it, the ice shows through in long streaks.
+        float bare = smoothstep( 0.47, 0.60, fbm( w * 0.055 + 2.0 ) + 0.10 * ( noise( vec2( s * 0.12, lat * 1.1 ) ) - 0.5 ) );
+        vec2  c = cells( w * 0.11 );
+        vec3  ice = mix( vec3( 0.23, 0.38, 0.46 ), vec3( 0.36, 0.52, 0.60 ), mid );
+        ice = mix( ice, vec3( 0.80, 0.90, 0.95 ), 0.6 * smoothstep( 0.03, 0.0, c.y - c.x ) );
+        col = mix( col, ice, bare * ( role == 0 ? 0.62 : 0.35 ) );
+        spec = mix( spec, 0.7, bare );
+        rough = mix( rough, 130.0, bare );
     }
     else if ( kind == 8 )   // ice: glossy, cracked
     {
@@ -656,6 +669,59 @@ void main()
             col *= 1.0 - 0.45 * crater;
             col *= 1.0 + 0.15 * rim;
         }
+        else if ( st == 12 )   // underground: bands of ballast with rails, bands of platform tiles, a yellow line between
+        {
+            float band = floor( w.y / 11.0 ), q = w.y - band * 11.0;
+            float rails = step( 0.45, hash( vec2( band, 3.0 ) ) );
+            vec3  stones = vec3( 0.16, 0.15, 0.14 ) * ( 0.5 + 0.9 * hash( floor( w * 5.0 ) ) ) * ( 0.75 + 0.5 * mid );
+            for ( int k = 0; k < 2; ++k )
+            {
+                float c = abs( q - ( k == 0 ? 3.0 : 8.0 ) );
+                float sleeper = step( c, 1.35 ) * step( fract( w.x / 0.72 ), 0.36 );
+                stones = mix( stones, vec3( 0.20, 0.15, 0.10 ) * ( 0.7 + 0.5 * fine ), sleeper );
+                float rail = smoothstep( 0.075, 0.045, abs( c - 0.75 ) );
+                stones = mix( stones, vec3( 0.45, 0.42, 0.40 ), rail );
+                spec = max( spec, rail * rails * 0.9 );
+            }
+            vec2  g = abs( fract( w / 0.5 ) - 0.5 );
+            vec3  tiles = vec3( 0.40, 0.41, 0.38 ) * ( 0.8 + 0.25 * hash( floor( w / 0.5 ) ) ) * ( 1.0 - 0.4 * smoothstep( 0.45, 0.5, max( g.x, g.y ) ) );
+            tiles *= 1.0 - 0.45 * smoothstep( 0.55, 0.7, fbm( w * 0.13 + 3.0 ) );
+            float rim = min( q, 11.0 - q );
+            tiles = mix( tiles, vec3( 0.62, 0.50, 0.08 ), step( abs( rim - 0.9 ), 0.12 ) );
+            tiles *= 1.0 - 0.6 * step( rim, 0.25 );
+            col = mix( tiles, stones, rails );
+            float damp = smoothstep( 0.6, 0.68, fbm( w * 0.06 + 14.0 ) );
+            col *= 1.0 - 0.35 * damp;
+            spec = max( spec, 0.7 * damp );
+            rough = mix( rough, 130.0, damp );
+        }
+        else if ( st == 13 )   // the lake: black ice with long white cracks, snow blown over it
+        {
+            vec2  c = cells( w * 0.085 + 0.35 * vec2( noise( w * 0.3 ), noise( w * 0.3 + 9.0 ) ) );
+            float crack = smoothstep( 0.022, 0.0, c.y - c.x ) + 0.45 * smoothstep( 0.10, 0.0, c.y - c.x );
+            vec3  deep = mix( vec3( 0.10, 0.20, 0.27 ), vec3( 0.20, 0.36, 0.44 ), mid );
+            deep += vec3( 0.25, 0.30, 0.32 ) * step( 0.985, hash( floor( w * 4.0 ) ) ) * step( 0.5, big );   // bubbles in it
+            deep = mix( deep, vec3( 0.74, 0.86, 0.92 ), min( crack, 1.0 ) * 0.7 );
+            float snow = smoothstep( 0.44, 0.60, fbm( w * 0.045 + 6.0 ) + 0.12 * ( fine - 0.5 ) );
+            vec3  drift = groundB * ( 0.86 + 0.2 * mid );
+            col = mix( deep, drift, snow );
+            spec = mix( 0.95, 0.08, snow );
+            rough = mix( 170.0, 40.0, snow );
+        }
+        else if ( st == 14 )   // the airport: concrete in slabs, taxiway lines, rubber, grass between
+        {
+            float grass = smoothstep( 0.60, 0.64, fbm( w * 0.022 + 8.0 ) );
+            vec2  g = abs( fract( w / 6.0 ) - 0.5 );
+            float joint = smoothstep( 0.485, 0.5, max( g.x, g.y ) );
+            vec3  conc = groundA * ( 0.82 + 0.22 * hash( floor( w / 6.0 ) ) ) * ( 0.88 + 0.2 * mid ) * ( 1.0 - 0.35 * joint );
+            float black = smoothstep( 0.62, 0.75, noise( vec2( w.x * 0.045, w.y * 0.9 ) ) ) * smoothstep( 0.5, 0.7, noise( w * 0.02 + 4.0 ) );
+            conc *= 1.0 - 0.45 * black;
+            float at = w.y - 34.0 * floor( w.y / 34.0 ) - 17.0 + 3.0 * ( noise( vec2( w.x * 0.02, floor( w.y / 34.0 ) * 5.0 ) ) - 0.5 );
+            conc = mix( conc, vec3( 0.05 ), smoothstep( 0.42, 0.34, abs( at ) ) * 0.7 );
+            conc = mix( conc, vec3( 0.80, 0.60, 0.06 ), smoothstep( 0.17, 0.11, abs( at ) ) * ( 0.7 + 0.3 * fine ) );
+            vec3  lawn = groundB * ( 0.7 + 0.45 * mid ) * ( 0.8 + 0.35 * fine );
+            col = mix( conc, lawn, grass );
+        }
     }
     if ( role == 4 )
     {
@@ -784,6 +850,41 @@ void main()
     }
     else if ( wet > 0.0 )
         col *= 1.0 - 0.15 * wet;
+    for ( int i = 0; i < iceCount; ++i )
+    {
+        // Thin ice: dark, then white cracks that run outwards, then a hole with a broken edge and black water.
+        vec2  d = w - iceAt[i].xy;
+        float q = length( d ), r = iceAt[i].z, state = iceAt[i].w;
+        if ( q > r * 1.75 ) continue;
+        vec2  way = d / max( q, 0.001 );
+        float edge = r * ( 0.80 + 0.36 * noise( way * 1.9 + iceAt[i].xy ) + 0.10 * noise( way * 7.0 + iceAt[i].yx ) );
+        float thin = smoothstep( edge * 1.12, edge * 0.7, q ), load = min( state, 1.0 );
+        col = mix( col, vec3( 0.13, 0.27, 0.35 ) * ( 0.8 + 0.4 * mid ), thin * 0.72 );
+        spec = max( spec, thin * 0.8 );
+        rough = mix( rough, 150.0, thin );
+        float a = ( atan( d.y, d.x ) / 6.2832 + 0.5 ) * 9.0 + ( noise( w * 1.4 ) - 0.5 ) * 0.7 + hash( iceAt[i].xy );
+        float ray = abs( fract( a ) - 0.5 ) * q * 0.70, far = r * ( 0.35 + 1.35 * load ) * ( 0.6 + 0.4 * hash( vec2( floor( a ), iceAt[i].x ) ) );
+        float crack = smoothstep( 0.05, 0.012, ray ) * smoothstep( far, far * 0.7, q ) * step( 0.02, load );
+        for ( int k = 1; k < 4; ++k )
+            crack = max( crack, smoothstep( 0.05, 0.012, abs( q - r * 0.3 * float( k ) - ( noise( way * 3.0 + float( k ) * 7.0 ) - 0.5 ) * 0.7 ) ) * step( 0.24 * float( k ), load )
+                                * step( 0.35, noise( way * 4.0 + float( k ) * 3.0 ) ) );
+        col = mix( col, vec3( 0.86, 0.95, 1.0 ), crack * 0.85 );
+        if ( state > 1.5 )
+        {
+            float hole = smoothstep( edge + 0.05, edge - 0.05, q );
+            // The edge is as thick as a hand: seen on the far side, where one looks into the hole.
+            float thick = smoothstep( edge - 0.38, edge - 0.30, q ) * smoothstep( 0.15, -0.35, way.y );
+            vec2  p = w * 1.3 + vec2( time * 0.35, time * 0.22 );
+            vec3  water = vec3( 0.010, 0.040, 0.055 ) * ( 0.7 + 0.6 * mid );
+            col = mix( col, mix( water, vec3( 0.36, 0.62, 0.72 ), thick ), hole );
+            vec3  wave = normalize( vec3( ( noise( p + vec2( 0.2, 0.0 ) ) - noise( p - vec2( 0.2, 0.0 ) ) ) * 0.7, 1.0,
+                                          ( noise( p + vec2( 0.0, 0.2 ) ) - noise( p - vec2( 0.0, 0.2 ) ) ) * 0.7 ) );
+            n = normalize( mix( n, wave, hole * ( 1.0 - thick ) ) );
+            spec = mix( spec, 1.5, hole );
+            rough = mix( rough, 190.0, hole );
+            col = mix( col, vec3( 0.93, 0.97, 1.0 ), smoothstep( 0.35, 0.0, abs( q - edge - 0.16 ) ) * 0.55 );
+        }
+    }
     vec3 lit = lighting( fragPos, n, col, spec, rough );
     if ( reflK.x > 0.0 && role != 2 && hard > 0.0 )
     {
@@ -1620,7 +1721,9 @@ void Renderer::setTrack( const Track &t, bool dayRuns )
     const VenueDef *v = m_venue;
     m_dark = v && ( v->m_time == "night" || v->m_time == "dusk" || v->m_time == "dawn" || v->m_weather == "storm" );
     m_night = m_dark ? 1.0f : 0.0f;
-    m_dayRuns = dayRuns && v;
+    m_dayRuns = dayRuns && v && !v->m_indoor;
+    m_lightsOut = 0.0f;
+    m_iceAt.clear();
     m_dayAt = -1.0f;
     if ( m_dayRuns )
     {
@@ -1636,6 +1739,7 @@ void Renderer::setTrack( const Track &t, bool dayRuns )
         std::string we = v ? v->m_weather : "clear";
         m_windBase = we == "storm" ? 1.0f : we == "rain" || we == "dust" ? 0.65f : we == "snow" ? 0.5f : we == "fog" ? 0.12f : 0.3f;
         if ( v && v->m_name == "pass" ) m_windBase = std::min( 1.0f, m_windBase + 0.15f );
+        if ( v && v->m_indoor ) m_windBase = 0.0f;
     }
     m_shells.clear();
     m_joy = 0.0f;
@@ -1922,6 +2026,51 @@ void Renderer::buildWalls()
                         }
                     } );
                 }
+            }
+            else if ( style == "tile" )
+            {
+                // The underground's wall: a dark plinth, tiles, a coloured band, tiles, the concrete above; posters.
+                extrude( { { -0.30f, 0 }, { -0.30f, 0.4f } }, { 52, 54, 52, 0 }, 0.05f );
+                extrude( { { -0.25f, 0.4f }, { -0.25f, 1.35f } }, { 196, 202, 190, 0 }, 0.10f );
+                extrude( { { -0.27f, 1.35f }, { -0.27f, 1.65f } }, { 34, 112, 92, 0 }, 0.05f );
+                extrude( { { -0.25f, 1.65f }, { -0.25f, 2.3f } }, { 196, 202, 190, 0 }, 0.10f );
+                extrude( { { -0.34f, 2.3f }, { -0.34f, 2.5f }, { 1.5f, 2.6f }, { 1.5f, 0 } }, { 58, 57, 54, 0 }, 0.10f );
+                static const Color cols[] = { { 170, 60, 44, 0 }, { 200, 160, 60, 0 }, { 60, 90, 150, 0 }, { 90, 60, 110, 0 }, { 210, 200, 180, 0 } };
+                int k = 0;
+                along( 9.0f, [&]( Vector2 at, Vector2 out, float hd ) {
+                    Vector2 q = sub( at, mul( out, 0.30f ) );
+                    if ( k++ % 3 == 2 )
+                    {
+                        mb.box( { q.x, 2.05f, q.y }, { 0.06f, 0.05f, 0.9f }, hd, { 214, 236, 255, 255 } );   // a tube
+                        return;
+                    }
+                    Color c = cols[rng.below( 5 )];
+                    mb.box( { q.x, 1.25f, q.y }, { 0.03f, 0.62f, 1.05f }, hd, { 40, 40, 42, 0 } );
+                    q = sub( q, mul( out, 0.03f ) );
+                    mb.box( { q.x, 1.25f, q.y }, { 0.02f, 0.55f, 0.97f }, hd, c, 0.05f );
+                    mb.box( { q.x, 1.05f + rng.range( 0.0f, 0.5f ), q.y }, { 0.03f, 0.10f, 0.8f }, hd, scaleColor( c, 1.5f ) );
+                } );
+            }
+            else if ( style == "platform" )
+            {
+                // A platform's edge: a kerb with a yellow line, open behind.
+                extrude( { { -0.35f, 0 }, { -0.35f, 0.62f }, { 1.3f, 0.62f }, { 1.3f, 0 } }, { 120, 121, 114, 0 }, 0.08f );
+                extrude( { { 0.0f, 0.63f }, { 0.25f, 0.63f } }, { 220, 176, 30, 0 }, 0.05f );
+                along( 12.0f, [&]( Vector2 at, Vector2 out, float hd ) {
+                    Vector2 q = add( at, mul( out, 0.95f ) );
+                    mb.box( { q.x, 1.1f, q.y }, { 0.05f, 0.5f, 0.05f }, hd, { 70, 74, 78, 0 } );
+                } );
+            }
+            else if ( style == "barrier" )
+            {
+                // Plastic barriers, red and white in turn, filled with water.
+                int k = 0;
+                along( 2.06f, [&]( Vector2 at, Vector2, float hd ) {
+                    Color c = ( k++ % 2 ) == 0 ? Color{ 196, 44, 34, 0 } : Color{ 220, 220, 214, 0 };
+                    mb.box( { at.x, 0.16f, at.y }, { 0.30f, 0.16f, 0.98f }, hd, c, 0.03f );
+                    mb.box( { at.x, 0.62f, at.y }, { 0.17f, 0.32f, 0.96f }, hd, c, 0.03f );
+                    mb.box( { at.x, 0.66f, at.y }, { 0.19f, 0.06f, 0.6f }, hd, scaleColor( c, 0.8f ) );
+                } );
             }
             else if ( style == "stone" )
                 extrude( { { -0.35f, 0 }, { -0.35f, 1.3f }, { -0.42f, 1.36f }, { 0.42f, 1.36f }, { 0.35f, 1.3f }, { 0.35f, 0 } }, { 112, 108, 98, 0 }, 0.12f );
@@ -2721,7 +2870,7 @@ void Renderer::buildLife()
     m_birdTint = { 40, 38, 42, 255 };
     m_birdSize = 1.0f;
     m_birdFlap = 14.0f;
-    if ( v == "docks" ) m_birdTint = { 235, 235, 228, 255 };
+    if ( v == "docks" || v == "airport" ) m_birdTint = { 235, 235, 228, 255 };
     else if ( v == "refinery" || v == "downtown" || v == "fairground" ) m_birdTint = { 120, 124, 136, 255 };
     else if ( v == "desert" )
     {
@@ -2737,7 +2886,7 @@ void Renderer::buildLife()
     }
     Rng rng;
     rng.seed( (uint32_t)t.m_length * 7919u + 17u );
-    for ( float s = rng.range( 40.0f, 120.0f ); s < t.m_length - 20.0f; s += rng.range( 120.0f, 220.0f ) )
+    for ( float s = rng.range( 40.0f, 120.0f ); s < t.m_length - 20.0f && !( m_venue && m_venue->m_indoor ); s += rng.range( 120.0f, 220.0f ) )
     {
         const TrackSample &ts = t.sampleAt( s );
         float              side = rng.chance( 0.5f ) ? 1.0f : -1.0f;
@@ -3551,6 +3700,9 @@ void Renderer::events( const World &w )
             m_waves.push_back( { { p->m_land.x, 0.5f, p->m_land.y }, 5.0f, 0.0f, 0.5f } );
             break;
         }
+        case EvE::ICE:
+            iceEvent( e, w );
+            break;
         case EvE::ROCK:
             if ( e.m_kind == 1 )
                 puff( { at.x, 0.8f, at.z }, 16, 5.0f, 2.2f, { 150, 140, 125, 230 }, { 170, 160, 145, 0 }, 2.2f, T_SMOKE, false );
@@ -3722,6 +3874,7 @@ void Renderer::update( const World &w, float dt )
     }
     m_fountains.erase( std::remove_if( m_fountains.begin(), m_fountains.end(), []( const auto &f ) { return f.second <= 0; } ),
                        m_fountains.end() );
+    placeParticles( w, dt );   // jets, planes' lights, drops from the tunnel's roof (RenderPlaces.cpp)
     // The bells of crossings and bridges, and where a rock is about to land: blinking lights.
     bool blink = std::fmod( w.m_time, 0.9f ) < 0.45f;
     if ( m_track )
@@ -3729,7 +3882,7 @@ void Renderer::update( const World &w, float dt )
         {
             float amount = 0.0f;
             int   st = mv.m_kind == "rockfall" ? 0 : w.moverState( mv, amount );
-            if ( st == 0 ) continue;
+            if ( st == 0 || mv.m_kind == "plane" || mv.m_kind == "blast" || mv.m_kind == "blackout" ) continue;
             Color c = mv.m_kind == "train" ? Color{ 255, 40, 30, 255 } : Color{ 255, 160, 30, 255 };
             for ( int side = -1; side <= 1; side += 2 )
             {
@@ -4073,6 +4226,7 @@ void Renderer::lights( const World &w )
                 light( Vector3Transform( l.m_pos, xf ), l.m_color, 7.0f, 1.3f * blink * m_night );
             }
         }
+    placeLights( w );   // planes, trains in the tunnel, the power cut, the ice (RenderPlaces.cpp)
     // The lamps nearest to where the camera looks.
     if ( m_dark )
     {
@@ -4087,7 +4241,7 @@ void Renderer::lights( const World &w )
         std::sort( near.begin(), near.end() );
         for ( auto &[d, i] : near )
             if ( float on = lampOn( 0.3f + 0.35f * std::fmod( std::fabs( m_lamps[i].m_pos.x * 0.37f + m_lamps[i].m_pos.z * 0.71f ), 1.0f ) ); on > 0 )
-                light( m_lamps[i].m_pos, m_lamps[i].m_color, m_lamps[i].m_radius, m_lamps[i].m_power * on );
+                if ( m_lightsOut < 0.97f ) light( m_lamps[i].m_pos, m_lamps[i].m_color, m_lamps[i].m_radius, m_lamps[i].m_power * on * ( 1.0f - m_lightsOut ) );
         // Headlights: those near the view first, whoever drives there (the nearest throw shadows).
         std::vector<std::pair<float, int>> lit;
         for ( size_t i = 0; i < w.m_cars.size(); ++i )
@@ -4121,7 +4275,7 @@ void Renderer::setLookUniforms()
     Color sun = v ? v->m_sunColor : Color{ 255, 244, 220, 255 };
     float sunP = v ? v->m_sunPower : 1.0f;
     Color amb = v ? v->m_ambient : Color{ 90, 100, 120, 255 };
-    float ambP = v ? v->m_ambientPower : 0.6f;
+    float ambP = ( v ? v->m_ambientPower : 0.6f ) * ( 1.0f - 0.6f * m_lightsOut );
     Color fog = v ? v->m_fog : Color{ 120, 130, 140, 255 };
     float fogD = v ? v->m_fogDensity : 0.004f;
     for ( Shader s : { g.m_lit, g.m_surface, g.m_smoke } )
@@ -4169,15 +4323,18 @@ void Renderer::setLookUniforms()
     setFloat( g.m_surface, "time", m_time );
     {
         static const char *styles[] = { "", "junkyard", "desert", "cemetery", "docks", "pass", "swamp", "refinery", "downtown",
-                                         "fairground", "proving", "estate" };
+                                         "fairground", "proving", "estate", "metro", "lake", "airport" };
         float style = 0;
-        for ( int k = 1; k < 12; ++k )
+        for ( int k = 1; k < 15; ++k )
             if ( v && v->m_name == styles[k] ) style = (float)k;
         setFloat( g.m_surface, "landStyle", style );
+        int ic = v ? (int)m_iceAt.size() : 0;
+        setInt( g.m_surface, "iceCount", ic );
+        if ( ic ) SetShaderValueV( g.m_surface, uniformAt( g.m_surface, "iceAt" ), m_iceAt.data(), SHADER_UNIFORM_VEC4, ic );
     }
     paintUniforms();
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
-    setFloat( g.m_lit, "emitBoost", 2.0f + m_night );
+    setFloat( g.m_lit, "emitBoost", ( 2.0f + m_night ) * ( 1.0f - 0.9f * m_lightsOut ) );
     setFloat( g.m_lit, "specular", 0.25f );
 }
 
@@ -4284,7 +4441,7 @@ void Renderer::placeRoadAds()
             const TrackSample &q = t.m_s[(size_t)( i + k )];
             ok = std::fabs( q.m_curv ) < 0.0012f && q.m_surface == a.m_surface && !q.m_bridge;
         }
-        for ( const MoverSpot &mv : t.m_movers ) ok = ok && std::fabs( t.delta( mv.m_s, m.m_s ) ) > mv.m_len * 0.5f + 26.0f;
+        for ( const MoverSpot &mv : t.m_movers ) ok = ok && ( mv.m_kind == "blackout" || std::fabs( t.delta( mv.m_s, m.m_s ) ) > mv.m_len * 0.5f + 26.0f );
         for ( const RampSpot &rp : t.m_ramps ) ok = ok && std::fabs( t.delta( rp.m_s, m.m_s ) ) > 26.0f;
         if ( !ok ) continue;
         Vector2 d = m.m_dir;
@@ -4643,7 +4800,9 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     const ModelMesh &m = g.m_forge.get( g_data, c.m_def->m_model, c.m_setup.m_paint );
     // On a ramp and in the air the nose follows the way it goes.
     lift += c.m_y;
-    float nose = c.m_y > 0.02f ? clampf( std::atan2( c.m_vy, std::max( 8.0f, len( c.m_vel ) ) ), -0.4f, 0.5f ) : 0.0f;
+    float sunk = c.m_dunk > 0 ? clampf( ( 1.5f - c.m_dunk ) / 0.9f, 0.0f, 1.0f ) : 0.0f;   // in a hole in the ice, nose first
+    lift -= 1.9f * sunk * sunk;
+    float nose = sunk > 0 ? -0.55f * std::sin( std::min( 1.0f, sunk * 1.6f ) * Pi * 0.5f ) : c.m_y > 0.02f ? clampf( std::atan2( c.m_vy, std::max( 8.0f, len( c.m_vel ) ) ), -0.4f, 0.5f ) : 0.0f;
     // On three wheels it hangs down on that corner and jolts.
     float sagZ = 0.0f, sagX = 0.0f;
     if ( c.m_wheelOff >= 0 && !c.m_wrecked )
@@ -4865,13 +5024,16 @@ void Renderer::drawScene( const World &w, bool shadow )
             if ( st == 2 )
             {
                 float            across = std::atan2( mv.m_right.x, -mv.m_right.y ), front = w.trainFront( mv );
-                const ModelMesh &loco = modelOf( "train_loco" ), &wagon = modelOf( "train_wagon" );
+                bool             tube = m_venue && m_venue->m_name == "metro";
+                const ModelMesh &loco = modelOf( tube ? "metro_train" : "train_loco" ), &wagon = modelOf( tube ? "metro_wagon" : "train_wagon" );
                 if ( loco.m_hasBase ) DrawMesh( loco.m_base, lit, place( add( mv.m_pos, mul( mv.m_right, front - 7.5f ) ), across ) );
                 for ( int k = 0; k < 3; ++k )
                     if ( wagon.m_hasBase )
                         DrawMesh( wagon.m_base, lit, place( add( mv.m_pos, mul( mv.m_right, front - 22.5f - 14.5f * k ) ), across ) );
             }
         }
+        else if ( mv.m_kind == "plane" || mv.m_kind == "blast" )
+            drawPlane( w, mv, lit );   // RenderPlaces.cpp
         else if ( mv.m_kind == "drawbridge" )
         {
             const ModelMesh &leaf = modelOf( "bridge_leaf" ), &gap = modelOf( "bridge_gap" );
@@ -4888,7 +5050,7 @@ void Renderer::drawScene( const World &w, bool shadow )
         }
     }
     {
-        std::string rockModel = g_data.model( "rock_snow" ) && m_venue && m_venue->m_name == "pass" ? "rock_snow"
+        std::string rockModel = g_data.model( "rock_snow" ) && m_venue && ( m_venue->m_name == "pass" || m_venue->m_name == "lake" ) ? "rock_snow"
                                 : g_data.model( "rock_red" ) ? "rock_red" : "_barrel";
         const ModelMesh &rm = modelOf( rockModel );
         for ( const Rock &r : w.m_rocks )
@@ -4898,6 +5060,7 @@ void Renderer::drawScene( const World &w, bool shadow )
             if ( rm.m_hasBase ) DrawMesh( rm.m_base, lit, place( r.m_pos, r.m_r * 2.3f, y, r.m_r / 1.3f ) );
         }
     }
+    drawFloes( w, lit );
     for ( const Barrel &b : w.m_barrels )
         if ( !b.m_gone )
         {
@@ -4999,6 +5162,20 @@ void Renderer::drawScene( const World &w, bool shadow )
         if ( m.m_hasBase ) DrawMesh( m.m_base, g.m_litMat, place( m_ghost.m_pos, m_ghost.m_head, 0.05f ) );
     }
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
+}
+
+void Renderer::drawModel( const std::string &name, Matrix xf, const Material &mat )
+{
+    const ModelMesh &m = modelOf( name );
+    if ( m.m_hasBase ) DrawMesh( m.m_base, mat, xf );
+}
+
+void Renderer::addLight( Vector3 p, Color c, float r, float power )
+{
+    int maxLights = m_quality == 0 ? 10 : m_quality == 1 ? 18 : MaxLights;
+    if ( (int)m_frameLights.size() >= maxLights || power <= 0 ) return;
+    m_frameLights.push_back( { p.x, p.y, p.z, r } );
+    m_frameColors.push_back( { c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, power } );
 }
 
 void Renderer::drawLit( const Mesh &m, Matrix xf )

@@ -32,6 +32,8 @@ enum class SfxE : int
     BIRDS_UP, DOG_BARK,
     // the sky (the storm's lightning)
     THUNDER_NEAR, THUNDER_FAR, CREAK,
+    // the lake's ice, the underground's power, what cars drive through
+    ICE_CRACK, ICE_BREAK, SPLASH, POWER_DOWN, POWER_UP, WOOD_BREAK, BRICK_BREAK, SPRAY,
     // pickups
     PICK_CASH, PICK_WRENCH, PICK_AMMO, PICK_NITRO, PICK_WEAPON, PICK_MYSTERY,
     // horns (one per horn kind in the car data)
@@ -56,9 +58,10 @@ enum class LoopE : int
     AIRSHIP,        ///< the airship's engines overhead
     TYRE_SING,      ///< tyres near their limit: a thin whine before the squeal (the warning)
     CROWD,          ///< the crowd on a stand nearby: many voices
+    JET,            ///< a plane's engines, or one on its stand, nearby
     // one ambience per venue
     AMB_JUNKYARD, AMB_CEMETERY, AMB_DOCKS, AMB_DESERT, AMB_REFINERY, AMB_SWAMP, AMB_DOWNTOWN, AMB_PASS,
-    AMB_FAIRGROUND, AMB_PROVING, AMB_ESTATE,
+    AMB_FAIRGROUND, AMB_PROVING, AMB_ESTATE, AMB_METRO, AMB_LAKE, AMB_AIRPORT,
     COUNT
 };
 

@@ -656,7 +656,7 @@ void Renderer::sky( const World &w, float dt )
 
     // ---- what flies over the track: now and then the airship (in daylight) or the news helicopter
     Flyer &f = m_flyer;
-    if ( f.m_kind < 0 && m_track && !w.m_cars.empty() && w.m_time > 10.0f && ( m_flyerTimer -= dt ) <= 0 )
+    if ( f.m_kind < 0 && m_track && !( m_venue && m_venue->m_indoor ) && !w.m_cars.empty() && w.m_time > 10.0f && ( m_flyerTimer -= dt ) <= 0 )
         spawnFlyer( w, !m_dark && toSun.y > 0.35f && m_rng.chance( 0.5f ) ? 0 : 1, 0.0f );
     m_hum = Hum();
     if ( f.m_kind < 0 ) return;

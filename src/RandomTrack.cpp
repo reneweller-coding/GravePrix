@@ -33,7 +33,8 @@ struct VenueLook
 const VenueLook Looks[] = { { "junkyard", "", 15 },        { "cemetery", "lamp_old", 15 }, { "docks", "lamp_harbor", 13 },
                             { "desert", "", 13 },          { "refinery", "lamp_sodium", 14 }, { "swamp", "lantern", 13 },
                             { "downtown", "lamp_city", 16 }, { "pass", "lamp_street", 12 }, { "fairground", "lamp_street", 16 },
-                            { "proving", "", 17 },         { "estate", "lamp_gothic", 17 } };
+                            { "proving", "", 17 },         { "estate", "lamp_gothic", 17 },
+                            { "metro", "lamp_metro", 13 }, { "lake", "lamp_lake", 15 },    { "airport", "lamp_apron", 16 } };
 
 }   // namespace
 

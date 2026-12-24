@@ -2,6 +2,13 @@
 
 ## [Unreleased]
 
+Eight more ideas:
+
+- **Three new places** with four tracks and an arena each. The *underground*: disused lines lit by little more than your
+  headlights, and now and then the power fails. The *frozen lake*: the ice cracks where the field drives most, breaks,
+  and the holes stay. The *airport*: planes taxi across the runway, their engines blow cars off the line, and the bold
+  drive under the belly.
+
 Eight ideas for more weight, more light and a track that does not stay the same:
 
 - **Lights throw shadows:** headlights, the news helicopter's searchlight, explosions and burning wrecks throw real

@@ -431,6 +431,16 @@ private:
     void spawnFlyer( const World &w, int kind, float at );
     void skyLights( const World &w );
     void drawFlyer( bool shadow );
+    // What only one place has (RenderPlaces.cpp).
+    void placeLights( const World &w );                                  ///< a train's and a plane's lights, the power cut, the ice near the view
+    void placeParticles( const World &w, float dt );                     ///< the engines' jets, drops from the tunnel's roof
+    void drawPlane( const World &w, const MoverSpot &m, const Material &mat );   ///< a plane on its way, an engine on its stand
+    void drawFloes( const World &w, const Material &mat );
+    void iceEvent( const Event &e, const World &w );
+    void drawModel( const std::string &name, Matrix xf, const Material &mat );   ///< a model by its name
+    void addLight( Vector3 p, Color c, float r, float power );           ///< a light of this picture, while there is room
+    float                m_lightsOut = 0.0f;   ///< 0..1: the lamps are off (World::lightsOut)
+    std::vector<Vector4> m_iceAt;              ///< the thin places near the view, for the ground's shader
     void drawBolt();
     void drawBeam();                         ///< the helicopter's searchlight as a cone of light in the air (night)
     /** @brief A mesh lit like the cars and props (the helicopter in the picture: its colours' alpha is their glow). */

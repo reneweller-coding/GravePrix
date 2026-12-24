@@ -184,6 +184,7 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     m_ropes.clear();
     m_moverCycle.clear();
     m_pieces.clear();
+    m_ice.assign( track.m_ice.size(), Ice() );
     m_rockets.clear();
     m_hazards.clear();
     m_pickups.clear();
@@ -394,6 +395,7 @@ void World::step( const std::vector<CarInput> &inputs )
     hazards();
     pickups();
     movers();
+    venueThings();
     pieces();
     looseThings();
     for ( size_t i = 0; i < m_cars.size(); ++i ) style( (int)i );
@@ -2045,6 +2047,9 @@ void World::losePanel( int i, Vector2 at )
 
 void World::explode( Vector2 at, float radius, float dmg, int by )
 {
+    for ( size_t k = 0; k < m_ice.size(); ++k )
+        if ( float d = len( sub( m_track->m_ice[k].m_pos, at ) ) - m_track->m_ice[k].m_r; d < radius && !m_ice[k].m_open )
+            m_ice[k].m_load += 0.65f * std::min( 1.0f, dmg / 40.0f );
     event( EvE::EXPLODE, by, at, radius );
     for ( size_t k = 0; k < m_cars.size(); ++k )
     {
@@ -2126,6 +2131,8 @@ bool World::resetCar( int i )
             if ( !b.m_gone ) r = std::min( r, len( sub( b.m_pos, p ) ) - 0.6f );
         for ( const Hazard &h : m_hazards )
             if ( !h.m_gone ) r = std::min( r, len( sub( h.m_pos, p ) ) - h.m_r );
+        for ( size_t k = 0; k < m_ice.size(); ++k )
+            if ( m_ice[k].m_open || m_ice[k].m_load > 0.6f ) r = std::min( r, len( sub( T.m_ice[k].m_pos, p ) ) - T.m_ice[k].m_r - 1.5f );
         return std::max( 0.0f, r );
     };
     float bestRoom = -1.0f, bestS = T.wrap( c.m_s - 8.0f ), bestLat = 0.0f;
@@ -2153,7 +2160,7 @@ bool World::resetCar( int i )
             float s = T.wrap( c.m_s - back );
             bool  mover = false;
             for ( const MoverSpot &m : T.m_movers )
-                if ( m.m_kind != "rockfall" && std::fabs( T.delta( m.m_s, s ) ) < m.m_len * 0.5f + 8.0f ) mover = true;
+                if ( m.m_kind != "rockfall" && m.m_kind != "blackout" && std::fabs( T.delta( m.m_s, s ) ) < m.m_len * 0.5f + 8.0f ) mover = true;
             if ( mover ) continue;
             const TrackSample &t = T.sampleAt( s );
             for ( float lat : { t.m_line, t.m_line * 0.5f, t.m_line - 3.5f, t.m_line + 3.5f } )

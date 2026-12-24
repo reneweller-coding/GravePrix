@@ -106,7 +106,9 @@ bool Track::build( const TrackDef &def, const VenueDef *venue, bool reverse, boo
     litter( g_data );
     loose( g_data );
     dressShortcuts( g_data );
+    clearMovers();
     findPiece( g_data );
+    findIce();
     // The slalom's gates: a cone on either side, knocked flying when hit.
     for ( const GateSpot &g : m_gates )
         for ( int side = -1; side <= 1; side += 2 )

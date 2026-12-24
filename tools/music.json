@@ -111,6 +111,30 @@
    "bpm": 126,
    "key": "D major",
    "style": "triumphant victory fanfare of a death race, big heavy rock power chords, cheeky brass-like synth melody, celebratory drums, cocky and short"
+  },
+  {
+   "id": "metro",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 140,
+   "key": "G minor",
+   "style": "underground race through a dark subway tunnel, pounding industrial metal with rail-rhythm drums like wheels over joints, low chugging guitars, grinding distorted bass, echoing metallic hits, screeching brake-like synth stabs, claustrophobic and driving"
+  },
+  {
+   "id": "lake",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 150,
+   "key": "F# minor",
+   "style": "race across a frozen lake under a pale sky, fast cold melodic metal, glassy bell-like synth melody, tremolo picked guitars, tight galloping drums, cracking ice percussion, wide and dangerous"
+  },
+  {
+   "id": "airport",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 146,
+   "key": "D minor",
+   "style": "race over an airport runway at dusk, soaring hard rock with a jet-like synth riser, driving palm-muted guitars, wide harmonised twin lead guitars, steady powerful drums, sleek and reckless"
   }
  ]
 }

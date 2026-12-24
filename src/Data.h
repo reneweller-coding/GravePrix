@@ -170,6 +170,7 @@ struct VenueDef
     std::vector<std::pair<std::string, float>> m_loose;   ///< things on the shoulders that cars knock over: model, weight
     float       m_density = 1.0f;
     std::string m_music, m_ambience;
+    bool        m_indoor = false;   ///< underground: no sky, no birds, no wind, no airship, and the day does not pass
     /** @return whether a race in which the day passes goes from the night into the morning here (else into the night) */
     bool        dawns() const { return m_time == "night" || m_time == "dawn" || m_weather == "storm"; }
     std::vector<Line> m_extra;   ///< other lines (the renderer's own values)

@@ -95,6 +95,30 @@
    "bpm": 162,
    "key": "C minor",
    "style": "final race on a gothic estate in a thunderstorm, symphonic metal with pipe organ, choir, thundering timpani and double bass drums, soaring evil lead guitar, apocalyptic and grand, the final lap: faster and denser, double-time drums, a soaring lead guitar, maximum intensity, no breakdown"
+  },
+  {
+   "id": "metro_hot",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 152,
+   "key": "G minor",
+   "style": "underground race through a dark subway tunnel, pounding industrial metal with rail-rhythm drums like wheels over joints, low chugging guitars, grinding distorted bass, echoing metallic hits, screeching brake-like synth stabs, claustrophobic and driving, the final lap: faster and denser, double-time drums, a soaring lead guitar, maximum intensity, no breakdown"
+  },
+  {
+   "id": "lake_hot",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 162,
+   "key": "F# minor",
+   "style": "race across a frozen lake under a pale sky, fast cold melodic metal, glassy bell-like synth melody, tremolo picked guitars, tight galloping drums, cracking ice percussion, wide and dangerous, the final lap: faster and denser, double-time drums, a soaring lead guitar, maximum intensity, no breakdown"
+  },
+  {
+   "id": "airport_hot",
+   "type": "loop",
+   "bars": 24,
+   "bpm": 158,
+   "key": "D minor",
+   "style": "race over an airport runway at dusk, soaring hard rock with a jet-like synth riser, driving palm-muted guitars, wide harmonised twin lead guitars, steady powerful drums, sleek and reckless, the final lap: faster and denser, double-time drums, a soaring lead guitar, maximum intensity, no breakdown"
   }
  ]
 }

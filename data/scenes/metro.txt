@@ -1,0 +1,102 @@
+# Metro scenes (written by tools/make_scenes.py; docs/DESIGN.md "Scenes").
+# Frame: x along the road, z away from it; rot 0 turns a thing's nose to the road.
+
+scene metro_spectators
+  venue metro
+  size 9
+  near 2
+  weight 1.6
+  put crowd_row x=0 z=1
+  put metro_bench x=-5 z=2.5
+  put metro_sign x=4 z=3
+  put crowd_small x=6 z=1
+
+scene metro_start
+  venue metro
+  size 14
+  near 3
+  put crowd_block x=-9 z=1
+  put crowd_block x=9 z=1
+  put metro_sign x=0 z=4
+  put fig_marshal x=-3 z=-2.5 rot=20
+  put metro_kiosk x=0 z=7
+  put lamp_metro x=13 z=0
+
+scene metro_platform
+  venue metro
+  size 13
+  near 3
+  put metro_dead x=0 z=6 rot=90
+  put metro_bench x=-6 z=1
+  put metro_waiting x=-2 z=1
+  put metro_bench x=3 z=1
+  put vending x=7 z=1.5
+  put ticket_machine x=8.5 z=1.5
+  put fig_widow x=1 z=-0.2 rot=20
+
+scene metro_gates
+  venue metro
+  size 11
+  near 3
+  put metro_gates x=0 z=1
+  put ticket_machine x=-5 z=1
+  put ticket_machine x=-6.4 z=1
+  put metro_stairs x=0 z=9
+  put fig_undertaker x=4 z=0 rot=-30
+  put metro_sign x=6 z=3
+
+scene metro_tramps
+  venue metro
+  size 10
+  near 3
+  put tramps_fire x=0 z=1
+  put metro_rubble x=-5 z=3
+  put cable_drum x=4 z=2 rot=40
+  put metro_pillar x=-3 z=5
+  put metro_pillar x=3 z=5
+  put trash_bag x=2 z=-0.5
+  put rat x=-2 z=-0.6 rot=40
+
+scene metro_works
+  venue metro
+  size 11
+  near 3
+  put rail_stack x=0 z=3 rot=80
+  put cable_drum x=-5 z=1
+  put cable_drum x=-5.5 z=3.5 rot=60
+  put fig_worker x=3 z=0 rot=-20
+  put fig_worker x=5 z=1.5 rot=100
+  put signal_metro x=7 z=0
+  put metro_cart x=-1 z=0 rot=70
+
+scene metro_fan
+  venue metro
+  size 10
+  near 3
+  put metro_fan x=0 z=3
+  put metro_pillar x=-4 z=3
+  put metro_pillar x=4 z=3
+  put metro_rubble x=6 z=1
+  put lamp_metro x=-6 z=0
+
+scene metro_crash
+  venue metro
+  size 10
+  near 3
+  wreck any x=-2 z=1.5 rot=50
+  wreck any x=3 z=3 rot=110 tilt=70
+  put metro_pillar x=0 z=5
+  put metro_rubble x=-5 z=3
+  put fig_mechanic x=0 z=-0.5 rot=160
+  put lamp_metro x=6 z=0
+
+scene metro_news
+  venue metro
+  size 10
+  near 3
+  put metro_kiosk x=0 z=3
+  put newsstand x=5 z=2
+  put crowd_small x=-5 z=1
+  put fig_tramp x=3 z=0 rot=150
+  put newspaper x=1 z=-0.8
+  put lamp_metro x=-7 z=0

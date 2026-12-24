@@ -279,6 +279,9 @@ A venue is a place with its own look, sound and props; each has several tracks.
 | `fairground` | an abandoned amusement park | 1 | dusk, rides, clowns, coloured bulbs |
 | `proving` | a military proving ground | 1 | day, dust, craters, bunkers, tank traps |
 | `estate` | Graves' estate: mausoleums, a private chapel, a gothic manor | final | thunderstorm night |
+| `metro` | disused underground lines: platforms, tunnels, parked trains | 2 | indoors, almost only headlights |
+| `lake` | a frozen lake with anglers' huts, penguins, a trapped ghost ship | 3 | pale winter day, snow, bare ice |
+| `airport` | an airport: runway, apron, hangars, freight | 4 | dusk, wide concrete, taxiing planes |
 
 ```
 venue cemetery
@@ -903,6 +906,25 @@ Below 35 % of its armour (`WheelAt`) a single blow of more than 7 % from an expl
 the wheel nearest to it; guns never do. What is left: 84 % of the grip, 90 % of the top speed and a pull of 0.085 rad/s
 towards that side. A wrench or a full repair puts a new one on. `--without wheels` in the simulations, `--wheel CORNER`
 for a picture.
+
+## The underground, the lake, the airport (`src/Places.cpp`, `src/RenderPlaces.cpp`)
+
+Each of the three has something no other place has. Their tracks are written by `work/tracks/venues3.py`, which solves
+the two `#free` straights of each path so that it closes.
+
+- **Underground** (`indoor 1` in venues.txt: no weather, no birds, no passing day). A *blackout* mover (every track
+  there gets one, 34 s apart): after 1.2 s of flicker the lamps are out for 9 s and only headlights and burning wrecks
+  give light (`World::lightsOut`, 0..1). Trains cross as anywhere, with their own headlights.
+- **Lake**. `Track::findIce` picks thin places from the track's name (the same ones every race), near the line but
+  never in a tight bend, never on swept ice, always with one side of the road that carries. Every car wears them down by
+  its weight (`Ice::m_load`: cracks at 0.3 and 0.7, broken at 1; explosions count too); a hole stays open. A car in it
+  sinks for 1.5 s (`Car::m_dunk`), loses 9 % and is set back on the road. The drivers go round (`World::holeLane`).
+- **Airport**. A *plane* taxis across and back, warned by a bell and lamps for 5 s: its wheels and engines are solid, its
+  belly is high enough to drive under (`StyleE::UNDER`), its jets push whatever is behind it. A *blast* mover is an engine
+  on a test stand beside the road that spools up for 2 s and blows across it for 4 s.
+
+`track` lines: `plane at=.. period=.. offset=.. reach=..`, `blast at=.. side=left|right period=.. offset=..`,
+`blackout period=.. offset=.. len=..`. The picture tool looks at one with `--spot plane|blast|train|ice`.
 
 ## The day passes (`Renderer::passDay`)
 

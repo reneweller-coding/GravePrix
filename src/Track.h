@@ -104,13 +104,24 @@ void ensureTrack( const std::string &name );
 /** @brief A thing that moves by the race clock: a train over a level crossing, a drawbridge, a rockfall. */
 struct MoverSpot
 {
-    std::string m_kind;                  ///< train, drawbridge, rockfall
+    std::string m_kind;                  ///< train, drawbridge, rockfall, plane, blast, blackout (the last three: Places.cpp)
     float       m_s = 0.0f;              ///< the middle (a rockfall: its start)
     float       m_len = 24.0f;           ///< a bridge's span, a rockfall's stretch
     float       m_period = 45.0f, m_offset = 0.0f;
     Vector2     m_pos = { 0, 0 };        ///< the road's centre at m_s
     Vector2     m_dir = { 0, -1 }, m_right = { 1, 0 };
     float       m_half = 8.0f;           ///< the road's half width there
+    float       m_side = 1.0f;           ///< blast: the side its engine stands on (1 right)
+    float       m_off = 6.0f;            ///< blast: how far from the road's edge
+    float       m_blow = 4.0f;           ///< blast, blackout: how long it lasts (seconds)
+    float       m_reach = 44.0f;         ///< plane: how far from the road it waits and turns
+};
+
+/** @brief A thin place of the frozen lake: it cracks under what drives over it, then a hole stays open. */
+struct IceSpot
+{
+    Vector2 m_pos = { 0, 0 };
+    float   m_s = 0.0f, m_lat = 0.0f, m_r = 2.8f;
 };
 
 /** @brief Something large beside the road that breaks once a race and then narrows it (Setpieces.cpp). */
@@ -285,6 +296,7 @@ public:
     std::vector<Shortcut>     m_cuts;           ///< side ways (at most one a track)
     std::vector<RampSpot>     m_ramps;
     std::vector<PieceSpot>    m_pieces;         ///< what breaks during a race (at most one a track)
+    std::vector<IceSpot>      m_ice;            ///< the lake's thin places
     std::vector<GateSpot>     m_gates;          ///< the driving school's slalom gates (their cones are in m_loose)
     std::vector<Vector2>      m_problems;       ///< where the checks found something (drawn on the map)
     int                       m_crossings = 0;
@@ -306,6 +318,8 @@ private:
     void findShortcuts();
     void findRamps();
     void findPiece( const Catalog &cat );
+    void findIce();       ///< the lake's thin places (Places.cpp)
+    void clearMovers();   ///< the way of a plane, an engine's stand (Places.cpp)
     void dressShortcuts( const Catalog &cat );
     float outsideCuts( Vector2 p, Vector2 &nearest ) const;   ///< metres outside every side way
     float segDist( int i, Vector2 p, float &t ) const;

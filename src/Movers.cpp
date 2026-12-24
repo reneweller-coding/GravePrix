@@ -66,6 +66,8 @@ int World::moverState( const MoverSpot &m, float &amount, float ahead ) const
         amount = amount * amount * ( 3 - 2 * amount );
         return 2;
     }
+    if ( m.m_kind == "plane" ) return planeAt( m, ahead ).m_state;
+    if ( m.m_kind == "blast" ) return blastState( m, amount );
     return 0;
 }
 
@@ -82,6 +84,13 @@ bool World::moverBlocks( const MoverSpot &m, float ahead ) const
     int   st = moverState( m, amount, ahead );
     if ( m.m_kind == "train" ) return st == 1 || ( st == 2 && amount < 0.85f );
     if ( m.m_kind == "drawbridge" ) return st >= 1;
+    if ( m.m_kind == "plane" )
+    {
+        // Its body over the road, from the nose wheel to the last of the jet behind it.
+        PlaneAt q = planeAt( m, ahead );
+        float   ahead2 = dot( sub( m.m_pos, q.m_pos ), q.m_dir );   // > 0: the road's centre lies before its middle
+        return q.m_state == 2 && q.m_speed > 1.0f && ahead2 < m.m_half + 14.0f && ahead2 > -( m.m_half + 9.0f );
+    }
     return false;
 }
 

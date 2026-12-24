@@ -1,0 +1,229 @@
+# The frozen lake (venue lake). Written by work/props/v_metro_lake_air.py.
+
+# an angler's hut on runners
+model ice_hut lamp=1
+  part box w=0.14 h=0.14 d=3.2 x=-0.9 y=0.1 rot=180 color=#4a3a2a
+  part box w=0.14 h=0.14 d=3.2 x=0.9 y=0.1 rot=180 color=#4a3a2a
+  part box w=2.3 h=2 d=2.6 y=1.2 color=#8a4a34
+  part box w=1.55 h=0.12 d=3 x=-0.62 y=2.55 color=#e8eef6 roll=32
+  part box w=1.55 h=0.12 d=3 x=0.62 y=2.55 color=#e8eef6 roll=-32
+  part box w=0.8 h=1.6 d=0.06 y=1.05 z=-1.32 color=#5a3020
+  part box w=0.05 h=0.5 d=0.6 x=1.17 y=1.35 color=#ffd070 emit=0.9
+  part disc r=0.12 h=1 x=-0.6 y=2.9 z=0.7 seg=8 color=#3a3a3c
+  part light r=0.08 y=1.9 z=-1.5 color=#ffc060
+
+# a hole, a stool, a rod, a bucket
+model ice_fishing
+  part disc r=0.55 h=0.03 y=0.015 seg=14 color=#0e2430
+  part ring r=0.6 thick=0.09 y=0.04 color=#e4f0f8 seg=14
+  part box w=0.4 h=0.42 d=0.4 x=0.2 y=0.21 z=1.2 color=#3a6a4a
+  part box w=0.04 h=0.04 d=1.319 x=0.1 y=1.05 z=0.35 pitch=32.05 rot=-10.3 color=#c89a50
+  part disc r=0.18 h=0.34 x=0.9 y=0.17 z=0.9 seg=10 color=#b0343a
+  part box w=0.1 h=0.06 d=0.34 x=0.9 y=0.38 z=0.9 color=#9ab0c0 rot=40
+
+# blocks sawn out of the lake
+model ice_block
+  part box w=1.1 h=0.8 d=0.8 y=0.4 color=#cfe8f4 rot=4
+  part box w=1.1 h=0.8 d=0.8 x=1.25 y=0.4 z=0.1 color=#a8d0e4 rot=-6
+  part box w=1.1 h=0.8 d=0.8 x=0.55 y=1.2 color=#a8d0e4 rot=11
+  part box w=1.1 h=0.8 d=0.8 x=-1.1 y=0.4 z=0.6 color=#a8d0e4 rot=20
+
+# ice pushed up by the wind
+model ice_shards
+  part box w=0.808 h=2.254 d=0.16 x=1.035 y=0.366 z=-0.355 pitch=-28 rot=14 roll=-20 color=#a8d0e4
+  part box w=1.146 h=1.936 d=0.16 x=1.986 y=0.593 z=0.234 pitch=13 rot=-16 roll=26 color=#cfe8f4
+  part box w=1.055 h=2.639 d=0.16 x=1.52 y=0.352 z=0.028 pitch=2 rot=-16 roll=19 color=#94c0d8
+  part box w=1.479 h=2.8 d=0.16 x=2.069 y=0.587 z=0.299 pitch=29 rot=10 roll=2 color=#cfe8f4
+  part box w=1.029 h=2.753 d=0.16 x=2.064 y=0.825 z=0.412 pitch=1 rot=-30 roll=-13 color=#a8d0e4
+  part box w=1.124 h=2.45 d=0.16 x=-1.562 y=0.329 z=0.493 pitch=37 rot=39 roll=5 color=#a8d0e4
+  part box w=1.57 h=2.738 d=0.16 x=0.122 y=0.372 z=0.23 pitch=-22 rot=-6 roll=20 color=#bcdcec
+  part box w=1.109 h=2.285 d=0.16 x=0.672 y=0.739 z=0.099 pitch=10 rot=-29 roll=26 color=#94c0d8
+  part box w=1.208 h=2.192 d=0.16 x=-1.853 y=0.809 z=-0.543 pitch=-19 rot=23 roll=-5 color=#a8d0e4
+
+# a floe in a hole of the ice (RenderPlaces.cpp)
+model ice_chunk
+  part plate pts="-0.9,-0.6;0.1,-0.95;0.95,-0.35;0.7,0.6;-0.2,0.9;-0.95,0.35" thick=0.2 y=0.02 color=#d4e8f2
+  part plate pts="-0.5,-0.35;0.3,-0.5;0.45,0.2;-0.2,0.45" thick=0.03 y=0.13 color=#eef6fb
+
+# a floe on end
+model ice_floe_big
+  part box w=2.4 h=3.4 d=0.3 x=-1.6 y=1 z=0 pitch=-24 rot=-30 color=#a8d0e4
+  part box w=2.15 h=2.9 d=0.3 x=-0.8 y=1 z=0.7 pitch=-15 rot=-12 color=#bcdcec
+  part box w=1.9 h=2.4 d=0.3 x=0 y=1 z=0 pitch=-6 rot=6 color=#94c0d8
+  part box w=1.65 h=1.9 d=0.3 x=0.8 y=1 z=0.7 pitch=3 rot=24 color=#cfe8f4
+  part box w=1.4 h=1.4 d=0.3 x=1.6 y=1 z=0 pitch=12 rot=42 color=#a8d0e4
+
+# reeds that stick out of the ice
+model reeds_snow
+  part box w=0.04 h=0.04 d=1.222 x=-0.201 y=0.6 z=-0.462 pitch=79.38 rot=-138.42 color=#a8905a
+  part box w=0.04 h=0.04 d=1.392 x=0.197 y=0.69 z=-0.252 pitch=82.16 rot=-148.93 color=#a8905a
+  part box w=0.09 h=0.3 d=0.09 x=0.246 y=1.429 z=-0.334 color=#5a3a22
+  part box w=0.04 h=0.04 d=1.007 x=-0.677 y=0.485 z=0.648 pitch=74.44 rot=-137.64 color=#a8905a
+  part box w=0.04 h=0.04 d=0.969 x=0.461 y=0.479 z=-0.043 pitch=80.99 rot=38.75 color=#a8905a
+  part box w=0.09 h=0.3 d=0.09 x=0.413 y=1.007 z=0.016 color=#5a3a22
+  part box w=0.04 h=0.04 d=1.165 x=0.068 y=0.58 z=0.329 pitch=84.67 rot=-87.04 color=#a8905a
+  part box w=0.04 h=0.04 d=1.502 x=-0.041 y=0.745 z=0.149 pitch=82.85 rot=127.38 color=#a8905a
+  part box w=0.09 h=0.3 d=0.09 x=-0.115 y=1.54 z=0.092 color=#5a3a22
+  part box w=0.04 h=0.04 d=1.531 x=-0.145 y=0.764 z=-0.536 pitch=86.79 rot=133.35 color=#a8905a
+  part box w=0.04 h=0.04 d=1.672 x=0.244 y=0.836 z=-0.236 pitch=89.03 rot=-92.52 color=#a8905a
+  part box w=0.09 h=0.3 d=0.09 x=0.258 y=1.722 z=-0.237 color=#5a3a22
+  part box w=0.04 h=0.04 d=1.124 x=-0.205 y=0.552 z=0.287 pitch=79.14 rot=145.95 color=#a8905a
+  part box w=0.04 h=0.04 d=1.13 x=-0.189 y=0.556 z=-0.538 pitch=79.8 rot=65.47 color=#a8905a
+  part box w=0.09 h=0.3 d=0.09 x=-0.279 y=1.162 z=-0.496 color=#5a3a22
+  part box w=0.04 h=0.04 d=0.991 x=0.004 y=0.488 z=0.188 pitch=79.75 rot=11.47 color=#a8905a
+  part box w=0.04 h=0.04 d=1.628 x=-0.363 y=0.814 z=0.637 pitch=88.5 rot=50.42 color=#a8905a
+  part box w=0.09 h=0.3 d=0.09 x=-0.379 y=1.678 z=0.651 color=#5a3a22
+  part box w=0.04 h=0.04 d=1.237 x=0.109 y=0.61 z=-0.188 pitch=80.49 rot=38.91 color=#a8905a
+  part box w=0.04 h=0.04 d=1.186 x=-0.109 y=0.592 z=0.483 pitch=87.72 rot=-4.8 color=#a8905a
+  part box w=0.09 h=0.3 d=0.09 x=-0.107 y=1.235 z=0.507 color=#5a3a22
+  part box w=0.04 h=0.04 d=1.347 x=-0.572 y=0.672 z=-0.204 pitch=85.51 rot=25.04 color=#a8905a
+  part box w=0.04 h=0.04 d=1.128 x=0.843 y=0.564 z=-0.284 pitch=88.8 rot=10.9 color=#a8905a
+  part box w=0.09 h=0.3 d=0.09 x=0.841 y=1.177 z=-0.273 color=#5a3a22
+  part dome r=1.1 ry=0.22 color=#e8eef6 seg=9
+
+# a rowing boat, frozen in askew
+model boat_frozen
+  part hull len=4.6 wid=1.6 hgt=0.9 shape=cigar seg=8 y=0.25 roll=14 color=#3a6a8a
+  part box w=1.1 h=0.05 d=3 y=0.645 color=#26221e roll=14
+  part box w=1.3 h=0.07 d=0.28 y=0.715 z=-0.9 color=#9a7a4a roll=14
+  part box w=1.3 h=0.07 d=0.28 y=0.715 z=0.2 color=#9a7a4a roll=14
+  part box w=1.3 h=0.07 d=0.28 y=0.715 z=1.1 color=#9a7a4a roll=14
+  part dome r=1.6 ry=0.3 rz=2.4 x=-0.9 color=#e8eef6 seg=9
+
+# an ice yacht: a sail on runners
+model ice_yacht
+  part box w=0.4 h=0.25 d=4.6 y=0.45 z=-0.3 rot=180 color=#c0302a
+  part box w=0.2 h=0.1 d=3.8 y=0.3 z=0.6 rot=90 color=#8a6a42
+  part disc r=0.05 h=5.4 y=3.2 z=-0.8 seg=6 color=#d8d8d0
+  part plate pts="0,0.2;0,4.6;2.3,0.2" thick=0.04 pitch=-90 rot=90 y=0.9 z=-0.7 color=#f0ead8
+  part box w=0.05 h=0.25 d=0.9 x=-1.9 y=0.125 z=0.6 color=#9aa0a4
+  part box w=0.05 h=0.25 d=0.9 x=1.9 y=0.125 z=0.6 color=#9aa0a4
+  part box w=0.05 h=0.25 d=0.9 y=0.125 z=-2.5 color=#9aa0a4
+
+# a sledge
+model sledge
+  part box w=0.05 h=0.05 d=1.3 x=-0.3 y=0.06 z=-0.05 rot=180 color=#7a5a34
+  part box w=0.05 h=0.05 d=0.361 x=-0.3 y=0.19 z=-0.825 pitch=46.12 color=#7a5a34
+  part box w=0.05 h=0.05 d=1.3 x=0.3 y=0.06 z=-0.05 rot=180 color=#7a5a34
+  part box w=0.05 h=0.05 d=0.361 x=0.3 y=0.19 z=-0.825 pitch=46.12 color=#7a5a34
+  part box w=0.7 h=0.04 d=0.2 y=0.3 z=-0.5 color=#c89a50
+  part box w=0.7 h=0.04 d=0.2 y=0.3 z=-0.18 color=#c03a30
+  part box w=0.7 h=0.04 d=0.2 y=0.3 z=0.14 color=#c89a50
+  part box w=0.7 h=0.04 d=0.2 y=0.3 z=0.46 color=#c03a30
+
+# a landing stage in the ice
+model pier_frozen
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=-3.4 color=#7a6446 rot=0.404
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=-2.78 color=#8a7250 rot=0.458
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=-2.16 color=#8a7250 rot=-0.67
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=-1.54 color=#7a6446 rot=2.439
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=-0.92 color=#8a7250 rot=-0.761
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=-0.3 color=#8a7250 rot=-1.405
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=0.32 color=#7a6446 rot=2.983
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=0.94 color=#8a7250 rot=-2.34
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=1.56 color=#8a7250 rot=-0.862
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=2.18 color=#7a6446 rot=-2.261
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=2.8 color=#8a7250 rot=1.192
+  part box w=2.4 h=0.1 d=0.5 y=0.8 z=3.42 color=#8a7250 rot=-2.137
+  part disc r=0.13 h=1.5 x=-1.15 y=0.75 z=-3 seg=7 color=#5a4a36
+  part dome r=0.17 ry=0.12 x=-1.15 y=1.5 z=-3 color=#f0f4fa seg=7
+  part disc r=0.13 h=1.5 x=1.15 y=0.75 z=-3 seg=7 color=#5a4a36
+  part dome r=0.17 ry=0.12 x=1.15 y=1.5 z=-3 color=#f0f4fa seg=7
+  part disc r=0.13 h=1.5 x=-1.15 y=0.75 seg=7 color=#5a4a36
+  part dome r=0.17 ry=0.12 x=-1.15 y=1.5 z=0 color=#f0f4fa seg=7
+  part disc r=0.13 h=1.5 x=1.15 y=0.75 seg=7 color=#5a4a36
+  part dome r=0.17 ry=0.12 x=1.15 y=1.5 z=0 color=#f0f4fa seg=7
+  part disc r=0.13 h=1.5 x=-1.15 y=0.75 z=3 seg=7 color=#5a4a36
+  part dome r=0.17 ry=0.12 x=-1.15 y=1.5 z=3 color=#f0f4fa seg=7
+  part disc r=0.13 h=1.5 x=1.15 y=0.75 z=3 seg=7 color=#5a4a36
+  part dome r=0.17 ry=0.12 x=1.15 y=1.5 z=3 color=#f0f4fa seg=7
+
+# a storm lantern on a crooked pole
+model lamp_lake lamp=1
+  part box w=0.12 h=0.12 d=3.004 x=0.075 y=1.5 pitch=87.14 rot=90 color=#5a4630
+  part box w=0.08 h=0.08 d=0.903 x=0.125 y=2.975 z=-0.45 pitch=3.17 rot=-3.18 color=#5a4630
+  part box w=0.26 h=0.4 d=0.26 x=0.1 y=2.65 z=-0.85 color=#ffc860 emit=1
+  part box w=0.34 h=0.08 d=0.34 x=0.1 y=2.9 z=-0.85 color=#2a2a2c
+  part light r=0.07 x=0.1 y=2.5 z=-1 color=#ffb850
+
+# a snowmobile
+model snowmobile
+  part hull len=2.5 wid=0.9 hgt=0.6 shape=tear seg=8 y=0.55 color=#f0a020
+  part box w=0.4 h=0.2 d=1.1 y=0.85 z=0.45 color=#1c1d20
+  part box w=0.5 h=0.3 d=1.9 y=0.15 z=0.5 color=#26282c
+  part box w=0.7 h=0.45 d=0.05 y=1.05 z=-0.45 pitch=30 color=#8ab0c8
+  part box w=0.16 h=0.05 d=1.1 x=-0.42 y=0.025 z=-0.9 color=#c0302a
+  part box w=0.05 h=0.05 d=0.561 x=-0.31 y=0.29 z=-0.75 pitch=48.47 rot=143.75 color=#7a7e82
+  part box w=0.16 h=0.05 d=1.1 x=0.42 y=0.025 z=-0.9 color=#c0302a
+  part box w=0.05 h=0.05 d=0.561 x=0.31 y=0.29 z=-0.75 pitch=48.47 rot=-143.75 color=#7a7e82
+
+# THIN ICE, says the sign, and somebody shot at it
+model warn_ice scale=1.2
+  part box w=0.1 h=1.9 d=0.1 y=0.95 color=#7a5a34
+  part plate pts="-0.62,0;0.62,0;0,1.05" thick=0.05 pitch=-90 y=1.3 z=-0.08 color=#f0c020
+  part plate pts="-0.42,0.1;0.42,0.1;0,0.82" thick=0.03 pitch=-90 y=1.3 z=-0.12 color=#f6f2e4
+  part box w=0.09 h=0.32 d=0.03 y=1.72 z=-0.15 color=#141414
+  part box w=0.09 h=0.09 d=0.03 y=1.47 z=-0.15 color=#141414
+
+# nobody knows who brought them
+model penguin scale=1.25
+  part sphere r=0.22 ry=0.36 y=0.4 color=#1c2026 seg=9
+  part sphere r=0.17 ry=0.3 y=0.38 z=-0.09 color=#f0f0ea seg=8
+  part sphere r=0.14 y=0.82 color=#1c2026 seg=8
+  part cone r=0.045 len=0.14 y=0.81 z=-0.19 color=#f09a20 seg=6
+  part box w=0.1 h=0.05 d=0.18 x=-0.1 y=0.025 z=-0.06 color=#f09a20
+  part box w=0.05 h=0.34 d=0.14 x=-0.23 y=0.45 roll=-14 color=#1c2026
+  part box w=0.1 h=0.05 d=0.18 x=0.1 y=0.025 z=-0.06 color=#f09a20
+  part box w=0.05 h=0.34 d=0.14 x=0.23 y=0.45 roll=14 color=#1c2026
+  part box w=0.13 h=0.05 d=0.03 y=0.67 z=-0.17 color=#c0302a
+
+# the morning's catch
+model fish_crate
+  part box w=1 h=0.36 d=0.7 y=0.18 color=#8a6a42
+  part box w=0.9 h=0.04 d=0.6 y=0.36 color=#dfeef6
+  part sphere r=0.07 rz=0.24 x=-0.32 y=0.42 z=-0.109 rot=6 color=#a8b8c0 seg=6
+  part sphere r=0.07 rz=0.24 x=-0.19 y=0.42 z=-0.038 rot=30 color=#8aa0b0 seg=6
+  part sphere r=0.07 rz=0.24 x=-0.06 y=0.42 z=0.092 rot=12 color=#a8b8c0 seg=6
+  part sphere r=0.07 rz=0.24 x=0.07 y=0.42 z=0.065 rot=-22 color=#8aa0b0 seg=6
+  part sphere r=0.07 rz=0.24 x=0.2 y=0.42 z=-0.041 rot=14 color=#8aa0b0 seg=6
+  part sphere r=0.07 rz=0.24 x=0.33 y=0.42 z=-0.006 rot=-24 color=#c08a70 seg=6
+
+# the ghost ship in the ice, its deck and stump
+model piece_ship
+  part hull len=15 wid=5.2 hgt=4.2 shape=cigar seg=9 y=1 z=1.5 roll=7 rot=90 color=#4a3424
+  part box w=12 h=0.2 d=3.6 y=2.8 z=1.5 color=#6a5238 roll=0
+  part box w=0.1 h=0.1 d=0.906 x=-6 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=0.906 x=-4.5 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=0.906 x=-3 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=0.906 x=-1.5 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=0.906 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=0.906 x=1.5 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=0.906 x=3 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=0.906 x=4.5 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=0.906 x=6 y=3.25 z=-0.45 pitch=83.66 color=#5a4630
+  part box w=0.1 h=0.1 d=12.4 y=3.7 z=-0.5 rot=90 color=#5a4630
+  part box w=2.8 h=1.8 d=2.6 x=-4 y=3.7 z=1.7 color=#5a3e28
+  part box w=3 h=0.2 d=2.8 x=-4 y=4.7 z=1.7 color=#e8eef6
+  part box w=0.4 h=0.4 d=4.62 x=3.75 y=5.1 z=1.75 pitch=84.73 rot=135 color=#4a3a28
+  part box w=0.2 h=0.2 d=3.239 x=3.8 y=6 z=1.75 pitch=7.09 rot=95.36 color=#4a3a28
+  part dome r=1.7 ry=0.7 x=-7 z=-1 color=#dce8f2 seg=8
+  part dome r=1.7 ry=0.7 x=-3 z=-1.4 color=#dce8f2 seg=8
+  part dome r=1.7 ry=0.7 x=2 z=-1.6 color=#dce8f2 seg=8
+  part dome r=1.7 ry=0.7 x=6.5 z=-0.4 color=#dce8f2 seg=8
+
+# its main mast, sails in rags
+model piece_mast
+  part disc r=0.5 r2=0.26 h=13 y=6.5 seg=8 color=#5a442c
+  part box w=7 h=0.22 d=0.22 y=6.11 z=-0.45 color=#4a3824
+  part box w=5.2 h=0.22 d=0.22 y=9.51 z=-0.45 color=#4a3824
+  part box w=3.2 h=0.22 d=0.22 y=12.11 z=-0.45 color=#4a3824
+  part box w=1.747 h=1.75 d=0.05 x=-1.867 y=4.775 z=-0.62 pitch=6 color=#c8c0a8
+  part box w=1.747 h=2.125 d=0.05 x=0 y=4.775 z=-0.62 pitch=1 color=#b8b098
+  part box w=1.747 h=2.5 d=0.05 x=1.867 y=4.775 z=-0.62 pitch=-4 color=#d0c8b0
+  part box w=1.28 h=1.61 d=0.05 x=-1.4 y=8.265 z=-0.62 pitch=6 color=#c8c0a8
+  part box w=1.28 h=1.955 d=0.05 x=0 y=8.265 z=-0.62 pitch=1 color=#b8b098
+  part box w=1.28 h=2.3 d=0.05 x=1.4 y=8.265 z=-0.62 pitch=-4 color=#d0c8b0
+  part box w=0.747 h=1.33 d=0.05 x=-0.867 y=11.045 z=-0.62 pitch=6 color=#c8c0a8
+  part box w=0.747 h=1.615 d=0.05 x=0 y=11.045 z=-0.62 pitch=1 color=#b8b098
+  part box w=0.747 h=1.9 d=0.05 x=0.867 y=11.045 z=-0.62 pitch=-4 color=#d0c8b0
+  part disc r=0.75 r2=0.9 h=0.9 y=11.35 seg=9 color=#6a5034

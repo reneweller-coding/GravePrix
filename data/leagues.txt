@@ -23,7 +23,7 @@ league 4
   title_en "Death Row"
   desc "Hafenkräne, Wüstenstaub, die ersten echten Raketen. Die Gräber stehen hier schon ordentlich in Reih und Glied – genau wie die Wartenden."
   desc_en "Harbour cranes, desert dust, the first real rockets. The graves here stand in neat rows – and so do the people waiting for them."
-  venues docks desert
+  venues docks desert airport
   purse 3500
   entry 300
   pace 0.88
@@ -37,7 +37,7 @@ league 3
   title_en "Family Plot"
   desc "Raffinerien und Sümpfe, Öl und Schlamm. Hier fährt man nicht mehr für sich allein, sondern für ein Plätzchen bei den Ahnen."
   desc_en "Refineries and swamps, oil and mud. You no longer race just for yourself – you race for a spot next to the ancestors."
-  venues refinery swamp
+  venues refinery swamp lake
   purse 9000
   entry 900
   pace 0.92
@@ -51,7 +51,7 @@ league 2
   title_en "Lying in State"
   desc "Neon in der Stadt, Eis auf dem Pass. Wer hier verunglückt, bekommt Blaskapelle, Fahnen und eine Live-Übertragung."
   desc_en "Neon downtown, ice on the pass. Crash here and you get a brass band, flags at half-mast and live coverage."
-  venues downtown pass
+  venues downtown pass metro
   purse 22000
   entry 2500
   pace 0.95

@@ -45,6 +45,9 @@ const Kind Kinds[] = {
     { "pass", PieceSpot::ROLL, "", "piece_snowball", "piece_snowheap", 1.0f, 0, 3.0f, 3.1f, SurfaceE::SNOW, 8.0f, false, "Lawine!" },
     { "downtown", PieceSpot::ROLL, "piece_donut_stand", "piece_donut", "", 1.0f, 0, 3.4f, 3.1f, SurfaceE::COUNT, 0, false, "Der Riesendonut rollt!" },
     { "fairground", PieceSpot::ROLL, "piece_ferris_stand", "piece_ferris_wheel", "", 0.62f, 0, 6.9f, 1.2f, SurfaceE::COUNT, 0, false, "Das Riesenrad reißt ab!" },
+    { "metro", PieceSpot::TOPPLE, "", "piece_pillar", "", 1.0f, 1.1f, 12.4f, 1.5f, SurfaceE::WATER, 8.0f, false, "Der Pfeiler gibt nach!" },
+    { "lake", PieceSpot::TOPPLE, "piece_ship", "piece_mast", "", 1.0f, 0.5f, 12.8f, 1.2f, SurfaceE::COUNT, 0, false, "Der Mast des Geisterschiffs kippt!" },
+    { "airport", PieceSpot::ROLL, "piece_engine_stand", "piece_engine", "", 0.95f, 0, 2.8f, 2.9f, SurfaceE::OIL, 5.0f, true, "Das Triebwerk reißt ab!" },
 };
 
 /** @return how far a model reaches on the ground (from its part lines) */
@@ -107,7 +110,7 @@ void Track::findPiece( const Catalog &cat )
             ok = !q.m_bridge && ( std::fabs( d ) > 14.0f || ( q.m_wallL && q.m_wallR ) );
         }
         if ( !ok || bend > 0.03f ) continue;
-        for ( const MoverSpot &m : m_movers ) ok = ok && farFrom( s, m.m_s, m.m_len * 0.5f + 60.0f, m.m_len * 0.5f + 40.0f );
+        for ( const MoverSpot &m : m_movers ) ok = ok && ( m.m_kind == "blackout" || farFrom( s, m.m_s, m.m_len * 0.5f + 60.0f, m.m_len * 0.5f + 40.0f ) );
         for ( const RampSpot &r : m_ramps ) ok = ok && farFrom( s, r.m_s, 30.0f, 80.0f );
         for ( const GateSpot &g : m_gates ) ok = ok && farFrom( s, g.m_s, 60.0f, 60.0f );
         for ( const Shortcut &c : m_cuts ) ok = ok && farFrom( s, c.m_s0, 26.0f, 14.0f ) && farFrom( s, c.m_s1, 14.0f, 26.0f );

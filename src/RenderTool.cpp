@@ -281,6 +281,20 @@ int toolShot( const Options &opt )
     else
         v.m_focus = world.m_cars[(size_t)( world.m_truck >= 0 ? world.m_truck : world.m_leader )].m_pos;
     if ( opt.has( "--piece" ) && !t.m_pieces.empty() ) v.m_focus = t.pointAt( t.m_pieces[0].m_s, 0 );
+    if ( opt.has( "--spot" ) )
+    {
+        // A mover of a kind (train, plane, blast ...) or "ice": the thin place that has carried most.
+        std::string kind = opt.value( "--spot" );
+        for ( const MoverSpot &m : t.m_movers )
+            if ( m.m_kind == kind ) v.m_focus = m.m_pos;
+        float most = -1.0f;
+        for ( size_t k = 0; k < world.m_ice.size() && kind == "ice"; ++k )
+            if ( float is = world.m_ice[k].m_open ? 2.0f : world.m_ice[k].m_load; is > most )
+            {
+                most = is;
+                v.m_focus = t.m_ice[k].m_pos;
+            }
+    }
     if ( opt.has( "--on" ) ) v.m_focus = world.m_cars[(size_t)std::clamp( (int)opt.num( "--on", 0 ), 0, (int)world.m_cars.size() - 1 )].m_pos;   // a car
     v.m_height = opt.num( "--height", 80.0f );
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).

@@ -586,7 +586,7 @@ void App::racingLine( Renderer &view, int player )
         Color              c = t < 0.5f ? mixColor( go, lift, t * 2.0f ) : mixColor( lift, stop, t * 2.0f - 1.0f );
         float              a = clampf( ( d - 4.0f ) / 6.0f, 0, 1 ) * clampf( ( look - d ) / ( look * 0.3f ), 0, 1 );
         c.a = (unsigned char)( 215 * a );
-        view.m_guide.push_back( { m_track.pointAt( s, m_world.pieceLane( s, ts.m_line ) ), c } );
+        view.m_guide.push_back( { m_track.pointAt( s, m_world.holeLane( s, m_world.pieceLane( s, ts.m_line ), ts.m_half ) ), c } );
     }
 }
 
@@ -1015,6 +1015,49 @@ void App::raceEvents()
             }
             else if ( e.m_type == EvE::TRAIN ) play( SfxE::HORN_TRUCK, e.m_pos, 1.0f, 0.7f );
             break;
+        case EvE::PLANE:
+            if ( e.m_kind == 0 )
+            {
+                play( SfxE::BELL, e.m_pos, 0.8f, 1.25f );
+                if ( len( sub( e.m_pos, me.m_pos ) ) < 250 && !m_saidTrain ) m_saidTrain = speak( "plane" );
+            }
+            break;
+        case EvE::BLACKOUT:
+            // The lights go in the whole tunnel, and come back.
+            if ( e.m_kind == 0 )
+            {
+                m_audio.play( SfxE::POWER_DOWN, 0, 0.8f );
+                m_center = T( "STROMAUSFALL!" );
+                m_centerTime = 1.8f;
+                if ( !m_saidBridge ) m_saidBridge = speak( "blackout" );
+            }
+            else if ( e.m_kind == 2 ) m_audio.play( SfxE::POWER_UP, 0, 0.7f );
+            break;
+        case EvE::ICE:
+            if ( e.m_kind == 0 ) play( SfxE::ICE_CRACK, e.m_pos, 0.9f, 0.9f + GetRandomValue( 0, 20 ) / 100.0f );
+            else if ( e.m_kind == 1 )
+            {
+                play( SfxE::ICE_BREAK, e.m_pos, 1.0f );
+                if ( len( sub( e.m_pos, me.m_pos ) ) < 60 )
+                {
+                    m_shake += 0.4f;
+                    m_rumbleLow += 0.4f;
+                    if ( !m_saidTrain ) m_saidTrain = speak( "ice" );
+                }
+            }
+            else
+            {
+                play( SfxE::SPLASH, e.m_pos, 1.0f );
+                if ( mine )
+                {
+                    m_shake += 0.6f;
+                    m_rumbleLow += 0.8f;
+                    m_center = T( "EINGEBROCHEN!" );
+                    m_centerTime = 1.8f;
+                    speak( "dunk" );
+                }
+            }
+            break;
         case EvE::ROCK:
             if ( e.m_kind == 1 )
             {
@@ -1168,7 +1211,7 @@ void App::raceEvents()
             if ( mine )
             {
                 static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
-                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt" };
+                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch" };
                 StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
                 Trick  tr;
                 tr.m_time = 2.2f;
@@ -1356,6 +1399,24 @@ void App::raceSound( float dt )
     // What flies over the track (the renderer moves it): the helicopter's rotor, the airship's engines.
     m_audio.loop( LoopE::ROTOR, m_view.m_hum.m_rotor * 0.75f, m_view.m_hum.m_pitch );
     m_audio.loop( LoopE::AIRSHIP, m_view.m_hum.m_airship * 0.6f, m_view.m_hum.m_pitch );
+    // Planes and engines on their stands: louder the nearer, and in their blast.
+    float jet = 0;
+    for ( const MoverSpot &m : m_track.m_movers )
+    {
+        if ( m.m_kind == "plane" )
+        {
+            World::PlaneAt p = m_world.planeAt( m );
+            jet = std::max( jet, ( 0.3f + 0.55f * p.m_thrust ) * clampf( 1.0f - len( sub( p.m_pos, me.m_pos ) ) / 110.0f, 0, 1 ) );
+        }
+        else if ( m.m_kind == "blast" )
+        {
+            float blow;
+            m_world.blastState( m, blow );
+            jet = std::max( jet, ( 0.25f + 0.7f * blow ) * clampf( 1.0f - len( sub( m.m_pos, me.m_pos ) ) / 100.0f, 0, 1 ) );
+        }
+    }
+    if ( jet > 0 ) m_audio.loop( LoopE::JET, jet * 0.85f, 0.85f + 0.2f * jet );
+    if ( me.m_blown > 0 ) m_rumbleLow = std::max( m_rumbleLow, 0.35f * clampf( me.m_blown, 0, 1 ) );
     crowdSound();
     (void)dt;
 }

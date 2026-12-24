@@ -397,6 +397,8 @@ CarInput World::ai( int i )
     float   st = tp.m_s + look;
     const TrackSample &ahead = T.sampleAt( st );
     float   lat = clampf( ahead.m_line + a.m_lane, -( ahead.m_half - 1.4f ), ahead.m_half - 1.4f );
+    // A hole in the ice: round it, over the side that still carries.
+    if ( !m_ice.empty() && a.m_cut < 0 ) lat = holeLane( c.m_s, clampf( here.m_line + a.m_lane, -limit, limit ), here.m_half ) - here.m_line - a.m_lane + lat;
     // The arc from where the car is going (its path: the nose slips a little ahead in a bend) through that point asks
     // for a turn; full lock turns the nose at a known rate (fullLock), so the wheels turn by that share, a little more
     // to make up for the tyres' slip, the nose's own swing damped. (Holding the lock to what the tyres carry, as in a
@@ -439,8 +441,8 @@ CarInput World::ai( int i )
     // Trains and raised bridges ahead: stop short of them (a beginner a little late).
     for ( const MoverSpot &m : T.m_movers )
     {
-        if ( m.m_kind == "rockfall" ) continue;
-        float before = m.m_kind == "drawbridge" ? m.m_len * 0.5f + c.m_len * 0.5f + 2.0f : 5.5f + c.m_len * 0.5f;
+        if ( m.m_kind == "rockfall" || m.m_kind == "blast" || m.m_kind == "blackout" ) continue;
+        float before = m.m_kind == "plane" ? 9.0f + c.m_len * 0.5f : m.m_kind == "drawbridge" ? m.m_len * 0.5f + c.m_len * 0.5f + 2.0f : 5.5f + c.m_len * 0.5f;
         float ds = T.delta( c.m_s, m.m_s ) - before;
         if ( ds < -1.0f || ds > 140.0f ) continue;
         if ( !moverBlocks( m, ds / std::max( std::fabs( v ), 6.0f ) ) && !moverBlocks( m, 0.0f ) ) continue;
@@ -449,6 +451,14 @@ CarInput World::ai( int i )
         if ( v * v / ( 2.0f * decel ) > ds + 1.0f && moverState( m, amount ) == 1 ) continue;
         float stop = std::sqrt( 2.0f * decel * std::max( 0.0f, ds - 3.0f * c.m_setup.m_novice ) );
         want = std::min( want, stop );
+    }
+    for ( size_t k = 0; k < m_ice.size(); ++k )
+    {
+        // Still heading for the hole: brake, what else.
+        const IceSpot &p = T.m_ice[k];
+        float          ds = T.delta( c.m_s, p.m_s ) - p.m_r;
+        if ( !m_ice[k].m_open || ds < 0 || ds > 45.0f || std::fabs( tp.m_lat - p.m_lat ) > p.m_r + 0.7f ) continue;
+        want = std::min( want, 8.0f + std::sqrt( 2.0f * decel * ds ) * 0.7f );
     }
     // The car in front on its lane (wrecks too): slow enough to stop behind it, unless there is room beside it.
     {

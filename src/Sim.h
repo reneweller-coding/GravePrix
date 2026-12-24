@@ -188,6 +188,9 @@ struct Car
     float m_lastHitTime = -100.0f;
     int   m_wreckedBy = -1;
     float m_moverHit = -100.0f;      ///< when a train last threw it
+    float m_dunk = 0.0f;           ///< seconds it still sinks in a hole in the ice (0: not in one)
+    float m_blown = 0.0f;          ///< 0..1: in an engine's jet (pictures, rumble)
+    bool  m_under = false;         ///< under a taxiing plane's belly
     int   m_partsLost = 0;         ///< how many panels came off so far
     int   m_panels = 0;            ///< which ones, a bit each (PanelCount)
     int   m_wheelOff = -1;         ///< the wheel it has lost: 0 front left, 1 front right, 2 rear left, 3 rear right, -1 none
@@ -292,6 +295,10 @@ enum class EvE : int
     WREATH,    ///< m_kind 0 thrown, 1 stuck to m_car, 2 its fuse ticks, 3 passed on to m_car by m_other
     COFFIN,    ///< m_kind 0 rolled out, 1 broke apart (m_car whom it hit, -1 none)
     COLLECTED, ///< m_car was the last across the line; m_kind how many still race
+    PLANE,     ///< m_kind 0 its engines wake, 1 it rolls (the airport)
+    BLAST,     ///< m_kind 0 an engine on its stand spools up, 1 it blows
+    BLACKOUT,  ///< m_kind 0 the light flickers, 1 it is dark, 2 it is back (the underground)
+    ICE,       ///< m_kind 0 a crack (m_car which place), 1 it breaks, 2 m_car goes in; m_power how wide
     LOOT,      ///< m_kind 0 a sack falls off the truck, 1 m_car takes one, 2 the truck is cracked, 3 it is home safe
     COUNT
 };
@@ -299,7 +306,7 @@ enum class EvE : int
 /** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
 enum class StyleE : int
 {
-    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, COUNT
+    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, UNDER, COUNT
 };
 
 /** @brief A small thing from the shoulders (Track::m_loose): standing, knocked flying, lying. */
@@ -322,6 +329,14 @@ struct Rock
     float   m_r = 1.3f;
     float   m_age = 0.0f;   ///< < 0: still falling (seconds to the ground)
     bool    m_piece = false;   ///< part of what broke (Track::m_pieces): not drawn, it stays
+};
+
+/** @brief How far a thin place of the ice is with breaking (Track::m_ice). */
+struct Ice
+{
+    float m_load = 0.0f;    ///< 0..1: how much it has carried
+    bool  m_open = false;   ///< a hole
+    float m_t = 0.0f;       ///< seconds since
 };
 
 /** @brief How far a track's large thing is with breaking. */
@@ -399,6 +414,24 @@ public:
      * @return 0 calm, 1 the bells, 2 a train passing or a bridge up
      */
     int moverState( const MoverSpot &m, float &amount, float ahead = 0.0f ) const;
+    /** @brief A taxiing plane at a moment (Places.cpp). */
+    struct PlaneAt
+    {
+        Vector2 m_pos = { 0, 0 }, m_dir = { 0, -1 };   ///< its middle, the way its nose points
+        float   m_v = 0.0f, m_speed = 0.0f;            ///< metres along its way from the road's centre, m/s
+        float   m_thrust = 0.0f;                       ///< 0..1: its engines
+        int     m_state = 0;                           ///< 0 waiting, 1 its engines wake, 2 rolling
+    };
+    static constexpr float MoverWarn = 5.0f;   ///< seconds of warning before a train, a bridge, a plane
+    /** @return where a plane is, seconds from now */
+    PlaneAt planeAt( const MoverSpot &m, float ahead = 0.0f ) const;
+    /** @return an engine on its stand: 0 calm, 1 spooling up, 2 blowing (amount: how hard, 0..1) */
+    int blastState( const MoverSpot &m, float &amount ) const;
+    /** @return 0..1: how dark it is because the power has failed (the underground) */
+    float lightsOut( float ahead = 0.0f ) const;
+    /** @return where to drive instead of a lane that leads into a hole in the ice */
+    float holeLane( float s, float lat, float half ) const;
+
     /** @return where a passing train's front is, metres along the crossing from the road's centre */
     float trainFront( const MoverSpot &m ) const;
     /** @return whether a driver should stop before it (seconds from now) */
@@ -473,6 +506,7 @@ public:
     std::vector<Barrel>   m_barrels;
     std::vector<Rock>     m_rocks;               ///< from rockfalls: falling (age < 0) or lying on the road
     std::vector<Piece>    m_pieces;              ///< what breaks, one per Track::m_pieces
+    std::vector<Ice>      m_ice;                 ///< the lake's thin places, one per Track::m_ice
     bool                  m_noPieces = false;    ///< nothing breaks (lessons)
     std::vector<Loose>    m_loose;               ///< the shoulders' small things
     std::vector<int>      m_moverCycle;          ///< each rockfall's last rock
@@ -509,6 +543,9 @@ private:
     void hazards();
     void pickups();
     void movers();
+    void venueThings();   ///< planes, engines, the ice, the light (Places.cpp)
+    void ice();
+    void blow( Vector2 from, Vector2 dir, float wide, float force );   ///< an engine's jet (m/s²)
     void pieces();
     void looseThings();
     void vertical( int i );   ///< ramps, leaps, coming down (on the road or on a roof)

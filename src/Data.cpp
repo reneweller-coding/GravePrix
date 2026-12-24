@@ -292,6 +292,7 @@ void readVenue( const Block &b, VenueDef &v, std::vector<std::string> &warnings 
             }
         }
         else if ( k == "density" ) v.m_density = l.argNum( 0, 1.0f );
+        else if ( k == "indoor" ) v.m_indoor = l.argNum( 0, 1 ) != 0;
         else if ( k == "music" ) v.m_music = l.arg( 0 );
         else if ( k == "ambience" ) v.m_ambience = l.arg( 0 );
         else if ( k != "title" && k != "title_en" && k != "desc" && k != "desc_en" && k != "league" )
@@ -391,7 +392,7 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
         else if ( k == "piece" ) t.m_piece = l.argNum( 0, 1 ) != 0;
         else if ( k == "pickup" || k == "hazard" || k == "obstacle" || k == "patch" || k == "prop" || k == "row" ||
                   k == "place" || k == "lamps" || k == "bridge" || k == "train" || k == "drawbridge" || k == "rockfall" ||
-                  k == "gate" )
+                  k == "gate" || k == "plane" || k == "blast" || k == "blackout" )
             t.m_items.push_back( { k, l.arg( 0 ), l } );
         else if ( k == "weather" )
         {
