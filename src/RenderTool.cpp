@@ -5,6 +5,7 @@
  *        (G:/Tools/Games/GPU_BELEGT.txt).
  * @author Rene Weller
  */
+#include "Career.h"
 #include "People.h"
 #include "Render.h"
 #include "Tools.h"
@@ -172,7 +173,9 @@ int toolShot( const Options &opt )
     World                 world;
     std::vector<CarSetup> field = testField( opt.value( "--car" ) );
     for ( CarSetup &s : field ) s.m_hpShare = opt.num( "--hurt", 1.0f );   // every car this damaged from the start
-    world.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, 2, 11 );
+    std::string mode = opt.value( "--mode" ), weapon = opt.value( "--weapon" );
+    if ( mode == "heist" ) field.insert( field.begin(), moneyTruck() );
+    world.init( t, field, t.m_arena ? ModeE::DERBY : mode == "heist" ? ModeE::HEIST : mode == "last" ? ModeE::LAST : ModeE::RACE, 2, 11 );
     float seconds = opt.num( "--time", 6.0f );
     std::vector<CarInput> none( field.size() );
     for ( int k = 0; k < (int)( seconds * 60 ); ++k )
@@ -187,14 +190,60 @@ int toolShot( const Options &opt )
                     world.hurt( i, c.m_maxHp * ( i == 0 ? 0.2f : 0.03f * ( i + 1 ) ),
                                 add( c.m_pos, mul( headingDir( n * 0.785f + i ), 2.0f ) ) );
             }
+        // --mode heist: the money truck hit hard, its sacks fly.
+        if ( world.m_truck >= 0 && k == (int)( ( seconds - 0.9f ) * 60 ) )
+            for ( int n = 0; n < 5; ++n ) world.hurt( world.m_truck, world.m_cars[(size_t)world.m_truck].m_maxHp * 0.08f, world.m_cars[(size_t)world.m_truck].m_pos );
+        // --weapon harpoon|wreath|coffin: the leader and a car set behind it, the gear at work between them.
+        if ( !weapon.empty() && k == (int)( ( seconds - 0.7f ) * 60 ) && world.m_cars.size() > 1 )
+        {
+            int  lead = world.m_leader, tail = lead == 0 ? 1 : 0;
+            Car &a = world.m_cars[(size_t)lead], &b = world.m_cars[(size_t)tail];
+            b.m_pos = t.pointAt( t.wrap( a.m_s - 15.0f ), t.locate( a.m_pos, a.m_hint ).m_lat );
+            b.m_hint = -1;
+            b.m_head = a.m_head;
+            b.m_vel = a.m_vel;
+            b.m_front[0] = 0;
+            b.m_front[(int)( weapon == "harpoon" ? FrontE::HARPOON : FrontE::WREATH )] = 2;
+            b.m_frontSel = (int)( weapon == "harpoon" ? FrontE::HARPOON : FrontE::WREATH );
+            if ( weapon == "harpoon" )
+            {
+                Rope rope;
+                rope.m_from = tail;
+                rope.m_to = lead;
+                rope.m_life = 5.0f;
+                rope.m_rest = 12.0f;
+                world.m_ropes.push_back( rope );
+            }
+            else if ( weapon == "wreath" ) a.m_bomb = 2.6f;
+            else
+            {
+                Hazard z;
+                z.m_kind = Hazard::COFFIN;
+                z.m_owner = lead;
+                z.m_pos = sub( a.m_pos, mul( a.fwd(), 4.0f ) );
+                z.m_dir = mul( a.fwd(), -1.0f );
+                z.m_vel = mul( z.m_dir, 6.0f );
+                z.m_hint = a.m_hint;
+                z.m_life = 9.0f;
+                z.m_r = 0.9f;
+                world.m_hazards.push_back( z );
+            }
+        }
         r.events( world );
         r.update( world, Dt );
     }
     View v;
+    // --free YAW TILT: the photo mode's camera (degrees).
+    if ( opt.has( "--free" ) )
+    {
+        v.m_free = true;
+        v.m_yaw = opt.num( "--free", 0 ) * Deg;
+        v.m_tilt = (float)std::atof( opt.value2( "--free", "55" ).c_str() );
+    }
     if ( opt.has( "--at" ) )
         v.m_focus = t.pointAt( opt.num( "--at", 0 ), 0 );
     else
-        v.m_focus = world.m_cars[world.m_leader].m_pos;
+        v.m_focus = world.m_cars[(size_t)( world.m_truck >= 0 ? world.m_truck : world.m_leader )].m_pos;
     v.m_height = opt.num( "--height", 80.0f );
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).
     if ( opt.has( "--near" ) )
@@ -219,7 +268,8 @@ int toolShot( const Options &opt )
         for ( size_t i = 0; i < world.m_cars.size(); ++i )
             if ( dist2( world.m_cars[i].m_pos, v.m_focus ) < dist2( world.m_cars[near].m_pos, v.m_focus ) ) near = i;
         Car &c = world.m_cars[near];
-        c.m_wrecked = true;
+        c.m_wrecked = world.m_mode != ModeE::LAST;
+        c.m_collected = !c.m_wrecked;
         c.m_wreckTime = World::TowAfter + 1.0f;
         c.m_tow = opt.num( "--tow", 3.0f );
         c.m_towAt = c.m_pos;
