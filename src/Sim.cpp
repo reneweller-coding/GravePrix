@@ -185,6 +185,7 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     m_moverCycle.clear();
     m_pieces.clear();
     m_ice.assign( track.m_ice.size(), Ice() );
+    m_breaks.assign( mode == ModeE::TRIAL ? 0 : track.m_breaks.size(), Break() );   // against the clock every way is open
     m_rockets.clear();
     m_hazards.clear();
     m_pickups.clear();
@@ -482,6 +483,7 @@ void World::stepCar( int i, const CarInput &inRaw )
         physics( c, in, Dt * 0.5f );
         walls( c, i );
         obstacles( c, i );
+        breakThrough( c, i );
     }
     vertical( i );
     weapons( i, in );
@@ -1464,6 +1466,12 @@ void World::bullets()
                     gone = true;
                     explode( h.m_pos, h.m_radius, h.m_damage, b.m_owner );
                 }
+        if ( !gone && !m_breaks.empty() && hitPanel( to, b.m_damage, b.m_owner, b.m_vel ) )
+        {
+            gone = true;
+            if ( b.m_kind != 1 ) event( EvE::RICOCHET, b.m_owner, to );
+            if ( b.m_kind == 2 ) explode( to, 2.5f, b.m_damage * 0.3f, b.m_owner );
+        }
         if ( !gone )
         {
             Vector2 push;
@@ -1517,6 +1525,7 @@ void World::rockets()
         if ( !boom && m_track->outside( r.m_pos, push ) > 0.3f ) boom = true;
         for ( const ObstacleSpot &o : m_track->m_obstacles )
             if ( !boom && dist2( o.m_pos, r.m_pos ) < o.m_r * o.m_r ) boom = true;
+        if ( !boom && !m_breaks.empty() ) boom = hitPanel( r.m_pos, 20.0f, r.m_owner, r.m_vel );
         if ( !boom ) continue;
         r.m_life = -100;
         if ( r.m_kind == FrontE::ROCKET ) explode( r.m_pos, r.m_radius, r.m_damage, r.m_owner );
@@ -2051,6 +2060,7 @@ void World::explode( Vector2 at, float radius, float dmg, int by )
         if ( float d = len( sub( m_track->m_ice[k].m_pos, at ) ) - m_track->m_ice[k].m_r; d < radius && !m_ice[k].m_open )
             m_ice[k].m_load += 0.65f * std::min( 1.0f, dmg / 40.0f );
     event( EvE::EXPLODE, by, at, radius );
+    if ( !m_breaks.empty() ) blastPanels( at, radius * 0.8f, by );
     for ( size_t k = 0; k < m_cars.size(); ++k )
     {
         Car  &c = m_cars[k];

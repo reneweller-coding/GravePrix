@@ -196,6 +196,20 @@ int toolShot( const Options &opt )
     for ( int k = 0; k < (int)( seconds * 60 ); ++k )
     {
         world.step( none );
+        // --bust SECONDS: that long before the picture the first car drives at the wall of --spot break|roof|across.
+        if ( opt.has( "--bust" ) && k == (int)( ( seconds - opt.num( "--bust", 1.0f ) ) * 60 ) )
+            for ( const BreakSpot &b : t.m_breaks )
+                if ( std::string kind = opt.value( "--spot" ); ( kind == "break" && !b.m_across ) || ( kind == "across" && b.m_across ) || ( kind == "roof" && b.m_roof ) )
+                {
+                    Car    &c = world.m_cars[0];
+                    Vector2 mid = b.m_roof ? b.m_pos : add( b.m_pos, mul( perp( b.m_dir ), 1.3f - b.m_lat ) );
+                    c.m_pos = sub( mid, mul( b.m_dir, b.m_roof ? 20.0f : 13.0f ) );
+                    c.m_head = headingOf( b.m_dir );
+                    c.m_vel = mul( b.m_dir, 25.0f );
+                    c.m_yaw = 0;
+                    c.m_hint = t.locate( c.m_pos, -1 ).m_i;
+                    break;
+                }
         // --smash SECONDS: that long before the picture the leading cars are hit hard from all sides, the first wrecked.
         if ( opt.has( "--smash" ) && k == (int)( ( seconds - opt.num( "--smash", 0.6f ) ) * 60 ) )
             for ( int i = 0; i < 4 && i < (int)world.m_cars.size(); ++i )
@@ -287,6 +301,12 @@ int toolShot( const Options &opt )
         std::string kind = opt.value( "--spot" );
         for ( const MoverSpot &m : t.m_movers )
             if ( m.m_kind == kind ) v.m_focus = m.m_pos;
+        for ( const BreakSpot &b : t.m_breaks )
+            if ( ( kind == "break" && !b.m_across ) || ( kind == "across" && b.m_across ) || ( kind == "roof" && b.m_roof ) )
+            {
+                v.m_focus = b.m_pos;
+                break;
+            }
         float most = -1.0f;
         for ( size_t k = 0; k < world.m_ice.size() && kind == "ice"; ++k )
             if ( float is = world.m_ice[k].m_open ? 2.0f : world.m_ice[k].m_load; is > most )

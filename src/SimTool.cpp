@@ -65,7 +65,7 @@ struct SimResult
 };
 
 ModeE  g_mode = ModeE::RACE;   ///< --mode last|heist: the tracks (not the arenas) in that mode
-int    g_place[5] = {};        ///< what the places did: planes, engine blasts, power cuts, ice broken, cars in the water
+int    g_place[8] = {};        ///< what the places did: planes, engine blasts, power cuts, ice broken, cars in the water, panels, rows opened, roofs
 int    g_heist[4] = {};        ///< --mode heist: sacks lost by the truck, sacks caught, trucks cracked, the winners' sacks
 int    g_assist = 0;       ///< --assist [LEVEL]: every car with the driving assist (1 when no level is given)
 float  g_hands = 0.0f;     ///< --hands: every car driven by a person's hands (World::hands)
@@ -138,6 +138,14 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
             r.m_walls += e.m_type == EvE::WALL ? 1 : 0;   // hits hard enough to hurt (above 7 m/s)
             r.m_jumps += e.m_type == EvE::JUMP && e.m_kind == 0 ? 1 : 0;
             if ( e.m_type == EvE::PLANE ) ++g_place[0];
+            if ( e.m_type == EvE::BREAK )
+            {
+                ++g_place[e.m_power > 1.5f ? 7 : 5];
+                if ( e.m_power == 1.0f ) ++g_place[6];
+                if ( verbose && e.m_power > 0 )
+                    printf( "  %6.1fs %s breaks %s at s=%.0f\n", w.m_time, e.m_car >= 0 ? w.m_cars[e.m_car].m_setup.m_driver.c_str() : "a blast",
+                            t.m_breaks[(size_t)e.m_other].m_model.c_str(), t.m_breaks[(size_t)e.m_other].m_s );
+            }
             if ( e.m_type == EvE::BLAST ) ++g_place[1];
             if ( e.m_type == EvE::BLACKOUT ) ++g_place[2];
             if ( e.m_type == EvE::ICE && e.m_kind > 0 ) ++g_place[e.m_kind == 2 ? 4 : 3];
@@ -278,8 +286,8 @@ int toolSim( const Options &opt )
     if ( names.size() > 1 )
         if ( g_mode == ModeE::HEIST )
             printf( "heist: sacks lost %d caught %d, trucks cracked %d, winners' sacks %d\n", g_heist[0], g_heist[1], g_heist[2], g_heist[3] );
-        printf( "places: planes %d, blasts %d, power cuts %d, ice broken %d, cars in the water %d\n", g_place[0], g_place[1], g_place[2],
-                g_place[3], g_place[4] );
+        printf( "places: planes %d, blasts %d, power cuts %d, ice broken %d, cars in the water %d, panels %d, rows %d, roofs %d\n", g_place[0], g_place[1], g_place[2],
+                g_place[3], g_place[4], g_place[5], g_place[6], g_place[7] );
         printf( "gear: harpoons %d hooked %d, wreaths %d stuck %d handed on %d, coffins %d hit %d missed %d\n", g_gear[0], g_gear[1], g_gear[2],
                 g_gear[3], g_gear[4], g_gear[5], g_gear[6], g_gear[7] );
         printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d, side ways on %d tracks taken %d times, %d ramps, %d leaps, %d tracks with something that breaks\n",

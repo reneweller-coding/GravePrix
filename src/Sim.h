@@ -189,6 +189,7 @@ struct Car
     int   m_wreckedBy = -1;
     float m_moverHit = -100.0f;      ///< when a train last threw it
     float m_dunk = 0.0f;           ///< seconds it still sinks in a hole in the ice (0: not in one)
+    float m_brokeAt = -10.0f;      ///< when it last drove through a wall
     float m_blown = 0.0f;          ///< 0..1: in an engine's jet (pictures, rumble)
     bool  m_under = false;         ///< under a taxiing plane's belly
     int   m_partsLost = 0;         ///< how many panels came off so far
@@ -298,6 +299,7 @@ enum class EvE : int
     PLANE,     ///< m_kind 0 its engines wake, 1 it rolls (the airport)
     BLAST,     ///< m_kind 0 an engine on its stand spools up, 1 it blows
     BLACKOUT,  ///< m_kind 0 the light flickers, 1 it is dark, 2 it is back (the underground)
+    BREAK,     ///< a panel bursts: m_kind what it is made of (BreakSpot::MatE), m_other which, m_power 1 the first of its row, 2 a roof
     ICE,       ///< m_kind 0 a crack (m_car which place), 1 it breaks, 2 m_car goes in; m_power how wide
     LOOT,      ///< m_kind 0 a sack falls off the truck, 1 m_car takes one, 2 the truck is cracked, 3 it is home safe
     COUNT
@@ -306,7 +308,7 @@ enum class EvE : int
 /** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
 enum class StyleE : int
 {
-    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, UNDER, COUNT
+    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, UNDER, THROUGH, COUNT
 };
 
 /** @brief A small thing from the shoulders (Track::m_loose): standing, knocked flying, lying. */
@@ -337,6 +339,15 @@ struct Ice
     float m_load = 0.0f;    ///< 0..1: how much it has carried
     bool  m_open = false;   ///< a hole
     float m_t = 0.0f;       ///< seconds since
+};
+
+/** @brief A panel that cars drive through (Track::m_breaks). */
+struct Break
+{
+    float   m_hp = 0.0f;             ///< the damage it has taken
+    bool    m_gone = false;
+    float   m_at = 0.0f;             ///< when it burst
+    Vector2 m_vel = { 0, 0 };        ///< what burst it was this fast
 };
 
 /** @brief How far a track's large thing is with breaking. */
@@ -431,6 +442,8 @@ public:
     float lightsOut( float ahead = 0.0f ) const;
     /** @return where to drive instead of a lane that leads into a hole in the ice */
     float holeLane( float s, float lat, float half ) const;
+    /** @return whether the gate across a side way still stands (Breaks.cpp) */
+    bool cutShut( int cut ) const;
 
     /** @return where a passing train's front is, metres along the crossing from the road's centre */
     float trainFront( const MoverSpot &m ) const;
@@ -506,6 +519,7 @@ public:
     std::vector<Barrel>   m_barrels;
     std::vector<Rock>     m_rocks;               ///< from rockfalls: falling (age < 0) or lying on the road
     std::vector<Piece>    m_pieces;              ///< what breaks, one per Track::m_pieces
+    std::vector<Break>    m_breaks;              ///< the walls to drive through, one per Track::m_breaks
     std::vector<Ice>      m_ice;                 ///< the lake's thin places, one per Track::m_ice
     bool                  m_noPieces = false;    ///< nothing breaks (lessons)
     std::vector<Loose>    m_loose;               ///< the shoulders' small things
@@ -544,6 +558,10 @@ private:
     void pickups();
     void movers();
     void venueThings();   ///< planes, engines, the ice, the light (Places.cpp)
+    void breakThrough( Car &c, int i );
+    void burst( int k, int by, Vector2 vel );
+    bool hitPanel( Vector2 at, float dmg, int by, Vector2 way );
+    void blastPanels( Vector2 at, float radius, int by );
     void ice();
     void blow( Vector2 from, Vector2 dir, float wide, float force );   ///< an engine's jet (m/s²)
     void pieces();

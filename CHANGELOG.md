@@ -8,6 +8,9 @@ Eight more ideas:
   headlights, and now and then the power fails. The *frozen lake*: the ice cracks where the field drives most, breaks,
   and the holes stay. The *airport*: planes taxi across the runway, their engines blow cars off the line, and the bold
   drive under the belly.
+- **Walls to drive through:** gates, sheds, barns, greenhouses and tents now stand on many side ways, and on some tracks
+  a hoarding right across the road. Drive fast enough and they burst into boards, bricks and glass that stay where they
+  fall. Whoever makes the hole opens the shortcut for everybody, so choose your moment.
 
 Eight ideas for more weight, more light and a track that does not stay the same:
 

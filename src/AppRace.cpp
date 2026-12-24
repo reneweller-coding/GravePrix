@@ -141,7 +141,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     if ( !m_track.build( *def, g_data.venue( def->m_venue ), reverse, false, e, w ) ) return;
     if ( mode != ModeE::DERBY ) m_track.m_laps = std::max( 1, laps );
     m_trackName = track;
-    m_saidTrain = m_saidBridge = false;
+    m_saidTrain = m_saidBridge = m_saidOpen = false;
     m_trackReverse = reverse;
     m_dayRuns = dayRuns;
     m_field = field;
@@ -1033,6 +1033,30 @@ void App::raceEvents()
             }
             else if ( e.m_kind == 2 ) m_audio.play( SfxE::POWER_UP, 0, 0.7f );
             break;
+        case EvE::BREAK:
+        {
+            // A wall bursts: by what it is made of; the roof over it a little later and lower.
+            static const SfxE  sound[] = { SfxE::WOOD_BREAK, SfxE::BRICK_BREAK, SfxE::WOOD_BREAK, SfxE::METAL_CRUNCH, SfxE::GLASS, SfxE::ICE_BREAK, SfxE::WOOD_BREAK };
+            static const float loud[] = { 0.9f, 1.0f, 0.35f, 0.9f, 1.0f, 0.8f, 0.5f }, pitch[] = { 1.0f, 1.0f, 1.7f, 1.0f, 1.0f, 1.35f, 1.5f };
+            int  mat = std::clamp( e.m_kind, 0, 6 );
+            bool roof = e.m_power > 1.5f;
+            play( sound[mat], e.m_pos, loud[mat] * ( roof ? 0.8f : 1.0f ), pitch[mat] * ( roof ? 0.75f : 0.92f + GetRandomValue( 0, 16 ) / 100.0f ) );
+            if ( mine )
+            {
+                m_shake += mat == 2 || mat == 6 ? 0.15f : mat == 1 ? 0.7f : 0.4f;
+                m_rumbleLow += mat == 1 ? 0.9f : mat == 2 ? 0.1f : 0.5f;
+                m_rumbleHigh += 0.3f;
+            }
+            // Whoever opens a side way opens it for all.
+            const BreakSpot &p = m_track.m_breaks[(size_t)e.m_other];
+            if ( e.m_power == 1.0f && p.m_cut >= 0 && p.m_house < 0 && e.m_car >= 0 && !m_saidOpen )
+            {
+                m_saidOpen = true;
+                m_feed.push_back( { tf( T( "%s reißt den Weg frei: Abkürzung offen!" ), m_world.m_cars[(size_t)e.m_car].m_setup.m_driver.c_str() ), 6.0f } );
+                if ( len( sub( e.m_pos, me.m_pos ) ) < 200 ) speak( "wall" );
+            }
+            break;
+        }
         case EvE::ICE:
             if ( e.m_kind == 0 ) play( SfxE::ICE_CRACK, e.m_pos, 0.9f, 0.9f + GetRandomValue( 0, 20 ) / 100.0f );
             else if ( e.m_kind == 1 )
@@ -1211,7 +1235,7 @@ void App::raceEvents()
             if ( mine )
             {
                 static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
-                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch" };
+                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch", "Mit dem Kopf durch die Wand" };
                 StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
                 Trick  tr;
                 tr.m_time = 2.2f;
@@ -1595,7 +1619,7 @@ void App::miniMap( Rectangle box )
         DrawLineEx( P( a.m_pos ), P( c.m_pos ), std::max( 3.0f, a.m_half * 2 * sc ), { 200, 190, 178, 235 } );
     }
     for ( const Shortcut &c : m_track.m_cuts )
-        for ( size_t i = 0; i + 2 < c.m_p.size(); i += 2 )
+        for ( size_t i = 0; i + 2 < c.m_p.size(); i += m_world.cutShut( 0 ) ? 4 : 2 )   // dashed as long as its gate stands
             DrawLineEx( P( c.m_p[i] ), P( c.m_p[i + 2] ), std::max( 1.5f, c.m_half * sc ), { 226, 180, 40, 220 } );
     DrawCircleV( P( m_track.m_s[0].m_pos ), 4 * k, WHITE );
     for ( size_t i = 0; i < m_world.m_cars.size(); ++i )
@@ -1721,7 +1745,7 @@ void App::raceHudPanels()
             DrawLineEx( P( a.m_pos ), P( c.m_pos ), std::max( 2.0f, a.m_half * 2 * sc ), { 150, 140, 130, 200 } );
         }
         for ( const Shortcut &c : m_track.m_cuts )   // the side way
-            for ( size_t i = 0; i + 2 < c.m_p.size(); i += 2 )
+            for ( size_t i = 0; i + 2 < c.m_p.size(); i += m_world.cutShut( 0 ) ? 4 : 2 )
                 DrawLineEx( P( c.m_p[i] ), P( c.m_p[i + 2] ), std::max( 1.5f, c.m_half * sc ), { 226, 180, 40, 200 } );
         Vector2 s0 = P( m_track.m_s[0].m_pos );
         DrawCircleV( s0, 4 * k, WHITE );

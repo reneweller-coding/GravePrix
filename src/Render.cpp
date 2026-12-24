@@ -3441,7 +3441,7 @@ void Renderer::throwPanel( const Car &c, int panel )
     d.m_air = 2.0f * up / 18.0f;
     d.m_flips = ( m_rng.chance( 0.5f ) ? 1.0f : -1.0f ) * ( panel == 2 ? 2.0f : 1.0f );
     d.m_rest = panel == 3 ? -1.5708f : panel == 4 ? 1.5708f : 0.0f;   // a door ends up on its flat side
-    if ( m_debris.size() > 60 ) m_debris.erase( m_debris.begin() );
+    trimDebris();
     m_debris.push_back( d );
     puff( { at.x, 0.9f, at.y }, 7, 6.0f, 0.3f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.4f, T_SPARK, true );
 }
@@ -3465,7 +3465,7 @@ void Renderer::throwWheel( const Car &c, int corner )
         d.m_rot = h;
         d.m_vel = { headingDir( h ).x * v, 2.5f, headingDir( h ).y * v };
         d.m_spin = m_rng.range( -0.5f, 0.5f );
-        if ( m_debris.size() > 60 ) m_debris.erase( m_debris.begin() );
+        trimDebris();
         m_debris.push_back( d );
         return;
     }
@@ -3522,7 +3522,7 @@ void Renderer::ageDebris( const World &w, float dt )
                     d.m_rot = headingOf( { d.m_vel.x, d.m_vel.z } );
                     d.m_spin *= 0.2f;
                 }
-                puff( { d.m_pos.x, 0.3f, d.m_pos.z }, 3, 4.0f, 0.25f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.3f, T_SPARK, true );
+                if ( !d.m_tumble ) puff( { d.m_pos.x, 0.3f, d.m_pos.z }, 3, 4.0f, 0.25f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.3f, T_SPARK, true );
                 break;
             }
         if ( d.m_pos.y > floor || d.m_vel.y > 0 || wheel )
@@ -3604,7 +3604,10 @@ void Renderer::drawDebris( bool shadow )
         }
         const ModelMesh &dm = modelOf( d.m_model );
         if ( !shadow ) setVec4( g.m_lit, "tint", { d.m_paint.r / 255.0f * 1.4f, d.m_paint.g / 255.0f * 1.4f, d.m_paint.b / 255.0f * 1.4f, 0 } );
-        if ( dm.m_hasBase ) DrawMesh( dm.m_base, lit, place( { d.m_pos.x, d.m_pos.z }, d.m_rot, d.m_pos.y - 0.04f ) );
+        if ( !dm.m_hasBase ) continue;
+        Matrix xf = place( { d.m_pos.x, d.m_pos.z }, d.m_rot, d.m_pos.y - 0.04f );
+        if ( d.m_tumble && d.m_age < d.m_air && !d.m_kicked ) xf = MatrixMultiply( MatrixRotateX( d.m_flips * 2.0f * Pi * d.m_age / d.m_air ), xf );
+        DrawMesh( dm.m_base, lit, xf );
     }
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
 }
@@ -3702,6 +3705,9 @@ void Renderer::events( const World &w )
         }
         case EvE::ICE:
             iceEvent( e, w );
+            break;
+        case EvE::BREAK:
+            breakEvent( e, w );
             break;
         case EvE::ROCK:
             if ( e.m_kind == 1 )
@@ -5061,6 +5067,7 @@ void Renderer::drawScene( const World &w, bool shadow )
         }
     }
     drawFloes( w, lit );
+    drawBreaks( w, lit, shadow );
     for ( const Barrel &b : w.m_barrels )
         if ( !b.m_gone )
         {

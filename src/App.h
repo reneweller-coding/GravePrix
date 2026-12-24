@@ -110,7 +110,7 @@ private:
     void  musicHeat( float dt );
     bool  m_hot = false;
     float m_closeTime = 0.0f, m_lastQuip = -10.0f;
-    bool m_saidTrain = false, m_saidBridge = false;
+    bool m_saidTrain = false, m_saidBridge = false, m_saidOpen = false;
     std::map<std::string, Texture2D> m_photos;   ///< the tabloid's pictures, loaded when first shown
     const Texture2D *photo( const std::string &event, uint32_t pick );
 

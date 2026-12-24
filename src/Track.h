@@ -147,6 +147,17 @@ struct PieceSpot
     float fallTime() const;
 };
 
+/** @brief A panel a car can drive through: part of a gate, a shed's wall, a hoarding across the road (Breaks.cpp). */
+struct BreakSpot
+{
+    enum MatE : int { WOOD, BRICK, CLOTH, METAL, GLASS, ICE, HEDGE } m_mat = WOOD;
+    std::string m_model, m_rest;                         ///< standing, and what is left of it
+    Vector2     m_pos = { 0, 0 }, m_dir = { 0, -1 };     ///< its middle, the way through it
+    float       m_lat = 0.0f, m_w = 2.6f, m_s = 0.0f;    ///< metres from its row's middle, its width, where along the lap
+    int         m_cut = -1, m_wall = 0, m_house = -1;    ///< which side way it shuts, its row, its building
+    bool        m_roof = false, m_across = false;        ///< a building's roof; part of a row across the road
+};
+
 /** @brief A patch of another surface on the road. */
 struct PatchSpot
 {
@@ -297,6 +308,7 @@ public:
     std::vector<RampSpot>     m_ramps;
     std::vector<PieceSpot>    m_pieces;         ///< what breaks during a race (at most one a track)
     std::vector<IceSpot>      m_ice;            ///< the lake's thin places
+    std::vector<BreakSpot>    m_breaks;         ///< what cars drive through
     std::vector<GateSpot>     m_gates;          ///< the driving school's slalom gates (their cones are in m_loose)
     std::vector<Vector2>      m_problems;       ///< where the checks found something (drawn on the map)
     int                       m_crossings = 0;
@@ -319,6 +331,7 @@ private:
     void findRamps();
     void findPiece( const Catalog &cat );
     void findIce();       ///< the lake's thin places (Places.cpp)
+    void findBreaks();    ///< gates, sheds and hoardings (Breaks.cpp)
     void clearMovers();   ///< the way of a plane, an engine's stand (Places.cpp)
     void dressShortcuts( const Catalog &cat );
     float outsideCuts( Vector2 p, Vector2 &nearest ) const;   ///< metres outside every side way

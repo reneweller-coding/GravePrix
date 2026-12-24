@@ -170,6 +170,88 @@ void Renderer::iceEvent( const Event &e, const World &w )
     puff( p, 10, 3.0f, 1.8f, { 225, 236, 244, 130 }, { 225, 236, 244, 0 }, 1.6f, TexSmoke, false );
 }
 
+void Renderer::drawBreaks( const World &w, const Material &mat, bool shadow )
+{
+    const Track &t = *w.m_track;
+    float        reach = m_view.m_height * 1.35f + 34.0f;
+    for ( size_t k = 0; k < w.m_breaks.size(); ++k )
+    {
+        const BreakSpot &p = t.m_breaks[k];
+        if ( dist2( p.m_pos, m_view.m_focus ) > reach * reach ) continue;
+        bool gone = w.m_breaks[k].m_gone;
+        if ( gone && ( p.m_roof || shadow ) ) continue;
+        Matrix xf = at( p.m_pos, headingOf( p.m_dir ) );
+        if ( !p.m_roof ) xf = MatrixMultiply( MatrixScale( p.m_w / 2.6f, 1.0f, 1.0f ), xf );
+        drawModel( gone ? p.m_rest : p.m_model, xf, mat );
+    }
+}
+
+void Renderer::trimDebris()
+{
+    size_t most = m_quality >= 2 ? 150 : m_quality == 1 ? 110 : 60;
+    if ( m_debris.size() > most ) m_debris.erase( m_debris.begin() );
+}
+
+void Renderer::breakEvent( const Event &e, const World &w )
+{
+    if ( e.m_other < 0 || e.m_other >= (int)w.m_breaks.size() ) return;
+    const BreakSpot &p = w.m_track->m_breaks[(size_t)e.m_other];
+    Vector2          v = w.m_breaks[(size_t)e.m_other].m_vel;
+    /** @brief What flies off a panel of each material, and the colour of its dust. */
+    struct Bits
+    {
+        const char *m_a, *m_b;
+        int         m_n;
+        Color       m_dust;
+    };
+    static const Bits bits[] = { { "chk_plank", "chk_plank_b", 6, { 176, 150, 116, 120 } },   { "chk_brick", "chk_brick_b", 7, { 178, 150, 132, 200 } },
+                                 { "chk_cloth", "chk_cloth", 2, { 200, 190, 170, 60 } },      { "chk_sheet", "chk_sheet", 3, { 150, 140, 130, 90 } },
+                                 { "chk_glass", "chk_glass", 5, { 210, 230, 226, 60 } },      { "chk_ice", "chk_ice", 6, { 225, 238, 248, 180 } },
+                                 { "chk_leaf", "chk_leaf", 5, { 90, 110, 70, 90 } } };
+    Bits b = bits[(int)p.m_mat];
+    if ( p.m_model.find( "stone" ) != std::string::npos || p.m_model.find( "tile" ) != std::string::npos ) b.m_a = "chk_stone";
+    if ( p.m_model.find( "dark" ) != std::string::npos || p.m_model.find( "mourn" ) != std::string::npos ) b.m_a = b.m_b = "chk_cloth_dark";
+    float reach = 0.5f, high = 1.4f;
+    if ( p.m_roof )
+    {
+        // The whole roof: beams and slabs, thrown up and forwards.
+        bool light = p.m_mat == BreakSpot::CLOTH;
+        bool grey = p.m_mat == BreakSpot::METAL || p.m_mat == BreakSpot::BRICK;
+        if ( !light ) b.m_a = "chk_beam";
+        if ( !light && p.m_mat != BreakSpot::GLASS ) b.m_b = grey ? "chk_roof_grey" : "chk_roof";
+        b.m_n = light ? 12 : 16;
+        reach = 4.0f;
+        high = 3.2f;
+    }
+    if ( m_quality == 0 ) b.m_n = ( b.m_n + 1 ) / 2;
+    float   sp = len( v );
+    Vector2 across = perp( p.m_dir );
+    for ( int k = 0; k < b.m_n; ++k )
+    {
+        Debris d;
+        d.m_model = k % 2 ? b.m_b : b.m_a;
+        float x = m_rng.range( -1.0f, 1.0f ) * ( p.m_roof ? 4.8f : p.m_w * 0.45f ), z = m_rng.range( -reach, reach ) * ( p.m_roof ? 0.9f : 0.3f );
+        d.m_pos = { p.m_pos.x + across.x * x + p.m_dir.x * z, m_rng.range( 0.5f, 1.0f ) * high, p.m_pos.y + across.y * x + p.m_dir.y * z };
+        float push = m_rng.range( 0.15f, 0.75f ), up = m_rng.range( 2.0f, 5.5f ) * ( p.m_roof ? 1.25f : 1.0f );
+        d.m_vel = { v.x * push + across.x * x * 1.6f + m_rng.range( -2.0f, 2.0f ), up, v.y * push + across.y * x * 1.6f + m_rng.range( -2.0f, 2.0f ) };
+        d.m_rot = m_rng.range( 0.0f, 2 * PI );
+        d.m_spin = m_rng.range( -7.0f, 7.0f );
+        d.m_tumble = true;
+        // In the air until it falls on the ground (gravity 18, as in ageDebris).
+        d.m_air = ( up + std::sqrt( up * up + 36.0f * d.m_pos.y ) ) / 18.0f;
+        d.m_flips = (float)m_rng.range( 1, 3 ) * ( k % 2 ? 1.0f : -1.0f );
+        d.m_paint = { 182, 182, 182, 255 };
+        trimDebris();
+        m_debris.push_back( d );
+    }
+    Color   clear = { b.m_dust.r, b.m_dust.g, b.m_dust.b, 0 };
+    Vector3 c = { p.m_pos.x + v.x * 0.04f, 0.9f, p.m_pos.y + v.y * 0.04f };
+    puff( c, p.m_roof ? 22 : 6, p.m_roof ? 6.0f : 3.0f + sp * 0.06f, p.m_roof ? 2.0f : 1.2f, b.m_dust, clear, 1.5f, TexSmoke, false );
+    Color chips = { b.m_dust.r, b.m_dust.g, b.m_dust.b, 235 };
+    puff( c, p.m_roof ? 26 : 12, 5.0f + sp * 0.12f, 0.16f, chips, clear, 0.8f, TexChip, false );
+    if ( p.m_mat == BreakSpot::BRICK && !p.m_roof ) m_waves.push_back( { { c.x, 0.5f, c.z }, 2.5f, 0.0f, 0.3f } );
+}
+
 void Renderer::placeParticles( const World &w, float dt )
 {
     const Track &t = *w.m_track;

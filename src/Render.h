@@ -321,7 +321,7 @@ private:
         float         m_air = 0.5f, m_flips = 1.0f, m_rest = 0.0f;   ///< seconds in the air, turns over, the roll it ends with
         Vector2       m_wheel = { 0.2f, 0.33f };                     ///< a wheel's width and radius
         float         m_roll = 0.0f, m_fall = 0.0f;                  ///< how far it rolled (radians), tipped over (0..1)
-        bool          m_slide = false, m_kicked = false;
+        bool          m_slide = false, m_kicked = false, m_tumble = false;
     };
     std::vector<Debris> m_debris;   ///< parts that came off the cars: thrown, then lying on the road
     /** @brief A car's panel as a mesh of its own. */
@@ -337,6 +337,7 @@ private:
     static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
     const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
     void           throwPanel( const Car &c, int panel );
+    void           trimDebris();   ///< room for one more: the oldest goes
     void           ageDebris( const World &w, float dt );
     void           drawDebris( bool shadow );
     // What is painted on the road.
@@ -437,6 +438,8 @@ private:
     void drawPlane( const World &w, const MoverSpot &m, const Material &mat );   ///< a plane on its way, an engine on its stand
     void drawFloes( const World &w, const Material &mat );
     void iceEvent( const Event &e, const World &w );
+    void drawBreaks( const World &w, const Material &mat, bool shadow );   ///< walls, sheds and hoardings, and what is left of them
+    void breakEvent( const Event &e, const World &w );                     ///< one bursts: boards, bricks, dust
     void drawModel( const std::string &name, Matrix xf, const Material &mat );   ///< a model by its name
     void addLight( Vector3 p, Color c, float r, float power );           ///< a light of this picture, while there is room
     float                m_lightsOut = 0.0f;   ///< 0..1: the lamps are off (World::lightsOut)

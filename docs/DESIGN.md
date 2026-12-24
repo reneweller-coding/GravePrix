@@ -926,6 +926,33 @@ the two `#free` straights of each path so that it closes.
 `track` lines: `plane at=.. period=.. offset=.. reach=..`, `blast at=.. side=left|right period=.. offset=..`,
 `blackout period=.. offset=.. len=..`. The picture tool looks at one with `--spot plane|blast|train|ice`.
 
+## Walls to drive through (`src/Breaks.cpp`)
+
+`Track::findBreaks` places them by itself, from the track's name (the same ones every race; none in lessons, arenas and
+against the clock):
+
+- three side ways in four are **shut** by a gate at each mouth, and where they run straight a **building** stands over
+  them (a shed, a barn, a greenhouse, a tent) whose roof hides what is inside until somebody drives in;
+- on about half the tracks a **hoarding** stands right across the road, once.
+
+Everything is a row of panels 2.6 m wide (`BreakSpot`, models `brk_*`, what is left `brk_*_rest`, the pieces `chk_*`,
+written by `work/props/v_breaks.py`). A car fast enough bursts the panels it meets and no others, so the hole is as wide
+as the car and stays. What it takes (at 1200 kg; heavier is easier), and costs:
+
+| | speed | speed lost | damage at 25 m/s |
+|---|---|---|---|
+| canvas | 1.5 m/s | 1.5 % | - |
+| glass, hedge | 3 | 3-5 % | 1.5, 0 |
+| boards | 5 | 4.5 % | 1 |
+| tin, wire | 8 | 8 % | 3 |
+| ice | 9 | 10 % | 4 |
+| bricks | 12 | 15 % | 7 (a ram takes two thirds of all damage off) |
+
+Slower cars are held, but every push counts; so do bullets (not through canvas) and explosions. The first through a gate
+earns `StyleE::THROUGH`. Drivers leave a shut side way alone unless they are heavy and hot-headed (`World::cutShut`);
+once it is open they use it as before. The map shows a shut way dashed. The picture tool: `--spot break|roof|across
+--bust SECONDS`.
+
 ## The day passes (`Renderer::passDay`)
 
 The race's progress (`World::progress`, its leader's) runs the light through five stations: golden evening, sun on the

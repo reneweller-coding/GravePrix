@@ -147,6 +147,8 @@ CarInput World::ai( int i )
         {
             a.m_cutAsked = true;
             a.m_cut = !( s_without & NO_CUTS ) && !calm && c.m_len < 5.3f && m_rng.chance( 0.35f + 0.5f * c.m_setup.m_aggression ) ? 0 : -1;
+            // A gate across it: only the heavy and hot-headed go through, the others wait until somebody has.
+            if ( a.m_cut >= 0 && cutShut( 0 ) && !m_rng.chance( clampf( ( c.m_mass - 900.0f ) / 1400.0f, 0.05f, 0.6f ) * ( 0.3f + temper ) ) ) a.m_cut = -1;
             if ( s_without & ALL_CUTS ) a.m_cut = 0;
         }
         if ( a.m_cut >= 0 )
