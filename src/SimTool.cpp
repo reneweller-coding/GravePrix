@@ -196,6 +196,9 @@ int toolSim( const Options &opt )
     std::string car = opt.value( "--car" );
     bool        noWeapons = opt.has( "--peaceful" );
     std::string mode = opt.value( "--mode", "" );
+    // --cuts always|never: every driver takes the side way every lap, or none does (what it is worth).
+    std::string cutsMode = opt.value( "--cuts", "" );
+    World::s_without |= cutsMode == "always" ? World::ALL_CUTS : cutsMode == "never" ? World::NO_CUTS : 0;
     g_mode = mode == "last" ? ModeE::LAST : mode == "heist" ? ModeE::HEIST : ModeE::RACE;
     g_assist = opt.has( "--assist" ) ? std::clamp( (int)opt.num( "--assist", 1.0f ), 0, 2 ) : 0;
     g_hands = (float)opt.num( "--hands", 0.0f );

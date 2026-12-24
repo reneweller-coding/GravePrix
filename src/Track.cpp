@@ -95,9 +95,9 @@ bool Track::build( const TrackDef &def, const VenueDef *venue, bool reverse, boo
     }
     for ( const TrackSample &t : m_s ) m_reach = std::max( m_reach, t.m_half + t.m_shoulder );
     buildGrid();
-    findShortcuts();
-    clipWalls();
     racingLine();
+    findShortcuts();   // weighs a side way against the line
+    clipWalls();
     check( warnings );
     place( def, g_data );
     findRamps();

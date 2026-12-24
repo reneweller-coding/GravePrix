@@ -194,11 +194,11 @@ int toolShot( const Options &opt )
         if ( world.m_truck >= 0 && k == (int)( ( seconds - 0.9f ) * 60 ) )
             for ( int n = 0; n < 5; ++n ) world.hurt( world.m_truck, world.m_cars[(size_t)world.m_truck].m_maxHp * 0.08f, world.m_cars[(size_t)world.m_truck].m_pos );
         // --weapon harpoon|wreath|coffin: the leader and a car set behind it, the gear at work between them.
-        if ( !weapon.empty() && k == (int)( ( seconds - 0.7f ) * 60 ) && world.m_cars.size() > 1 )
+        if ( !weapon.empty() && k == (int)( ( seconds - ( weapon == "coffin" ? 0.12f : 0.7f ) ) * 60 ) && world.m_cars.size() > 1 )
         {
             int  lead = world.m_leader, tail = lead == 0 ? 1 : 0;
             Car &a = world.m_cars[(size_t)lead], &b = world.m_cars[(size_t)tail];
-            b.m_pos = t.pointAt( t.wrap( a.m_s - 15.0f ), t.locate( a.m_pos, a.m_hint ).m_lat );
+            b.m_pos = t.pointAt( t.wrap( a.m_s - ( weapon == "coffin" ? 34.0f : 15.0f ) ), t.locate( a.m_pos, a.m_hint ).m_lat );
             b.m_hint = -1;
             b.m_head = a.m_head;
             b.m_vel = a.m_vel;

@@ -231,7 +231,7 @@ void Career::newDay()
         for ( const std::string &k : own )
             if ( f.size() < 5 && std::find( f.begin(), f.end(), k ) == f.end() ) f.push_back( k );
         o.m_rivals = f;
-        if ( o.m_mode == ModeE::LAST ) o.m_laps = (int)f.size();   // one less with every lap
+        if ( o.m_mode == ModeE::LAST ) o.m_laps = (int)f.size() + 1;   // a lap to sort the field, then one less with each
         m_offers.push_back( o );
     }
     // Every other day or so Graves has a job: a race of the league's with a task of his, paid apart.
@@ -392,6 +392,7 @@ std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
         int r = rank();
         pos = std::clamp( r - 1, 0, (int)out.size() );
         if ( o.m_tier == 2 ) pos = (int)out.size();
+        if ( o.m_mode == ModeE::LAST ) pos = std::min( pos, (int)out.size() / 2 );   // not from the very back
     }
     out.insert( out.begin() + pos, playerSetup() );
     player = pos;

@@ -98,9 +98,10 @@ void animate( inout vec3 p, inout vec3 n )
     p.x += idle * ( calm ? 0.05 : 0.03 ) * w;
     p.y += lift + w * 0.012 * sin( animTime * 1.7 + r * 12.0 );
     // Arms up (some keep them down): a body's hanging arm is drawn into its chest and its raised copy out of it.
-    float up = max( cheer * step( 0.25, r + ex * 0.3 ), ola ) * ( 0.85 + 0.15 * hop );
-    if ( armDown ) p = mix( p, vec3( at.x, p.y + share, at.y ), up );
-    if ( armUp ) p = mix( vec3( at.x, p.y - share, at.y ), p, up );
+    // One after the other and quickly: with both half way a fan has four thorns.
+    float want = max( cheer * step( 0.25, r + ex * 0.3 ), ola ), up = want * ( 0.85 + 0.15 * hop );
+    if ( armDown ) p = mix( p, vec3( at.x, p.y + share, at.y ), smoothstep( 0.22, 0.36, want ) );
+    if ( armUp ) p = mix( vec3( at.x, p.y - share, at.y ), p, smoothstep( 0.34, 0.48, want ) * ( 0.92 + 0.08 * hop ) );
     if ( arm )
     {
         // The boxes' arms mirror above the shoulder and open a little (a V).
@@ -391,6 +392,17 @@ void main()
     vec2 w = fragPos.xz;
     float s = fragUV.x, lat = fragUV.y, halfW = fragUV2.x;
     vec3 base = fragColor.rgb;
+    float rim = 1.0;   // a patch: 0 at its edge .. 1 well inside
+    if ( role == 3 && kind > 2 && kind != 9 && kind != 10 )
+    {
+        // Mud, sand, ice ... end in a ragged line, not in a ruler's. (fragUV2: across it -1 .. 1, 3 + the metres from its
+        // nearer end, up to three, by 0.13.)
+        float wide = length( vec2( dFdx( lat ), dFdy( lat ) ) ) / max( length( vec2( dFdx( halfW ), dFdy( halfW ) ) ), 1e-6 );
+        vec2  far = max( 3.0 - vec2( ( 1.0 - abs( halfW ) ) * wide, ( fragUV2.y - 3.0 ) / 0.13 ), 0.0 );   // round corners
+        float inside = 3.0 - length( far ) - 1.15 * smoothstep( 0.25, 0.75, noise( w * 0.42 + 5.0 ) ) - 0.5 * noise( w * 1.3 ) - 0.16 * noise( w * 4.0 );
+        if ( inside < 0.0 ) discard;
+        rim = smoothstep( 0.0, 0.7, inside );
+    }
     float spec = 0.04, rough = 24.0, hard = 1.0;
     vec3 n = vec3( 0.0, 1.0, 0.0 );
     float big = fbm( w * 0.045 );
@@ -694,6 +706,7 @@ void main()
         float e = clamp( ( abs( lat ) - halfW ) / 0.8, 0.0, 1.0 );
         col *= 0.8 + 0.2 * e;
     }
+    if ( role == 3 ) col *= 0.82 + 0.18 * rim;   // thin and damp at the edge
     // Rain: hard ground darkens and shines, puddles gather in the hollows.
     float wetness = wet * hard;
     if ( wet > 0.0 && role != 2 )
@@ -969,7 +982,7 @@ void builtins()
         { "_rope", "box w=0.09 h=0.09 d=1.0 z=0.5 color=#c8a868", nullptr },
         { "_harpoon_gun", "box w=0.34 h=0.2 d=0.7 y=0.1 color=#4a4438", "gun r=0.055 len=0.9 y=0.24 z=-0.5 color=#2a2a2e", "cone r=0.07 len=0.22 y=0.24 z=-1.0 color=#c8ccd2", "disc r=0.17 h=0.34 y=0.2 z=0.32 roll=90 seg=12 color=#8a6a3c", "disc r=0.2 h=0.04 x=0.19 y=0.2 z=0.32 roll=90 seg=12 color=#b89030 mirror=1", nullptr },
         { "_harpoon", "box w=0.06 h=0.06 d=1.3 color=#5a4a34", "cone r=0.13 len=0.34 z=-0.78 color=#d2d6dc", "box w=0.34 h=0.04 d=0.07 z=-0.56 yaw=22 color=#b8bcc4", "box w=0.34 h=0.04 d=0.07 z=-0.56 yaw=-22 color=#b8bcc4", nullptr },
-        { "_wreath", "ring r=0.52 thick=0.17 pitch=90 color=#1f4a24", "ring r=0.52 thick=0.1 pitch=90 y=0.1 color=#3a7a34", "greeble n=16 w=1.2 d=1.2 y=0.16 size=0.13 seed=5 color=#e8e4dc", "box w=0.2 h=0.03 d=0.9 y=0.17 z=0.62 color=#6a2a86", "box w=0.7 h=0.04 d=0.16 y=0.2 color=#d8b040", "light r=0.08 y=0.24 color=#ff3010", nullptr },
+        { "_wreath", "ring r=0.52 thick=0.17 color=#1f4a24", "ring r=0.52 thick=0.1 y=0.1 color=#3a7a34", "greeble n=16 w=1.2 d=1.2 y=0.16 size=0.13 seed=5 color=#e8e4dc", "box w=0.2 h=0.03 d=0.9 y=0.17 z=0.62 color=#6a2a86", "box w=0.7 h=0.04 d=0.16 y=0.2 color=#d8b040", "light r=0.08 y=0.24 color=#ff3010", nullptr },
         { "_bier", "box w=0.78 h=0.4 d=1.95 y=0.72 taper=0.15 color=#5a321c", "box w=0.8 h=0.07 d=1.98 y=0.95 color=#7a4626", "box w=0.09 h=0.03 d=0.7 y=1.0 z=-0.2 color=#d8b860 emit=0.25", "box w=0.44 h=0.03 d=0.09 y=1.0 z=-0.36 color=#d8b860 emit=0.25", "box w=0.06 h=0.1 d=1.8 x=0.36 y=0.46 color=#c8ccd2 mirror=1", "disc r=0.17 h=0.1 x=0.4 y=0.17 z=0.7 roll=90 seg=10 color=#1c1c1e mirror=1", "disc r=0.17 h=0.1 x=0.4 y=0.17 z=-0.7 roll=90 seg=10 color=#1c1c1e mirror=1", nullptr },
         { "_rocket", "hull len=0.95 wid=0.2 hgt=0.2 shape=cigar color=#c8c0b0", "cone r=0.1 len=0.25 z=-0.55 color=#c02010", "fin h=0.15 root=0.25 tip=0.1 sweep=0.1 z=0.35 thick=0.02 color=#404040", nullptr },
         { "_barrel", "disc r=0.45 h=1.0 y=0.5 seg=12 color=#b02818", "disc r=0.46 h=0.12 y=0.7 seg=12 color=#e0c020", "disc r=0.46 h=0.06 y=0.2 seg=12 color=#801810", nullptr },
@@ -1418,7 +1431,8 @@ void Renderer::buildRoad()
     auto strip = [&]( int i, float lat0, float lat1, int role, SurfaceE kind, float y ) {
         const TrackSample &a = t.m_s[i], &b = t.m_s[( i + 1 ) % n];
         float sa = a.m_s, sb = i + 1 == n ? t.m_length : b.m_s;
-        float ya = y + ( a.m_bridge ? 0.05f : 0.0f ), yb = y + ( b.m_bridge ? 0.05f : 0.0f );
+        // A crossing: the later road lies on the earlier one, but its shoulders lie under both.
+        float over = role == 0 ? 0.05f : 0.004f, ya = y + ( a.m_bridge ? over : 0.0f ), yb = y + ( b.m_bridge ? over : 0.0f );
         auto  P = [&]( const TrackSample &q, float lat, float yy ) {
             Vector2 p = add( q.m_pos, mul( q.m_right, lat ) );
             return Vector3{ p.x, yy, p.y };
@@ -1476,8 +1490,8 @@ void Renderer::buildRoad()
             auto way = [&]( size_t k ) { return perp( norm( sub( c.m_p[std::min( k + 1, c.m_p.size() - 1 )], c.m_p[k > 0 ? k - 1 : 0] ) ) ); };
             Vector2 ra = mul( way( i ), c.m_half + 0.7f ), rb = mul( way( i + 1 ), c.m_half + 0.7f );
             Vector2 A = sub( c.m_p[i], ra ), B = add( c.m_p[i], ra ), C = add( c.m_p[i + 1], rb ), D = sub( c.m_p[i + 1], rb );
-            Color   col = surfaceColor( c.m_surface, m_venue, 1 );
-            col.a = (unsigned char)c.m_surface;
+            Color   col = surfaceColor( c.m_look, m_venue, 1 );
+            col.a = (unsigned char)c.m_look;
             float   w = c.m_half + 0.7f, y = 0.028f, u0 = c.m_u[i], u1 = c.m_u[i + 1];
             Vector2 q = { w, 4 };
             mb.vert( { A.x, y, A.y }, up, col, { u0, -w }, q );
@@ -1501,14 +1515,17 @@ void Renderer::buildRoad()
             Color   c = surfaceColor( pa.m_surface, m_venue, 3 );
             c.a = (unsigned char)pa.m_surface;
             float y = 0.045f + ( a.m_bridge ? 0.05f : 0.0f );
-            Vector2 qa = { a.m_half, 3 };
+            // For its ragged edge: across it (-1 .. 1) and how far from its nearer end.
+            float   e = std::min( span, d + t.m_step );
+            auto    end = [&]( float at ) { return 3.0f + 0.13f * std::min( 3.0f, std::min( at, span - at ) ); };
+            Vector2 lo_a = { -1, end( d ) }, hi_a = { 1, end( d ) }, lo_b = { -1, end( e ) }, hi_b = { 1, end( e ) };
             float   ss0 = pa.m_s0 + d, ss1 = ss0 + t.m_step;
-            mb.vert( { A.x, y, A.y }, up, c, { ss0, lo0 }, qa );
-            mb.vert( { D.x, y, D.y }, up, c, { ss1, lo1 }, qa );
-            mb.vert( { C.x, y, C.y }, up, c, { ss1, hi1 }, qa );
-            mb.vert( { A.x, y, A.y }, up, c, { ss0, lo0 }, qa );
-            mb.vert( { C.x, y, C.y }, up, c, { ss1, hi1 }, qa );
-            mb.vert( { B.x, y, B.y }, up, c, { ss0, hi0 }, qa );
+            mb.vert( { A.x, y, A.y }, up, c, { ss0, lo0 }, lo_a );
+            mb.vert( { D.x, y, D.y }, up, c, { ss1, lo1 }, lo_b );
+            mb.vert( { C.x, y, C.y }, up, c, { ss1, hi1 }, hi_b );
+            mb.vert( { A.x, y, A.y }, up, c, { ss0, lo0 }, lo_a );
+            mb.vert( { C.x, y, C.y }, up, c, { ss1, hi1 }, hi_b );
+            mb.vert( { B.x, y, B.y }, up, c, { ss0, hi0 }, hi_a );
         }
     }
     m_road = mb.mesh( true );
@@ -3787,18 +3804,19 @@ void Renderer::paintUniforms()
     {
         // Where the side way's strip crosses the road's edge, at either end.
         const Shortcut &c = m_track->m_cuts[0];
-        float           lo[2] = { 1e9f, 1e9f }, hi[2] = { -1e9f, -1e9f };
+        float           lo[2] = { 1e9f, 1e9f }, hi[2] = { -1e9f, -1e9f }, on[2] = { 0, 0 };   // on: which side it is on
         for ( size_t i = 0; i < c.m_p.size(); ++i )
         {
             int                end = c.m_u[i] < c.m_len * 0.5f ? 0 : 1;
             TrackPos           tp = m_track->locate( c.m_p[i], m_track->indexAt( end ? c.m_s1 : c.m_s0 ) );
             const TrackSample &ts = m_track->m_s[(size_t)tp.m_i];
             if ( std::fabs( tp.m_lat ) + c.m_half < ts.m_half || std::fabs( tp.m_lat ) - c.m_half > ts.m_half ) continue;
+            on[end] += tp.m_lat;
             lo[end] = std::min( lo[end], tp.m_s );
             hi[end] = std::max( hi[end], tp.m_s );
         }
         for ( int k = 0; k < 2; ++k )
-            if ( hi[k] > lo[k] && hi[k] - lo[k] < 90.0f ) mouths[k] = { lo[k] - 1.0f, hi[k] + 1.0f, (float)c.m_side, 1.0f };
+            if ( hi[k] > lo[k] && hi[k] - lo[k] < 90.0f ) mouths[k] = { lo[k] - 1.0f, hi[k] + 1.0f, on[k] < 0 ? -1.0f : 1.0f, 1.0f };
     }
     SetShaderValueV( g.m_surface, GetShaderLocation( g.m_surface, "mouth" ), mouths, SHADER_UNIFORM_VEC4, 2 );
     int refl = 12, paint = 13;
@@ -4008,7 +4026,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     {
         // Somebody's sympathy, on the roof: it glows with every tick of its fuse.
         float beat = c.m_bomb > 2.0f ? 0.5f : c.m_bomb > 1.0f ? 0.25f : 0.125f;
-        if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, std::fmod( c.m_bomb, beat ) > beat * 0.55f ? 0.45f : 0.0f } );
+        if ( !shadow ) setVec4( g.m_lit, "tint", std::fmod( c.m_bomb, beat ) > beat * 0.55f ? Vector4{ 2.4f, 0.65f, 0.5f, 0.02f } : Vector4{ 1, 1, 1, 0 } );
         Vector3 at = c.m_def->m_mountRoof;
         attach( "_wreath", { at.x, at.y + ( carriesPod( c ) ? 0.32f : 0.05f ), at.z } );
         if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );

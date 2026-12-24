@@ -617,24 +617,27 @@ benchmark; the last row of every tab goes back. The tab stays when the controls 
 ## Slipstream and applause (`World::draft`, `World::style`)
 
 Within `DraftReach` behind a car going the same way at speed, in its tracks, `Car::m_draft` builds up in half a second:
-more pull and top speed. Not in a derby. `World::applaud` adds a trick's points to `Car::m_pot`, only for the humans' and
+more pull and top speed; the computer's cars get `DraftRivals` of it. Not in a derby. `World::applaud` adds a trick's points to `Car::m_pot`, only for the humans' and
 the player's cars: tricks within `ChainHold` make a chain (x1 .. x5), the same trick again is worth half. A wreck loses
 the pot (`StyleE::LOST`); `applausePay` turns it into money at the finish of a career's race, `CareerSim` prints it by
 its kinds.
 
 ## Jumps and side ways (`src/Shortcuts.cpp`)
 
-`Track::build` looks for one side way per track (a chord across a bend that is clear of everything, at least as slow as
-the road for a car on road tyres) and up to three ramps on straights. A car is on a side way only past the road's
-shoulder (`Track::locate` gives `m_cut` and `m_u`, the way along it); its distance goes on as if on the road, so it
-cannot be used to win laps. In the air (`Car::m_y`, `m_vy`) there is no grip and no steering; landing costs a little
+`Track::build` looks for one side way per track (a chord across a bend that is clear of everything and saves a slow and
+a fast reference car between `WorthLeast` and `WorthMost` seconds a lap; `--simall --cuts always|never --cars 1`
+measures it) and up to three ramps on straights. Its ground looks like the shoulders' but drives like dirt (`m_look`,
+`m_surface`); the computer's drivers take it by temper, in cars up to 5.3 m. A car is on a side way only past the
+road's shoulder (`Track::locate` gives `m_cut` and `m_u`, the way along it); its distance goes on as if on the road, so
+it cannot be used to win laps. In the air (`Car::m_y`, `m_vy`) there is no grip and no steering; landing costs a little
 speed. `--tracks` lists them, the track maps draw side ways orange and ramps pink; `--simall` counts both.
 
 ## Last One Gets Collected, Burial Fund Heist (`World::rules`)
 
-`ModeE::LAST`: as soon as all cars but one have finished lap `m_round`, that one is `m_collected`: it rolls to a stop, the
-airship's hook takes it (the same as for wrecks, at once) and the next lap decides again. Wrecks shorten the race. The
-last car driving finishes first; the others rank by when they went out. No clock and no time limit.
+`ModeE::LAST`: the first lap sorts the field; then, as soon as all cars but one have finished lap `m_round`, that one
+is `m_collected`: it rolls to a stop, the airship's hook takes it (the same as for wrecks, at once) and the next lap
+decides again. Wrecks shorten the race. The last car driving finishes first; the others rank by when they went out. No
+clock and no time limit.
 
 `ModeE::HEIST`: `moneyTruck()` goes first in the field (`CarSetup::m_escort`, `World::m_truck`), 45 m ahead of the grid, with
 `TruckHp` armour for every car after it. It loses `Sacks` sacks on the way to a wreck and `SacksBurst` more when it bursts;

@@ -97,9 +97,14 @@ int toolCareerSim( const Options &opt )
         c.m_up[(int)UpE::TIRES] = fc->m_upTires;
         c.m_up[(int)UpE::ARMOR] = fc->m_upArmor;
         c.m_up[(int)UpE::GUN] = fc->m_upGun;
-        c.m_league = 0;
+        c.m_league = (int)opt.num( "--from", 0 );   // --from LEAGUE: that league's race days instead of the final
         c.m_money = 3000000;
     }
+    std::string off = opt.value( "--without" );
+    static const std::pair<const char *, int> parts[] = {
+        { "draft", World::NO_DRAFT }, { "gear", World::NO_NEW_GEAR }, { "cuts", World::NO_CUTS }, { "ramps", World::NO_RAMPS } };
+    for ( const auto &p : parts )
+        if ( off.find( p.first ) != std::string::npos ) World::s_without |= p.second;
     if ( c.m_offers.empty() )
     {
         printf( "error: no offers on day 1 (no tracks or leagues?)\n" );
@@ -119,7 +124,10 @@ int toolCareerSim( const Options &opt )
             c.repair();
         }
         Offer o;
-        bool  duel = c.showdownReady();
+        // --duels (with --final CAR --from LEAGUE): nothing but duels with that league's champion.
+        bool  only = opt.has( "--duels" );
+        if ( only ) c.m_league = lastLeague = (int)opt.num( "--from", 1 );
+        bool  duel = only || ( c.showdownReady() && !opt.has( "--from" ) );
         if ( duel )
         {
             o = c.showdown();
@@ -186,7 +194,7 @@ int toolCareerSim( const Options &opt )
         for ( float s : styled ) printf( " %.0f", s );
         printf( ")" );
         printf( "\n" );
-        if ( c.m_league != lastLeague )
+        if ( c.m_league != lastLeague && !only )
         {
             printf( "    league %d done in %d days\n", lastLeague, c.m_day - leagueStart );
             leagueStart = c.m_day;

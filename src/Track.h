@@ -63,11 +63,14 @@ struct Shortcut
     float                m_s0 = 0.0f, m_s1 = 0.0f;       ///< where along the lap it leaves and joins
     std::vector<Vector2> m_p;                            ///< its middle, a point every two metres
     std::vector<float>   m_u;                            ///< how far along each one is
+    std::vector<float>   m_radius;                       ///< how wide it bends there (metres, 400 at most)
     float                m_len = 0.0f, m_half = 4.2f;
     float                m_from = 0.0f, m_to = 0.0f;     ///< where along it the road is left and reached again
     float                m_tight = 100.0f;               ///< its tightest radius
     float                m_side = 1.0f;                  ///< it leaves to the right (1) or the left (-1)
-    SurfaceE             m_surface = SurfaceE::DIRT;
+    SurfaceE             m_surface = SurfaceE::DIRT;     ///< what the tyres feel: driven firm, whatever it looks like
+    SurfaceE             m_look = SurfaceE::DIRT;        ///< what it looks like: the shoulders' ground, or dirt
+    float                m_gain = 0.0f;                  ///< seconds it saves the reference car that gains least
     Rectangle            m_box = { 0, 0, 0, 0 };
 };
 

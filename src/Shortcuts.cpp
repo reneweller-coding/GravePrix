@@ -18,7 +18,40 @@ namespace
 
 constexpr float CutHalf = 4.2f;     ///< a side way's half width
 constexpr float CutStep = 2.0f;     ///< metres between its points
-constexpr float GainLeast = 12.0f, GainMost = 40.0f;   ///< metres a side way may save
+constexpr float GainLeast = 8.0f, GainMost = 60.0f;      ///< metres a side way may save
+constexpr float WorthLeast = 0.45f, WorthMost = 1.8f;   ///< seconds it must save, and may at most (Pass)
+constexpr float WorthBest = 0.85f;  ///< what it best saves the reference car that gains least
+
+/** @brief A car driven through a stretch, to weigh a side way against the road: the physics' drive, brakes and drag
+ *         (Sim.cpp) without the rest. */
+struct Pass
+{
+    struct Bit
+    {
+        float m_len, m_radius, m_grip, m_drag;
+    };
+    std::vector<Bit> m_bits;
+
+    /** @return seconds for the stretch, for a car of this drive, top speed and side grip */
+    float time( float power, float top, float side ) const
+    {
+        std::vector<float> v( m_bits.size() + 1, top * 0.8f );
+        for ( size_t i = 0; i < m_bits.size(); ++i )
+            v[i] = std::min( top * 0.95f, std::sqrt( side * m_bits[i].m_grip * m_bits[i].m_radius ) );
+        for ( size_t i = m_bits.size(); i-- > 0; )
+            v[i] = std::min( v[i], std::sqrt( v[i + 1] * v[i + 1] + 2.0f * 10.0f * ( 0.45f + 0.55f * m_bits[i].m_grip ) * m_bits[i].m_len ) );
+        float sum = 0, now = std::min( v[0], top * 0.8f );
+        for ( size_t i = 0; i < m_bits.size(); ++i )
+        {
+            const Bit &b = m_bits[i];
+            float      a = power * ( 1.0f - now / top * now / top ) * ( 0.55f + 0.45f * b.m_grip ) - now * ( 0.035f + b.m_drag );
+            float      next = std::min( v[i + 1], std::sqrt( std::max( 9.0f, now * now + 2.0f * a * b.m_len ) ) );
+            sum += 2.0f * b.m_len / std::max( 1.0f, now + next );
+            now = next;
+        }
+        return sum;
+    }
+};
 
 /** @return the nearest point on a polyline: its distance, how far along, how far to the right */
 float along( const Shortcut &c, Vector2 p, float &u, float &lat, Vector2 &at )
@@ -162,10 +195,18 @@ void Track::findShortcuts()
             // Its bends: no tighter than seventeen metres.
             float  tight = 1e9f;
             size_t m = c.m_p.size();
+            if ( m < 8 ) continue;
+            c.m_radius.assign( m, 400.0f );
             for ( size_t k = 3; k + 3 < m; ++k )
             {
                 float turn = std::fabs( wrapRad( headingOf( sub( c.m_p[k + 3], c.m_p[k] ) ) - headingOf( sub( c.m_p[k], c.m_p[k - 3] ) ) ) );
-                if ( turn > 1e-3f ) tight = std::min( tight, ( c.m_u[k + 3] - c.m_u[k - 3] ) * 0.5f / turn );
+                if ( turn > 1e-3f ) c.m_radius[k] = std::min( 400.0f, ( c.m_u[k + 3] - c.m_u[k - 3] ) * 0.5f / turn );
+                tight = std::min( tight, c.m_radius[k] );
+            }
+            for ( size_t k = 0; k < 3; ++k )
+            {
+                c.m_radius[k] = c.m_radius[3];
+                c.m_radius[m - 1 - k] = c.m_radius[m - 4];
             }
             if ( tight < 17.0f ) continue;
             // It leaves the road once, stays clear of every part of the track, and comes back once.
@@ -187,7 +228,31 @@ void Track::findShortcuts()
                 ok = off[(size_t)k] > std::min( CutHalf + 1.6f, edge * 0.22f );
             }
             if ( !ok || !clear( a.m_s, b.m_s ) ) continue;
-            float score = -std::fabs( gain - 24.0f ) + std::min( tight, 60.0f ) * 0.15f + ( out - in ) * 0.08f;
+            // Worth it? A slow car and a fast one, by the road's own line and by the way, from sixty metres before the
+            // mouth to eighty behind: a short cut that costs time is a trap.
+            Pass road, way;
+            auto lay = [&]( Pass &p, int from, int to ) {
+                for ( int k = from; k < to; ++k )
+                {
+                    const TrackSample &q = m_s[(size_t)std::clamp( k, 0, n - 1 )];
+                    p.m_bits.push_back( { m_step, 1.0f / std::max( q.m_lineCurv, 2.5e-3f ), std::min( surfaceGrip( q.m_surface ), 1.0f ), surfaceDrag( q.m_surface ) } );
+                }
+            };
+            int before = i - (int)( 60.0f / m_step ), after = j + (int)( 80.0f / m_step );
+            lay( road, before, after );
+            lay( way, before, i );
+            for ( size_t k = 0; k + 1 < m; ++k )
+            {
+                bool loose = (int)k >= in && (int)k <= out;
+                way.m_bits.push_back( { c.m_u[k + 1] - c.m_u[k], c.m_radius[k] * 0.85f, loose ? surfaceGrip( SurfaceE::DIRT ) : 1.0f,
+                                        loose ? surfaceDrag( SurfaceE::DIRT ) : 0.0f } );
+            }
+            lay( way, j, after );
+            float slow = road.time( 11.5f, 36.0f, 20.0f ) - way.time( 11.5f, 36.0f, 20.0f );
+            float fast = road.time( 19.0f, 53.0f, 25.0f ) - way.time( 19.0f, 53.0f, 25.0f );
+            c.m_gain = std::min( slow, fast );
+            if ( c.m_gain < WorthLeast || std::max( slow, fast ) > WorthMost ) continue;
+            float score = -std::fabs( c.m_gain - WorthBest ) * 20.0f + std::min( tight, 60.0f ) * 0.08f + ( out - in ) * 0.04f;
             if ( score <= bestScore ) continue;
             bestScore = score;
             c.m_s0 = a.m_s;
@@ -202,7 +267,7 @@ void Track::findShortcuts()
     if ( bestScore < -1e8f ) return;
     // The ground of the shoulders, or a dirt track.
     SurfaceE sh = m_venue ? m_venue->m_shoulder : SurfaceE::GRAVEL;
-    best.m_surface = surfaceLoose( sh ) ? sh : SurfaceE::DIRT;
+    best.m_look = surfaceLoose( sh ) ? sh : SurfaceE::DIRT;
     Vector2 lo = best.m_p[0], hi = lo;
     for ( Vector2 p : best.m_p )
     {

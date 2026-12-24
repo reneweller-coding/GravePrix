@@ -124,7 +124,7 @@ const char *modeRule( ModeE m )
 {
     switch ( m )
     {
-    case ModeE::LAST: return "Wer als Letzter über die Linie fährt, wird von Graves' Luftschiff abgeholt. Jede Runde einer. Wer übrig bleibt, gewinnt.";
+    case ModeE::LAST: return "Ab der zweiten Runde holt Graves' Luftschiff jeden ab, der als Letzter über die Linie fährt. Wer übrig bleibt, gewinnt.";
     case ModeE::HEIST: return "Der Geldtransport der Sterbekasse fährt vorneweg. Jeder Treffer kostet ihn Geldsäcke. Wer die meisten einsammelt, gewinnt.";
     case ModeE::DERBY: return "Der Letzte, der fährt, gewinnt";
     default: return "";

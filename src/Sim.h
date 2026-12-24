@@ -388,6 +388,10 @@ public:
     void hurt( int i, float amount, Vector2 at ) { damage( i, amount, -1, at ); }
 
     static constexpr float TowAfter = 10.0f;    ///< seconds a wreck lies before Graves & Sons' hook comes (not in a derby)
+    /** @brief What the simulations leave out, to see what it does to the balance (--without draft,gear,cuts,ramps), and
+     *         a side way taken every lap (--cuts always). */
+    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16 };
+    static inline int s_without = 0;
     static constexpr int   Sacks = 12;         ///< a heist: sacks the truck loses on the way to a wreck
     static constexpr int   SacksBurst = 5;     ///< a heist: sacks that burst out of the wreck
     /** @return the sacks lying on the road (a heist) */
@@ -417,7 +421,7 @@ public:
 
     const Track          *m_track = nullptr;
     ModeE                 m_mode = ModeE::RACE;
-    int                   m_round = 1;     ///< ModeE::LAST: the lap that decides next
+    int                   m_round = 2;     ///< ModeE::LAST: the lap that decides next (the first one sorts the field)
     int                   m_truck = -1;    ///< ModeE::HEIST: the money truck
     float                 m_crackTime = -1.0f;   ///< ModeE::HEIST: when the truck was wrecked (< 0: not yet)
     int                   m_difficulty = 2;

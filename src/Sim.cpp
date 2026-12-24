@@ -33,6 +33,7 @@ constexpr float ScrubDrive = 1.0f;    ///< the share of the drive lost: this tim
 constexpr float LockRate = 4.0f;      ///< how quickly held steering counts for the scrub (1/s): taps barely do
 // The slipstream (World::draft): behind another car the air is thin.
 constexpr float DraftTop = 0.08f;     ///< the top speed it adds
+constexpr float DraftRivals = 0.85f;  ///< how much of it the computer's cars get (a leader stays catchable, not doomed)
 constexpr float DraftReach = 24.0f;   ///< metres behind the other car's tail
 constexpr float ChainHold = 6.0f;     ///< seconds a chain of tricks waits for the next one
 constexpr float LeapFall = 13.0f;     ///< a leap's (m/s²): a little more than the real one, so nobody flies for ever
@@ -172,10 +173,10 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     m_countdown = mode == ModeE::TRIAL ? 1.5f : 3.5f;
     m_time = 0;
     m_laps = std::max( 1, track.m_laps );
-    m_round = 1;
+    m_round = 2;   // the first lap sorts the field, nobody goes yet
     m_truck = -1;
     m_crackTime = -1.0f;
-    if ( mode == ModeE::LAST ) m_laps = std::max( 1, (int)cars.size() - 1 );   // one car less with every lap
+    if ( mode == ModeE::LAST ) m_laps = std::max( 2, (int)cars.size() );   // a lap to sort the field, then one car less with every lap
     m_cars.clear();
     m_bullets.clear();
     m_rockets.clear();
@@ -251,6 +252,7 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
         for ( int r = 0; r < (int)RearE::COUNT; ++r ) c.m_rear[r] = c.m_setup.m_rear[r];
         c.m_rear[(int)RearE::MINE] += c.m_def->m_mines;
         for ( int f = 0; f < (int)FrontE::COUNT; ++f ) c.m_front[f] = c.m_setup.m_front[f];
+        if ( s_without & NO_NEW_GEAR ) c.m_front[(int)FrontE::HARPOON] = c.m_front[(int)FrontE::WREATH] = c.m_rear[(int)RearE::COFFIN] = 0;
         c.m_nitro = c.m_setup.m_nitro + c.m_def->m_nitro;
         c.m_pos = grid[i].first;
         c.m_head = grid[i].second;
@@ -500,8 +502,8 @@ float World::groundAt( Vector2 p, Vector2 &way ) const
 void World::vertical( int i )
 {
     Car    &c = m_cars[i];
-    Vector2 way;
-    float   g = groundAt( c.m_pos, way );
+    Vector2 way = { 0, 0 };
+    float   g = s_without & NO_RAMPS ? 0.0f : groundAt( c.m_pos, way );
     if ( !c.m_air )
     {
         float climb = g - c.m_y, v = len( c.m_vel );
@@ -595,6 +597,8 @@ void World::draft( int i )
             float wide = 1.4f + gap * 0.06f, side = clampf( std::fabs( q.x ) / wide, 0, 1 );
             want = std::max( want, ( 1.0f - side * side ) * ( 1.0f - 0.7f * clampf( ( gap - 6.0f ) / ( DraftReach - 6.0f ), 0, 1 ) ) );
         }
+    if ( !c.m_setup.m_human && !c.m_setup.m_player ) want *= DraftRivals;
+    if ( s_without & NO_DRAFT ) want = 0;
     c.m_draft += ( want - c.m_draft ) * std::min( 1.0f, Dt * ( want > c.m_draft ? 2.2f : 1.6f ) );
 }
 

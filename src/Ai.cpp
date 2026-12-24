@@ -146,7 +146,8 @@ CarInput World::ai( int i )
         if ( tp.m_cut < 0 && !a.m_cutAsked && ds > 25.0f && ds < 60.0f )
         {
             a.m_cutAsked = true;
-            a.m_cut = !calm && c.m_len < 5.3f && m_rng.chance( 0.15f + 0.45f * c.m_setup.m_aggression ) ? 0 : -1;
+            a.m_cut = !( s_without & NO_CUTS ) && !calm && c.m_len < 5.3f && m_rng.chance( 0.35f + 0.5f * c.m_setup.m_aggression ) ? 0 : -1;
+            if ( s_without & ALL_CUTS ) a.m_cut = 0;
         }
         if ( a.m_cut >= 0 )
         {
@@ -315,7 +316,7 @@ CarInput World::ai( int i )
                 goal = ( op.m_lat > 0 ? op.m_lat - o.m_r - 3.0f : op.m_lat + o.m_r + 3.0f ) - here.m_line;
         }
         // A ramp ahead: straight over its middle or well round it, never half on.
-        if ( !T.m_ramps.empty() )
+        if ( !T.m_ramps.empty() && !( s_without & NO_RAMPS ) )
         {
             bool near = false;
             for ( size_t k = 0; k < T.m_ramps.size(); ++k )
@@ -416,13 +417,16 @@ CarInput World::ai( int i )
         const Shortcut &cut = T.m_cuts[(size_t)a.m_cut];
         float           grip = std::min( surfaceGrip( cut.m_surface ), 1.0f ), dummy;
         if ( surfaceLoose( cut.m_surface ) ) grip = std::min( 1.05f, surfaceGrip( cut.m_surface ) * c.m_offroad );
-        float    vCut = std::min( 24.0f, std::sqrt( sideGrip( c ) * corner * grip * cut.m_tight ) * 0.88f );
-        float    before = std::max( 0.0f, -cutU ), after = std::max( 0.0f, cut.m_len - std::max( 0.0f, cutU ) );
+        float    after = std::max( 0.0f, cut.m_len - std::max( 0.0f, cutU ) );
+        float    side = sideGrip( c ) * corner * grip * 0.78f;
         TrackPos join;
         join.m_i = T.indexAt( cut.m_s1 );
         join.m_s = cut.m_s1;
         float vJoin = cornerSpeed( i, join, corner, dummy );
-        want = std::min( std::sqrt( vCut * vCut + 2 * decel * before ), std::sqrt( vJoin * vJoin + 2 * decel * after ) );
+        want = std::min( c.m_top * 1.2f, std::sqrt( vJoin * vJoin + 2 * decel * after ) );
+        for ( size_t k = 0; k < cut.m_u.size(); ++k )
+            if ( cut.m_u[k] >= cutU - 2.0f )
+                want = std::min( want, std::sqrt( side * cut.m_radius[k] + 2 * decel * std::max( 0.0f, cut.m_u[k] - cutU ) ) );
     }
     // Trains and raised bridges ahead: stop short of them (a beginner a little late).
     for ( const MoverSpot &m : T.m_movers )
