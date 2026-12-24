@@ -191,6 +191,7 @@ void App::applySettings()
     m_view.shutdown();
     m_view.init( std::max( 320, (int)( GetScreenWidth() * s ) ), std::max( 200, (int)( GetScreenHeight() * s ) ), q );
     m_view.m_miniature = miniatureOn();
+    m_view.m_warp = m_view2.m_warp = m_set.m_punch > 0;
     if ( m_racing ) m_view.setTrack( m_track );
     else if ( m_atReady ) m_view.setTrack( m_atTrack );
 }
@@ -1474,6 +1475,13 @@ void App::options()
                           T( "Oben und unten unscharf, wie bei einer Modellbahn. Automatisch: aus, sobald die Bildrate nicht mehr hält." ) } );
         rows.push_back( { T( "Kamerahöhe: " ) + pct( m_set.m_zoom ), [this]( int d ) { m_set.m_zoom = clampf( m_set.m_zoom + d * 0.1f, 0.6f, 1.6f ); } } );
         rows.push_back( { T( "Bildwackeln: " ) + pct( m_set.m_shake ), [this]( int d ) { m_set.m_shake = clampf( m_set.m_shake + d * 0.25f, 0, 1.5f ); } } );
+        static const char *punch[] = { "aus", "nur im Bild", "an" };
+        rows.push_back( { std::string( T( "Wucht: " ) ) + T( punch[std::clamp( m_set.m_punch, 0, 2 )] ),
+                          [this]( int d ) {
+                              m_set.m_punch = ( m_set.m_punch + d + 3 ) % 3;
+                              m_view.m_warp = m_view2.m_warp = m_set.m_punch > 0;
+                          },
+                          T( "Explosionen verbiegen das Bild, Feuer lässt die Luft flimmern. An: Harte Treffer und Abschüsse halten auch kurz die Zeit an." ) } );
         rows.push_back( { T( "Leistungstest" ), nullptr,
                           T( "Fährt eine halbe Minute über die schwerste Strecke, misst die Bildrate mit und ohne Miniatur-Look "
                              "und stellt beides passend ein." ),

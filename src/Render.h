@@ -164,6 +164,7 @@ public:
     int   m_w = 0, m_h = 0;
     float m_hurt = 0.0f;    ///< a red edge (the player was hit)
     float m_fade = 0.0f;    ///< 0 .. 1 black
+    bool  m_warp = true;    ///< blasts and fires bend the picture (the option "Wucht")
     float m_time = 0.0f;
     Camera3D m_cam = {};
 
@@ -229,6 +230,7 @@ private:
     void drawParticles();
     void drawBullets( const World &w );
     void post();
+    void gatherWarp( const World &w );   ///< the shock waves and the hot air of this picture, for the final shader
     void spawn( const Particle &p );
     void puff( Vector3 at, int n, float speed, float size, Color c0, Color c1, float life, int tex, bool add );
     void setLookUniforms();
@@ -247,6 +249,16 @@ private:
     std::vector<StaticLight> m_lamps;
     std::vector<Particle>   m_parts;
     std::vector<GlowLight>  m_glows;
+    /** @brief A blast's wave running out through the picture. */
+    struct Wave
+    {
+        Vector3 m_pos;
+        float   m_power, m_age, m_life;
+    };
+    std::vector<Wave>       m_waves;
+    static constexpr int    MaxWaves = 4, MaxHeat = 8;
+    std::vector<Vector4>    m_waveNow;   ///< on the picture: where (texture u, v), its radius and strength (heights)
+    std::vector<Vector4>    m_heatNow;   ///< hot air: where, its radius, its strength
     std::vector<Mark>       m_marks;
     size_t                  m_markNext = 0;
     std::vector<Vector2>    m_lastWheel;   ///< per car, per rear wheel: where its last mark ended

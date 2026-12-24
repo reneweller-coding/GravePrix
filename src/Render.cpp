@@ -917,14 +917,42 @@ uniform vec3 tilt;            // strength (0 off), the sharp band's middle and i
 uniform vec3 gradeLo;         // the tint of the darks
 uniform vec3 gradeHi;         // of the lights
 uniform vec4 gradeK;          // how much of the tints, saturation, contrast, vignette
+// What bends the picture: shock waves (where, radius, strength in picture heights) and hot air over fires.
+uniform vec4 waves[4];
+uniform int waveCount;
+uniform vec4 heat[8];
+uniform int heatCount;
+uniform vec2 warpK;           // the picture's width over its height, the time
 out vec4 finalColor;
+vec2 bend( vec2 uv )
+{
+    vec2 off = vec2( 0.0 );
+    for ( int i = 0; i < waveCount; ++i )
+    {
+        vec2  d = ( uv - waves[i].xy ) * vec2( warpK.x, 1.0 );
+        float r = length( d ), w = 0.02 + waves[i].z * 0.3;
+        float x = 1.0 - min( abs( r - waves[i].z ) / w, 1.0 );
+        off -= d / max( r, 0.001 ) * x * x * ( 3.0 - 2.0 * x ) * waves[i].w;
+    }
+    for ( int i = 0; i < heatCount; ++i )
+    {
+        vec2  d = ( uv - heat[i].xy ) * vec2( warpK.x, 1.0 );
+        d.y = d.y > 0.0 ? d.y * 0.6 : d.y * 1.4;   // hot air rises: up the picture
+        float k = max( 1.0 - dot( d, d ) / ( heat[i].z * heat[i].z ), 0.0 );
+        if ( k <= 0.0 ) continue;
+        float f = 34.0 / heat[i].z * 0.1;
+        off += vec2( sin( uv.y * f * 3.1 - warpK.y * 9.0 + sin( uv.x * f * 2.3 ) ), cos( uv.x * f * 2.7 - warpK.y * 6.0 + uv.y * f * 1.9 ) ) *
+               k * k * heat[i].w;
+    }
+    return clamp( uv + off / vec2( warpK.x, 1.0 ), 0.001, 0.999 );
+}
 vec3 aces( vec3 x )
 {
     return clamp( ( x * ( 2.51 * x + 0.03 ) ) / ( x * ( 2.43 * x + 0.59 ) + 0.14 ), 0.0, 1.0 );
 }
 void main()
 {
-    vec2 uv = fragTexCoord;
+    vec2 uv = waveCount + heatCount > 0 ? bend( fragTexCoord ) : fragTexCoord;
     vec3 c = texture( texture0, uv ).rgb;
     float a = clamp( ( abs( uv.y - tilt.y ) - tilt.z ) / 0.3, 0.0, 1.0 ) * tilt.x;
     if ( a > 0.0 )
@@ -945,7 +973,7 @@ void main()
     l = dot( c, vec3( 0.3, 0.55, 0.15 ) );
     c = max( mix( vec3( l ), c, gradeK.y ), 0.0 );
     c = max( ( c - 0.3 ) * gradeK.z + 0.3, 0.0 );   // round a dark grey: night venues keep their darks
-    vec2 q = uv - 0.5;
+    vec2 q = fragTexCoord - 0.5;
     c *= 1.0 - dot( q, q ) * gradeK.w;
     float r = smoothstep( 0.25, 0.75, length( q ) ) * hurt;
     c = mix( c, vec3( 0.75, 0.04, 0.03 ), r * 0.6 );
@@ -1468,6 +1496,7 @@ void Renderer::clearTrack()
     m_lamps.clear();
     m_parts.clear();
     m_glows.clear();
+    m_waves.clear();
     m_marks.clear();
     m_markNext = 0;
     m_hasScene = false;
@@ -3373,6 +3402,7 @@ void Renderer::events( const World &w )
             ring.m_tex = T_RING;
             spawn( ring );
             m_glows.push_back( { { at.x, 3.0f, at.z }, { 255, 150, 60, 255 }, r * 6.0f, 4.0f, 0, 0.6f } );
+            m_waves.push_back( { { at.x, 0.6f, at.z }, r, 0.0f, 0.38f + r * 0.03f } );
             Mark mk;
             mk.m_a = mk.m_b = e.m_pos;
             mk.m_w = r * 0.9f;
@@ -3553,6 +3583,8 @@ void Renderer::update( const World &w, float dt )
     m_parts.erase( std::remove_if( m_parts.begin(), m_parts.end(), []( const Particle &p ) { return p.m_age >= p.m_life; } ), m_parts.end() );
     for ( GlowLight &l : m_glows ) l.m_age += dt;
     m_glows.erase( std::remove_if( m_glows.begin(), m_glows.end(), []( const GlowLight &l ) { return l.m_age >= l.m_life; } ), m_glows.end() );
+    for ( Wave &v : m_waves ) v.m_age += dt;
+    m_waves.erase( std::remove_if( m_waves.begin(), m_waves.end(), []( const Wave &v ) { return v.m_age >= v.m_life; } ), m_waves.end() );
     if ( !m_track ) return;
     if ( m_lastWheel.size() != w.m_cars.size() * 2 ) m_lastWheel.assign( w.m_cars.size() * 2, { 1e9f, 1e9f } );
     if ( m_smokeTimer.size() != w.m_cars.size() ) m_smokeTimer.assign( w.m_cars.size(), 0.0f );
@@ -4877,6 +4909,7 @@ void Renderer::render( const World &w, const View &v )
     rlSetClipPlanes( RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR );
     EndTextureMode();
     gpuClock().mark( "bloom" );
+    gatherWarp( w );
     post();
     gpuClock().mark( "" );
 }
@@ -4894,6 +4927,10 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     m_frameColors.push_back( { 0.6f, 0.7f, 1.0f, 1.2f } );
     m_frameLights.push_back( { 4, 2, -3, 12 } );
     m_frameColors.push_back( { 1.0f, 0.6f, 0.4f, 1.0f } );
+    m_fireLight = -1;
+    m_waveNow.clear();
+    m_heatNow.clear();
+    for ( float &on : m_lampOn ) on = 0.0f;
     const VenueDef *keep = m_venue;
     m_venue = nullptr;
     m_dark = false;
@@ -4961,6 +4998,48 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     m_grade = grade;
 }
 
+void Renderer::gatherWarp( const World &w )
+{
+    m_waveNow.clear();
+    m_heatNow.clear();
+    if ( !m_warp || m_w <= 0 || m_h <= 0 ) return;
+    // A point of the race on the picture (texture coordinates) and how many picture heights a metre is there.
+    auto at = [&]( Vector3 p, float &metre ) {
+        Vector2 a = project( p ), b = project( { p.x + 1.0f, p.y, p.z } );
+        metre = len( sub( b, a ) ) / m_h;
+        return Vector2{ a.x / m_w, 1.0f - a.y / m_h };
+    };
+    auto seen = []( Vector2 p, float r ) { return p.x > -r && p.x < 1 + r && p.y > -r && p.y < 1 + r; };
+    std::vector<Wave> waves = m_waves;
+    std::sort( waves.begin(), waves.end(), []( const Wave &a, const Wave &b ) { return a.m_power * ( 1 - a.m_age / a.m_life ) > b.m_power * ( 1 - b.m_age / b.m_life ); } );
+    for ( const Wave &v : waves )
+    {
+        float   m, t = v.m_age / v.m_life;
+        Vector2 p = at( v.m_pos, m );
+        // Fast at first, then it spends itself.
+        float r = v.m_power * 4.2f * ( 1.0f - ( 1.0f - t ) * ( 1.0f - t ) ) * m;
+        if ( seen( p, r ) && (int)m_waveNow.size() < MaxWaves ) m_waveNow.push_back( { p.x, p.y, r, std::min( 0.28f * v.m_power * m, r * 0.32f ) * ( 1.0f - t ) } );
+    }
+    auto hot = [&]( Vector3 p, float metres, float strength ) {
+        float   m;
+        Vector2 q = at( p, m );
+        if ( seen( q, 0.1f ) && (int)m_heatNow.size() < MaxHeat ) m_heatNow.push_back( { q.x, q.y, metres * m, strength * m } );
+    };
+    for ( const Wave &v : m_waves )
+        if ( v.m_age > 0.1f ) hot( v.m_pos, v.m_power * 1.5f, 0.10f * ( 1.0f - v.m_age / v.m_life ) );
+    for ( const Car &c : w.m_cars )
+    {
+        if ( c.m_gone ) continue;
+        Vector2 f = c.fwd();
+        if ( c.m_wrecked && c.m_wreckTime < 25.0f )
+            hot( { c.m_pos.x, 1.2f, c.m_pos.y }, 4.6f, 0.09f * clampf( ( 25.0f - c.m_wreckTime ) / 6.0f, 0, 1 ) );
+        else if ( !c.m_wrecked && c.m_nitroTime > 0 )
+            hot( { c.m_pos.x - f.x * c.m_len * 0.9f, 0.6f, c.m_pos.y - f.y * c.m_len * 0.9f }, 2.8f, 0.10f );
+        else if ( !c.m_wrecked && c.m_hp < c.m_maxHp * 0.25f )
+            hot( { c.m_pos.x, 1.0f, c.m_pos.y }, 2.4f, 0.06f );
+    }
+}
+
 void Renderer::post()
 {
     Texture2D src = m_hdr.texture;
@@ -4998,6 +5077,12 @@ void Renderer::post()
     setFloat( f, "bloom", 0.5f );
     setFloat( f, "hurt", m_hurt );
     setFloat( f, "fade", m_fade );
+    int waves = m_warp ? std::min( (int)m_waveNow.size(), MaxWaves ) : 0, heat = m_warp ? std::min( (int)m_heatNow.size(), MaxHeat ) : 0;
+    setInt( f, "waveCount", waves );
+    setInt( f, "heatCount", heat );
+    if ( waves ) SetShaderValueV( f, uniformAt( f, "waves" ), m_waveNow.data(), SHADER_UNIFORM_VEC4, waves );
+    if ( heat ) SetShaderValueV( f, uniformAt( f, "heat" ), m_heatNow.data(), SHADER_UNIFORM_VEC4, heat );
+    setVec2( f, "warpK", { (float)m_w / std::max( 1, m_h ), std::fmod( m_time, 600.0f ) } );
     BeginShaderMode( f );
     SetShaderValueTexture( f, uniformAt( f, "bloomTex" ), m_bloom[0].texture );
     setPostUniforms( f, m_tiltNow );

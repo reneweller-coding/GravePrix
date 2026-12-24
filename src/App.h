@@ -7,6 +7,7 @@
 #pragma once
 
 #include "Audio.h"
+#include "Blend.h"
 #include "Career.h"
 #include "Input.h"
 #include "Render.h"
@@ -338,6 +339,14 @@ private:
     std::string       m_photoFile;             ///< the last photo saved
     float             m_pausedAt = 0.0f;
     float             m_acc = 0.0f;
+    Blend             m_blend;              ///< the cars between two steps, for the picture
+    float             m_slowTime = 0.0f;    ///< seconds of slow motion left (a kill)
+    float             m_hitStop = 0.0f;     ///< seconds time still holds its breath (a hard hit)
+    float             m_hitWait = 0.0f;     ///< seconds until it may again
+    /** @brief How fast the race runs right now (the game speed, a hit, a kill); counts both down. */
+    float pace( float dt );
+    /** @return whether time may play with the player's race: the option, one player, no lesson */
+    bool  punchy() const { return m_set.m_punch == 2 && m_player2 < 0 && !m_schoolOn && !m_tutorialOn; }
     View              m_cam;
     float             m_shake = 0.0f;
     float             m_endTimer = 0.0f;
