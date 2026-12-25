@@ -71,6 +71,12 @@ struct MeshBuilder
      * @return the uploaded pieces with their middle's cell (x, z)
      */
     std::vector<std::pair<std::pair<int, int>, Mesh>> pieces( float cell );
+    /**
+     * @brief The same without making meshes: each triangle goes to the builder of the cell its middle lies in.
+     * @param[in]     cell   the pieces' size (metres)
+     * @param[in,out] parts  a builder for each cell (added to)
+     */
+    void split( float cell, std::map<std::pair<int, int>, MeshBuilder> &parts ) const;
     /** @brief Starts over. */
     void clear();
 };

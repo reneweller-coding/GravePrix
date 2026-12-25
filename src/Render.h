@@ -200,7 +200,7 @@ private:
     struct Chunk
     {
         Mesh      m_mesh = {};
-        Rectangle m_box = { 0, 0, 0, 0 };
+        Vector3   m_lo = { 0, 0, 0 }, m_hi = { 0, 0, 0 };   ///< the box round it
         bool      m_anim = false;   ///< its vertices carry marks (crowds, trees, flags: they move in the shader)
     };
     struct StaticLight
@@ -210,6 +210,8 @@ private:
         float   m_radius, m_power;
     };
 
+    /** @brief Adds a piece of the scene with the box round its vertices. @param[in] m the mesh @param[in] anim whether its vertices carry marks */
+    void addChunk( const Mesh &m, bool anim );
     void clearTrack();
     void buildGround();
     void buildRoad();

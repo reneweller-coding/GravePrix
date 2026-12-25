@@ -233,7 +233,7 @@ private:
     void  dress( Fan &f, const CrowdSeatSpot &s, Rng &r );
     void  play( Fan &f, CrowdClip c, Rng &r );
     float row( const Fan &f, CrowdClip c, float t ) const;
-    void  drawMesh( Shader s, const GpuMesh &m, int level, const std::vector<Instance> &list, int body );
+    void  drawMesh( Shader s, const GpuMesh &m, int level, size_t first, size_t count, int body );
     void  things();
 
     int                m_state = 0;   ///< 0 not tried, 1 loaded, -1 missing
@@ -244,7 +244,6 @@ private:
     unsigned           m_digits = 0;  ///< 0..9 for the shirts' and flags' numbers
     int                m_texH = 1;
     unsigned           m_vbo = 0;     ///< the instances
-    int                m_room = 0;    ///< how many fit
     /** @brief A view's people. */
     struct Set
     {

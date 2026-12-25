@@ -164,9 +164,9 @@ ModelMesh buildFlyer( const char *name, const char *const *parts )
 
 void freeFlyer( ModelMesh &m )
 {
-    if ( m.m_hasBase ) UnloadMesh( m.m_base );
-    if ( m.m_hasHead ) UnloadMesh( m.m_head );
-    if ( m.m_hasSpin ) UnloadMesh( m.m_spin );
+    if ( m.m_hasBase ) dropMesh( m.m_base );
+    if ( m.m_hasHead ) dropMesh( m.m_head );
+    if ( m.m_hasSpin ) dropMesh( m.m_spin );
     m = ModelMesh();
 }
 
@@ -292,7 +292,7 @@ void Renderer::lookShutdown()
         freeFlyer( s_look.m_airship );
         freeFlyer( s_look.m_heli );
         freeFlyer( s_look.m_rotor );
-        if ( s_look.m_banner.vertexCount ) UnloadMesh( s_look.m_banner );
+        if ( s_look.m_banner.vertexCount ) dropMesh( s_look.m_banner );
         s_look.m_banner = {};
     }
 }

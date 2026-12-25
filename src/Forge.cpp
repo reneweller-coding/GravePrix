@@ -6,11 +6,13 @@
 #include "Forge.h"
 
 #include "ForgeShapes.h"
+#include "Gpu.h"
 
 #include <external/cgltf.h>   // raylib's copy (its implementation is in raylib's rmodels.c)
 #include <raymath.h>
 
 #include <algorithm>
+#include <array>
 #include <unordered_map>
 #include <cmath>
 #include <cstdio>
@@ -136,6 +138,22 @@ Mesh MeshBuilder::mesh( bool upload )
     return m;
 }
 
+namespace
+{
+/** @brief What makes a vertex, word by word: place, normal, colour, marks. */
+using Corner = std::array<uint32_t, 11>;
+struct CornerHash
+{
+    size_t operator()( const Corner &c ) const
+    {
+        uint64_t h = 0x9E3779B97F4A7C15ull;
+        for ( uint32_t w : c ) h = ( h ^ w ) * 0x100000001B3ull, h ^= h >> 29;
+        return (size_t)h;
+    }
+};
+using CornerTable = std::unordered_map<Corner, unsigned short, CornerHash>;
+}   // namespace
+
 std::vector<Mesh> MeshBuilder::welded()
 {
     std::vector<Mesh> out;
@@ -144,14 +162,14 @@ std::vector<Mesh> MeshBuilder::welded()
     while ( at < total )
     {
         // What makes a vertex: place, normal, colour, marks. The table is cleared for each piece of 65535.
-        std::unordered_map<std::string, unsigned short> seen;
-        std::vector<unsigned short>                     idx;
-        std::vector<size_t>                             from;
-        std::string                                     key( 6 * sizeof( float ) + 4 + ( uv ? 4 * sizeof( float ) : 0 ), '\0' );
+        CornerTable                 seen;
+        std::vector<unsigned short> idx;
+        std::vector<size_t>         from;
+        Corner                      key = {};
         for ( ; at + 2 < total && from.size() + 3 <= 65535; at += 3 )
             for ( size_t i = at; i < at + 3; ++i )
             {
-                char *k = key.data();
+                char *k = (char *)key.data();
                 memcpy( k, &m_pos[i * 3], 12 );
                 memcpy( k + 12, &m_nrm[i * 3], 12 );
                 memcpy( k + 24, &m_col[i * 4], 4 );
@@ -193,20 +211,31 @@ std::vector<Mesh> MeshBuilder::welded()
     return out;
 }
 
-std::vector<std::pair<std::pair<int, int>, Mesh>> MeshBuilder::pieces( float cell )
+void MeshBuilder::split( float cell, std::map<std::pair<int, int>, MeshBuilder> &parts ) const
 {
-    std::map<std::pair<int, int>, MeshBuilder> parts;
+    const bool uv = m_withUv && m_uv.size() == (size_t)count() * 2;
     for ( size_t v = 0; v + 2 < m_pos.size() / 3; v += 3 )
     {
         float x = ( m_pos[v * 3] + m_pos[v * 3 + 3] + m_pos[v * 3 + 6] ) / 3.0f;
         float z = ( m_pos[v * 3 + 2] + m_pos[v * 3 + 5] + m_pos[v * 3 + 8] ) / 3.0f;
         MeshBuilder &p = parts[{ (int)std::floor( x / cell ), (int)std::floor( z / cell ) }];
+        p.m_withUv = uv;
         p.m_pos.insert( p.m_pos.end(), m_pos.begin() + (long)( v * 3 ), m_pos.begin() + (long)( v * 3 + 9 ) );
         p.m_nrm.insert( p.m_nrm.end(), m_nrm.begin() + (long)( v * 3 ), m_nrm.begin() + (long)( v * 3 + 9 ) );
         p.m_col.insert( p.m_col.end(), m_col.begin() + (long)( v * 4 ), m_col.begin() + (long)( v * 4 + 12 ) );
+        if ( !uv ) continue;
+        p.m_uv.insert( p.m_uv.end(), m_uv.begin() + (long)( v * 2 ), m_uv.begin() + (long)( v * 2 + 6 ) );
+        p.m_uv2.insert( p.m_uv2.end(), m_uv2.begin() + (long)( v * 2 ), m_uv2.begin() + (long)( v * 2 + 6 ) );
     }
+}
+
+std::vector<std::pair<std::pair<int, int>, Mesh>> MeshBuilder::pieces( float cell )
+{
+    std::map<std::pair<int, int>, MeshBuilder> parts;
+    split( cell, parts );
     std::vector<std::pair<std::pair<int, int>, Mesh>> out;
-    for ( auto &[key, p] : parts ) out.push_back( { key, p.mesh( true ) } );
+    for ( auto &[key, p] : parts )
+        for ( const Mesh &m : p.welded() ) out.push_back( { key, m } );
     return out;
 }
 
@@ -980,16 +1009,17 @@ void freeCpu( Mesh &m )
 /** @brief Each vertex once and indices to them (left as it is when 16 bits do not reach). */
 void weld( Mesh &m )
 {
-    std::unordered_map<std::string, unsigned short> seen;
-    std::vector<unsigned short>                     idx;
-    std::vector<int>                                from;
-    std::string                                     key( 6 * sizeof( float ) + 4, '\0' );
+    CornerTable                 seen;
+    std::vector<unsigned short> idx;
+    std::vector<int>            from;
+    Corner                      key = {};
     idx.reserve( (size_t)m.vertexCount );
+    seen.reserve( (size_t)m.vertexCount / 3 );
     for ( int i = 0; i < m.vertexCount; ++i )
     {
         memcpy( key.data(), m.vertices + i * 3, 3 * sizeof( float ) );
-        memcpy( key.data() + 3 * sizeof( float ), m.normals + i * 3, 3 * sizeof( float ) );
-        memcpy( key.data() + 6 * sizeof( float ), m.colors + i * 4, 4 );
+        memcpy( key.data() + 3, m.normals + i * 3, 3 * sizeof( float ) );
+        memcpy( key.data() + 6, m.colors + i * 4, 4 );
         auto it = seen.find( key );
         if ( it == seen.end() )
         {
@@ -1148,18 +1178,18 @@ const Forge::Glb *Forge::glb( const std::string &name )
 
 void Forge::clear()
 {
-    if ( m_hasWheel ) UnloadMesh( m_wheel );
+    if ( m_hasWheel ) dropMesh( m_wheel );
     m_hasWheel = false;
     m_glb.clear();
     for ( auto &[n, w] : m_wheels )
-        if ( w.vertexCount ) UnloadMesh( w );
+        if ( w.vertexCount ) dropMesh( w );
     m_wheels.clear();
     for ( auto &[n, m] : m_cache )
     {
-        if ( m.m_hasBase ) UnloadMesh( m.m_base );
-        if ( m.m_hasHead ) UnloadMesh( m.m_head );
-        if ( m.m_hasSpin ) UnloadMesh( m.m_spin );
-        if ( m.m_hasPanes ) UnloadMesh( m.m_panes );
+        if ( m.m_hasBase ) dropMesh( m.m_base );
+        if ( m.m_hasHead ) dropMesh( m.m_head );
+        if ( m.m_hasSpin ) dropMesh( m.m_spin );
+        if ( m.m_hasPanes ) dropMesh( m.m_panes );
     }
     m_cache.clear();
 }

@@ -5,6 +5,8 @@
  */
 #include "People.h"
 
+#include "Gpu.h"
+
 #include <raymath.h>
 
 #include <algorithm>
@@ -500,8 +502,8 @@ const Mesh *People::pose( int slot, int o, PersonAct act, float t, float seed, P
         UploadMesh( &m, true );
     else
     {
-        UpdateMeshBuffer( m, 0, m.vertices, n * 3 * sizeof( float ), 0 );
-        UpdateMeshBuffer( m, 2, m.normals, n * 3 * sizeof( float ), 0 );
+        streamBuffer( m.vboId[0], m.vertices, n * 3 * sizeof( float ) );
+        streamBuffer( m.vboId[2], m.normals, n * 3 * sizeof( float ) );
     }
     // The hat rides on the head bone, the held thing was placed in the pose; both turned as the body.
     Matrix flip = MatrixRotateY( PI );

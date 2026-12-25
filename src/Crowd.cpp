@@ -5,6 +5,7 @@
  */
 #include "Crowd.h"
 
+#include "Gpu.h"
 #include "Sim.h"
 
 #include <raymath.h>
@@ -36,6 +37,7 @@ layout( location = 11 ) in vec4 instSkin;
 uniform mat4 viewProj;
 uniform sampler2D boneTex;
 uniform vec2 boneSize;       // 1 / its width, 1 / its height
+uniform int bones;           // how many of a vertex's bones count (for a shadow the first is enough)
 uniform vec4 head;           // the skull's top, its middle (z), the shoulders' height, how far stouter ones bulge
 uniform float crowdTime;
 uniform float crowdWind;
@@ -53,6 +55,7 @@ mat4 bone( float row, float id )
 }
 mat4 skinAt( float row )
 {
+    if ( bones == 1 ) return bone( row, vertexBones.x );
     mat4 m = bone( row, vertexBones.x ) * vertexWeights.x;
     if ( vertexWeights.y > 0.0 ) m += bone( row, vertexBones.y ) * vertexWeights.y;
     if ( vertexWeights.z > 0.0 ) m += bone( row, vertexBones.z ) * vertexWeights.z;
@@ -713,7 +716,6 @@ void Crowd::unload()
     if ( m_digits ) rlUnloadTexture( m_digits );
     if ( m_vbo ) rlUnloadVertexBuffer( m_vbo );
     m_tex = m_digits = m_vbo = 0;
-    m_room = 0;
     m_state = 0;
     m_file = CrowdFile();
 }
@@ -964,37 +966,29 @@ float Crowd::row( const Fan &f, CrowdClip c, float t ) const
     return (float)( f.m_body * m_file.m_rows + m_file.m_first[k] ) + s / l * n;
 }
 
-void Crowd::drawMesh( Shader s, const GpuMesh &m, int level, const std::vector<Instance> &list, int body )
+void Crowd::drawMesh( Shader s, const GpuMesh &m, int level, size_t first, size_t count, int body )
 {
-    if ( list.empty() || !m.m_vao || !m.m_n[level] ) return;
-    int size = (int)( list.size() * sizeof( Instance ) );
-    if ( (int)list.size() > m_room )
-    {
-        if ( m_vbo ) rlUnloadVertexBuffer( m_vbo );
-        m_room = std::max( 256, (int)list.size() * 3 / 2 );
-        m_vbo = rlLoadVertexBuffer( nullptr, m_room * (int)sizeof( Instance ), true );
-    }
-    rlUpdateVertexBuffer( m_vbo, list.data(), size, 0 );
+    if ( !count || !m.m_vao || !m.m_n[level] ) return;
     Vector4 head = { 0, 0, 0, 0 };
     if ( body >= 0 )
     {
         const CrowdBodyFile &b = m_file.m_body[(size_t)body];
         head = { b.m_top, b.m_headZ, b.m_shoulder, 0.05f };
     }
-    SetShaderValue( s, GetShaderLocation( s, "head" ), &head, SHADER_UNIFORM_VEC4 );
+    SetShaderValue( s, uniformAt( s, "head" ), &head, SHADER_UNIFORM_VEC4 );
     rlEnableShader( s.id );
     rlEnableVertexArray( m.m_vao );
     rlEnableVertexBuffer( m_vbo );
-    const int st = sizeof( Instance );
-    for ( int a = 0; a < 2; ++a ) rlSetVertexAttribute( 5 + a, 4, RL_FLOAT, false, st, a * 16 );
-    for ( int a = 0; a < 5; ++a ) rlSetVertexAttribute( 7 + a, 4, RL_UNSIGNED_BYTE, true, st, 32 + a * 4 );
+    const int st = sizeof( Instance ), at = (int)first * st;
+    for ( int a = 0; a < 2; ++a ) rlSetVertexAttribute( 5 + a, 4, RL_FLOAT, false, st, at + a * 16 );
+    for ( int a = 0; a < 5; ++a ) rlSetVertexAttribute( 7 + a, 4, RL_UNSIGNED_BYTE, true, st, at + 32 + a * 4 );
     for ( int a = 5; a < 12; ++a )
     {
         rlEnableVertexAttribute( a );
         rlSetVertexAttributeDivisor( a, 1 );
     }
     rlEnableVertexBufferElement( m.m_ebo[level] );
-    rlDrawVertexArrayElementsInstanced( 0, m.m_n[level], nullptr, (int)list.size() );
+    rlDrawVertexArrayElementsInstanced( 0, m.m_n[level], nullptr, (int)count );
     rlDisableVertexArray();
     rlDisableVertexBuffer();
     rlDisableVertexBufferElement();
@@ -1017,12 +1011,8 @@ void Crowd::draw( Shader lit, bool shadow, Vector3 eye, float px, Vector2 focus,
         {
             const Fan &f = m_now->m_fans[(size_t)k];
             Vector3    at = Vector3Add( f.m_at, s.m_shift );
-            // Outside the picture (a sphere round the chest)?
-            Vector3 c = { at.x, at.y + 1.1f * f.m_scale, at.z };
-            float   cw = vp.m3 * c.x + vp.m7 * c.y + vp.m11 * c.z + vp.m15, r = 1.5f * f.m_scale;
-            float   cx = vp.m0 * c.x + vp.m4 * c.y + vp.m8 * c.z + vp.m12, cy = vp.m1 * c.x + vp.m5 * c.y + vp.m9 * c.z + vp.m13;
-            float   rx = r * std::sqrt( vp.m0 * vp.m0 + vp.m4 * vp.m4 + vp.m8 * vp.m8 ), ry = r * std::sqrt( vp.m1 * vp.m1 + vp.m5 * vp.m5 + vp.m9 * vp.m9 );
-            if ( std::fabs( cx ) > cw + rx || std::fabs( cy ) > cw + ry ) continue;
+            Vector3    c = { at.x, at.y + 1.1f * f.m_scale, at.z };
+            if ( !sight().ball( c, 1.5f * f.m_scale ) ) continue;
             float tall = shadow ? 0.0f : 1.75f * f.m_scale * px / std::max( 1.0f, Vector3Distance( eye, c ) );
             int   level = tall > 190.0f ? 0 : tall > 62.0f ? 1 : 2;
             Instance i = f.m_look;
@@ -1079,20 +1069,30 @@ void Crowd::draw( Shader lit, bool shadow, Vector3 eye, float px, Vector2 focus,
     if ( !any ) return;
     float size[2] = { 1.0f / ( CrowdBones * 3 ), 1.0f / m_texH };
     int   slot = 5;
-    SetShaderValue( lit, GetShaderLocation( lit, "boneSize" ), size, SHADER_UNIFORM_VEC2 );
-    SetShaderValue( lit, GetShaderLocation( lit, "boneTex" ), &slot, SHADER_UNIFORM_INT );
-    SetShaderValue( lit, GetShaderLocation( lit, "crowdTime" ), &m_time, SHADER_UNIFORM_FLOAT );
+    SetShaderValue( lit, uniformAt( lit, "boneSize" ), size, SHADER_UNIFORM_VEC2 );
+    int   bones = shadow ? 1 : 4;
+    SetShaderValue( lit, uniformAt( lit, "bones" ), &bones, SHADER_UNIFORM_INT );
+    SetShaderValue( lit, uniformAt( lit, "boneTex" ), &slot, SHADER_UNIFORM_INT );
+    SetShaderValue( lit, uniformAt( lit, "crowdTime" ), &m_time, SHADER_UNIFORM_FLOAT );
     rlEnableShader( lit.id );
-    rlSetUniformMatrix( GetShaderLocation( lit, "viewProj" ), vp );
+    rlSetUniformMatrix( uniformAt( lit, "viewProj" ), vp );
     rlActiveTextureSlot( slot );
     rlEnableTexture( m_tex );
     int digits = 4;
-    SetShaderValue( lit, GetShaderLocation( lit, "digitTex" ), &digits, SHADER_UNIFORM_INT );
+    SetShaderValue( lit, uniformAt( lit, "digitTex" ), &digits, SHADER_UNIFORM_INT );
     rlActiveTextureSlot( digits );
     rlEnableTexture( m_digits );
+    // All of them at once, each mesh draws its share.
+    static std::vector<Instance> all;
+    all.clear();
+    for ( const auto &b : body )
+        for ( const auto &l : b ) all.insert( all.end(), l.begin(), l.end() );
+    for ( const auto &t : thing ) all.insert( all.end(), t.begin(), t.end() );
+    streamBuffer( m_vbo, all.data(), all.size() * sizeof( Instance ) );
+    size_t first = 0;
     for ( int k = 0; k < CrowdBodies; ++k )
-        for ( int l = 0; l < CrowdLevels; ++l ) drawMesh( lit, m_mesh[k], l, body[k][l], k );
-    for ( int k = 0; k < TH_COUNT; ++k ) drawMesh( lit, m_thing[(size_t)k], 0, thing[k], -1 );
+        for ( int l = 0; l < CrowdLevels; first += body[k][l].size(), ++l ) drawMesh( lit, m_mesh[k], l, first, body[k][l].size(), k );
+    for ( int k = 0; k < TH_COUNT; first += thing[k].size(), ++k ) drawMesh( lit, m_thing[(size_t)k], 0, first, thing[k].size(), -1 );
     rlActiveTextureSlot( slot );
     rlDisableTexture();
     rlActiveTextureSlot( digits );

@@ -20,7 +20,11 @@
 - **Weapons and pickups** with worked edges: guns with cooling jackets, rocket pods, mines, the coffin, spanners, crates.
 - **The champions' monsters modelled once more:** lamps behind covers, grilles, cabins with seats behind the glass, chains,
   hoses, tracks made of links.
-- **Fixed:** wrecks were milky white instead of burnt black (the flash of the last hit never faded).
+- **Faster again in spite of all that:** what lies outside the picture, or throws no shadow into it, is no longer drawn; the
+  spectators go to the graphics card in one go. On the Steam Deck a picture takes no longer than before, on most tracks
+  less.
+- **Fixed:** wrecks were milky white instead of burnt black (the flash of the last hit never faded); flames no longer cut
+  through the cars they burn on, and lost their square edges.
 
 Eight more ideas:
 
