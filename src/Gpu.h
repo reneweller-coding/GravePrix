@@ -112,8 +112,40 @@ void dropMesh( const Mesh &m );
  */
 void streamBuffer( unsigned &vbo, const void *data, size_t bytes );
 
+/** @return whether a program on the processor plays the graphics card (Mesa's llvmpipe and the like) */
+bool softwareCard();
+
 /** @brief Lets a depth texture be read with sampler2DShadow: compared and smoothed over four texels by the card. */
 void compareDepth( unsigned texture );
+
+/** @brief A target that keeps several samples for each pixel, so that edges and thin blades come out smooth. */
+struct SmoothTarget
+{
+    unsigned m_id = 0, m_color = 0, m_depth = 0;
+    int      m_w = 0, m_h = 0;
+};
+
+/**
+ * @brief Makes a many-sample target (half-float colour, depth); left empty if the card cannot.
+ * @param[in] w        its width in pixels
+ * @param[in] h        its height
+ * @param[in] samples  samples a pixel; below 2 there is none
+ * @return the target, m_id 0 if there is none
+ */
+SmoothTarget smoothTarget( int w, int h, int samples );
+
+/** @brief Frees it. @param[in,out] t the target */
+void dropSmooth( SmoothTarget &t );
+
+/** @brief What is drawn from here on goes to it (after BeginTextureMode of the target it ends in). @param[in] t the target */
+void smoothBegin( const SmoothTarget &t );
+
+/**
+ * @brief Averages the samples into an ordinary target and leaves that one bound.
+ * @param[in] t   the many-sample target
+ * @param[in] to  the other's framebuffer
+ */
+void smoothEnd( const SmoothTarget &t, unsigned to );
 
 /** @return a target with one 16-bit float channel (no depth), repeating at its edges */
 RenderTexture2D floatTarget( int w, int h );

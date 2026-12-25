@@ -203,6 +203,12 @@ yaw side by side); `--gallery` (no graphics card needed) shows the modelled cars
   turned robes and rings (`Figure`), joins them smoothly, bakes colours and the shade in the folds into the corners and writes
   a GLB whose material `bake` tells the Forge that the corners hold the colours (alpha: matte, a shine, or a paint slot).
   A `_far` figure is the coarse one for crowds of them.
+- **Furniture and machines in parts** (`tools/props_details.py [NAME ...]`, seconds, no Blender): the grandstand, the scrap
+  heap, both cranes, the V8, the hedge one drives through with its remains and flying tufts, the apron's freight, the petrol
+  pump, the underground's things, the news-stand, the bus stop, the ticket booth. It writes them into `data/models/*.txt`,
+  each in its old place; change them there and not in the text. Inside a model `with m.at( x, y, z, rot, pitch, roll )`
+  places a whole group, `m.text()` writes letters as strokes. Small flat things are `slab`s (12 triangles), only what is
+  large or near gets worked edges (`box`, `block`).
 - Still props go into the scene's chunks **welded** (`MeshBuilder::welded`): corners shared, about a third of the vertices.
 
 ## Cars (`data/cars/*.txt`)
@@ -405,7 +411,7 @@ travel). Outside the road, `side=left|right|both` and `off=` metres beyond the w
   patch ice at=500 len=40 lat=0 w=10    # a patch of another surface on the road (any surface; the AI slows for it
                                          #   on its line and steers round oil and ice when there is room)
   prop crypt at=200 side=right off=6 rot=90    # one prop beside the track
-  row gravestone at=50 len=120 side=both off=2 every=3   # props in a row along the wall
+  row gravestone at=50 len=120 side=both off=2 every=3   # props in a row along the wall (mix=a,b: others take turns with it)
   place crane x=40 z=-120 rot=30    # a prop at a point of the map (x z in metres, the start is 0 0)
   lamps lamp_old every=45 side=both   # lamps along the track (lit at night)
   bridge at=600 len=60              # the road runs over a bridge here (drawn so; for figure-eight tracks)
@@ -701,6 +707,14 @@ the road again. The race ends with the truck's last lap, or when it is cracked a
 the career a sack is worth `SackShare` of the purse. The computer drivers stay behind the truck, each at its own
 distance, and steer for the sacks. `--simall --mode last|heist` races every track that way.
 
+## The flight before the race (`AppFlight.cpp`)
+
+Before the lights the camera flies from the stretch of road with the most standing round it (90 to 200 m off) to the
+player's car, four to seven seconds, the venue's and the track's names over it. It ends exactly where the race's camera
+begins. It hardly turns (turning makes people sick). The race waits; any key ends it with a short dip to black. Not with
+two players, in the driving school, on the test drive, or when a race is started again from the pause; off in the
+options. Scripted runs leave it out unless the settings say `flight 2` (`tools/apptest_flight.txt`).
+
 ## The photo mode (`App::photoMode`)
 
 From the pause: `View::m_free` with `m_yaw` and `m_tilt` (42 to 89 degrees: lower would show the edge of the built
@@ -959,11 +973,93 @@ helicopter's searchlight) and the four sides of the strongest fire. Tile size an
 512 at 0, 2 x 2 of 768 at 1, 4 x 3 of 1024 at 2, 4 x 3 of 1536 at 3 (*Ultra*, which also draws the picture 1.5 times as
 large). Fires throw shadows from quality 2. A car never stands in its own lamps' way.
 
-## Smoke with a body (`SmokeVs`)
+## Fire (`Fire.cpp`, `RenderFire.cpp`)
 
-Puffs of smoke are lit at their four corners as if each were a ball: sun and its shadow, every lamp, every headlight
-with its shadow. Light close to a puff has no side, so an explosion glows through it from inside. Where a puff meets
-the ground it fades. Cars part the smoke in front of them and draw it in behind (`Stirrer` in `Renderer::update`).
+Fire and smoke are pictures out of a book of 8 x 8 pages the graphics card draws once at the start (`makeFireBook`):
+32 pages of a ball that swells, tears open and cools to soot, 16 of a tongue of flame, 16 of a billow. Each page
+holds how dense it is, how hot, and which way its bulges face, so the shader lights smoke by the sun and its shadow,
+every lamp, the spilled light and the headlights, and colours fire by its heat, from white over yellow to a dark
+ember. A picture's share of heat falls with its age: one sheet begins as fire and ends as smoke. Where a sheet meets
+the ground it fades; cars part the smoke in front of them and draw it in behind (`Stirrer` in `Renderer::update`).
+
+An explosion is a handful of such balls thrown apart, a ring of dust along the ground, burning pieces that trail
+flames, bounce and burn down where they lie (`Brand`, `Blaze`; only seen, they hurt nobody), and a column of smoke.
+`--trackshot TRACK --blast SECONDS R` draws one that began that long before the picture beside the leader.
+
+## Relief (`GroundArt.cpp`)
+
+What the ground is made of up close comes from a stack of nine pictures of eight metres (`ReliefE`: tar with its
+stones, cracks, setts, gravel, sand, turf, mud, snow, concrete), drawn once at the start: which way the surface leans,
+how high it is, and a mark of the layer's own. The surface shader reads the one of its kind twice, turned and at
+another size, so nothing repeats, and lets sun, lamps and headlights graze over it. On top of it a venue's road is
+worn (`wear` in `data/venues.txt`):
+
+```
+  wear 0.6 drift=0.25 kerb=stone covers=0.6 gullies=1 seals=0.6
+```
+
+0 a new road .. 1 falling apart (cracks, broken edges, holes), `drift` how much of the shoulder lies on the road's
+edge, `kerb` none, stone or strips (red and white, in the bends), `covers` manholes, `gullies` drains by the kerb,
+`seals` cracks closed with tar. Only looks: the tyres know nothing of it.
+
+## Spilled light (`Renderer::bakeSpill`)
+
+What glows colours what is near it: windows, signs, candles, lava, lamps. When a track is set up, the glowing faces of
+all its props are gathered (`gatherGlow`), put into a map over the track as seen from above, and spread by a wide
+bell. The map has two halves: the lower one for the ground and what stands on it, the upper one for roofs and high
+walls. `spillAt` in the shared lighting reads it, so roads, walls, cars, people, plants and smoke all take it. One read
+a pixel while racing.
+
+## Rooms behind the windows (`part window`)
+
+A window is a single pane (`part window w= h= [shop=1] [number=]`, facing -z); the lit shader sends the eye's ray on
+through it into a box with a floor, walls, a lamp, a rug, a table, shelves in a shop, and now and then somebody walking
+up and down or a television's flicker. Which room it is, whether it is lit and in what colour follows from the window's
+number; copies of a house get other numbers (`MeshBuilder::append`). The Forge works out the same (`windowLit`), so the
+light spilled on the street fits. The pane's code rides in the vertex colour's alpha (`GlowE`), its place on the pane in
+red and green. `mat=chase` are running bulbs, `mat=neon` a tube that flickers. The houses of the inner city are written
+by `tools/props_city.py`; as the race looks down on them, most of the work went into their roofs.
+
+## Smooth edges (`SmoothTarget`, Gpu.h)
+
+The scene is drawn into a target with four samples a pixel (two at quality 0, and at 3, which also draws the picture 1.5
+times as large and shrinks it) and averaged into `m_hdr` before the bloom;
+the scene's depth is never read afterwards, so nothing else had to change. A software renderer draws one sample. What the
+samples cannot help is softened by the size of a pixel on the ground: cracks (`soft` in the surface shader) get paler and
+wider instead of breaking into specks, blades of grass (`pixel` in Growth.cpp) are never thinner than a pixel and that much
+paler. `work/ten/flick.sh` and `flick.py` measured it: the same place, the camera 2 cm further each time, the pictures laid
+over each other, what is left over (quality 1, of 255): grass 6.8 before and 2.9 after, cracks 4.4 and 2.0.
+
+On the Deck (quality 1) the four samples cost 1.1-1.8 ms, two 0.5-0.9 ms, but the grass flickers a third more with two. All
+of 1.2.0's looks together: swamp 4.7 to 8.8 ms, the Final 4.5 to 7.5, downtown 4.2 to 6.5, fairground 5.0 to 8.1, of 16.7.
+
+## What grows (`Growth.cpp`)
+
+Grass, flowers, reeds, ferns and dry scrub stand beside the road, some tens of thousands of tufts on a track:
+
+```
+  growth grass density=1.70 height=0.58 color=#25361c tip=#5f7f43     # plants a square metre, metres, root and tip
+  growth flowers density=0.10 height=0.60 color=#25361c tip=#5f7f43 bloom=#d8d4e8
+```
+
+They are scattered when the track is set up, off the drivable ground (thin on the outer strip of the shoulder), in
+patches of nine metres; every picture the patches in view go to the graphics card in one draw call a kind. The vertex
+shader does the rest: the same patterns the ground is painted with say where nothing grows (paths, oil, water,
+concrete), gusts run over them, cars push them aside and drag them along in their draught, blasts flatten them for a
+moment, and what the tyres' map (`m_ruts`) says was run over stays down. They are lit at their corners. How many: 45,
+75, 100, 125 % by the quality.
+
+## Water (`WaterGlsl`)
+
+One piece of shader code for the berths, pools and fountains of the models (`mat=water`), the swamp's pools and the
+flooded pieces of road (`patch water`): two nets of waves that run through one another, the sky with its clouds broken
+in them, the last picture's lights drawn out into streaks, rings of rain, foam where the contact map says something
+stands in the water. Over the road it is shallow, and the cars nearest to the view throw up a bow wave
+(`Renderer::wakes`). A model's water is open like a harbour or still like a pool by how blue it is.
+
+Parts with `group=float` (`rock=0..1 pole=x,z`) roll, pitch and ride up and down about their place: boats, buoys,
+barrels. `tools/props_water.py` writes the harbour basin; it comes as the scene `docks_basin`. `Track::ponds` knows where
+the props' water lies, so neither litter nor plants land in it.
 
 ## Weight (`App::pace`, `Renderer::gatherWarp`)
 

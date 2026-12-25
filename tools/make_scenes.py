@@ -36,6 +36,8 @@ S = {
                            "put fig_worker -2 -1.5 10", "put container 0 2 90"]),
         "warehouse": (13, 4, ["put warehouse 0 7", "put pallet_stack -7 1", "put pallet_stack -5 2.5", "put forklift 4 0 100",
                               "put crate_stack 7 2", "put fig_worker 1 -1 -20"]),
+        "basin": (19, 3, ["put harbour_basin 0 8.5", "put crate_stack -9 -2.6", "put pallet_stack 6 -2.4", "put barrel_oil 8 -2.2",
+                          "put fig_worker -2 -2.2 180", "put crowd_small 1.5 -2.4 180"]),
         "quay": (11, 3, ["put bollard -6 0", "put bollard 0 0", "put bollard 6 0", "put buoy 3 3", "put crowd_small -3 2",
                          "put fig_tramp 5 1.5 200", "put fire_barrel 6.3 2.4"]),
         "parking": (12, 3, ["car any -7.5 1 0", "car any -4.5 1 0", "car any -1.5 1 180", "car any 1.5 1 0", "wreck any 4.5 1 10",
@@ -88,7 +90,7 @@ S = {
         "spectators": (9, 2, ["put crowd_row 0 1", "put crowd_small -6 1", "put newsstand 6 2", "put lamp_city -8 0", "put hydrant 4 -0.5"]),
         "start": (14, 3, ["put crowd_block -9 1", "put crowd_block 9 1", "put bus_stop 0 2", "put lamp_city -13 0", "put lamp_city 13 0",
                           "put newsstand -4 3", "put fig_marshal 3 -2.5 -20"]),
-        "block": (14, 5, ["put building_a -6 8", "put building_b 6 8", "car any -6 1 90", "car any 1 1 90", "put hydrant 4 0",
+        "block": (21, 5, ["put building_a -10.3 8", "put building_b 10.3 8", "car any -6 1 90", "car any 1 1 90", "put hydrant 4 0",
                           "put dumpster 8 2", "put lamp_city -1 0"]),
         "tower": (13, 5, ["put building_tall 0 8", "put neon_sign -6 2", "car any 5 1 90", "put crowd_small -2 1", "put lamp_city 7 0"]),
         "busstop": (11, 3, ["put bus_stop 0 1.5", "put crowd_row 0 3", "put newsstand -6 1", "put lamp_city 5 0", "put parked_van 8 3 90"]),
@@ -202,7 +204,7 @@ S = {
 WEIGHTS = {"wheel": 0.35, "carousel": 0.5, "ghost": 0.4, "cranes": 0.5, "warehouse": 0.5, "motel": 0.5, "mesa": 0.6,
            "chapel": 0.4, "crypt": 0.7, "tower": 0.6, "block": 0.8, "mausoleum": 0.5, "flare": 0.6, "tanks": 0.6,
            "radar": 0.5, "lift": 0.6, "hut": 0.7, "spectators": 1.6, "funeral": 1.2, "maze": 0.5, "pool": 0.6,
-           "greenhouse": 0.6, "gazebo": 0.7}
+           "greenhouse": 0.6, "gazebo": 0.7, "basin": 2.2}
 
 
 def main():

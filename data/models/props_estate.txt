@@ -528,7 +528,7 @@ model fountain_skull
   part loft pts="-0.28,-0.13;0.28,-0.13;0.28,0.13;-0.28,0.13" prof="0,0;-0.03,0.03" pitch=90 rot=292.5 x=-2.901 y=0.33 z=-1.202 color=#5e5b55
   part loft pts="-0.28,-0.13;0.28,-0.13;0.28,0.13;-0.28,0.13" prof="0,0;-0.03,0.03" pitch=90 rot=315.0 x=-2.22 y=0.33 z=-2.22 color=#5e5b55
   part loft pts="-0.28,-0.13;0.28,-0.13;0.28,0.13;-0.28,0.13" prof="0,0;-0.03,0.03" pitch=90 rot=337.5 x=-1.202 y=0.33 z=-2.901 color=#5e5b55
-  part disc r=2.95 h=0.04 seg=32 round=0 y=0.63 color=#1a3a34 emit=0.25
+  part disc r=2.95 h=0.04 seg=32 round=0 y=0.63 color=#123430 mat=water
   part lathe pts="1.0,0.3;0.9,0.7;0.62,0.8;0.5,1.05;0.46,1.7;0.55,1.95;0.8,2.05;1.15,2.12;1.25,2.25;1.2,2.38;0.9,2.42;0,2.42" ribs=12 rib=0.05 seg=36 crease=60 color=#625e58
   part shell of=skull_stone pitch=-6 y=3.62
   part box w=0.115 h=0.15 d=0.09 round=0.025 x=-0.34 y=2.71 z=-0.9006 color=#cfc6b0

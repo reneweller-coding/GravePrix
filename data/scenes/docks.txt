@@ -48,6 +48,18 @@ scene docks_warehouse
   put crate_stack x=7 z=2
   put fig_worker x=1 z=-1 rot=-20
 
+scene docks_basin
+  venue docks
+  size 19
+  near 3
+  weight 2.2
+  put harbour_basin x=0 z=8.5
+  put crate_stack x=-9 z=-2.6
+  put pallet_stack x=6 z=-2.4
+  put barrel_oil x=8 z=-2.2
+  put fig_worker x=-2 z=-2.2 rot=180
+  put crowd_small x=1.5 z=-2.4 rot=180
+
 scene docks_quay
   venue docks
   size 11

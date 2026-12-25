@@ -43,6 +43,7 @@ void Settings::load( const std::string &path )
         else if ( k == "assist" ) ss >> m_assist;   // 0 / 1 from before the levels read as off / on
         else if ( k == "bind" ) m_binds.push_back( line );
         else if ( k == "pacenotes" ) ss >> m_paceNotes;
+        else if ( k == "flight" ) ss >> m_flight;
         else if ( k == "stickaims" ) ss >> m_stickAims;
         else if ( k == "gunner" ) ss >> m_gunner;
         else if ( k == "paint" )
@@ -76,7 +77,7 @@ bool Settings::save( const std::string &path ) const
              m_speech ? 1 : 0 );
     fprintf( f, "hud %.2f\npalette %d\ntags %d\nassist %d\n", m_hud, m_palette, m_tags ? 1 : 0, m_assist );
     for ( const std::string &b : m_binds ) fprintf( f, "%s\n", b.c_str() );
-    fprintf( f, "pacenotes %d\nstickaims %d\ngunner %d\npaint %s\n", m_paceNotes ? 1 : 0, m_stickAims ? 1 : 0, m_gunner ? 1 : 0, paintText( m_paint ).c_str() );
+    fprintf( f, "pacenotes %d\nflight %d\nstickaims %d\ngunner %d\npaint %s\n", m_paceNotes ? 1 : 0, m_flight, m_stickAims ? 1 : 0, m_gunner ? 1 : 0, paintText( m_paint ).c_str() );
     fprintf( f, "racingline %d\ngripwarn %d\nspeed %.2f\n", m_racingLine ? 1 : 0, m_gripWarn ? 1 : 0, m_speed );
     fprintf( f, "lookdropped %d\nreplay %d\npunch %d\n", m_lookDropped ? 1 : 0, m_replay ? 1 : 0, m_punch );
     return endWrite( f, path );

@@ -53,32 +53,32 @@ track dwn_welle
   place start_gantry x=0 z=0 rot=90
   prop grandstand at=20 side=left off=4
   prop grandstand at=80 side=left off=4
-  row building_tall at=10 len=180 side=left every=32 off=8
-  row building_a at=10 len=180 side=right every=26 off=6
+  row building_tall at=10 len=180 side=left every=32 off=8 mix=building_parking,building_hotel,building_tall,building_cinema
+  row building_a at=10 len=180 side=right every=26 off=6 mix=building_garden,building_b,building_hotel
   prop traffic_light at=195 side=right off=0
   prop traffic_light at=303 side=right off=0
-  row building_b at=240 len=60 side=left every=24 off=6
+  row building_b at=240 len=60 side=left every=24 off=6 mix=building_hotel,building_a,building_garden
   prop neon_sign at=350 side=left off=2
   prop traffic_light at=388 side=left off=0
-  row building_a at=430 len=80 side=left every=24 off=6
-  row building_b at=430 len=80 side=right every=24 off=6
+  row building_a at=430 len=80 side=left every=24 off=6 mix=building_garden,building_b,building_hotel
+  row building_b at=430 len=80 side=right every=24 off=6 mix=building_hotel,building_a,building_garden
   prop traffic_light at=513 side=left off=0
   prop bus_stop at=600 side=left off=1
-  row building_tall at=560 len=100 side=left every=30 off=8
+  row building_tall at=560 len=100 side=left every=30 off=8 mix=building_parking,building_hotel,building_tall,building_cinema
   prop traffic_light at=662 side=right off=0
-  row building_b at=710 len=50 side=left every=24 off=6
+  row building_b at=710 len=50 side=left every=24 off=6 mix=building_hotel,building_a,building_garden
   prop traffic_light at=753 side=right off=0
   row parked_car at=810 len=320 side=left every=14 off=0
-  row building_a at=810 len=330 side=left every=26 off=6
+  row building_a at=810 len=330 side=left every=26 off=6 mix=building_garden,building_b,building_hotel
   row hydrant at=820 len=320 side=right every=60 off=0
   prop newsstand at=1100 side=right off=1
   prop traffic_light at=1148 side=right off=0
-  row building_b at=1195 len=90 side=left every=24 off=6
+  row building_b at=1195 len=90 side=left every=24 off=6 mix=building_hotel,building_a,building_garden
   prop traffic_light at=1280 side=right off=0
   prop neon_sign at=1330 side=left off=2
   prop traffic_light at=1345 side=left off=0
-  row building_tall at=1390 len=130 side=left every=32 off=8
-  row building_a at=1390 len=130 side=right every=26 off=6
+  row building_tall at=1390 len=130 side=left every=32 off=8 mix=building_parking,building_hotel,building_tall,building_cinema
+  row building_a at=1390 len=130 side=right every=26 off=6 mix=building_garden,building_b,building_hotel
   prop billboard at=1500 side=left off=3
   place building_tall x=60 z=110
   place building_a x=60 z=190
@@ -138,22 +138,22 @@ track dwn_ueber
   place start_gantry x=0 z=0 rot=0
   prop grandstand at=-20 side=left off=4
   prop grandstand at=20 side=right off=4
-  row building_a at=130 len=120 side=right every=26 off=6
-  row building_tall at=130 len=120 side=left every=32 off=8
+  row building_a at=130 len=120 side=right every=26 off=6 mix=building_garden,building_b,building_hotel
+  row building_tall at=130 len=120 side=left every=32 off=8 mix=building_parking,building_hotel,building_tall,building_cinema
   prop traffic_light at=260 side=left off=0
-  row building_b at=310 len=130 side=right every=24 off=6
+  row building_b at=310 len=130 side=right every=24 off=6 mix=building_hotel,building_a,building_garden
   prop neon_sign at=380 side=left off=2
   prop traffic_light at=440 side=left off=0
   row cone at=535 len=70 side=both every=6 off=0
-  row building_a at=605 len=20 side=right every=24 off=6
+  row building_a at=605 len=20 side=right every=24 off=6 mix=building_garden,building_b,building_hotel
   prop traffic_light at=622 side=left off=0
-  row building_tall at=680 len=110 side=left every=30 off=8
-  row building_b at=860 len=60 side=left every=24 off=6
+  row building_tall at=680 len=110 side=left every=30 off=8 mix=building_parking,building_hotel,building_tall,building_cinema
+  row building_b at=860 len=60 side=left every=24 off=6 mix=building_hotel,building_a,building_garden
   prop traffic_light at=925 side=right off=0
   row parked_car at=980 len=100 side=left every=14 off=0
   prop bus_stop at=1050 side=left off=1
   prop traffic_light at=1085 side=right off=0
-  row building_a at=1125 len=70 side=left every=26 off=6
+  row building_a at=1125 len=70 side=left every=26 off=6 mix=building_garden,building_b,building_hotel
   prop newsstand at=1150 side=right off=1
   prop traffic_light at=1196 side=right off=0
   place building_tall x=-95 z=-195
@@ -210,20 +210,20 @@ track dwn_gasse
   lamps lamp_city every=30 side=both
   place start_gantry x=0 z=0 rot=90
   prop grandstand at=15 side=left off=3
-  row building_a at=70 len=240 side=left every=22 off=4
-  row building_b at=70 len=240 side=right every=22 off=4
+  row building_a at=70 len=240 side=left every=22 off=4 mix=building_garden,building_b,building_hotel
+  row building_b at=70 len=240 side=right every=22 off=4 mix=building_hotel,building_a,building_garden
   row crate_stack at=90 len=200 side=right every=45 off=0
   prop neon_sign at=150 side=left off=1
   prop neon_sign at=275 side=left off=1
-  row building_tall at=330 len=90 side=left every=30 off=7
-  row building_b at=440 len=90 side=left every=24 off=4
+  row building_tall at=330 len=90 side=left every=30 off=7 mix=building_parking,building_hotel,building_tall,building_cinema
+  row building_b at=440 len=90 side=left every=24 off=4 mix=building_hotel,building_a,building_garden
   row parked_car at=445 len=80 side=right every=14 off=0
-  row building_a at=550 len=240 side=left every=22 off=4
-  row building_b at=550 len=240 side=right every=22 off=4
+  row building_a at=550 len=240 side=left every=22 off=4 mix=building_garden,building_b,building_hotel
+  row building_b at=550 len=240 side=right every=22 off=4 mix=building_hotel,building_a,building_garden
   row crate_stack at=560 len=220 side=right every=50 off=0
   prop neon_sign at=630 side=left off=1
   prop newsstand at=760 side=left off=1
-  row building_tall at=800 len=90 side=left every=30 off=7
+  row building_tall at=800 len=90 side=left every=30 off=7 mix=building_parking,building_hotel,building_tall,building_cinema
   prop traffic_light at=900 side=right off=0
   place building_tall x=110 z=150
   place building_a x=150 z=200
@@ -266,12 +266,12 @@ track dwn_schmaus
   place start_gantry x=0 z=0 rot=90
   prop grandstand at=20 side=left off=4
   prop grandstand at=80 side=left off=4
-  row building_tall at=120 len=380 side=left every=34 off=8
+  row building_tall at=120 len=380 side=left every=34 off=8 mix=building_parking,building_hotel,building_tall,building_cinema
   row bus_stop at=150 len=300 side=right every=150 off=1
   prop billboard at=480 side=left off=3
   row neon_sign at=560 len=260 side=left every=45 off=4
-  row building_a at=560 len=260 side=left every=40 off=14
-  row building_b at=880 len=470 side=left every=28 off=6
+  row building_a at=560 len=260 side=left every=40 off=14 mix=building_garden,building_b,building_hotel
+  row building_b at=880 len=470 side=left every=28 off=6 mix=building_hotel,building_a,building_garden
   row parked_car at=880 len=200 side=right every=16 off=0
   row hydrant at=1170 len=200 side=left every=50 off=0
   prop traffic_light at=1410 side=left off=0
@@ -331,4 +331,4 @@ track dwn_park
   lamps lamp_city every=25 side=both
   place building_a x=0 z=48
   row parked_car at=0 len=420 side=right every=24 off=1
-  row building_tall at=0 len=420 side=left every=40 off=8
+  row building_tall at=0 len=420 side=left every=40 off=8 mix=building_parking,building_hotel,building_tall,building_cinema

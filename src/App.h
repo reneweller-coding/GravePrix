@@ -376,6 +376,20 @@ private:
     bool              m_racing = false;
     bool              m_paused = false;
     int               m_pauseSel = 0;
+    float             m_flight = -1.0f;    ///< seconds into the flight before the race (below zero: none), AppFlight.cpp
+    bool              m_again = false;     ///< the race about to start is the last one once more
+    float             m_flightLen = 6.0f;  ///< how long it takes
+    float             m_flightDip = 0.0f;  ///< skipped: the picture dips to black, seconds left
+    float             m_flightYaw = 0.0f;  ///< the way it looks at first (radians)
+    Vector2           m_flightFrom = { 0, 0 }, m_flightOver = { 0, 0 };   ///< where it begins, what bends its way
+    /** @brief Readies the flight over the venue. @param[in] again  the same race once more: none */
+    void startFlight( bool again );
+    /** @brief Flies on and draws it. @return false when there is none (any more) */
+    bool flight( float dt );
+    /** @return its camera after a share of its time */
+    View flightView( float t ) const;
+    /** @brief The rest of the dip to black over the race's first pictures. */
+    void flightDip() const;
     bool              m_photoOn = false;   ///< the photo mode (out of the pause)
     View              m_photoCam;
     bool              m_photoBare = false;     ///< its help hidden

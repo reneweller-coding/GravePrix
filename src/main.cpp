@@ -52,7 +52,7 @@ int main( int argc, char **argv )
     SetTraceLogLevel( LOG_WARNING );
     // An option nobody knows (or --help) prints the list; it never opens the game with its window and its sound.
     static const char *known[] = {
-        "--aim", "--apptest", "--assist", "--at", "--bake-crowd", "--boss", "--bust", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck", "--fall", "--stage",
+        "--aim", "--apptest", "--assist", "--at", "--bake-crowd", "--blast", "--boss", "--bust", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck", "--fall", "--stage",
         "--crew", "--cuts", "--difficulty", "--dist", "--fight", "--final", "--trace", "--find", "--flatout", "--force", "--forge-cars", "--duels", "--free", "--from", "--frames", "--fullscreen", "--gallery", "--gunner", "--h",
         "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--laps", "--level", "--lib", "--lineup", "--miniature", "--mirror", "--mode",
         "--mute", "--near", "--novice", "--oldpeople", "--paint", "--panels", "--on", "--day", "--wheel", "--passes", "--piece", "--peaceful", "--podium", "--quality", "--resets", "--reverse", "--seed",

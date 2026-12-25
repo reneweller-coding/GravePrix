@@ -260,9 +260,8 @@ void Renderer::stageEvent( const Event &e, const World &w )
     if ( !c.m_st ) return;
     Color p = c.m_setup.m_paint.m_c[0];
     size_t from = m_parts.size();
-    puff( { e.m_pos.x, 1.4f, e.m_pos.y }, 22, 9.0f, 1.9f, { 255, 236, 190, 255 }, { 255, 80, 14, 0 }, 0.6f, TexFlame, true );
+    blast( { e.m_pos.x, 0, e.m_pos.y }, 5.0f );
     puff( { e.m_pos.x, 1.4f, e.m_pos.y }, 26, 13.0f, 0.36f, { 255, 230, 160, 255 }, { 255, 90, 10, 0 }, 0.9f, TexSpark, true );
-    puff( { e.m_pos.x, 1.6f, e.m_pos.y }, 12, 4.0f, 2.6f, { 50, 46, 42, 220 }, { 72, 68, 62, 0 }, 2.4f, TexSmoke, false );
     puff( { e.m_pos.x, 1.2f, e.m_pos.y }, 24, 10.0f, 0.3f, p, { p.r, p.g, p.b, 0 }, 1.4f, TexChip, false );
     for ( size_t k = std::min( from, m_parts.size() ); k < m_parts.size(); ++k )
     {

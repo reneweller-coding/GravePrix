@@ -297,6 +297,34 @@ void readVenue( const Block &b, VenueDef &v, std::vector<std::string> &warnings 
                 v.m_shoulderColor = l.color( "color", v.m_shoulderColor );
             }
         }
+        else if ( k == "wear" )
+        {
+            VenueDef::Wear &q = v.m_wear;
+            std::string     kerb = l.str( "kerb", "none" );
+            q.m_worn = l.argNum( 0, q.m_worn );
+            q.m_drift = l.num( "drift", q.m_drift );
+            q.m_kerb = kerb == "stone" ? 1 : kerb == "strips" ? 2 : 0;
+            if ( kerb != "none" && !q.m_kerb ) warnings.push_back( l.where() + ": kerb is none, stone or strips" );
+            q.m_covers = l.num( "covers", q.m_covers );
+            q.m_gullies = l.num( "gullies", q.m_gullies );
+            q.m_seals = l.num( "seals", q.m_seals );
+        }
+        else if ( k == "growth" )
+        {
+            static const char *kinds[] = { "grass", "flowers", "reeds", "fern", "scrub" };
+            GrowthDef          q;
+            int                kind = -1;
+            for ( int i = 0; i < 5; ++i )
+                if ( l.arg( 0, "" ) == kinds[i] ) kind = i;
+            if ( kind < 0 ) warnings.push_back( l.where() + ": growth is grass, flowers, reeds, fern or scrub" );
+            q.m_kind = (GrowthE)std::max( 0, kind );
+            q.m_density = l.num( "density", q.m_density );
+            q.m_height = l.num( "height", q.m_height );
+            q.m_color = l.color( "color", q.m_color );
+            q.m_tip = l.color( "tip", q.m_tip );
+            q.m_bloom = l.color( "bloom", q.m_bloom );
+            if ( kind >= 0 ) v.m_growth.push_back( q );
+        }
         else if ( k == "wall" ) v.m_wall = l.arg( 0, v.m_wall );
         else if ( k == "props" || k == "litter" || k == "loose" )
         {

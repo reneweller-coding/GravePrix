@@ -12,6 +12,9 @@ venue junkyard
   ground dirt color=#4e3e2c color2=#3c3226
   road dirt color=#7e705c line=#c0b090
   shoulder gravel color=#5e564a
+  wear 0.8 drift=0.8 seals=0.5
+  growth scrub density=0.12 height=0.75 color=#4a4128 tip=#94824e
+  growth grass density=0.45 height=0.60 color=#34351e tip=#6f6c3a
   wall scrap
   props scrap_pile*4 wreck_stack*3 tire_pile*4 wreck_car*4 engine_block*3 barrel_oil*3 tire_stack*2 crate_stack*1 shack_tin*1 oil_tank_small*1 wreck_bus*1 car_crusher*0.3 crane_magnet*0.3
   litter tire_single*4 hubcap*3 car_door*3 oil_stain*3 barrel_oil*1 engine_block*0.5 newspaper*1 wreck_car*0.6 tire_stack*0.8 crate*0.5
@@ -30,6 +33,9 @@ venue cemetery
   ground grass color=#2e4026 color2=#3a3424
   road asphalt color=#4c4c54 line=#c8c8b0
   shoulder gravel color=#5a5448
+  wear 0.7 drift=0.6 seals=0.5
+  growth grass density=1.70 height=0.58 color=#25361c tip=#5f7f43
+  growth flowers density=0.10 height=0.60 color=#25361c tip=#5f7f43 bloom=#d8d4e8
   wall stone
   props gravestone*10 gravestone_cross*6 gravestone_candle*4 grave_plot*4 gravestone_angel*2 cypress*4 tree_dead*2 obelisk*1.5 wreath*1.5 lamp_old*1.5 bench*1 crypt*2 mausoleum*0.6 open_grave*0.8 chapel*0.2
   litter flowers*4 wreath*1 gravestone*2 gravestone_cross*2 gravestone_candle*1 bones_small*0.5 rock_small*1 cypress*0.5 lamp_old*0.3 bench*0.3
@@ -48,6 +54,8 @@ venue docks
   ground concrete color=#5a5c60 color2=#4a4c52
   road asphalt color=#2e3036 line=#e0c040
   shoulder concrete color=#6a6a6c
+  wear 0.6 drift=0.25 kerb=stone covers=0.6 gullies=1 seals=0.6
+  growth grass density=0.07 height=0.45 color=#30351f tip=#66683a
   wall containers
   props container*4 container_stack*3 bollard*3 pallet_stack*3 crate_stack*3 crate*2 barrel_oil*2 lamp_harbor*2 forklift*1 buoy*1 warehouse*0.4
   litter crate*2 barrel_oil*2 oil_stain*2 tire_single*1 pipe_short*1 newspaper*1 trash_bag*1 pallet_stack*0.6 crate_stack*0.4 bollard*0.6
@@ -66,6 +74,9 @@ venue desert
   ground sand color=#c09a60 color2=#a88048
   road asphalt color=#4e4a46 line=#f0f0e0
   shoulder sand color=#b08e58
+  wear 0.85 drift=1 seals=1
+  growth scrub density=0.10 height=0.80 color=#7a6236 tip=#cbb074
+  growth grass density=0.18 height=0.55 color=#8a7440 tip=#d2bd84
   wall tires
   props cactus*6 cactus_tall*3 rock_red*3 tumbleweed*4 skull_cow*3 ribcage*1 vulture_post*1 wreck_rust*1.5 mesa_rock*0.6 water_tower*0.2
   litter tumbleweed*3 bones_small*2 rock_small*4 skull_cow*0.6 cactus*1.5 tire_single*0.6 hubcap*0.6 cactus_tall*0.8 rock_red*0.6 wreck_rust*0.3
@@ -84,6 +95,8 @@ venue refinery
   ground concrete color=#3e3a34 color2=#2c2824
   road concrete color=#5e5a54 line=#f0c020
   shoulder gravel color=#48423a
+  wear 0.75 drift=0.6 covers=0.6 seals=0.5
+  growth scrub density=0.07 height=0.60 color=#2c2618 tip=#5c4c2c
   wall pipes
   props barrel_stack*3 barrel_oil*3 valve*3 oil_puddle*3 pipe_rack*2 lamp_sodium*2 catwalk*1 crate_stack*1 oil_tank_small*1 distill_column*0.6 tank_oil*0.5 flare_stack*0.3
   litter oil_stain*4 barrel_oil*3 pipe_short*2 valve*0.6 crate*1 tire_single*0.5 barrel_stack*0.6 valve*0.4 crate_stack*0.4
@@ -102,6 +115,10 @@ venue swamp
   ground mud color=#3a3a24 color2=#2a3020
   road dirt color=#6a5a40 line=#a09070
   shoulder mud color=#4a4430
+  wear 0.6 drift=0.8
+  growth reeds density=0.95 height=1.90 color=#2c3318 tip=#74783a
+  growth fern density=0.30 height=0.95 color=#1f3018 tip=#4e6e30
+  growth grass density=1.10 height=0.65 color=#2a341a tip=#6c7c42
   wall wood
   props reeds*8 tree_swamp*5 stump*3 bog_pool*3 gator*1.5 lantern*1.2 boat_wreck*1 sunken_car*1 stilt_hut*0.8 dock_wood*0.5
   litter reeds*5 stump*2 rock_small*2 bones_small*0.5 tire_single*0.5 lantern*0.3 tree_swamp*0.6 stump*0.5 gator*0.2
@@ -120,8 +137,9 @@ venue downtown
   ground concrete color=#3a3a44 color2=#2e2e36
   road asphalt color=#46464e line=#f0f0f0
   shoulder concrete color=#4a4a54
+  wear 0.4 drift=0.1 kerb=stone covers=1 gullies=1 seals=0.5
   wall neon
-  props building_a*3 building_b*3 building_tall*1.5 parked_car*2 parked_van*1 dumpster*2 hydrant*2 lamp_city*2 newsstand*1 neon_sign*1 bus_stop*0.6
+  props building_a*1.6 building_b*1.3 building_tall*1.1 building_cinema*0.9 building_garden*1.3 building_parking*0.9 building_hotel*1.2 parked_car*2 parked_van*1 dumpster*2 hydrant*2 lamp_city*2 newsstand*1 neon_sign*1 bus_stop*0.6
   litter newspaper*3 trash_bag*3 cone*2 oil_stain*2 hydrant*0.6 tire_single*0.5 dumpster*0.4 bus_stop*0.1 parked_car*0.3
   loose bin*3 mailbox*2 cone*2 sawhorse*2 drum_road*1 box_cardboard*1 hydrant*1
   density 1.0
@@ -138,6 +156,8 @@ venue pass
   ground snow color=#e8ecf4 color2=#c8d0e0
   road snow color=#727c8c line=#3a4252
   shoulder gravel color=#7c7870
+  wear 0.4 drift=0.4
+  growth scrub density=0.09 height=0.65 color=#5c4c34 tip=#ab9668
   wall snowbank
   props fir_snow*8 fir_tree*6 rock_snow*4 snow_bank*2 avalanche_fence*1 cabin_wood*0.6 lift_pylon*0.5 snowman*0.6 snow_plow*0.3
   litter rock_snow*1 rock_small*3 snow_bank*1 fir_snow*0.8 tire_single*0.5 sign_curve*0.3 fir_tree*0.6 fir_snow*0.6 snowman*0.1
@@ -156,6 +176,9 @@ venue fairground
   ground grass color=#34442a color2=#44402e
   road asphalt color=#5a5258 line=#f0e0a0
   shoulder dirt color=#6a5a48
+  wear 0.45 drift=0.6 seals=0.3
+  growth grass density=1.70 height=0.46 color=#2b3a20 tip=#6a8045
+  growth flowers density=0.12 height=0.50 color=#2b3a20 tip=#6a8045 bloom=#e8c84a
   wall fence
   props ticket_booth*2 balloon_stand*2 bumper_car*2 lamp_street*1.5 tent_striped*1 clown_head*1 bulb_arch*1 high_striker*1 crate_stack*1 barrel_oil*1 carousel*0.3 coaster_segment*0.4 ghost_train*0.3 ferris_wheel*0.08
   litter newspaper*3 trash_bag*2 cone*1 crate*1 flowers*1 balloon_stand*0.2 tent_striped*0.3 crowd_small*0.3 bumper_car*0.2 ticket_booth*0.1
@@ -174,6 +197,9 @@ venue proving
   ground dirt color=#9a8660 color2=#7a6a48
   road concrete color=#55534f line=#e0e0d0
   shoulder gravel color=#7a7060
+  wear 0.8 drift=0.5 kerb=strips seals=0.6
+  growth grass density=0.75 height=0.58 color=#7c6a42 tip=#b8a468
+  growth scrub density=0.08 height=0.80 color=#5e4f32 tip=#a08c58
   wall sandbags
   props crater*6 tank_trap*4 sandbag_wall*3 barbed_post*2 target_board*2 tank_wreck*1 jeep_wreck*1 bunker*1 watchtower*1 crash_dummy*1 barrel_oil*1 radar_dish*0.4
   litter sandbag*3 crater*1.5 tire_single*1 tank_trap*0.6 rock_small*1 barbed_post*0.5
@@ -192,6 +218,9 @@ venue estate
   ground grass color=#24301e color2=#2e2c22
   road cobble color=#4e4a48 line=#b0a080
   shoulder gravel color=#423e3a
+  wear 0.5 drift=0.6 kerb=stone
+  growth grass density=1.80 height=0.44 color=#1f2d17 tip=#4e6e3a
+  growth flowers density=0.14 height=0.48 color=#1f2d17 tip=#4e6e3a bloom=#b43a52
   wall iron
   props hedge_block*3 tree_dead*3 gravestone*3 tree_dead_big*2 gargoyle*2 lamp_gothic*3.5 cypress*2 gravestone_angel*1.5 statue_reaper*1 mausoleum*1 crypt*1 obelisk*1 manor_wall*1 coffin_stack*0.6 fountain_skull*0.5 mausoleum_large*0.2 topiary_skull*1.5 statue_angel*0.8 urn_stone*1.5 gnome*1 bench*1
   litter flowers*3 gravestone*1.5 rock_small*1 bones_small*0.4 wreath*0.6 hedge_block*0.6 gargoyle*0.2 tree_dead*0.4 urn_stone*0.6 grave_lantern*0.8
@@ -211,6 +240,7 @@ venue metro
   ground concrete color=#4a4b47 color2=#33332f
   road concrete color=#5a5b57 line=#d8b030
   shoulder gravel color=#3a3733
+  wear 0.6 drift=0.3 kerb=stone covers=0.7 gullies=0.8 seals=0.2
   wall tile
   props metro_pillar*7 metro_dead*1.6 metro_bench*2 metro_waiting*0.8 metro_kiosk*0.7 metro_stairs*0.7 metro_gates*1 ticket_machine*1.4 vending*1.4 metro_sign*2 cable_drum*1.5 rail_stack*1.5 metro_rubble*1.6 metro_fan*0.8 metro_cart*1 signal_metro*1.6
   litter newspaper*4 rat*2 trash_bag*2 rock_small*2 suitcase*1 signal_metro*0.5 metro_rubble*0.4 metro_bench*0.5 bones_small*0.6
@@ -229,6 +259,8 @@ venue lake
   ground ice color=#6c97aa color2=#dfe8f2
   road snow color=#b4c4d2 line=#7090a8
   shoulder snow color=#ccd8e4
+  wear 0 drift=0
+  growth reeds density=0.07 height=1.40 color=#6a5c3e tip=#c0b088
   wall snowbank
   props ice_hut*2 ice_fishing*3 ice_block*2 ice_shards*3 ice_floe_big*2 reeds_snow*5 boat_frozen*1 ice_yacht*0.8 pier_frozen*0.6 snowmobile*0.8 penguin*1.6 fish_crate*1 warn_ice*1 fir_snow*3
   litter reeds_snow*3 ice_block*1 sledge*1 fish_crate*1 penguin*0.8 rock_small*1 ice_shards*0.6 bones_small*0.4
@@ -247,6 +279,8 @@ venue airport
   ground concrete color=#686a6c color2=#4e5a38
   road asphalt color=#3c3e44 line=#f0d040
   shoulder concrete color=#76787a
+  wear 0.35 drift=0.1 seals=0.7
+  growth grass density=1.60 height=0.55 color=#3a4626 tip=#7f9052
   wall barrier
   props plane_parked*0.5 plane_light*1.2 fuel_truck*1.6 stairs_truck*1.6 baggage_cart*2.4 cargo_pod*3 coffin_pallet*1.6 tower_control*0.2 hangar*0.3 windsock*1 radar*0.5 lamp_apron*1 taxi_sign*2 container*1 crate_stack*1
   litter suitcase*4 taxi_sign*1 cargo_pod*0.8 cone*2 oil_stain*2 newspaper*1 coffin_pallet*0.3

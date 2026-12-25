@@ -173,6 +173,20 @@ struct SceneDef
     std::vector<ScenePiece> m_pieces;
 };
 
+/** @brief The kinds of plants beside a road (Growth.cpp). */
+enum class GrowthE : int { GRASS, FLOWERS, REEDS, FERN, SCRUB, COUNT };
+
+/** @brief A plant of a venue and how much of it grows there. */
+struct GrowthDef
+{
+    GrowthE m_kind = GrowthE::GRASS;
+    float   m_density = 0.5f;                     ///< plants per square metre
+    float   m_height = 0.4f;                      ///< metres
+    Color   m_color = { 40, 60, 30, 255 };        ///< at the root
+    Color   m_tip = { 90, 120, 60, 255 };         ///< at the tips
+    Color   m_bloom = { 230, 220, 200, 255 };     ///< the flowers
+};
+
 /** @brief A place with its own look (data/venues.txt). */
 struct VenueDef
 {
@@ -190,6 +204,17 @@ struct VenueDef
     Color       m_groundColor = { 60, 80, 50, 255 }, m_groundColor2 = { 80, 70, 50, 255 };
     Color       m_roadColor = { 60, 60, 66, 255 }, m_lineColor = { 210, 210, 190, 255 };
     Color       m_shoulderColor = { 90, 84, 70, 255 };
+    /** @brief How the road is worn and what lies at its edges (docs/DESIGN.md "Relief"). */
+    struct Wear
+    {
+        float m_worn = 0.5f;        ///< cracks, broken edges, holes: 0 new .. 1 falling apart
+        float m_drift = 0.4f;       ///< how much of the shoulder's sand, gravel, dirt lies on the road's edge
+        int   m_kerb = 0;           ///< 0 none, 1 kerbstones, 2 red and white strips in the bends
+        float m_covers = 0.0f;      ///< manholes 0 .. 1
+        float m_gullies = 0.0f;     ///< drains by the kerb 0 .. 1
+        float m_seals = 0.4f;       ///< cracks closed with tar 0 .. 1
+    } m_wear;
+    std::vector<GrowthDef> m_growth;   ///< what grows beside the road
     std::string m_wall = "concrete";
     std::vector<std::pair<std::string, float>> m_props;   ///< model, weight
     std::vector<std::pair<std::string, float>> m_litter;  ///< small things in a band by the road: model, weight

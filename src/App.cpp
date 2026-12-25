@@ -1591,6 +1591,8 @@ void App::options()
                           T( "Eine Tafel zeigt die nächste Kurve: ihre Form, wie weit und wie scharf (1 bis 4)." ) } );
         rows.push_back( { std::string( T( "Ideallinie: " ) ) + onOff( m_set.m_racingLine ), [this]( int ) { m_set.m_racingLine = !m_set.m_racingLine; },
                           T( "Die Linie auf der Straße: grün Vollgas, gelb vom Gas, rot bremsen." ) } );
+        rows.push_back( { std::string( T( "Kameraflug vor dem Rennen: " ) ) + onOff( m_set.m_flight != 0 ), [this]( int ) { m_set.m_flight = m_set.m_flight ? 0 : 1; },
+                          T( "Ein kurzer Flug über den Rennort bis zu deinem Wagen. Jede Taste überspringt ihn." ) } );
         rows.push_back( { std::string( T( "Wiederholung im Ziel: " ) ) + onOff( m_set.m_replay ), [this]( int ) { m_set.m_replay = !m_set.m_replay; },
                           T( "Nach dem Rennen der Zieleinlauf noch einmal in Zeitlupe, aus Kameras an der Strecke. Eingabe überspringt." ) } );
     }

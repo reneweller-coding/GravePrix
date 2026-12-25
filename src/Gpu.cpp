@@ -13,6 +13,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <unordered_map>
 
 namespace grave
@@ -204,6 +205,12 @@ void streamBuffer( unsigned &vbo, const void *data, size_t bytes )
     glBindBuffer( GL_ARRAY_BUFFER, 0 );
 }
 
+bool softwareCard()
+{
+    const char *who = (const char *)glGetString( GL_RENDERER );
+    return who && ( strstr( who, "llvmpipe" ) || strstr( who, "softpipe" ) || strstr( who, "SwiftShader" ) );
+}
+
 void compareDepth( unsigned texture )
 {
     glBindTexture( GL_TEXTURE_2D, texture );
@@ -236,6 +243,58 @@ RenderTexture2D plainTarget( int w, int h, int format, int wrap )
     return t;
 }
 }   // namespace
+
+SmoothTarget smoothTarget( int w, int h, int samples )
+{
+    SmoothTarget t;
+    if ( samples < 2 || !glad_glRenderbufferStorageMultisample || !glad_glBlitFramebuffer ) return t;
+    int most = 0;
+    glGetIntegerv( GL_MAX_SAMPLES, &most );
+    samples = std::min( samples, most );
+    if ( samples < 2 ) return t;
+    t.m_w = w;
+    t.m_h = h;
+    glGenFramebuffers( 1, &t.m_id );
+    glBindFramebuffer( GL_FRAMEBUFFER, t.m_id );
+    glGenRenderbuffers( 1, &t.m_color );
+    glBindRenderbuffer( GL_RENDERBUFFER, t.m_color );
+    glRenderbufferStorageMultisample( GL_RENDERBUFFER, samples, GL_RGBA16F, w, h );
+    glFramebufferRenderbuffer( GL_FRAMEBUFFER, GL_COLOR_ATTACHMENT0, GL_RENDERBUFFER, t.m_color );
+    glGenRenderbuffers( 1, &t.m_depth );
+    glBindRenderbuffer( GL_RENDERBUFFER, t.m_depth );
+    glRenderbufferStorageMultisample( GL_RENDERBUFFER, samples, GL_DEPTH_COMPONENT24, w, h );
+    glFramebufferRenderbuffer( GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_RENDERBUFFER, t.m_depth );
+    glBindRenderbuffer( GL_RENDERBUFFER, 0 );
+    bool ok = glCheckFramebufferStatus( GL_FRAMEBUFFER ) == GL_FRAMEBUFFER_COMPLETE;
+    glBindFramebuffer( GL_FRAMEBUFFER, 0 );
+    if ( !ok ) dropSmooth( t );   // the picture is drawn with a sample a pixel then
+    return t;
+}
+
+void dropSmooth( SmoothTarget &t )
+{
+    if ( t.m_id ) glDeleteFramebuffers( 1, &t.m_id );
+    if ( t.m_color ) glDeleteRenderbuffers( 1, &t.m_color );
+    if ( t.m_depth ) glDeleteRenderbuffers( 1, &t.m_depth );
+    t = SmoothTarget();
+}
+
+void smoothBegin( const SmoothTarget &t )
+{
+    if ( !t.m_id ) return;
+    glBindFramebuffer( GL_FRAMEBUFFER, t.m_id );
+    glEnable( GL_MULTISAMPLE );
+}
+
+void smoothEnd( const SmoothTarget &t, unsigned to )
+{
+    if ( !t.m_id ) return;
+    rlDrawRenderBatchActive();
+    glBindFramebuffer( GL_READ_FRAMEBUFFER, t.m_id );
+    glBindFramebuffer( GL_DRAW_FRAMEBUFFER, to );
+    glBlitFramebuffer( 0, 0, t.m_w, t.m_h, 0, 0, t.m_w, t.m_h, GL_COLOR_BUFFER_BIT, GL_NEAREST );
+    glBindFramebuffer( GL_FRAMEBUFFER, to );
+}
 
 RenderTexture2D floatTarget( int w, int h ) { return plainTarget( w, h, PIXELFORMAT_UNCOMPRESSED_R16, TEXTURE_WRAP_REPEAT ); }
 
