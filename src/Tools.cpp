@@ -119,6 +119,7 @@ int toolTrackshot( const Options &opt )
     std::error_code ec;
     fs::create_directories( fs::path( file ).parent_path(), ec );
     t.map( file, g_data );
+    for ( const MarkSpot &m : t.m_marks ) printf( "%s %s at s %.0f\n", m.m_mark ? "landmark" : "moving", m.m_name.c_str(), m.m_s );
     printf( "%s: %.0f m, %d laps, %zu samples, %d crossings, %zu pickups, %zu props -> %s\n", name.c_str(), t.m_length,
             t.m_laps, t.m_s.size(), t.m_crossings, t.m_pickups.size(), t.m_props.size(), file.c_str() );
     return errors.empty() ? 0 : 1;

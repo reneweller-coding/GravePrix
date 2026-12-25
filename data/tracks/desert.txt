@@ -7,6 +7,7 @@
 track des_checkout
   title "Endgültiger Check-out" title_en "Final Check-Out"
   venue desert
+  landmark mark_des_donut
   laps 5
   width 13
   shoulder 2.5
@@ -77,6 +78,7 @@ track des_checkout
 track des_bonedry
   title "Knochentrocken" title_en "Bone Dry"
   venue desert
+  landmark mark_des_dinosaur
   laps 3
   width 13
   shoulder 3
@@ -142,6 +144,7 @@ track des_bonedry
 track des_vulture
   title "Geierschleife" title_en "Vulture Loop"
   venue desert
+  landmark mark_des_planes
   laps 5
   width 13
   shoulder 3
@@ -191,6 +194,7 @@ track des_vulture
 track des_thirst
   title "Durststrecke" title_en "Thirst Mile"
   venue desert
+  landmark mark_des_crater
   laps 3
   width 14
   shoulder 3

@@ -1,0 +1,42 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/downtown.py; docs/DESIGN.md "Landmarks").
+
+scene mark_dwn_site
+  venue downtown
+  mark 1
+  box 29 21
+  near 1.5
+  tall 17
+  put mark_site x=0 z=0
+  put fig_worker x=-3 z=1.6 rot=20
+  put fig_worker x=3.6 z=6 rot=-60
+
+scene mark_dwn_elrail
+  venue downtown
+  mark 1
+  over 1
+  box 11 75
+  near 12
+  tall 11
+  put mark_elrail x=0 z=0
+
+scene mark_dwn_fountain
+  venue downtown
+  mark 1
+  box 24 20
+  near 1.5
+  tall 9
+  put mark_fountain x=0 z=0
+  put crowd_small x=-5 z=3.2
+  put fig_widow x=6.4 z=5 rot=-30
+  put fig_tramp x=11 z=8 rot=-90
+
+scene mark_dwn_store
+  venue downtown
+  mark 1
+  box 27 17
+  near 1.5
+  tall 13
+  put mark_store x=0 z=0
+  put fig_undertaker x=-1.8 z=1.2 rot=10
+  put fig_undertaker x=1.8 z=1.2 rot=-10
+  put crowd_small x=-8 z=0.4 rot=180

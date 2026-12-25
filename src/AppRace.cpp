@@ -473,7 +473,7 @@ void App::race( float dt )
         watchFrameRate( dt );
         for ( const Renderer::Cue &c : m_view.m_cues )
         {
-            if ( c.m_kind >= 2 )   // thunder: heard however far away
+            if ( c.m_kind == 2 || c.m_kind == 3 )   // thunder: heard however far away
             {
                 float pan = clampf( ( c.m_pos.x - m_cam.m_focus.x ) / 60.0f, -0.6f, 0.6f );
                 m_audio.play( c.m_kind == 2 ? SfxE::THUNDER_NEAR : SfxE::THUNDER_FAR, pan, c.m_kind == 2 ? 0.9f : 0.6f,
@@ -483,7 +483,7 @@ void App::race( float dt )
             float d = len( sub( c.m_pos, m_cam.m_focus ) );
             if ( d > 70.0f ) continue;
             float pan = clampf( ( c.m_pos.x - m_cam.m_focus.x ) / 45.0f, -1, 1 );
-            m_audio.play( c.m_kind == 0 ? SfxE::BIRDS_UP : SfxE::DOG_BARK, pan, 0.7f / ( 1.0f + d / 25.0f ),
+            m_audio.play( c.m_kind == 0 ? SfxE::BIRDS_UP : c.m_kind == 4 ? SfxE::GASP : SfxE::DOG_BARK, pan, 0.7f / ( 1.0f + d / 25.0f ),
                           0.9f + GetRandomValue( 0, 25 ) / 100.0f );
         }
         m_view.m_cues.clear();
@@ -1058,6 +1058,29 @@ void App::raceEvents()
         {
             // Plastic, wood, tin: a knock by what it was.
             const std::string &m = e.m_text;
+            if ( const ModelDef *md = g_data.model( m ); md && !md->m_smash.m_sound.empty() )
+            {
+                /** @brief What it sounds like: the blow, and what comes after it. */
+                struct Snd
+                {
+                    const char *m_name;
+                    SfxE        m_a, m_b;
+                    float       m_va, m_vb, m_pa, m_pb;
+                };
+                static const Snd snds[] = { { "wood", SfxE::WOOD_BREAK, SfxE::STRAW, 0.6f, 0.0f, 1.12f, 1.0f },    { "splash", SfxE::CRASH_LIGHT, SfxE::SPLASH, 0.7f, 0.6f, 0.8f, 0.85f },
+                                            { "cart", SfxE::CART, SfxE::CRASH_LIGHT, 0.8f, 0.3f, 1.0f, 1.7f },    { "straw", SfxE::STRAW, SfxE::CRASH_LIGHT, 0.9f, 0.0f, 1.0f, 1.0f },
+                                            { "cloth", SfxE::STRAW, SfxE::WOOD_BREAK, 0.7f, 0.25f, 0.8f, 1.5f }, { "jingle", SfxE::HORN_ICE, SfxE::WOOD_BREAK, 0.45f, 0.5f, 1.25f, 1.3f },
+                                            { "bees", SfxE::BEES, SfxE::CRASH_LIGHT, 0.75f, 0.3f, 1.0f, 1.3f },   { "glass", SfxE::GLASS, SfxE::WOOD_BREAK, 0.6f, 0.4f, 1.0f, 1.2f } };
+                for ( const Snd &s : snds )
+                    if ( md->m_smash.m_sound == s.m_name )
+                    {
+                        float jitter = 0.96f + GetRandomValue( 0, 8 ) / 100.0f;
+                        play( s.m_a, e.m_pos, s.m_va, s.m_pa * jitter );
+                        if ( s.m_vb > 0 ) play( s.m_b, e.m_pos, s.m_vb, s.m_pb * jitter );
+                    }
+                if ( mine ) m_rumbleHigh += 0.25f, m_shake += 0.08f;
+                break;
+            }
             bool tin = m == "bin" || m == "barrel_oil" || m == "mailbox" || m == "sign_post" || m == "hydrant";
             play( tin ? SfxE::METAL_CRUNCH : SfxE::CRASH_LIGHT, e.m_pos, tin ? 0.35f : 0.45f, tin ? 1.4f : 1.5f + GetRandomValue( 0, 30 ) / 100.0f );
             if ( mine ) m_rumbleHigh += 0.15f;
@@ -1365,13 +1388,16 @@ void App::raceEvents()
             {
                 static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
                                                "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch", "Mit dem Kopf durch die Wand",
-                                               "Monster zerlegt", "Überschlag und weiter" };
+                                               "Monster zerlegt", "Überschlag und weiter", "Kleinholz" };
                 StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
                 Trick  tr;
                 tr.m_time = 2.2f;
-                tr.m_text = what == StyleE::LOST ? std::string( T( names[e.m_kind] ) )
-                            : me.m_chain > 1.0f  ? tf( "%s  +%d  ·  Kette x%.1f", T( names[e.m_kind] ), (int)e.m_power, me.m_chain )
-                                                 : tf( "%s  +%d", T( names[e.m_kind] ), (int)e.m_power );
+                std::string called = T( names[e.m_kind] );
+                if ( what == StyleE::SMASHED )   // each thing has a word of its own
+                    if ( const ModelDef *md = g_data.model( e.m_text ); md && !md->m_smash.m_say.empty() ) called = md->m_smash.m_say.get();
+                tr.m_text = what == StyleE::LOST ? called
+                            : me.m_chain > 1.0f  ? tf( "%s  +%d  ·  Kette x%.1f", called.c_str(), (int)e.m_power, me.m_chain )
+                                                 : tf( "%s  +%d", called.c_str(), (int)e.m_power );
                 tr.m_color = what == StyleE::LOST ? ui::Warn : me.m_chain >= 3.0f ? ui::Accent : ui::Gold;
                 m_tricks.push_back( tr );
                 if ( m_tricks.size() > 4 ) m_tricks.erase( m_tricks.begin() );

@@ -287,6 +287,7 @@ int toolShot( const Options &opt )
         }
     world.m_lost.clear();
     std::vector<CarInput> none( field.size() );
+    const LooseSpot *knocked = nullptr;   // --knock: what was run over
     for ( int k = 0; k < (int)( seconds * 60 ); ++k )
     {
         world.step( none );
@@ -391,6 +392,32 @@ int toolShot( const Options &opt )
             e.m_power = (float)std::atof( opt.value2( "--blast", "6" ).c_str() );
             world.m_events.push_back( e );
         }
+        // --knock MODEL SECONDS: the leader ran the first one of those over that long before the picture.
+        if ( opt.has( "--knock" ) && k == (int)( ( seconds - (float)std::atof( opt.value2( "--knock", "0.3" ).c_str() ) - 0.4f ) * 60 ) )
+        {
+            for ( const LooseSpot &l : t.m_loose )
+            {
+                if ( l.m_model != opt.value( "--knock" ) ) continue;
+                Car    &c = world.m_cars[(size_t)world.m_leader];
+                Vector2 way = t.sampleAt( t.locate( l.m_pos, -1 ).m_s ).m_dir;
+                c.m_pos = sub( l.m_pos, mul( way, 11.0f ) );
+                c.m_hint = -1;
+                c.m_head = headingOf( way );
+                c.m_vel = mul( way, 24.0f );
+                knocked = &l;
+                break;
+            }
+        }
+        // --walk SECONDS: the leader came past the funeral on foot that long before the picture (0: nobody did).
+        if ( float ago = opt.num( "--walk", 0.0f ); ago > 0 && !t.m_walk.empty() && k == (int)( ( seconds - ago ) * 60 ) )
+        {
+            Car  &c = world.m_cars[(size_t)world.m_leader];
+            float s = t.locate( r.funeralAt(), -1 ).m_s;
+            c.m_pos = t.pointAt( t.wrap( s - 12.0f ), 0.0f );
+            c.m_hint = -1;
+            c.m_head = headingOf( t.sampleAt( t.wrap( s - 12.0f ) ).m_dir );
+            c.m_vel = mul( c.fwd(), 25.0f );
+        }
         r.events( world );
         r.update( world, Dt );
         // --wheel CORNER: the leader has lost that wheel a second before the picture (0 front left .. 3 rear right).
@@ -442,9 +469,18 @@ int toolShot( const Options &opt )
                 v.m_focus = t.m_ice[k].m_pos;
             }
     }
+    if ( knocked ) v.m_focus = add( knocked->m_pos, mul( sub( v.m_focus, knocked->m_pos ), 0.4f ) );
+    if ( opt.has( "--walk" ) && !t.m_walk.empty() ) v.m_focus = r.funeralAt();
     if ( world.m_boss >= 0 ) v.m_focus = world.m_cars[(size_t)world.m_boss].m_pos;
     if ( opt.has( "--on" ) ) v.m_focus = world.m_cars[(size_t)std::clamp( (int)opt.num( "--on", 0 ), 0, (int)world.m_cars.size() - 1 )].m_pos;   // a car
     v.m_height = opt.num( "--height", 80.0f );
+    // --mark [N]: the N-th landmark or moving scene, from the road beside it (as the race sees it).
+    if ( opt.has( "--mark" ) && !t.m_marks.empty() )
+    {
+        const MarkSpot &m = t.m_marks[(size_t)std::clamp( (int)opt.num( "--mark", 0 ), 0, (int)t.m_marks.size() - 1 )];
+        v.m_focus = add( mul( t.pointAt( m.m_s, 0 ), 0.45f ), mul( m.m_pos, 0.55f ) );
+        printf( "%s at s %.0f\n", m.m_name.c_str(), m.m_s );
+    }
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).
     if ( opt.has( "--near" ) )
     {
@@ -476,6 +512,12 @@ int toolShot( const Options &opt )
         c.m_vel = { 0, 0 };
         v.m_focus = c.m_pos;
         for ( int k = 0; k < 20; ++k ) r.update( world, Dt );
+    }
+    if ( opt.has( "--mark" ) )
+    {
+        // Smoke, steam and water where one looks now: two seconds of the picture's time.
+        r.render( world, v );
+        for ( int k = 0; k < 120; ++k ) r.update( world, 1.0f / 60.0f );
     }
     for ( int k = 0; k < 3; ++k ) r.render( world, v );   // the wet road mirrors the picture before
     Image img = LoadImageFromTexture( r.texture() );

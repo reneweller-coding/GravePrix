@@ -1,0 +1,44 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/junkyard.py; docs/DESIGN.md "Landmarks").
+
+scene mark_junk_robot
+  venue junkyard
+  mark 1
+  box 17 15
+  near 3.4
+  tall 13
+  put mark_robot x=0 z=0
+  put fig_worker x=3 z=1.6 rot=150
+
+scene mark_junk_furnace
+  venue junkyard
+  mark 1
+  box 28 18
+  near 3.4
+  tall 13
+  put mark_furnace x=0 z=0
+  put fig_worker x=4 z=3 rot=80
+
+scene mark_junk_buses
+  venue junkyard
+  mark 1
+  box 18 14
+  near 3.4
+  tall 12
+  put mark_buses x=0 z=0
+
+scene mark_junk_shredder
+  venue junkyard
+  mark 1
+  box 31 14
+  near 3.4
+  tall 9
+  put mark_shredder x=0 z=0
+  put fig_worker x=4 z=3.4 rot=200
+
+scene move_junk_magnet
+  venue junkyard
+  extra 1
+  box 24 15
+  near 3.4
+  tall 10
+  put move_magnet x=0 z=0

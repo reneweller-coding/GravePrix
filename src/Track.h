@@ -187,6 +187,16 @@ struct GateSpot
     float m_w = 4.5f;     ///< its opening (metres)
 };
 
+/** @brief A landmark or a moving scene (Marks.cpp). */
+struct MarkSpot
+{
+    std::string m_name;             ///< its scene
+    Vector2     m_pos = { 0, 0 };   ///< its middle
+    float       m_s = 0.0f;         ///< where along the lap
+    bool        m_mark = true;      ///< a landmark, not one of the venue's moving scenes
+    float       m_r = 0.0f;         ///< how far it reaches from its middle
+};
+
 struct LooseSpot
 {
     std::string m_model;
@@ -195,7 +205,9 @@ struct LooseSpot
     float       m_scale = 1.0f;
     float       m_r = 0.4f;       ///< how far it reaches from its middle
     float       m_h = 1.0f;       ///< its top
-    int         m_kind = 0;       ///< 0 tips over, 1 rolls away (tumbleweed, tyre), 2 bursts (snowman), 3 breaks and spouts (hydrant)
+    int         m_kind = 0;       ///< 0 tips over, 1 rolls away (tumbleweed, tyre), 2 bursts (snowman), 3 breaks and spouts (hydrant),
+                                  ///< 4 goes to pieces, 5 runs off on its wheels (SmashDef)
+    const SmashDef *m_smash = nullptr;   ///< how it goes to pieces (nullptr: it does not)
 };
 
 /** @brief Where a point lies along the track. */
@@ -314,6 +326,8 @@ public:
     /** @return whether a point lies in a prop's water. @param[in] p the point @param[in] rim how far round it still counts */
     bool inPond( Vector2 p, float rim ) const;
     std::vector<LooseSpot>    m_loose;          ///< what stands on the shoulders and falls over
+    std::vector<MarkSpot>     m_marks;          ///< its landmark and the moving scenes
+    std::vector<Vector2>      m_walk;           ///< the funeral's way beside the road, closed (empty: none)
     std::vector<Shortcut>     m_cuts;           ///< side ways (at most one a track)
     std::vector<RampSpot>     m_ramps;
     std::vector<PieceSpot>    m_pieces;         ///< what breaks during a race (at most one a track)
@@ -338,9 +352,12 @@ private:
     void place( const TrackDef &def, const Catalog &cat );
     void scatter( const Catalog &cat );
     void scenes( const Catalog &cat );
+    void marks( const Catalog &cat );   ///< its landmark and what moves by the road (Marks.cpp)
+    void mourners( const Catalog &cat );   ///< where the funeral on foot goes (Marks.cpp)
     void ponds( const Catalog &cat );
     void litter( const Catalog &cat );
     void loose( const Catalog &cat );
+    void smashable( const Catalog &cat );   ///< the market stalls, the lavatories, the ice cream carts (Data.h SmashDef)
     void findShortcuts();
     void findRamps();
     void findPiece( const Catalog &cat );

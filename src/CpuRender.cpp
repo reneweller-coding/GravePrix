@@ -68,12 +68,12 @@ void freeCpu( Mesh &m )
 }
 
 /** @brief Draws triangles into a picture: a 3/4 view from the front right, the model filling it. */
-void raster( std::vector<Tri> &tris, Image &img, float yaw )
+void raster( std::vector<Tri> &tris, Image &img, float yaw, bool race )
 {
     int    W = img.width, H = img.height;
     Color *px = (Color *)img.data;
     std::vector<float> depth( (size_t)W * H, 1e9f );
-    Vector3 eye = Vector3Normalize( { 0.62f, 0.62f, 0.8f } );
+    Vector3 eye = Vector3Normalize( race ? Vector3{ 0.0f, 0.86f, 0.51f } : Vector3{ 0.62f, 0.62f, 0.8f } );   // the race's camera, or three quarters
     Vector3 fwd = Vector3Negate( eye ), right = Vector3Normalize( Vector3CrossProduct( fwd, { 0, 1, 0 } ) );
     Vector3 up = Vector3CrossProduct( right, fwd );
     Matrix  rot = MatrixRotateY( yaw );
@@ -244,6 +244,11 @@ int toolGallery( const Options &opt )
         }
         std::vector<Tri> tris;
         for ( Mesh *mesh : { &m.m_base, &m.m_head, &m.m_spin } ) gather( *mesh, MatrixIdentity(), WHITE, false, tris );
+        std::vector<std::vector<Matrix>> at;   // what moves, at --time
+        moveParts( m.m_moves, opt.num( "--time", 0.0f ), at );
+        for ( size_t k = 0; k < at.size(); ++k )
+            for ( const Matrix &q : at[k] )
+                if ( m.m_moveMesh[k].vertexCount ) gather( m.m_moveMesh[k], q, WHITE, false, tris );
         for ( const WheelSpot &ws : m.m_wheels )
         {
             Matrix xf = MatrixMultiply( MatrixScale( ws.m_w, ws.m_r, ws.m_r ), MatrixTranslate( ws.m_pos.x, ws.m_pos.y, ws.m_pos.z ) );
@@ -251,7 +256,7 @@ int toolGallery( const Options &opt )
         }
         // Two pixels a pixel, then halved: smoother edges.
         Image big = GenImageColor( cell * 2, cell * 2, { 26, 26, 32, 255 } );
-        raster( tris, big, yaw );
+        raster( tris, big, yaw, opt.has( "--race" ) );
         ImageResize( &big, cell, cell );
         int x = (int)( i % cols ) * cell, y = (int)( i / cols ) * ( cell + label );
         ImageDraw( &sheet, big, { 0, 0, (float)cell, (float)cell }, { (float)x, (float)y, (float)cell, (float)cell }, WHITE );
@@ -261,6 +266,7 @@ int toolGallery( const Options &opt )
         font.draw( sheet, text, x + 6, y + cell + 2, { 230, 230, 230, 255 } );
         for ( Mesh *mesh : { &m.m_base, &m.m_head, &m.m_spin } )
             if ( mesh->vertices ) freeCpu( *mesh );
+        m.freeMoves();
     }
     freeCpu( wheel );
     std::error_code ec;

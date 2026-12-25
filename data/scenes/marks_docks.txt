@@ -1,0 +1,46 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/docks.py; docs/DESIGN.md "Landmarks").
+
+scene mark_dock_submarine
+  venue docks
+  mark 1
+  box 33 13
+  near 4.4
+  tall 9
+  put mark_submarine x=0 z=0
+  put fig_worker x=6 z=2.4 rot=170
+  put crowd_small x=-9 z=1.2 rot=180
+
+scene mark_dock_drums
+  venue docks
+  mark 1
+  box 28 17
+  near 4.4
+  tall 6
+  put mark_drums x=0 z=0
+  put fig_worker x=1 z=9.6 rot=70
+  put fig_tramp x=9 z=7 rot=-80
+
+scene mark_dock_drydock
+  venue docks
+  mark 1
+  box 37 19
+  near 4.4
+  tall 12
+  put mark_drydock x=0 z=0
+  put fig_worker x=-3 z=5 rot=200
+
+scene mark_dock_lighthouse
+  venue docks
+  mark 1
+  box 21 18
+  near 4.4
+  tall 16
+  put mark_lighthouse x=0 z=0
+
+scene move_dock_gantry
+  venue docks
+  extra 1
+  box 31 17
+  near 4.4
+  tall 12
+  put move_gantry x=0 z=0

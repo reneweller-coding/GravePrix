@@ -356,7 +356,7 @@ enum class EvE : int
 /** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
 enum class StyleE : int
 {
-    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, UNDER, THROUGH, STAGE, ROLLED, COUNT
+    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, UNDER, THROUGH, STAGE, ROLLED, SMASHED, COUNT
 };
 
 /** @brief A small thing from the shoulders (Track::m_loose): standing, knocked flying, lying. */
@@ -370,6 +370,7 @@ struct Loose
     float   m_roll = 0.0f;                 ///< how far it rolled (radians)
     float   m_y = 0.0f, m_vy = 0.0f;       ///< thrown up
     bool    m_hit = false, m_gone = false;
+    bool    m_tip = false;                 ///< on wheels: it ran into something and falls over
 };
 
 /** @brief A rock from a rockfall. */
@@ -679,7 +680,7 @@ private:
     void draft( int i );    ///< the slipstream behind another car
     void style( int i );    ///< what the stands applaud: slides, near misses
     /** @brief The stands applaud a car: the points go into its pot, times its chain. */
-    void applaud( int i, StyleE what, float points );
+    void applaud( int i, StyleE what, float points, const std::string &thing = "" );
     void knock( Loose &l, Vector2 vel, Vector2 away, int by );
     void rules();                                        ///< what ends the elimination race and the heist
     void dropLoot( Vector2 at, int hint, int n );        ///< sacks onto the road (a heist)

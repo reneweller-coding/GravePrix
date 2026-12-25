@@ -142,10 +142,13 @@ public:
     /** @brief A sound the pictures ask for (a flock taking off, a dog barking): the race plays them and clears the list. */
     struct Cue
     {
-        int     m_kind = 0;   ///< 0 birds, 1 a bark, 2 thunder close by, 3 thunder far away
+        int     m_kind = 0;   ///< 0 birds, 1 a bark, 2 thunder close by, 3 thunder far away, 4 people cry out
         Vector2 m_pos = { 0, 0 };
     };
     std::vector<Cue> m_cues;
+
+    /** @return where the coffin of the funeral on foot is */
+    Vector2 funeralAt() const { return m_funeral.m_box; }
 
     int m_roofCoffin = -1;   ///< the car carrying Graves' coffin on its roof (-1 none)
     /** @brief The coffin comes off the roof and lands on the road. */
@@ -307,7 +310,7 @@ private:
     void drawCar( const World &w, int i, bool shadow );
     void figureThing( const std::string &model, const Matrix &xf, bool shadow );   ///< a model of the data, lit or as a shadow
     /** @brief A skinned person (People.h) lit or as a shadow; hand: a model instead of what the outfit holds. */
-    void figure( int slot, const std::string &outfit, PersonAct act, float t, float seed, const Matrix &xf, bool shadow, const char *hand = nullptr );
+    bool figure( int slot, const std::string &outfit, PersonAct act, float t, float seed, const Matrix &xf, bool shadow, const char *hand = nullptr );
     void indoors( Vector3 ambient, Vector3 key );   ///< the light under a roof, after setLookUniforms()
     /** @brief Somebody in the workshop: where they are on their way. */
     struct ShopHand
@@ -428,6 +431,84 @@ private:
     float                   m_rainRace = 0.0f;   ///< how hard a shower falls now
     float                   m_wetRace = 0.0f, m_fogRace = 0.0f;   ///< weather that came during the race
     std::vector<std::pair<std::string, Matrix>> m_turning;          ///< props whose spin group turns (wheels, carousels)
+    // Props that move by themselves, and what comes out of them (RenderMoves.cpp).
+    struct Moving
+    {
+        std::string m_model;
+        Matrix      m_xf = {};
+        Vector2     m_at = { 0, 0 };
+        float       m_r = 5.0f, m_phase = 0.0f;   ///< how far it reaches; its clock is ahead by so many seconds
+    };
+    struct Vent
+    {
+        VentSpot m_v;
+        Matrix   m_xf = {};
+        int      m_moving = -1;    ///< the moving prop it belongs to
+        float    m_owed = 0.0f;    ///< parts of a puff still to come
+    };
+    std::vector<Moving>              m_moving;
+    std::vector<Vent>                m_vents;
+    std::vector<std::vector<Matrix>> m_moveAt;   ///< room for moveParts()
+    void addMoving( const PropSpot &p, const ModelMesh &m, const Matrix &xf );
+    void drawMoving( const Material &mat, Vector2 focus, float reach );
+    static const ModelMesh &propMesh( const std::string &name );   ///< a prop's meshes on the graphics card
+    void ventLife( float dt );
+    // What cars run over by the road goes to pieces (RenderSmash.cpp).
+    /** @brief A sheet round a car's nose: it flaps for a while, then the wind takes it. */
+    struct Stuck
+    {
+        std::string m_model;
+        int         m_car = 0;
+        float       m_t = 0.0f, m_side = 0.0f;
+    };
+    /** @brief Bees: after the car that knocked their hive over, then home. */
+    struct Swarm
+    {
+        int     m_car = 0;
+        float   m_t = 0.0f;
+        Vector2 m_home = { 0, 0 }, m_pos = { 0, 0 };
+    };
+    std::vector<Stuck> m_stuck;
+    std::vector<Swarm> m_swarms;
+    // The funeral on foot (RenderWalk.cpp).
+    /** @brief One of the procession. */
+    struct Walker
+    {
+        Vector2 m_pos = { 0, 0 };
+        float   m_head = 0.0f, m_clock = 0.0f, m_seed = 0.0f;
+        int     m_state = 0;                                  ///< 0 in the line, 1 running, 2 watching, 3 on the way back
+        float   m_wait = 0.0f, m_run = 0.0f, m_goal = 0.0f;   ///< seconds until it runs, seconds it runs, which way
+    };
+    /** @brief The procession: its way (closed), how far it is, the coffin and who is in it. */
+    struct Funeral
+    {
+        std::vector<Vector2> m_way;
+        std::vector<float>   m_at;   ///< metres along the way at each point
+        std::vector<Walker>  m_walkers;
+        float                m_u = 0.0f, m_t = -1.0f, m_quiet = 0.0f;   ///< metres walked; seconds since the fright (< 0 none); without a car
+        Vector2              m_box = { 0, 0 };
+        float                m_boxHead = 0.0f, m_boxY = 0.0f, m_boxVy = 0.0f, m_lid = 0.0f, m_sit = 0.0f;   ///< the lid's and the dead man's way, 0..1
+    };
+    Funeral m_funeral;
+    /** @brief The procession for this track, if it has one (Track::m_walk). */
+    void buildFuneral();
+    /** @brief Where one of them belongs. @param[in] back metres behind the first @param[in] side metres beside the line
+     *         @param[out] way the line's way there @return the place */
+    Vector2 funeralAt( float back, float side, Vector2 &way ) const;
+    /** @brief They walk, run, come back. @param[in] w the race @param[in] dt seconds */
+    void funeralLife( const World &w, float dt );
+    /** @brief Draws them. @param[in] shadow into the shadow map @param[in] mat the material @return how many figures were drawn */
+    int drawFuneral( bool shadow, const Material &mat );
+    /** @brief Its torches light the graves. */
+    void funeralLights();
+    /** @brief A little dust. @param[in] p where */
+    void puffAt( Vector3 p );
+    /** @brief Something went to pieces. @param[in] e the event (EvE::LOOSE) @param[in] w the race */
+    void smashEvent( const Event &e, const World &w );
+    /** @brief The sheets and the swarms move on. @param[in] w the race @param[in] dt seconds */
+    void smashLife( const World &w, float dt );
+    /** @brief Draws the sheets and the swarms. @param[in] w the race @param[in] mat the material (lit or depth) */
+    void drawSmash( const World &w, const Material &mat );
     struct Debris
     {
         std::string m_model;
@@ -442,6 +523,7 @@ private:
         Vector2       m_wheel = { 0.2f, 0.33f };                     ///< a wheel's width and radius
         float         m_roll = 0.0f, m_fall = 0.0f;                  ///< how far it rolled (radians), tipped over (0..1)
         bool          m_slide = false, m_kicked = false, m_tumble = false;
+        float         m_ball = 0.0f, m_rolled = 0.0f;                ///< a melon: its radius, how far it rolled (radians)
     };
     std::vector<Debris> m_debris;   ///< parts that came off the cars: thrown, then lying on the road
     /** @brief A car's panel as a mesh of its own. */

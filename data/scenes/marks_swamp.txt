@@ -1,0 +1,46 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/swamp.py; docs/DESIGN.md "Landmarks").
+
+scene mark_swp_church
+  venue swamp
+  mark 1
+  box 23 19
+  near 2
+  tall 13
+  put mark_church x=0 z=0
+  put gator x=-10 z=2.2 rot=70
+
+scene mark_swp_steamer
+  venue swamp
+  mark 1
+  box 31 16
+  near 2
+  tall 12
+  put mark_steamer x=0 z=0
+  put gator x=-13 z=2.4 rot=20
+  put gator x=8 z=1.4 rot=100
+
+scene mark_swp_witch
+  venue swamp
+  mark 1
+  box 21 18
+  near 2
+  tall 13
+  put mark_witch x=0 z=0
+  put fig_widow x=-4.6 z=2.6 rot=70
+
+scene mark_swp_plane
+  venue swamp
+  mark 1
+  box 28 19
+  near 2
+  tall 7
+  put mark_flyingboat x=0 z=0
+  put gator x=1 z=1.6 rot=-70
+
+scene move_swp_airboat
+  venue swamp
+  extra 1
+  box 21 14
+  near 1.5
+  tall 3
+  put move_airboat x=0 z=0

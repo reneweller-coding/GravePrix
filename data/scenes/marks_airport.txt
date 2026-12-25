@@ -1,0 +1,39 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/airport.py; docs/DESIGN.md "Landmarks").
+
+scene mark_air_hangar
+  venue airport
+  mark 1
+  box 33 19
+  near 2
+  tall 8
+  put mark_hangar x=0 z=0
+  put fig_worker x=-6 z=3 rot=60
+  put fig_undertaker x=3.4 z=2.6 rot=-30
+
+scene mark_air_baggage
+  venue airport
+  mark 1
+  box 29 18
+  near 2
+  tall 8
+  put mark_baggage x=0 z=0
+  put crowd_small x=4 z=2.4
+
+scene mark_air_drill
+  venue airport
+  mark 1
+  box 28 17
+  near 2
+  tall 6
+  put mark_drill x=0 z=0
+  put fig_worker x=-3 z=3 rot=170
+
+scene mark_air_airship
+  venue airport
+  mark 1
+  box 31 18
+  near 2
+  tall 13
+  put mark_airship x=0 z=0
+  put fig_undertaker x=2 z=2.4 rot=20
+  put crowd_small x=-2.6 z=0.6 rot=180

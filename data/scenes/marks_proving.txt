@@ -1,0 +1,34 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/proving.py; docs/DESIGN.md "Landmarks").
+
+scene mark_prv_silo
+  venue proving
+  mark 1
+  box 25 19
+  near 2
+  tall 9
+  put mark_silo x=0 z=0
+
+scene mark_prv_gun
+  venue proving
+  mark 1
+  box 31 15
+  near 2
+  tall 9
+  put mark_gun x=0 z=0
+
+scene mark_prv_doomtown
+  venue proving
+  mark 1
+  box 32 19
+  near 1.5
+  tall 9
+  put mark_doomtown x=0 z=0
+
+scene mark_prv_blimp
+  venue proving
+  mark 1
+  box 22 16
+  near 2
+  tall 11
+  put mark_blimp x=0 z=0
+  put fig_worker x=3 z=7 rot=120

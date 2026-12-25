@@ -10,7 +10,7 @@
  */
 #pragma once
 
-#include "Data.h"
+#include "Motion.h"
 
 #include <raylib.h>
 #include <raymath.h>
@@ -158,6 +158,13 @@ struct ModelMesh
     std::vector<LightSpot> m_lights;
     std::vector<CrowdSeatSpot> m_crowd;             ///< the spectators on it (part crowd; Crowd.h draws them)
     std::vector<BannerSpot> m_banners;
+    std::vector<MoveDef>   m_moves;                 ///< the groups that move by themselves (Motion.h)
+    std::vector<Mesh>      m_moveMesh;              ///< and the mesh of each (none: no vertices)
+    std::vector<VentSpot>  m_vents;                 ///< where it smokes, steams, burns
+    float                  m_sweep = 1.0f;          ///< how far its moving groups get from its middle
+
+    /** @brief Frees the moving groups' meshes when they were never sent to the graphics card. */
+    void freeMoves();
 };
 
 /** @brief The workshop of meshes: builds a model when it is first asked for and keeps it. */

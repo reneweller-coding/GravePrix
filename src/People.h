@@ -31,10 +31,11 @@ enum class PersonAct
     FLAG,    ///< a flag swung wide over the head
     TALK,    ///< the right hand at the mouth (a microphone), the left one talking
     DIVE,    ///< thrown aside and down, then up again (the time from the start)
+    WALK,    ///< walking on the spot (whoever draws it moves it on; the workshop's people, others after needWalk())
+    RUN,     ///< the same with both arms in the air (the time goes faster)
     // The workshop's people only (their looks are named crew_...).
     WRENCH,  ///< on one knee, working at a wheel
     BENCH,   ///< standing at a bench or over an engine, both hands busy
-    WALK,    ///< walking on the spot (whoever draws it moves it on)
     PHONE,   ///< on the telephone
     HOLD,    ///< standing, what is in the right hand held up before the chest
     FOLD,    ///< the arms folded
@@ -74,6 +75,9 @@ class People
 public:
     /** @return whether the bodies are there (loads them on the first call; false if the files are missing) */
     bool ready();
+
+    /** @brief Teaches the looks of the race's people to walk (reads the clip the first time). */
+    void needWalk();
 
     /** @return an outfit's index by its name, or -1 */
     int outfit( const std::string &name ) const;

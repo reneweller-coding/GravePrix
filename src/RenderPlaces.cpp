@@ -54,6 +54,7 @@ void Renderer::placeLights( const World &w )
         m_iceAt.push_back( { p.m_pos.x, p.m_pos.y, p.m_r, q.m_open ? 2.0f + q.m_t : std::min( 0.999f, q.m_load ) } );
     }
     if ( !m_dark ) return;
+    funeralLights();
     for ( const MoverSpot &m : t.m_movers )
     {
         if ( dist2( m.m_pos, m_view.m_focus ) > 120.0f * 120.0f ) continue;

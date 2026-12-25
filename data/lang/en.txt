@@ -642,6 +642,7 @@ Das Triebwerk reißt ab! = The engine has torn loose!
 Mit dem Kopf durch die Wand = Head through the wall
 Monster zerlegt = Monster dismantled
 Überschlag und weiter = Rolled and running
+Kleinholz = Matchwood
 Zweite Etappe: %s = Second stage: %s
 Letzte Etappe: %s = Last stage: %s
 Erledigt = Finished

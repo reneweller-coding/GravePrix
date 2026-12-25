@@ -3,6 +3,7 @@
 track fair_lastride
   title "Die Letzte Fahrt" title_en "The Last Ride"
   venue fairground
+  landmark mark_fair_coaster
   laps 5
   width 17
   shoulder 3
@@ -72,6 +73,7 @@ track fair_lastride
 track fair_laughdeath
   title "Zum Totlachen" title_en "Laughed to Death"
   venue fairground
+  landmark mark_fair_octopus
   laps 5
   width 14
   shoulder 3
@@ -146,6 +148,7 @@ track fair_laughdeath
 track fair_ghosttrain
   title "Geisterbahn ohne Wiederkehr" title_en "Ghost Train, No Return"
   venue fairground
+  landmark mark_fair_pirate
   laps 6
   width 15
   shoulder 3
@@ -198,6 +201,7 @@ track fair_ghosttrain
 track fair_freeride
   title "Freifahrt ins Jenseits" title_en "Free Ride to the Hereafter"
   venue fairground
+  landmark mark_fair_chairs
   laps 5
   width 16
   shoulder 3

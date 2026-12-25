@@ -6,6 +6,7 @@
 track swp_moor
   title "Moorleichenpfad" title_en "Bog Body Trail"
   venue swamp
+  landmark mark_swp_church
   laps 5
   width 13
   shoulder 3
@@ -64,6 +65,7 @@ track swp_moor
 track swp_grab
   title "Nasses Grab" title_en "Watery Grave"
   venue swamp
+  landmark mark_swp_steamer
   laps 6
   width 12
   shoulder 3
@@ -118,6 +120,7 @@ track swp_grab
 track swp_irrlicht
   title "Irrlichterhatz" title_en "Will-o'-the-Wisp Chase"
   venue swamp
+  landmark mark_swp_witch
   laps 6
   width 11
   shoulder 2
@@ -174,6 +177,7 @@ track swp_irrlicht
 track swp_gator
   title "Krokodilstränen" title_en "Crocodile Tears"
   venue swamp
+  landmark mark_swp_plane
   laps 4
   width 16
   shoulder 3

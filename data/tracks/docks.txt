@@ -7,6 +7,7 @@
 track dock_overboard
   title "Über Bord" title_en "Man Overboard"
   venue docks
+  landmark mark_dock_submarine
   laps 3
   width 13
   shoulder 2.5
@@ -77,6 +78,7 @@ track dock_overboard
 track dock_storage
   title "Endlager" title_en "Final Storage"
   venue docks
+  landmark mark_dock_drums
   laps 3
   width 12
   shoulder 2
@@ -146,6 +148,7 @@ track dock_storage
 track dock_keelhaul
   title "Kielholen" title_en "Keelhauled"
   venue docks
+  landmark mark_dock_drydock
   laps 3
   width 13
   shoulder 2.5
@@ -209,6 +212,7 @@ track dock_keelhaul
 track dock_sailorsgrave
   title "Seemannsgrab" title_en "Sailor's Grave"
   venue docks
+  landmark mark_dock_lighthouse
   laps 4
   width 13
   shoulder 2.5

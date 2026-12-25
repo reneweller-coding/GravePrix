@@ -1,0 +1,47 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/desert.py; docs/DESIGN.md "Landmarks").
+
+scene mark_des_donut
+  venue desert
+  mark 1
+  box 26 17
+  near 2
+  tall 13
+  put mark_donut x=0 z=0
+  put fig_worker x=2.4 z=4.6 rot=30
+
+scene mark_des_dinosaur
+  venue desert
+  mark 1
+  box 29 18
+  near 2
+  tall 4
+  put mark_dinosaur x=0 z=0
+  put fig_worker x=-1 z=5 rot=150
+  put fig_worker x=5 z=12 rot=-60
+  put fig_tramp x=9 z=2.6 rot=70
+
+scene mark_des_planes
+  venue desert
+  mark 1
+  box 34 20
+  near 2
+  tall 5
+  put mark_planes x=0 z=0
+  put vulture_post x=5 z=8
+
+scene mark_des_crater
+  venue desert
+  mark 1
+  box 25 18
+  near 2
+  tall 4
+  put mark_crater x=0 z=0
+  put crowd_small x=0 z=0.6 rot=180
+
+scene move_des_donkeys
+  venue desert
+  extra 1
+  box 14 13
+  near 2.5
+  tall 5
+  put move_donkeys x=0 z=0

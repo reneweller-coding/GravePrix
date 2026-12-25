@@ -1,0 +1,40 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/lake.py; docs/DESIGN.md "Landmarks").
+
+scene mark_lak_whale
+  venue lake
+  mark 1
+  box 29 15
+  near 2
+  tall 5
+  put mark_whale x=0 z=0
+  put fig_tramp x=-7 z=0.8 rot=20
+  put fig_worker x=-4.6 z=0.6 rot=-10
+
+scene mark_lak_palace
+  venue lake
+  mark 1
+  box 26 17
+  near 2
+  tall 13
+  put mark_icepalace x=0 z=0
+  put crowd_small x=6.4 z=1.0
+
+scene mark_lak_icebreaker
+  venue lake
+  mark 1
+  box 34 14
+  near 2
+  tall 11
+  put mark_icebreaker x=0 z=0
+  put penguin x=9 z=0.6 rot=190
+  put penguin x=10.4 z=1.0 rot=160
+
+scene mark_lak_bus
+  venue lake
+  mark 1
+  box 26 14
+  near 2
+  tall 12
+  put mark_icebus x=0 z=0
+  put fig_worker x=-3 z=5 rot=80
+  put crowd_small x=-8.4 z=0.4 rot=180

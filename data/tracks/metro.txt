@@ -5,6 +5,7 @@
 track mtr_endstation
   title "Endstation" title_en "End of the Line"
   venue metro
+  landmark mark_mtr_steamloco
   laps 4
   width 13
   shoulder 2
@@ -49,6 +50,7 @@ track mtr_endstation
 track mtr_umsteigen
   title "Umsteigebahnhof" title_en "Change Here"
   venue metro
+  landmark mark_mtr_clock
   laps 4
   width 13
   shoulder 2
@@ -92,6 +94,7 @@ track mtr_umsteigen
 track mtr_geisterlinie
   title "Geisterlinie" title_en "The Ghost Line"
   venue metro
+  landmark mark_mtr_borer
   laps 3
   width 14
   shoulder 2.5
@@ -133,6 +136,7 @@ track mtr_geisterlinie
 track mtr_feierabend
   title "Feierabendverkehr" title_en "Rush Hour"
   venue metro
+  landmark mark_mtr_trains
   laps 5
   width 12
   shoulder 2

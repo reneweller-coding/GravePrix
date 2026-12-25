@@ -674,7 +674,7 @@ void World::draft( int i )
     c.m_draft += ( want - c.m_draft ) * std::min( 1.0f, Dt * ( want > c.m_draft ? 2.2f : 1.6f ) );
 }
 
-void World::applaud( int i, StyleE what, float points )
+void World::applaud( int i, StyleE what, float points, const std::string &thing )
 {
     Car &c = m_cars[i];
     if ( !( c.m_setup.m_human || c.m_setup.m_player ) || m_mode == ModeE::TRIAL || c.m_wrecked || c.m_finished ) return;
@@ -686,7 +686,7 @@ void World::applaud( int i, StyleE what, float points )
     c.m_lastTrick = (int)what;
     points *= c.m_chain * ( again ? 0.5f : 1.0f );
     c.m_pot += points;
-    event( EvE::STYLE, i, c.m_pos, points, (int)what );
+    event( EvE::STYLE, i, c.m_pos, points, (int)what, -1, thing );
 }
 
 void World::style( int i )
@@ -1017,8 +1017,10 @@ void World::obstacles( Car &c, int i )
         if ( std::fabs( q.x ) > hw + sp.m_r * 0.7f || std::fabs( q.y ) > hl + sp.m_r * 0.7f ) continue;
         Vector2 rel = sub( c.m_vel, l.m_vel );
         if ( len( rel ) < 1.2f && l.m_hit ) continue;
+        const bool first = !l.m_hit;
         knock( l, c.m_vel, norm( sub( l.m_pos, c.m_pos ) ), i );
-        c.m_vel = mul( c.m_vel, 0.985f );
+        c.m_vel = mul( c.m_vel, sp.m_smash && first ? sp.m_smash->m_slow : 0.985f );
+        if ( first && sp.m_smash && sp.m_smash->m_points > 0 ) applaud( i, StyleE::SMASHED, sp.m_smash->m_points, sp.m_model );
     }
 }
 
@@ -1033,8 +1035,10 @@ void World::knock( Loose &l, Vector2 vel, Vector2 away, int by )
     {
         l.m_hit = true;
         l.m_fallDir = len( l.m_vel ) > 0.1f ? norm( l.m_vel ) : away;
-        if ( sp.m_kind == 2 ) l.m_gone = true;   // a snowman: a cloud of snow
-        event( EvE::LOOSE, by, l.m_pos, v, sp.m_kind, -1, sp.m_model );
+        if ( sp.m_kind == 1 && sp.m_smash ) l.m_rot = headingOf( l.m_fallDir ), l.m_spin = 0.0f;   // a round bale runs straight
+        // A snowman: a cloud of snow; a market stall: planks and melons.
+        if ( sp.m_kind == 2 || ( sp.m_kind == 4 && ( !sp.m_smash || sp.m_smash->m_left.empty() ) ) ) l.m_gone = true;
+        event( EvE::LOOSE, by, l.m_pos, v, sp.m_kind, l.m_spot, sp.m_model );
     }
 }
 
@@ -1044,7 +1048,14 @@ void World::looseThings()
     {
         if ( !l.m_hit || l.m_gone ) continue;
         const LooseSpot &sp = m_track->m_loose[l.m_spot];
-        if ( sp.m_kind != 1 ) l.m_fall = std::min( 1.0f, l.m_fall + Dt * 5.0f );
+        if ( sp.m_kind == 5 && !l.m_tip )
+        {
+            // On its wheels: it turns the way it runs, and falls over when a wall stops it.
+            float want = headingOf( l.m_vel ), off = std::remainder( want - l.m_rot, 2 * Pi );
+            if ( dot( l.m_vel, l.m_vel ) > 1.0f ) l.m_rot += off * std::min( 1.0f, Dt * 4.0f );
+        }
+        else if ( sp.m_kind != 1 )
+            l.m_fall = std::min( 1.0f, l.m_fall + Dt * 5.0f );
         if ( l.m_y > 0 || l.m_vy > 0 )
         {
             l.m_vy -= 9.81f * Dt;
@@ -1067,7 +1078,7 @@ void World::looseThings()
         if ( l.m_y <= 0 )
         {
             // Rolling things roll on, the rest scrape to a stop.
-            float drag = sp.m_kind == 1 ? 0.6f : 2.6f;
+            float drag = sp.m_kind == 1 ? 0.6f : sp.m_kind == 5 && !l.m_tip ? 0.45f : 2.6f;
             l.m_vel = mul( l.m_vel, std::max( 0.0f, 1.0f - Dt * drag ) );
             l.m_spin *= std::max( 0.0f, 1.0f - Dt * 2.5f );
         }
@@ -1079,6 +1090,7 @@ void World::looseThings()
             l.m_pos = add( l.m_pos, mul( push, ex + 0.2f ) );
             float vn = dot( l.m_vel, push );
             if ( vn < 0 ) l.m_vel = sub( l.m_vel, mul( push, vn * 1.5f ) );
+            if ( vn < -3.0f ) l.m_tip = true;
         }
     }
 }

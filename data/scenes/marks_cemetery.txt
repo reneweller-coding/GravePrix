@@ -1,0 +1,46 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/cemetery.py; docs/DESIGN.md "Landmarks").
+
+scene move_cem_field
+  venue cemetery
+  extra 1
+  box 27 15
+  near 2
+  tall 4
+  put move_reaper x=0 z=0
+  put scarecrow_field x=-2 z=10.6 rot=15
+
+scene mark_cem_showroom
+  venue cemetery
+  mark 1
+  box 28 17
+  near 2
+  tall 8
+  put mark_showroom x=0 z=0
+  put fig_undertaker x=3.2 z=5.8 rot=30
+  put fig_widow x=8.6 z=5.6 rot=-40
+
+scene mark_cem_urns
+  venue cemetery
+  mark 1
+  box 31 14
+  near 2
+  tall 7
+  put mark_urns x=0 z=0
+
+scene mark_cem_angel
+  venue cemetery
+  mark 1
+  box 18 17
+  near 2
+  tall 13
+  put mark_angel x=0 z=0
+  put fig_widow x=-2 z=2.4 rot=170
+
+scene mark_cem_crematorium
+  venue cemetery
+  mark 1
+  box 25 17
+  near 2
+  tall 14
+  put mark_crematorium x=0 z=0
+  put fig_undertaker x=-5 z=2.4 rot=80

@@ -2162,6 +2162,8 @@ void Renderer::clearTrack()
     m_blazes.clear();
     m_waves.clear();
     m_marks.clear();
+    m_stuck.clear();
+    m_swarms.clear();
     m_markNext = 0;
     m_hasScene = false;
     m_track = nullptr;
@@ -2227,7 +2229,8 @@ void Renderer::setTrack( const Track &t, bool dayRuns )
     m_fieldBuilt = false;
     // What would else hold up the race when it first comes into view: the passers-by's bodies are read, and the driver
     // finishes the plants' shader at its first use (0.15 s each on the Steam Deck).
-    if ( !m_people.empty() ) people().ready();
+    if ( !m_people.empty() || !m_track->m_walk.empty() ) people().ready();
+    buildFuneral();
     BeginTextureMode( m_hdr );
     sight().off();
     m_growth.draw( g.m_plants, {} );
@@ -3667,7 +3670,7 @@ void Renderer::drawLife( bool shadow )
     Material &lit = shadow ? g.m_depthMat : g.m_litMat;
     Vector2   f = m_view.m_focus;
     float     near = m_view.m_height * 1.3f + 30.0f;
-    int skinned = 0;   // the skinned figures this picture (the rest stay the Forge's, far ones first)
+    int skinned = drawFuneral( shadow, lit );   // the skinned figures this picture (the rest stay the Forge's, far ones first)
     for ( size_t pi = 0; pi < m_people.size(); ++pi )
     {
         const Person &p = m_people[pi];
@@ -3761,9 +3764,13 @@ void Renderer::drawLife( bool shadow )
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
 }
 
+const ModelMesh &Renderer::propMesh( const std::string &name ) { return modelOf( name ); }
+
 void Renderer::buildProps()
 {
     m_turning.clear();
+    m_moving.clear();
+    m_vents.clear();
     const Track &t = *m_track;
     const float  cell = ChunkCell;
     std::map<std::pair<int, int>, MeshBuilder> cells;
@@ -3878,6 +3885,7 @@ void Renderer::buildProps()
             if ( mesh->vertexCount && !( mesh == &m.m_spin && !p.m_car ) ) mb.append( *mesh, xf );
         if ( big ) whole.split( cell, cells );
         if ( m.m_hasSpin && !p.m_car ) m_turning.push_back( { p.m_model, xf } );   // drawn turning every frame
+        if ( !p.m_car && ( !m.m_moves.empty() || !m.m_vents.empty() ) ) addMoving( p, m, xf );
         if ( m.m_lamp && !p.m_car )
             for ( const LightSpot &l : m.m_lights )
             {
@@ -3893,6 +3901,7 @@ void Renderer::buildProps()
         for ( const Mesh &piece : mb.welded() ) addChunk( piece, anim );
     }
     for ( auto &[n, m] : cpu )
+    {
         for ( Mesh *mesh : { &m.m_base, &m.m_head, &m.m_spin } )
             if ( mesh->vertexCount )
             {
@@ -3902,6 +3911,9 @@ void Renderer::buildProps()
                 MemFree( mesh->texcoords );
                 MemFree( mesh->texcoords2 );
             }
+        m.freeMoves();
+    }
+    for ( const Moving &q : m_moving ) modelOf( q.m_model );   // built now, not at first sight
 }
 
 // ---------------------------------------------------------------------------------------------------- effects
@@ -4243,7 +4255,7 @@ void Renderer::ageDebris( const World &w, float dt )
                 else
                 {
                     // It slides a little further, throwing sparks.
-                    d.m_vel = { d.m_vel.x * 0.45f, 0, d.m_vel.z * 0.45f };
+                    d.m_vel = { d.m_vel.x * ( d.m_ball > 0 ? 0.85f : 0.45f ), 0, d.m_vel.z * ( d.m_ball > 0 ? 0.85f : 0.45f ) };
                     d.m_slide = true;
                     d.m_spin *= 0.5f;
                 }
@@ -4255,7 +4267,8 @@ void Renderer::ageDebris( const World &w, float dt )
             d.m_pos.x += d.m_vel.x * dt;
             d.m_pos.z += d.m_vel.z * dt;
             d.m_rot += d.m_spin * dt;
-            float k = std::max( 0.0f, 1.0f - 3.2f * dt );
+            float k = std::max( 0.0f, 1.0f - ( d.m_ball > 0 ? 0.8f : 3.2f ) * dt );
+            if ( d.m_ball > 0 ) d.m_rolled += v * dt / d.m_ball;
             d.m_vel.x *= k;
             d.m_vel.z *= k;
             d.m_spin *= k;
@@ -4313,7 +4326,9 @@ void Renderer::drawDebris( bool shadow )
         if ( !shadow ) setVec4( g.m_lit, "tint", { d.m_paint.r / 255.0f * 1.4f, d.m_paint.g / 255.0f * 1.4f, d.m_paint.b / 255.0f * 1.4f, 0 } );
         if ( !dm.m_hasBase ) continue;
         Matrix xf = place( { d.m_pos.x, d.m_pos.z }, d.m_rot, d.m_pos.y - 0.04f );
-        if ( d.m_tumble && d.m_age < d.m_air && !d.m_kicked ) xf = MatrixMultiply( MatrixRotateX( d.m_flips * 2.0f * Pi * d.m_age / d.m_air ), xf );
+        if ( d.m_ball > 0 )
+            xf = MatrixMultiply( MatrixMultiply( MatrixMultiply( MatrixTranslate( 0, -d.m_ball, 0 ), MatrixRotateX( d.m_rolled ) ), MatrixTranslate( 0, d.m_ball, 0 ) ), xf );
+        else if ( d.m_tumble && d.m_age < d.m_air && !d.m_kicked ) xf = MatrixMultiply( MatrixRotateX( d.m_flips * 2.0f * Pi * d.m_age / d.m_air ), xf );
         drawMesh( dm.m_base, lit, xf );
     }
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
@@ -4385,7 +4400,9 @@ void Renderer::events( const World &w )
         case EvE::LOOSE:
         {
             // Snow, water, dust or splinters, by what it was.
-            if ( e.m_kind == 2 )
+            if ( const ModelDef *md = g_data.model( e.m_text ); md && md->m_smash.m_on )
+                smashEvent( e, w );
+            else if ( e.m_kind == 2 )
                 puff( { at.x, 0.9f, at.z }, 18, 4.0f, 0.7f, { 240, 246, 255, 235 }, { 240, 246, 255, 0 }, 1.2f, T_SOFT, false );
             else if ( e.m_kind == 3 )
             {
@@ -4647,6 +4664,9 @@ void Renderer::update( const World &w, float dt )
     m_fogRace = w.m_fogAdd;
     life( w, dt );
     crowdLife( w, dt );
+    ventLife( dt );
+    smashLife( w, dt );
+    funeralLife( w, dt );
     // The ghosts leave a pale mist behind.
     for ( const Ghost &s : m_spirits )
         if ( s.m_on && m_rng.chance( std::min( 1.0f, dt * 24.0f ) ) )
@@ -5934,6 +5954,7 @@ void Renderer::drawScene( const World &w, bool shadow )
     }
     if ( !shadow ) drawBanners();
     drawDebris( shadow );   // parts that came off the cars
+    drawSmash( w, shadow ? g.m_depthMat : g.m_litMat );
     // Obstacles, barrels, pickups, mines, spikes.
     for ( const ObstacleSpot &o : m_track->m_obstacles )
         if ( !o.m_model.empty() )
@@ -5950,7 +5971,7 @@ void Renderer::drawScene( const World &w, bool shadow )
         {
             if ( l.m_gone || dist2( l.m_pos, f ) > near * near ) continue;
             const LooseSpot &sp = m_track->m_loose[l.m_spot];
-            const ModelMesh &m = modelOf( sp.m_model );
+            const ModelMesh &m = modelOf( l.m_hit && sp.m_smash && !sp.m_smash->m_left.empty() ? sp.m_smash->m_left : sp.m_model );
             if ( !m.m_hasBase ) continue;
             Vector3 axis = { l.m_fallDir.y, 0, -l.m_fallDir.x };   // up turns towards where it falls
             float   tilt = sp.m_kind == 1 ? l.m_roll : l.m_fall * 1.5708f;
@@ -5974,6 +5995,7 @@ void Renderer::drawScene( const World &w, bool shadow )
                                       MatrixTranslate( tm.m_spinAt.x, tm.m_spinAt.y, tm.m_spinAt.z ) );
         drawMesh( tm.m_spin, lit, MatrixMultiply( spin, xf ) );
     }
+    drawMoving( lit, f, reach );   // cranes, coasters, cable cars
     // The track's clockwork: rails and posts, a passing train, drawbridge leaves, rocks.
     for ( const MoverSpot &mv : m_track->m_movers )
     {
@@ -6174,9 +6196,9 @@ void Renderer::figureThing( const std::string &model, const Matrix &xf, bool sha
     if ( m.m_hasBase ) drawMesh( m.m_base, shadow ? g.m_depthMat : g.m_litMat, xf );
 }
 
-void Renderer::figure( int slot, const std::string &outfit, PersonAct act, float t, float seed, const Matrix &xf, bool shadow, const char *hand )
+bool Renderer::figure( int slot, const std::string &outfit, PersonAct act, float t, float seed, const Matrix &xf, bool shadow, const char *hand )
 {
-    if ( people().ready() ) drawPersonAt( slot, people().outfit( outfit ), act, t, seed, xf, shadow ? g.m_depthMat : g.m_litMat, hand );
+    return people().ready() && drawPersonAt( slot, people().outfit( outfit ), act, t, seed, xf, shadow ? g.m_depthMat : g.m_litMat, hand );
 }
 
 void Renderer::indoors( Vector3 ambient, Vector3 key )

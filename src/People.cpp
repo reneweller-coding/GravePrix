@@ -106,6 +106,27 @@ std::vector<Outfit> outfits()
         o.m_hand = "_p3_umbrella";
         o.m_excited = PersonAct::IDLE;
     }
+    {
+        // The funeral on foot (RenderWalk.cpp): bearers and mourners, bareheaded.
+        Outfit &o = add( "bearer", "suit", false );
+        o.m_hair = rgb( 58, 40, 26 );
+        o.m_excited = PersonAct::IDLE;
+        Outfit &m = add( "mourner", "suit", false );
+        m.m_hair = rgb( 170, 166, 160 );
+        m.m_excited = PersonAct::IDLE;
+        m.m_hand = "hold_torchlight";
+        Outfit &l = add( "mourner_w", "widow", true );
+        l.m_top = l.m_legs = rgb( 40, 34, 52 );
+        l.m_tintTop = l.m_tintLegs = true;
+        l.m_hair = rgb( 150, 92, 44 );
+        l.m_excited = PersonAct::IDLE;
+        l.m_hand = "hold_torchlight";
+        Outfit &u = add( "undertaker_l", "suit", false );
+        u.m_hair = rgb( 70, 60, 54 );
+        u.m_hat = "_p3_tophat";
+        u.m_hand = "hold_torchlight";
+        u.m_excited = PersonAct::IDLE;
+    }
     // The workshop's: Lazarus Sprocket and everyone who can be hired, after their portraits (assets/people). What they wear
     // and hold: data/models/props_workshop.txt.
     auto shop = [&]( const char *key, bool female, Color top, Color legs, Color hair, const char *hat, const char *face, const char *hand ) {
@@ -260,6 +281,17 @@ bool People::loadBody( Body &b, const std::string &file, const std::string &dir,
     return true;
 }
 
+void People::needWalk()
+{
+    if ( !ready() ) return;
+    for ( auto &[name, b] : m_body )
+    {
+        if ( b.m_walk >= 0 || b.m_idle < 0 ) continue;
+        b.m_skin.addClips( m_dir + "/anims3.glb", { "Walk_Loop" } );
+        b.m_walk = b.m_skin.clip( "Walk_Loop" );
+    }
+}
+
 bool People::ready()
 {
     if ( m_state != 0 ) return m_state > 0;
@@ -398,7 +430,7 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     if ( act == PersonAct::TALK && b.m_talk >= 0 ) s.m_clip = b.m_talk;
     if ( act == PersonAct::FOLD && b.m_idle2 >= 0 ) s.m_clip = b.m_idle2;
     if ( act == PersonAct::PHONE && b.m_phone >= 0 ) s.m_clip = b.m_phone;
-    if ( act == PersonAct::WALK && b.m_walk >= 0 ) s.m_clip = b.m_walk;
+    if ( ( act == PersonAct::WALK || act == PersonAct::RUN ) && b.m_walk >= 0 ) s.m_clip = b.m_walk;
     if ( act == PersonAct::WRENCH && b.m_fix >= 0 )
     {
         // There and back again: the clip does not end as it begins.
@@ -429,7 +461,7 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     // The library's idles stand like a fighter (the feet three hip-widths apart, the knees bent, the elbows out,
     // fists): the feet drawn in under the hips with the body raised until the knees are nearly straight, the free
     // arms hanging, the fingers half open. Folded arms stay folded.
-    if ( act != PersonAct::DIVE && act != PersonAct::WRENCH && act != PersonAct::WALK )
+    if ( act != PersonAct::DIVE && act != PersonAct::WRENCH && ( ( act != PersonAct::WALK && act != PersonAct::RUN ) || b.m_walk < 0 ) )
     {
         stand( b, pose );
         bool folded = s.m_clip >= 0 && s.m_clip == b.m_idle2;
@@ -443,7 +475,7 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     float   ph = seed * 6.28f;
     auto    armR = [&]( Vector3 target, Vector3 bend ) { sk.reach( pose, b.m_upperR, b.m_lowerR, b.m_handR, target, bend ); };
     auto    armL = [&]( Vector3 target, Vector3 bend ) { sk.reach( pose, b.m_upperL, b.m_lowerL, b.m_handL, target, bend ); };
-    bool    upright = of.m_hand == "_p3_umbrella" || act == PersonAct::HOLD;
+    bool    upright = of.m_hand == "_p3_umbrella" || of.m_hand == "hold_torchlight" || act == PersonAct::HOLD;
     switch ( act )
     {
     case PersonAct::CHEER:
@@ -456,6 +488,10 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
         armL( Vector3Add( shL, { outL * 0.24f, 0.4f + 0.14f * ( 1.0f - pump ), 0.1f } ), { outL, 0.0f, -0.6f } );
         break;
     }
+    case PersonAct::RUN:
+        armR( Vector3Add( shR, { outR * ( 0.22f + 0.12f * std::sin( t * 5.0f + ph ) ), 0.44f, 0.08f } ), { outR, 0.0f, -0.6f } );
+        armL( Vector3Add( shL, { outL * ( 0.22f + 0.12f * std::cos( t * 4.4f + ph ) ), 0.44f, 0.08f } ), { outL, 0.0f, -0.6f } );
+        break;
     case PersonAct::CLAP:
     {
         float   f = std::fabs( std::sin( t * 8.0f + ph ) );
@@ -498,7 +534,7 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     }
     default: break;
     }
-    if ( upright && act != PersonAct::DIVE ) armR( Vector3Add( shR, { outR * ( act == PersonAct::HOLD ? 0.14f : 0.06f ), -0.22f, 0.3f } ), { outR, -1.0f, 0.0f } );
+    if ( upright && act != PersonAct::DIVE && act != PersonAct::RUN ) armR( Vector3Add( shR, { outR * ( act == PersonAct::HOLD ? 0.14f : 0.06f ), -0.22f, 0.3f } ), { outR, -1.0f, 0.0f } );
     // A held thing in the right fist; the umbrella stays upright, a flag leans out along the arm.
     Vector3 hand = pose[b.m_handR].translation, elbow = pose[b.m_lowerR].translation;
     Vector3 fore = Vector3Normalize( Vector3Subtract( hand, elbow ) );

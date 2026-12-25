@@ -6,6 +6,7 @@
 track ref_oelung
   title "Letzte Ölung" title_en "The Last Oiling"
   venue refinery
+  landmark mark_ref_blowout
   laps 4
   width 14
   shoulder 3
@@ -68,6 +69,7 @@ track ref_oelung
 track ref_rohr
   title "Rohrkrepierer" title_en "Backfire Bends"
   venue refinery
+  landmark mark_ref_eyes
   laps 6
   width 11
   shoulder 2
@@ -136,6 +138,7 @@ track ref_rohr
 track ref_feuer
   title "Feuerbestattung" title_en "Cremation Eight"
   venue refinery
+  landmark mark_ref_towers
   laps 6
   width 13
   shoulder 3
@@ -187,6 +190,7 @@ track ref_feuer
 track ref_fackel
   title "Abfackelmeile" title_en "Burn-Off Mile"
   venue refinery
+  landmark mark_ref_columns
   laps 5
   width 18
   shoulder 4
