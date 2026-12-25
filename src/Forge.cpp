@@ -9,6 +9,7 @@
 #include <raymath.h>
 
 #include <algorithm>
+#include <unordered_map>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -88,8 +89,9 @@ void MeshBuilder::append( const Mesh &m, Matrix xf, Color tint )
     // place along its stand gets m_markShift, which tells the stands of a chunk apart (each its own wave).
     bool  marks = m_withUv && m.texcoords && m.texcoords2;
     float scale = Vector3Length( { xf.m0, xf.m1, xf.m2 } );
-    for ( int i = 0; i < m.vertexCount; ++i )
+    for ( int v = 0, n0 = m.indices ? m.triangleCount * 3 : m.vertexCount; v < n0; ++v )
     {
+        int     i = m.indices ? m.indices[v] : v;
         Vector3 p = Vector3Transform( { m.vertices[i * 3], m.vertices[i * 3 + 1], m.vertices[i * 3 + 2] }, xf );
         Vector3 n = { m.normals[i * 3], m.normals[i * 3 + 1], m.normals[i * 3 + 2] };
         n = Vector3Normalize( { nm.m0 * n.x + nm.m4 * n.y + nm.m8 * n.z, nm.m1 * n.x + nm.m5 * n.y + nm.m9 * n.z,
@@ -744,7 +746,8 @@ void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
         // Wheels are drawn on their own (they spin and steer); the model keeps where they are.
         float   r = p.num( "r", 0.32f ), w = p.num( "w", 0.22f );
         Vector3 at = xf( { 0, p.has( "y" ) ? 0.0f : r, 0 } );
-        out.m_wheels.push_back( { at, r, w, p.integer( "front", 0 ) != 0, p.color( "hub", { 170, 172, 178, 255 } ) } );
+        out.m_wheels.push_back( { at, r, w, p.integer( "front", 0 ) != 0, p.color( "hub", { 170, 172, 178, 255 } ),
+                                   p.str( "style" ) } );
         return;
     }
     if ( k == "crowd" )
@@ -1297,6 +1300,40 @@ void freeCpu( Mesh &m )
     m = {};
 }
 
+/** @brief Each vertex once and indices to them (left as it is when 16 bits do not reach). */
+void weld( Mesh &m )
+{
+    std::unordered_map<std::string, unsigned short> seen;
+    std::vector<unsigned short>                     idx;
+    std::vector<int>                                from;
+    std::string                                     key( 6 * sizeof( float ) + 4, '\0' );
+    idx.reserve( (size_t)m.vertexCount );
+    for ( int i = 0; i < m.vertexCount; ++i )
+    {
+        memcpy( key.data(), m.vertices + i * 3, 3 * sizeof( float ) );
+        memcpy( key.data() + 3 * sizeof( float ), m.normals + i * 3, 3 * sizeof( float ) );
+        memcpy( key.data() + 6 * sizeof( float ), m.colors + i * 4, 4 );
+        auto it = seen.find( key );
+        if ( it == seen.end() )
+        {
+            if ( from.size() >= 65535 ) return;
+            it = seen.emplace( key, (unsigned short)from.size() ).first;
+            from.push_back( i );
+        }
+        idx.push_back( it->second );
+    }
+    for ( size_t k = 0; k < from.size(); ++k )
+    {
+        memmove( m.vertices + k * 3, m.vertices + from[k] * 3, 3 * sizeof( float ) );
+        memmove( m.normals + k * 3, m.normals + from[k] * 3, 3 * sizeof( float ) );
+        memmove( m.colors + k * 4, m.colors + from[k] * 4, 4 );
+    }
+    m.vertexCount = (int)from.size();
+    m.triangleCount = (int)idx.size() / 3;
+    m.indices = (unsigned short *)MemAlloc( (unsigned)( idx.size() * sizeof( unsigned short ) ) );
+    memcpy( m.indices, idx.data(), idx.size() * sizeof( unsigned short ) );
+}
+
 unsigned char linearToSrgb( float c )
 {
     c = clampf( c, 0.0f, 1.0f );
@@ -1330,11 +1367,12 @@ bool Forge::readGlb( const std::string &file, Glb &out )
         {
             const cgltf_primitive &prim = node.mesh->primitives[pi];
             if ( prim.type != cgltf_primitive_type_triangles ) continue;
-            const cgltf_accessor *pos = nullptr, *nrm = nullptr;
+            const cgltf_accessor *pos = nullptr, *nrm = nullptr, *shade = nullptr;
             for ( cgltf_size a = 0; a < prim.attributes_count; ++a )
             {
                 if ( prim.attributes[a].type == cgltf_attribute_type_position ) pos = prim.attributes[a].data;
                 if ( prim.attributes[a].type == cgltf_attribute_type_normal ) nrm = prim.attributes[a].data;
+                if ( prim.attributes[a].type == cgltf_attribute_type_color && !shade ) shade = prim.attributes[a].data;
             }
             if ( !pos || !nrm ) continue;
             // The material: paint0..2 the driver's colours, light* glows (light_dim* less), the rest its colour.
@@ -1351,6 +1389,9 @@ bool Forge::readGlb( const std::string &file, Glb &out )
             if ( name.rfind( "light", 0 ) == 0 ) col.a = name.find( "_dim" ) != std::string::npos ? 150 : 255;
             // What mirrors most, for the lit shader's reflections (an alpha far below any glow).
             if ( name == "glass" ) col.a = 2;
+            bool pane = name == "glass" || name.rfind( "lens", 0 ) == 0;
+            if ( name.rfind( "lens", 0 ) == 0 ) col.a = name.find( "_red" ) != std::string::npos ? 5 : 3;
+            if ( name == "inside" ) out.m_open = true;
             if ( name.rfind( "chrome", 0 ) == 0 || name.rfind( "gilt", 0 ) == 0 || name.rfind( "brass", 0 ) == 0 ) col.a = 4;
             cgltf_size count = prim.indices ? prim.indices->count : pos->count;
             for ( cgltf_size k = 0; k < count; ++k )
@@ -1365,8 +1406,12 @@ bool Forge::readGlb( const std::string &file, Glb &out )
                                                  nm.m2 * q[0] + nm.m6 * q[1] + nm.m10 * q[2] } );
                 out.m_pos.insert( out.m_pos.end(), { v.x, v.y, v.z } );
                 out.m_nrm.insert( out.m_nrm.end(), { nv.x, nv.y, nv.z } );
+                float o[4] = { 1, 1, 1, 1 };
+                if ( shade ) cgltf_accessor_read_float( shade, i, o, 4 );
                 out.m_slot.push_back( slot );
                 out.m_col.push_back( col );
+                out.m_ao.push_back( linearToSrgb( o[0] ) );
+                out.m_pane.push_back( pane );
                 out.m_radius = std::max( out.m_radius, std::sqrt( v.x * v.x + v.z * v.z ) );
                 out.m_height = std::max( out.m_height, v.y );
             }
@@ -1376,20 +1421,25 @@ bool Forge::readGlb( const std::string &file, Glb &out )
     return ok && !out.m_pos.empty() && out.m_pos.size() % 9 == 0;
 }
 
-Mesh Forge::glbMesh( const Glb &g, const Paint &paint, bool upload )
+Mesh Forge::glbMesh( const Glb &g, const Paint &paint, bool upload, GlbPart part )
 {
     MeshB mb;
     mb.m_noise = 0.0f;
     size_t n = g.m_slot.size();
-    mb.m_pos = g.m_pos;
-    mb.m_nrm = g.m_nrm;
-    mb.m_col.reserve( n * 4 );
     for ( size_t i = 0; i < n; ++i )
     {
+        if ( part != GlbPart::ALL && g.m_pane[i] != ( part == GlbPart::PANES ) ) continue;
         Color c = g.m_slot[i] >= 0 ? paint.m_c[g.m_slot[i]] : g.m_col[i];
-        mb.m_col.insert( mb.m_col.end(), { c.r, c.g, c.b, g.m_slot[i] >= 0 ? (unsigned char)1 : g.m_col[i].a } );   // 1: paint, the livery goes there
+        int   ao = g.m_col[i].a >= 100 ? 255 : g.m_ao[i];   // (what glows casts off its shadow)
+        mb.vert( { g.m_pos[i * 3], g.m_pos[i * 3 + 1], g.m_pos[i * 3 + 2] }, { g.m_nrm[i * 3], g.m_nrm[i * 3 + 1], g.m_nrm[i * 3 + 2] },
+                 { (unsigned char)( c.r * ao / 255 ), (unsigned char)( c.g * ao / 255 ), (unsigned char)( c.b * ao / 255 ),
+                   g.m_slot[i] >= 0 ? (unsigned char)1 : g.m_col[i].a } );   // 1: paint, the livery goes there
     }
-    return mb.mesh( upload );
+    Mesh m = mb.mesh( false );
+    if ( !upload || !m.vertexCount ) return m;
+    weld( m );
+    UploadMesh( &m, false );
+    return m;
 }
 
 const Forge::Glb *Forge::glb( const std::string &name )
@@ -1411,11 +1461,15 @@ void Forge::clear()
     if ( m_hasWheel ) UnloadMesh( m_wheel );
     m_hasWheel = false;
     m_glb.clear();
+    for ( auto &[n, w] : m_wheels )
+        if ( w.vertexCount ) UnloadMesh( w );
+    m_wheels.clear();
     for ( auto &[n, m] : m_cache )
     {
         if ( m.m_hasBase ) UnloadMesh( m.m_base );
         if ( m.m_hasHead ) UnloadMesh( m.m_head );
         if ( m.m_hasSpin ) UnloadMesh( m.m_spin );
+        if ( m.m_hasPanes ) UnloadMesh( m.m_panes );
     }
     m_cache.clear();
 }
@@ -1435,8 +1489,10 @@ const ModelMesh &Forge::get( const Catalog &cat, const std::string &name, const 
     {
         // A modelled car: its body from the GLB, its wheels, exhausts and lights from its parts.
         for ( Mesh *x : { &m.m_base, &m.m_head, &m.m_spin } ) freeCpu( *x );
-        m.m_base = glbMesh( *gl, paint, true );
+        m.m_base = glbMesh( *gl, paint, true, gl->m_open ? GlbPart::BODY : GlbPart::ALL );
         m.m_hasBase = true;
+        if ( gl->m_open ) m.m_panes = glbMesh( *gl, paint, true, GlbPart::PANES );
+        m.m_hasPanes = m.m_panes.vertexCount > 0;
         m.m_hasHead = m.m_hasSpin = false;
         m.m_radius = std::max( m.m_radius, gl->m_radius );
         m.m_height = gl->m_height;
@@ -1444,8 +1500,18 @@ const ModelMesh &Forge::get( const Catalog &cat, const std::string &name, const 
     return m_cache[id] = m;
 }
 
-const Mesh &Forge::wheel()
+const Mesh &Forge::wheel( const std::string &style )
 {
+    if ( !style.empty() )
+    {
+        auto it = m_wheels.find( style );
+        if ( it == m_wheels.end() )
+        {
+            const Glb *g = glb( "wheel_" + style );
+            it = m_wheels.emplace( style, g ? glbMesh( *g, Paint(), true ) : Mesh{} ).first;
+        }
+        if ( it->second.vertexCount ) return it->second;
+    }
     if ( m_hasWheel ) return m_wheel;
     m_wheel = buildWheel( true );
     m_hasWheel = true;

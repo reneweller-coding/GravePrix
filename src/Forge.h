@@ -95,6 +95,7 @@ struct WheelSpot
     float   m_r = 0.32f, m_w = 0.22f;
     bool    m_front = false;
     Color   m_hub = { 170, 172, 178, 255 };
+    std::string m_style;           ///< which wheel (assets/cars/wheel_<style>.glb; "" the plain one)
 };
 
 /** @brief A light of a prop (a lamp's bulb). */
@@ -117,9 +118,11 @@ struct ModelMesh
     Mesh                   m_base = {};
     Mesh                   m_head = {};
     Mesh                   m_spin = {};
+    Mesh                   m_panes = {};            ///< a modelled car's windows and lamp covers (drawn last, see-through)
     bool                   m_hasBase = false;
     bool                   m_hasHead = false;
     bool                   m_hasSpin = false;
+    bool                   m_hasPanes = false;
     Vector3                m_pivot = { 0, 0, 0 };   ///< where the head turns
     float                  m_spinSpeed = 90.0f;     ///< degrees a second
     Vector3                m_spinAxis = { 0, 1, 0 }; ///< what the spin group turns round (spin_axis=x|y|z)
@@ -160,8 +163,13 @@ public:
      */
     static ModelMesh build( const ModelDef &def, bool upload = true, const Paint &paint = Paint() );
 
-    /** @return the wheel: radius 1, width 1 along x, the hub white (tint it) */
-    const Mesh &wheel();
+    /**
+     * @brief The wheel: radius 1, width 1 along x, its outer side at +x, the rim white (tint it).
+     * @param[in] style  a modelled one (assets/cars/wheel_<style>.glb, tools/cars3d/make_wheels.py); "" or a missing one:
+     *                   the plain one
+     * @return the mesh
+     */
+    const Mesh &wheel( const std::string &style = "" );
 
     /** @return a new wheel mesh (as wheel(); the caller owns it) */
     static Mesh buildWheel( bool upload );
@@ -189,7 +197,18 @@ public:
         std::vector<float>       m_pos, m_nrm;
         std::vector<signed char> m_slot;   ///< 0..2 a paint slot, -1 its own colour
         std::vector<Color>       m_col;    ///< its own colour, alpha = glow
+        std::vector<unsigned char> m_ao;   ///< the soft shadows of its corners (255 none)
+        std::vector<bool>        m_pane;   ///< a window or a lamp's cover
+        bool                     m_open = false;   ///< it has a cabin behind its windows: they are see-through
         float                    m_radius = 0.0f, m_height = 0.0f;
+    };
+
+    /** @brief What of a modelled car goes into a mesh. */
+    enum class GlbPart
+    {
+        ALL,    ///< everything
+        BODY,   ///< all but the panes
+        PANES   ///< the panes alone
     };
 
     /**
@@ -204,10 +223,11 @@ public:
      * @brief A modelled car's mesh in a driver's colours.
      * @param[in] g       the car as read
      * @param[in] paint   the colours for paint0..2
-     * @param[in] upload  send to the graphics card
-     * @return the mesh (triangles, no indices)
+     * @param[in] upload  send to the graphics card (then with indices: each vertex once)
+     * @param[in] part    which of its triangles
+     * @return the mesh (no indices unless uploaded)
      */
-    static Mesh glbMesh( const Glb &g, const Paint &paint, bool upload );
+    static Mesh glbMesh( const Glb &g, const Paint &paint, bool upload, GlbPart part = GlbPart::ALL );
 
 private:
     /** @return the modelled car of that model, or nullptr */
@@ -217,6 +237,7 @@ private:
     std::map<std::string, Glb>       m_glb;
     Mesh                             m_wheel = {};
     bool                             m_hasWheel = false;
+    std::map<std::string, Mesh>      m_wheels;   ///< the modelled ones by style (no vertices: none such)
 };
 
 }   // namespace grave

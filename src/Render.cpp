@@ -297,6 +297,7 @@ uniform float specular;
 uniform vec4 grime;        // dirt on the paint: its colour and how much
 uniform vec4 scars;        // scratches down to the metal: front, right, rear, left
 uniform float dent;        // 0 whole .. 1 a wreck: dented panels and soot
+uniform float panes;       // 1 while the see-through windows and lamp covers are drawn
 out vec4 finalColor;
 vec3 hash33( vec3 p )
 {
@@ -408,6 +409,18 @@ void main()
         sp *= 1.0 - 0.8 * k;
     }
     vec3 col = lighting( fragPos, n, albedo, sp, 40.0 );
+    if ( panes > 0.5 )
+    {
+        // Glass: what it mirrors lies over what is behind it; tinted panes hold more of the view back than a lamp's cover.
+        float code = em * 255.0, hold = code > 4.5 ? 0.45 : code > 2.5 ? 0.10 : 0.42;
+        vec3  v = normalize( camPos - fragPos );
+        float face = dot( n, v ), edge = pow( 1.0 - abs( face ), 3.0 );
+        vec3  env = mirrored( fragPos, face < 0.0 ? -n : n, v ) * ( 0.22 + 0.6 * edge ) * shine;
+        float a = clamp( max( max( hold + 0.4 * edge, grime.a * 0.35 ), max( env.r, max( env.g, env.b ) ) * 0.8 ), 0.0, 0.97 );
+        col = mix( ( col * hold + env ) / a, vec3( 2.2, 2.1, 2.0 ), tint.a );
+        finalColor = vec4( fogged( col, fragPos ), a );
+        return;
+    }
     col += fragColor.rgb * em * emitBoost;
     if ( shine > 0.0 && em < 0.5 )
     {
@@ -419,7 +432,7 @@ void main()
         if ( code > 3.5 || ( painted && coat.z > 0.5 ) ) env *= albedo * 1.6;
         // What is mirrored takes the place of a part of the paint's own light: the colour stays deep.
         float k = shine * ( how + ( 1.0 - how ) * 0.4 * edge );
-        col = col * ( 1.0 - 0.7 * k ) + env * k;
+        col = col * ( 1.0 - ( code > 3.5 ? 1.15 : 0.7 ) * k ) + env * k;   // (metal has next to no colour of its own light)
     }
     col = mix( col, vec3( 2.2, 2.1, 2.0 ), tint.a );
     finalColor = vec4( fogged( col, fragPos ), 1.0 );
@@ -1532,7 +1545,25 @@ void setInt( Shader s, const char *name, int v ) { SetShaderValue( s, uniformAt(
 void setVec2( Shader s, const char *name, Vector2 v ) { SetShaderValue( s, uniformAt( s, name ), &v, SHADER_UNIFORM_VEC2 ); }
 void setVec4( Shader s, const char *name, Vector4 v ) { SetShaderValue( s, uniformAt( s, name ), &v, SHADER_UNIFORM_VEC4 ); }
 
+/** @brief A modelled car's windows and lamp covers, over what stands behind them (its body must be drawn before). */
+void drawPanes( const ModelMesh &m, Matrix xf )
+{
+    if ( !m.m_hasPanes ) return;
+    setFloat( g.m_lit, "panes", 1.0f );
+    DrawMesh( m.m_panes, g.m_litMat, xf );
+    setFloat( g.m_lit, "panes", 0.0f );
+}
+
 /** @return a model: the data's, else a built-in one */
+/** @brief A wheel at its spot, turned by how far it has rolled and steered; the left ones show their outer side too. */
+void drawWheel( const WheelSpot &ws, const Material &mat, Matrix body, float roll = 0.0f, float steer = 0.0f )
+{
+    Matrix wm = MatrixMultiply( MatrixScale( ws.m_pos.x < 0 ? -ws.m_w : ws.m_w, ws.m_r, ws.m_r ), MatrixRotateX( roll ) );
+    wm = MatrixMultiply( wm, MatrixRotateY( steer ) );
+    wm = MatrixMultiply( wm, MatrixTranslate( ws.m_pos.x, ws.m_pos.y, ws.m_pos.z ) );
+    DrawMesh( g.m_forge.wheel( ws.m_style ), mat, MatrixMultiply( wm, body ) );
+}
+
 const ModelMesh &modelOf( const std::string &name, const Paint &paint = Paint() )
 {
     if ( !g_data.model( name ) )
@@ -2874,14 +2905,14 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
         if ( m.m_hasBase ) DrawMesh( m.m_base, g.m_litMat, xf );
         if ( m.m_hasHead ) DrawMesh( m.m_head, g.m_litMat, xf );
         if ( m.m_hasSpin ) DrawMesh( m.m_spin, g.m_litMat, xf );
+        if ( !pc.m_wreck ) drawPanes( m, xf );
         setFloat( g.m_lit, "dent", 0.0f );
-        setFloat( g.m_lit, "gloss", 0.0f );
         for ( const WheelSpot &ws : m.m_wheels )
         {
-            Matrix wm = MatrixMultiply( MatrixScale( ws.m_w, ws.m_r, ws.m_r ), MatrixTranslate( ws.m_pos.x, ws.m_pos.y, ws.m_pos.z ) );
             setVec4( g.m_lit, "tint", { ws.m_hub.r / 255.0f * k, ws.m_hub.g / 255.0f * k, ws.m_hub.b / 255.0f * k, 0 } );
-            DrawMesh( g.m_forge.wheel(), g.m_litMat, MatrixMultiply( wm, xf ) );
+            drawWheel( ws, g.m_litMat, xf );
         }
+        setFloat( g.m_lit, "gloss", 0.0f );
         if ( pc.m_wreck && m_rng.chance( dt * 6.0f ) )
             puff( { stepX[i], top + 1.2f, 0.3f }, 1, 0.6f, 0.8f, { 40, 38, 36, 200 }, { 50, 48, 46, 0 }, 2.5f, T_SMOKE, false );
     }
@@ -3370,7 +3401,7 @@ void Renderer::buildProps()
             if ( b.m_ad == 0 && m_stands.size() % 2 == 0 ) w.m_ad = 1;   // every other stand Graves & Sons' slogan
             m_banners.push_back( w );
         }
-        for ( const Mesh *mesh : { &m.m_base, &m.m_head, &m.m_spin } )
+        for ( const Mesh *mesh : { &m.m_base, &m.m_head, &m.m_spin, &m.m_panes } )
             if ( mesh->vertexCount && !( mesh == &m.m_spin && !p.m_car ) ) mb.append( *mesh, xf );
         if ( m.m_hasSpin && !p.m_car ) m_turning.push_back( { p.m_model, xf } );   // drawn turning every frame
         // A parked car's tyres (a wreck sits on its rims, mostly out of sight).
@@ -3495,12 +3526,14 @@ const Renderer::Panel &Renderer::panelMesh( const CarDef &d, const Paint &paint,
     Vector3          sum = { 0, 0, 0 };
     int              n = 0;
     const Mesh      &b = m.m_base;
-    for ( int v = 0; m.m_hasBase && b.vertices && v + 2 < b.vertexCount; v += 3 )
+    auto             at = [&]( int v ) { return b.indices ? (int)b.indices[v] : v; };
+    for ( int v = 0, corners = b.indices ? b.triangleCount * 3 : b.vertexCount; m.m_hasBase && b.vertices && v + 2 < corners; v += 3 )
     {
         bool in = false;
         for ( int k = 0; k < 3; ++k )
         {
-            Vector3 q = { b.vertices[( v + k ) * 3], b.vertices[( v + k ) * 3 + 1], b.vertices[( v + k ) * 3 + 2] };
+            const float *u = b.vertices + at( v + k ) * 3;
+            Vector3      q = { u[0], u[1], u[2] };
             if ( panelAt( q, box ) != panel ) continue;
             in = true;
             sum = Vector3Add( sum, q );
@@ -3509,7 +3542,7 @@ const Renderer::Panel &Renderer::panelMesh( const CarDef &d, const Paint &paint,
         if ( !in ) continue;
         for ( int k = 0; k < 3; ++k )
         {
-            int i = v + k;
+            int i = at( v + k );
             mb.vert( { b.vertices[i * 3], b.vertices[i * 3 + 1], b.vertices[i * 3 + 2] },
                      { b.normals[i * 3], b.normals[i * 3 + 1], b.normals[i * 3 + 2] },
                      { b.colors[i * 4], b.colors[i * 4 + 1], b.colors[i * 4 + 2], b.colors[i * 4 + 3] } );
@@ -3560,7 +3593,7 @@ void Renderer::throwWheel( const Car &c, int corner )
         if ( ws.m_front != ( corner < 2 ) || ws.m_pos.x * side <= 0 ) continue;
         Vector2 f = c.fwd(), r = c.right(), at = add( c.m_pos, add( mul( r, ws.m_pos.x + 0.3f * side ), mul( f, -ws.m_pos.z ) ) );
         Debris  d;
-        d.m_model = "";
+        d.m_model = ws.m_style;
         d.m_panel = Panels;
         d.m_wheel = { ws.m_w, ws.m_r };
         d.m_paint = ws.m_hub;
@@ -3677,7 +3710,7 @@ void Renderer::drawDebris( bool shadow )
             xf = MatrixMultiply( MatrixMultiply( xf, MatrixRotateZ( std::min( 1.0f, d.m_fall ) * 1.5708f ) ),
                                  MatrixMultiply( MatrixRotateY( -d.m_rot ), MatrixTranslate( d.m_pos.x, d.m_pos.y, d.m_pos.z ) ) );
             if ( !shadow ) setVec4( g.m_lit, "tint", { d.m_paint.r / 255.0f * 0.6f, d.m_paint.g / 255.0f * 0.6f, d.m_paint.b / 255.0f * 0.6f, 0 } );
-            DrawMesh( g.m_forge.wheel(), lit, xf );
+            DrawMesh( g.m_forge.wheel( d.m_model ), lit, xf );
             continue;
         }
         if ( d.m_panel >= 0 && d.m_car )
@@ -5067,6 +5100,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     if ( m.m_hasSpin ) DrawMesh( m.m_spin, mat, base );
     if ( !shadow )
     {
+        if ( !c.m_wrecked ) drawPanes( m, base );   // (a wreck's are shot out)
         setFloat( g.m_lit, "dent", 0.0f );
         setFloat( g.m_lit, "gloss", 0.0f );
         setVec4( g.m_lit, "grime", { 0, 0, 0, 0 } );
@@ -5074,7 +5108,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         wearLivery( -1, *c.m_def, c.m_setup.m_paint, 0 );
         if ( c.m_panels ) setInt( g.m_lit, "partLost", 0 );
     }
-    const Mesh &wheel = g.m_forge.wheel();
+    if ( !shadow ) setFloat( g.m_lit, "gloss", c.m_wrecked ? 0.0f : 0.6f );
     // A wreck has lost its front left wheel (it rolls on by itself: EvE::WRECK), a battered car perhaps another.
     int gone = ( c.m_wrecked ? 1 : 0 ) | ( c.m_wheelOff >= 0 ? 1 << c.m_wheelOff : 0 );
     for ( const WheelSpot &ws : m.m_wheels )
@@ -5086,9 +5120,6 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
             continue;
         }
         float  steer = ws.m_front ? -c.m_steerVis * 0.45f : 0.0f;
-        Matrix wm = MatrixMultiply( MatrixScale( ws.m_w, ws.m_r, ws.m_r ), MatrixRotateX( -c.m_wheelTurn ) );
-        wm = MatrixMultiply( wm, MatrixRotateY( steer ) );
-        wm = MatrixMultiply( wm, MatrixTranslate( ws.m_pos.x, ws.m_pos.y, ws.m_pos.z ) );
         if ( !shadow )
         {
             float k = c.m_wrecked ? 0.3f : 1.0f;
@@ -5096,8 +5127,9 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
             float d = 0.8f * std::min( 1.0f, q.m_amt * 1.3f );
             setVec4( g.m_lit, "tint", { lerpf( ws.m_hub.r / 255.0f, q.m_col.x * 1.6f, d ) * k, lerpf( ws.m_hub.g / 255.0f, q.m_col.y * 1.6f, d ) * k, lerpf( ws.m_hub.b / 255.0f, q.m_col.z * 1.6f, d ) * k, 0 } );
         }
-        DrawMesh( wheel, mat, MatrixMultiply( wm, base ) );
+        drawWheel( ws, mat, base, -c.m_wheelTurn, steer );
     }
+    if ( !shadow ) setFloat( g.m_lit, "gloss", 0.0f );
     // The gun on the bonnet, the rocket pod on the roof, the mine rack at the back.
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
     std::string gunModel = c.m_gun->m_kind == "flame" ? "_gun_flamer" : c.m_gun->m_kind == "shell" ? "_gun_cannon"
@@ -5870,14 +5902,14 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     if ( m.m_hasBase ) DrawMesh( m.m_base, g.m_litMat, xf );
     if ( m.m_hasHead ) DrawMesh( m.m_head, g.m_litMat, xf );
     if ( m.m_hasSpin ) DrawMesh( m.m_spin, g.m_litMat, xf );
-    setFloat( g.m_lit, "gloss", 0.0f );
+    drawPanes( m, xf );
     if ( def ) wearLivery( -1, *def, paint, 0 );
     for ( const WheelSpot &ws : m.m_wheels )
     {
-        Matrix wm = MatrixMultiply( MatrixScale( ws.m_w, ws.m_r, ws.m_r ), MatrixTranslate( ws.m_pos.x, ws.m_pos.y, ws.m_pos.z ) );
         setVec4( g.m_lit, "tint", { ws.m_hub.r / 255.0f, ws.m_hub.g / 255.0f, ws.m_hub.b / 255.0f, 0 } );
-        DrawMesh( g.m_forge.wheel(), g.m_litMat, MatrixMultiply( wm, xf ) );
+        drawWheel( ws, g.m_litMat, xf );
     }
+    setFloat( g.m_lit, "gloss", 0.0f );
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
     // A floor that fades out.
     rlDrawRenderBatchActive();

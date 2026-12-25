@@ -149,6 +149,17 @@ they are given. Keep a car at about 8,000–12,000 triangles (the game draws the
 
     "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
 
+A description with a `detail` block gets the finer work of `tools/cars3d/detail.py` (first car: the Widowmaker):
+`flare` (the arches' lips pressed out of the skin), `bulges`, `creases` (an edge along the flank), `domes`, `seams`
+(real shut lines), `openings` (recessed grilles, lamps and tails: `slats`, `tubes`, `units`, a `cover` of `lens` or
+`lens_red`), panes with a black `rim` and `inside` (tub, dashboard, seats, `cage`, the roof's lining). Outlines are
+signed distances in one of the views `top` (x, z), `side` (z, y), `front`, `rear` (x, y); the skin is cut along them.
+Soft shadows of the corners are baked into the vertex colours. A GLB with the material `inside` has see-through panes:
+the Forge keeps `glass` and `lens*` in a mesh of their own (`ModelMesh::m_panes`), drawn after the body and not on a
+wreck. Such a car may have about 27,000 triangles: uploaded with indices it costs fewer vertices than an old one of
+12,000. The wheels: `style=muscle|alloy|steel|cap|truck` on `part wheel` takes `assets/cars/wheel_<style>.glb`
+(`tools/cars3d/make_wheels.py`; white is tinted with `hub`).
+
 `GravePrix --showroom rustbucket work/show.png [--yaws 240,60]` draws a car on the garage turntable (one view per
 yaw side by side); `--gallery` (no graphics card needed) shows the modelled cars too; `--forge-cars` ignores them
 (for before/after pictures).

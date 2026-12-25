@@ -24,6 +24,9 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import detail  # noqa: E402
+
 # ----------------------------------------------------------------------------------------------------------- helpers
 
 
@@ -336,7 +339,7 @@ def glass_class(spec, body, c):
     lo, away = g.get("pillar_lo", 38), max(r0 - c.z, c.z - r1) / 0.45
     if away < 1.0:
         lo += (g.get("side", 52) - lo) * (1.0 - away * away * (3.0 - 2.0 * away))
-    if phi < lo and zA + g.get("frame", 0.06) < c.z < zC - g.get("frame", 0.06):
+    if phi < lo and zA + g.get("frame", 0.06) < c.z < zC - g.get("frame_rear", g.get("frame", 0.06)):
         return "glass"
     return "roof"
 
@@ -465,7 +468,8 @@ def cutters(spec, mats):
         for sx in (-1, 1):
             B = Builder(mats)
             mi = B.slot("well")
-            res = bmesh.ops.create_cone(B.bm, cap_ends=True, cap_tris=False, segments=28, radius1=R, radius2=R,
+            seg = 44 if "detail" in spec else 28
+            res = bmesh.ops.create_cone(B.bm, cap_ends=True, cap_tris=False, segments=seg, radius1=R, radius2=R,
                                         depth=0.9)
             # Along x, from |x| = 0.42 outwards.
             m = Matrix.Translation((sx * (0.42 + 0.45), wh["r"], z)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
@@ -570,8 +574,9 @@ def paint_regions(spec, ob, mats, rng):
     noise = {}
     if regions:
         cut_along(ob, lambda c, n: region_of(regions, noise, rng, c, n), keep)
+    panes = keep if "detail" in spec else {well}
     for p in ob.data.polygons:
-        if p.material_index == well:
+        if p.material_index in panes:
             continue
         c, n = p.center, p.normal
         i = region_of(regions, noise, rng, c, n)
@@ -1011,7 +1016,7 @@ Builder.face_from = face_from
 # ------------------------------------------------------------------------------------------------------------- main
 
 
-def export(name, out, blend, obs, mats):
+def export(name, out, blend, obs, mats, shaded=False):
     # Into Blender's z-up frame (game (x, y, z) -> Blender (x, -z, y)), triangulated.
     turn = Matrix.Rotation(math.pi / 2, 4, "X")
     tris = 0
@@ -1031,6 +1036,7 @@ def export(name, out, blend, obs, mats):
         ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=out, export_format="GLB", export_yup=True, export_apply=True,
                               export_normals=True, export_texcoords=False, export_materials="EXPORT",
+                              export_vertex_color="ACTIVE" if shaded else "NONE",
                               export_cameras=False, export_lights=False)
     print("wrote", out)
     if blend:
@@ -1080,14 +1086,37 @@ def main():
     if spec["body"].get("subsurf", 0):
         subdivide(body_ob, spec["body"]["subsurf"])
     apply_boolean(body_ob, cutters(spec, mats))
+    det = spec.get("detail")
+    if det:
+        detail.shape(body_ob, spec, {[m.name for m in body_ob.data.materials].index("well")})
+        tree = detail.surface(body_ob)
+        body.side_x = lambda y, z: detail.side_x(tree, y, z)
     if modern and "glass" in spec:
         paint_glass(spec, body, body_ob, mats)
     paint_regions(spec, body_ob, mats, rng)
+    lips = None
+    extra_obs = []
+    if det:
+        slot, names = material_slots(body_ob, mats)
+        well = names.index("well")
+        F, G, I = Builder(mats), Builder(mats), Builder(mats)
+        detail.openings(body_ob, spec, slot, {well}, F, tree)
+        slot("glass")
+        detail.seams(body_ob, spec, slot, {well} | {names.index(k) for k in ("glass", "trim", "pit") if k in names})
+        detail.cabin(body_ob, spec, body, I, tree)
+        detail.panes(body_ob, spec, slot, names, G)
+        extra_obs = [F.object("fittings", 40), G.object("glass", 60), I.object("inside", 45)]
     smooth(body_ob.data, spec["body"].get("smooth", 38))
-
-    L = Builder(mats)
-    arch_lips(spec, body, L)
-    lips = L.object("lips", 50)
+    if det:
+        me = body_ob.data
+        mark = me.attributes.get("gp_sharp")
+        for i, e in enumerate(me.edges):
+            if mark and mark.data[i].value:
+                e.use_edge_sharp = True
+    if not det:
+        L = Builder(mats)
+        arch_lips(spec, body, L)
+        lips = L.object("lips", 50)
 
     cabin = None
     if "cabin" in spec:
@@ -1108,7 +1137,10 @@ def main():
     decals = build_decals(spec, {"body": body_ob, "cabin": cabin or body_ob}, mats, rng)
     decals += build_strips(spec, body_ob, mats)
 
-    export(name, out, blend, [o for o in (body_ob, lips, cabin, parts) if o] + decals, mats)
+    obs = [o for o in (body_ob, lips, cabin, parts) if o] + decals + extra_obs
+    if det:
+        detail.shade(obs, spec, det.get("rays", 40))
+    export(name, out, blend, obs, mats, bool(det))
 
 
 main()
