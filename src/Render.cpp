@@ -3730,7 +3730,8 @@ void Renderer::drawLife( bool shadow )
         if ( fl.m_t > 14.0f ) continue;   // out of sight
         for ( const Bird &b : fl.m_birds )
         {
-            Matrix at = MatrixMultiply( MatrixMultiply( MatrixScale( m_birdSize, m_birdSize, m_birdSize ), MatrixRotateY( -b.m_head ) ),
+            const float size = m_birdSize * fl.m_size;
+            Matrix at = MatrixMultiply( MatrixMultiply( MatrixScale( size, size, size ), MatrixRotateY( -b.m_head ) ),
                                         MatrixTranslate( b.m_pos.x, b.m_pos.y + ( fl.m_t < 0 ? std::max( 0.0f, std::sin( b.m_phase ) ) * 0.04f : 0.0f ),
                                                          b.m_pos.z ) );
             if ( body.m_hasBase ) drawMesh( body.m_base, lit, at );

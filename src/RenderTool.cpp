@@ -305,6 +305,8 @@ int toolShot( const Options &opt )
                     c.m_hint = t.locate( c.m_pos, -1 ).m_i;
                     break;
                 }
+        if ( opt.has( "--bust" ) && k > (int)( ( seconds - opt.num( "--bust", 1.0f ) ) * 60 ) && k % 6 == 0 )
+            printf( "bust %5.2f s: %5.1f m/s\n", k / 60.0f - seconds + opt.num( "--bust", 1.0f ), len( world.m_cars[0].m_vel ) );
         if ( opt.has( "--fall" ) && world.m_boss >= 0 && k == (int)( ( seconds - opt.num( "--fall", 0.5f ) ) * 60 ) )
         {
             Car &c = world.m_cars[(size_t)world.m_boss];

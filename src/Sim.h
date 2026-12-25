@@ -664,6 +664,7 @@ private:
     void burst( int k, int by, Vector2 vel );
     bool hitPanel( Vector2 at, float dmg, int by, Vector2 way );
     void blastPanels( Vector2 at, float radius, int by );
+    void rollThrough( const Loose &l );   ///< a trolley at a gate or a door
     void ice();
     void blow( Vector2 from, Vector2 dir, float wide, float force );   ///< an engine's jet (m/s²)
     void pieces();

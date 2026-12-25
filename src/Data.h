@@ -306,6 +306,7 @@ struct TrackDef
     bool                    m_shortcuts = true, m_ramps = true;   ///< the track may look for a side way and ramps
     bool                    m_piece = true;                       ///< and for a place where something breaks
     std::vector<std::string> m_marks;                             ///< its landmarks (scenes with "mark 1")
+    std::string             m_house;                              ///< what stands over its side way ("crypt"; "" the venue's)
     std::string             m_where;
     std::string             m_weatherTo;      ///< the weather turns to (rain, fog) ...
     int                     m_weatherDry = -1;   ///< the rain stops when the leader starts this lap (-1 the next but one, 0 never)

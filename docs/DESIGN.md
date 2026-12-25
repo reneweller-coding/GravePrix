@@ -1209,7 +1209,7 @@ the two `#free` straights of each path so that it closes.
 against the clock):
 
 - three side ways in four are **shut** by a gate at each mouth, and where they run straight a **building** stands over
-  them (a shed, a barn, a greenhouse, a tent) whose roof hides what is inside until somebody drives in;
+  them (a shed, a barn, a greenhouse, a tent, a crypt) whose roof hides what is inside until somebody drives in;
 - on about half the tracks a **hoarding** stands right across the road, once.
 
 Everything is a row of panels 2.6 m wide (`BreakSpot`, models `brk_*`, what is left `brk_*_rest`, the pieces `chk_*`,
@@ -1225,10 +1225,18 @@ as the car and stays. What it takes (at 1200 kg; heavier is easier), and costs:
 | ice | 9 | 10 % | 4 |
 | bricks | 12 | 15 % | 7 (a ram takes two thirds of all damage off) |
 
+**The family crypt** (cemetery, half of its buildings; a track asks for it with `house crypt`: Vault with a View) is stone
+all round with a double door of rotten oak in the middle, in front and behind: who aims well pays for wood, who does not
+for bricks. Inside stand four stone coffins and two candlesticks along the walls and, between the doors, a coffin on a
+trolley (`LooseSpot` kind 5): the car sends it off through the back door (`World::rollThrough` lets whatever runs on
+wheels burst a panel), its owner sitting up in it. When the roof goes, bats fly out (a `Flock` of its own) and a green
+glow rises. Its models, pieces and words come from `tools/props_crypt.py` (`data/models/crypt.txt`); the applause for
+opening it is the `smash` line of `brk_roof_crypt`.
+
 Slower cars are held, but every push counts; so do bullets (not through canvas) and explosions. The first through a gate
 earns `StyleE::THROUGH`. Drivers leave a shut side way alone unless they are heavy and hot-headed (`World::cutShut`);
 once it is open they use it as before. The map shows a shut way dashed. The picture tool: `--spot break|roof|across
---bust SECONDS`.
+--bust SECONDS` (prints the car's speed on its way through; use `--time 7` or more, before that the race has not begun).
 
 ## Monsters in stages (`Boss.cpp`, `data/cars/bosses.txt`)
 

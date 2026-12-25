@@ -11,6 +11,9 @@
 - **Small things to run over:** market stalls, portable lavatories, shopping trolleys, ice cream carts, round bales, washing
   lines and bee hives stand on the shoulders. Each goes to pieces in its own way and the stands love it: melons roll
   across the road, a sheet stays on your bonnet, the bees come after you.
+- **A crypt to drive through:** on Double Plot and at the Vault with a View a family crypt stands over the side way, with a
+  copper dome, fire bowls and a sign: DEAD END. It is not. Aim for the rotten door, not for the stone beside it. The bats
+  leave, four stone coffins stay (or not), and the one on the trolley comes along, sitting up.
 - **Sound as big as the picture:** engines cut out for a moment as the next gear goes in and bang as they take hold again,
   a tuned one breathes more freely, pops on the overrun and from its third level on whistles through a turbo. The
   underground rings, the houses downtown throw every shot back, the pass and the frozen lake answer late and softly.

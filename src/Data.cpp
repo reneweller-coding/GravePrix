@@ -449,6 +449,7 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
         else if ( k == "ramps" ) t.m_ramps = l.argNum( 0, 1 ) != 0;
         else if ( k == "piece" ) t.m_piece = l.argNum( 0, 1 ) != 0;
         else if ( k == "landmark" ) t.m_marks.push_back( l.arg( 0 ) );
+        else if ( k == "house" ) t.m_house = l.arg( 0 );
         else if ( k == "pickup" || k == "hazard" || k == "obstacle" || k == "patch" || k == "prop" || k == "row" ||
                   k == "place" || k == "lamps" || k == "bridge" || k == "train" || k == "drawbridge" || k == "rockfall" ||
                   k == "gate" || k == "plane" || k == "blast" || k == "blackout" )
@@ -960,6 +961,7 @@ void Catalog::check()
             if ( it.m_type == "obstacle" && l.has( "model" ) && !m_models.count( l.str( "model" ) ) )
                 m_warnings.push_back( l.where() + ": no model \"" + l.str( "model" ) + "\"" );
         }
+        if ( !t.m_house.empty() && t.m_house != "crypt" ) m_errors.push_back( t.m_where + ": no house \"" + t.m_house + "\" (crypt)" );
         for ( const std::string &m : t.m_marks )
             if ( auto sc = m_scenes.find( m ); sc == m_scenes.end() || !sc->second.m_mark || sc->second.m_venue != t.m_venue )
                 m_errors.push_back( t.m_where + ": no landmark \"" + m + "\" for " + t.m_venue );

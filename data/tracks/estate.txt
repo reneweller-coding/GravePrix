@@ -101,6 +101,7 @@ track est_vault
   title "Gruft mit Aussicht" title_en "Vault with a View"
   venue estate
   landmark mark_est_observatory
+  house crypt
   laps 6
   width 15
   shoulder 3

@@ -1070,7 +1070,8 @@ void App::raceEvents()
                 static const Snd snds[] = { { "wood", SfxE::WOOD_BREAK, SfxE::STRAW, 0.6f, 0.0f, 1.12f, 1.0f },    { "splash", SfxE::CRASH_LIGHT, SfxE::SPLASH, 0.7f, 0.6f, 0.8f, 0.85f },
                                             { "cart", SfxE::CART, SfxE::CRASH_LIGHT, 0.8f, 0.3f, 1.0f, 1.7f },    { "straw", SfxE::STRAW, SfxE::CRASH_LIGHT, 0.9f, 0.0f, 1.0f, 1.0f },
                                             { "cloth", SfxE::STRAW, SfxE::WOOD_BREAK, 0.7f, 0.25f, 0.8f, 1.5f }, { "jingle", SfxE::HORN_ICE, SfxE::WOOD_BREAK, 0.45f, 0.5f, 1.25f, 1.3f },
-                                            { "bees", SfxE::BEES, SfxE::CRASH_LIGHT, 0.75f, 0.3f, 1.0f, 1.3f },   { "glass", SfxE::GLASS, SfxE::WOOD_BREAK, 0.6f, 0.4f, 1.0f, 1.2f } };
+                                            { "bees", SfxE::BEES, SfxE::CRASH_LIGHT, 0.75f, 0.3f, 1.0f, 1.3f },   { "glass", SfxE::GLASS, SfxE::WOOD_BREAK, 0.6f, 0.4f, 1.0f, 1.2f },
+                                            { "stone", SfxE::BRICK_BREAK, SfxE::CRASH_LIGHT, 0.6f, 0.4f, 1.12f, 0.75f } };
                 for ( const Snd &s : snds )
                     if ( md->m_smash.m_sound == s.m_name )
                     {

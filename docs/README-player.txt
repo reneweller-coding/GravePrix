@@ -148,8 +148,8 @@ Patterns, a starting number, an emblem, a finish and three colours. The strokes 
 
 Walls, ice and planes
 ---------------------
-Gates, sheds, barns, greenhouses, tents and hoardings burst when you hit them fast; slowly they only cost paint. The
-hole stays and is a shortcut for everybody. On the frozen lake the ice cracks where the field drives most: dark cracks
+Gates, sheds, barns, greenhouses, tents, crypts and hoardings burst when you hit them fast; slowly they only cost
+paint. The hole stays and is a shortcut for everybody. On the frozen lake the ice cracks where the field drives most: dark cracks
 mean the next one falls in. In the underground the lights fail now and then. At the airport a bell rings before a
 plane rolls across; low cars fit under the belly, not under the engines.
 After a shower the road dries first where the cars drive.

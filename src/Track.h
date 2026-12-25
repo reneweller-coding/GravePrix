@@ -362,7 +362,7 @@ private:
     void findRamps();
     void findPiece( const Catalog &cat );
     void findIce();       ///< the lake's thin places (Places.cpp)
-    void findBreaks();    ///< gates, sheds and hoardings (Breaks.cpp)
+    void findBreaks( const Catalog &cat );   ///< gates, sheds, crypts and hoardings (Breaks.cpp)
     void clearMovers();   ///< the way of a plane, an engine's stand (Places.cpp)
     void dressShortcuts( const Catalog &cat );
     float outsideCuts( Vector2 p, Vector2 &nearest ) const;   ///< metres outside every side way
