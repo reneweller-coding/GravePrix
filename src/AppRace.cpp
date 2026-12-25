@@ -777,7 +777,7 @@ void App::raceEvents()
     auto play = [&]( SfxE s, Vector2 p, float v = 1.0f, float pitch = 1.0f ) {
         float vol, pan;
         heard( p, vol, pan );
-        m_audio.play( s, pan, vol * v, pitch );
+        m_audio.playAt( s, len( sub( p, m_cam.m_focus ) ), pan, vol * v, pitch );
     };
     for ( const Event &e : m_world.m_events )
     {
@@ -1425,7 +1425,9 @@ void App::raceSound( float dt )
     musicHeat( dt );
     if ( m_paused ) return;
     const VenueDef *v = m_track.m_venue;
-    float skid = 0, skidLoose = 0, fire = 0;
+    m_audio.room( v ? Audio::roomOf( v->m_name ) : RoomE::OPEN );
+    float   skid = 0, skidLoose = 0, fire = 0;
+    Vector2 ear = m_world.m_cars[m_player].m_vel;
     for ( size_t i = 0; i < m_world.m_cars.size() && i < 8; ++i )
     {
         const Car &c = m_world.m_cars[i];
@@ -1434,7 +1436,29 @@ void App::raceSound( float dt )
         float      vol = me ? 0.85f : 0.75f / ( 1.0f + d / 22.0f );
         if ( c.m_wrecked ) vol = 0;
         float pan = clampf( ( c.m_pos.x - m_cam.m_focus.x ) / 45.0f, -1, 1 );
-        m_audio.engine( (int)i, Audio::engineKind( c.m_def->m_engine ), c.m_rpm, c.m_load, vol, pan );
+        // One going by drops in pitch: how fast it closes in, felt more strongly the further it is from the ear itself.
+        float bend = 1.0f;
+        if ( !me && d > 0.5f )
+        {
+            Vector2 n = mul( sub( m_cam.m_focus, c.m_pos ), 1.0f / d );
+            float   close = ( c.m_vel.x - ear.x ) * n.x + ( c.m_vel.y - ear.y ) * n.y;
+            bend = 343.0f / ( 343.0f - clampf( close * 1.4f, -90, 90 ) * d / ( d + 5.0f ) );
+        }
+        m_audio.engine( (int)i, Audio::engineKind( c.m_def->m_engine ), c.m_rpm, c.m_load, vol, pan, me ? 0.0f : d, bend,
+                        clampf( c.m_setup.m_engine / 6.0f, 0, 1 ) );
+        // The gears: the sound changes up at once and down only once the revs are clearly below (no hunting at the edge).
+        int &g = m_gearHeard[i];
+        if ( c.m_wrecked || c.m_gear > 5 || c.m_gear < 1 ) g = 1;
+        else if ( c.m_gear > g )
+        {
+            if ( g > 0 && vol > 0.05f && c.m_load > 0.3f ) m_audio.shift( (int)i, true );
+            g = c.m_gear;
+        }
+        else if ( c.m_gear < g && c.m_rpm < 0.88f )
+        {
+            if ( vol > 0.05f && len( c.m_vel ) > 6.0f ) m_audio.shift( (int)i, false );
+            g = c.m_gear;
+        }
         float near = 1.0f / ( 1.0f + d / 20.0f );
         if ( surfaceLoose( c.m_surface ) )
             skidLoose = std::max( skidLoose, c.m_skid * near );

@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+- **Sound as big as the picture:** engines cut out for a moment as the next gear goes in and bang as they take hold again,
+  a tuned one breathes more freely, pops on the overrun and from its third level on whistles through a turbo. The
+  underground rings, the houses downtown throw every shot back, the pass and the frozen lake answer late and softly.
+  What is far away sounds dull and arrives later, and a car going by drops in pitch.
 - **Roads you can feel:** tar with stones in it, cobbles, gravel, sand ripples, mud and snow, each lit from the side by sun
   and headlights; cracks closed with tar, holes, manholes, drains, kerbs, and what drifts onto the road from its edge.
 - **Fire and explosions with a body:** balls of fire that swell, tear open and turn to soot, smoke lit by everything near it,

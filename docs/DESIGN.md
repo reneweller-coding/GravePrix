@@ -1463,7 +1463,19 @@ The engine synthesises every sound at start (no sample files): effects (`SfxE`),
 scraping, gravel, flamer, fire, rain, wind, the helicopter's rotor and the airship's engines overhead, and one
 ambience per venue) and engine voices (up to 8 cars at once, `EngineE` kinds as in the car list, pitch and timbre
 following rpm and load). Music is streamed from
-`assets/music/<name>.ogg`. `GraveSfx <dir>` writes every effect, loop and engine sample as WAV.
+`assets/music/<name>.ogg`. `GraveSfx <dir>` writes every effect, loop and engine sample as WAV, and for every kind of
+place (`place_<room>.wav`) a V8 going up and down its gears, a burst of shots, a blast near by and one 90 m away.
+
+**One mixer** (`Mixer` in Audio.cpp, on the audio thread) plays engines, loops and effects; the game hands it effects
+through a queue (`Shot`), so nothing is mixed by raylib but the music and the announcer. `playAt` gives an effect its
+distance: air takes the highs (`Mixer::air`), sound needs its time from 15 m on, and more of the place answers.
+**Places** (`RoomE`, `roomSpec`, `Audio::roomOf`): four echoes, left and right in turn, and a wash (`Reverb`) per kind:
+HALL the underground, STREET downtown, YARD docks, junkyard and refinery, VALLEY pass and lake, WOOD swamp, cemetery,
+estate and fairground, OPEN the rest. The menus are dry. **Gears** (`Audio::shift`): the ignition stays off for 75 ms going
+up, then what gathered in the exhaust goes off; going down the throttle blips. `raceSound` finds the changes in `Car::m_gear`,
+down only once the revs have fallen (no hunting at the edge). **Tuning** (engine level / 6): a freer muffler, more pops,
+from a half on a turbo even where the maker built none. **Going by**: `bend` is the Doppler shift of a rival, 1.4 times
+the real one.
 
 **Music that follows** (`App::musicHeat`, `Audio::drive`). The race pieces come in two layers, `<name>.ogg` without
 its drums and `<name>.drums.ogg`, made by `tools/split_music.py` (Demucs, on the processor); both together are the

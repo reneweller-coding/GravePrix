@@ -81,6 +81,19 @@ enum class EngineE : int
     COUNT
 };
 
+/** @brief What the place does to a sound: how it comes back from walls, rocks and trees. */
+enum class RoomE : int
+{
+    NONE,     ///< menus: nothing comes back
+    OPEN,     ///< a plain: next to nothing
+    WOOD,     ///< trees and hedges: short and dull
+    YARD,     ///< containers, tanks, pressed cars: a few hard answers close by
+    STREET,   ///< between tall houses: the walls answer in turn, left and right
+    HALL,     ///< the underground: tiles and concrete, it rings for seconds
+    VALLEY,   ///< mountains and a frozen lake: late, soft echoes from far away
+    COUNT
+};
+
 /** @brief The sound. */
 class Audio
 {
@@ -105,6 +118,19 @@ public:
     void play( SfxE s, float pan = 0.0f, float volume = 1.0f, float pitch = 1.0f );
 
     /**
+     * @brief Plays an effect out in the world: from further away it comes later, duller, and with more of the place in it.
+     * @param[in] s       the effect
+     * @param[in] metres  how far away it happens
+     * @param[in] pan     -1 left .. 1 right
+     * @param[in] volume  0..1 (distance already applied)
+     * @param[in] pitch   1 as made
+     */
+    void playAt( SfxE s, float metres, float pan, float volume, float pitch = 1.0f );
+
+    /** @brief Says where the race is (every frame; without it nothing comes back from anywhere). @param[in] r the place */
+    void room( RoomE r );
+
+    /**
      * @brief Sets a loop (call every frame while it should sound; 0 volume fades it out).
      * @param[in] l       the loop
      * @param[in] volume  0..1
@@ -120,8 +146,15 @@ public:
      * @param[in] load    0 coasting .. 1 full throttle
      * @param[in] volume  0..1 (distance already applied)
      * @param[in] pan     -1 left .. 1 right
+     * @param[in] metres  how far away (duller, more of the place in it)
+     * @param[in] bend    the pitch of its coming and going (1: it keeps its distance)
+     * @param[in] tune    0..1 how far the engine was tuned: a freer exhaust, more pops, from a half on a turbo
      */
-    void engine( int slot, EngineE kind, float rpm, float load, float volume, float pan );
+    void engine( int slot, EngineE kind, float rpm, float load, float volume, float pan, float metres = 0.0f, float bend = 1.0f,
+                 float tune = 0.0f );
+
+    /** @brief A gear change: a gap and a bang going up, a blip of the throttle going down. */
+    void shift( int slot, bool up );
 
     /** @brief Silences every engine and loop (pause, end of a race). */
     void quiet();
@@ -177,6 +210,9 @@ public:
 
     /** @return the ambience loop of a venue key ("cemetery"; AMB_JUNKYARD for unknown keys) */
     static LoopE ambienceOf( const std::string &venue );
+
+    /** @return the kind of place a venue key stands for ("metro": HALL; OPEN for unknown keys) */
+    static RoomE roomOf( const std::string &venue );
 
     float m_musicVolume = 0.7f;
     float m_effectVolume = 0.8f;
