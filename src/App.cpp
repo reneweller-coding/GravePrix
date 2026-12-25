@@ -122,6 +122,7 @@ bool App::init( const Options &o )
     m_opt = o;
     m_set.load( userDir() + "settings.txt" );
     m_rec.load( userDir() + "records.txt" );
+    loadOwns();
     for ( const std::string &b : m_set.m_binds ) m_in.load( b );
     setLanguage( m_set.m_language.empty() ? systemLanguage() : m_set.m_language );
     loadUiTexts( o.m_data );
@@ -290,8 +291,8 @@ void App::run()
 
 void App::testStep()
 {
-    static const char *names[] = { "title", "newgame", "hub", "offers", "garage", "market", "shark", "sponsor", "news", "table",
-                                   "story", "race", "results", "quick", "options", "controls", "graveyard", "crypt", "slots",
+    static const char *names[] = { "title", "newgame", "hub", "offers", "garage", "paint", "market", "shark", "sponsor", "news", "table",
+                                   "story", "race", "results", "quick", "shelf", "builder", "options", "controls", "graveyard", "crypt", "slots",
                                    "credits", "school", "bench", "replay" };
     // A hard limit: a script that hangs ends by itself.
     if ( ++m_testFrames > 30 * 60 * 8 )
@@ -492,6 +493,8 @@ void App::frame( float dt )
     case ScreenE::RACE: race( dt ); break;
     case ScreenE::RESULTS: results(); break;
     case ScreenE::QUICK: quick(); break;
+    case ScreenE::SHELF: shelfScreen(); break;
+    case ScreenE::BUILDER: builderScreen(); break;
     case ScreenE::OPTIONS: options(); break;
     case ScreenE::CONTROLS: controls(); break;
     case ScreenE::CRYPT: crypt(); break;
@@ -736,12 +739,12 @@ void App::title()
             only = s;
         }
     bool                     canLoad = saves > 0;
-    std::vector<std::string> items = { T( "Karriere fortsetzen" ), T( "Neue Karriere" ), T( "Schnelles Rennen" ), T( "Optionen" ),
+    std::vector<std::string> items = { T( "Karriere fortsetzen" ), T( "Neue Karriere" ), T( "Schnelles Rennen" ), T( "Strecken-Baukasten" ), T( "Optionen" ),
                                        T( "Probefahrt beim Bestatter" ), T( "Die Gruft der Grabinschriften" ), T( "Abspann" ),
                                        T( "Beenden" ) };
-    std::vector<bool>        on = { canLoad, true, true, true, true, true, true, true };
+    std::vector<bool>        on = { canLoad, true, true, true, true, true, true, true, true };
     if ( !canLoad && m_sel[(int)ScreenE::TITLE] == 0 ) m_sel[(int)ScreenE::TITLE] = 1;
-    int pick = menu( items, m_sel[(int)ScreenE::TITLE], { 96 * k, 420 * k, 640 * k, 420 * k }, 48, &on );
+    int pick = menu( items, m_sel[(int)ScreenE::TITLE], { 96 * k, 420 * k, 640 * k, 560 * k }, 42, &on );
     hints( m_in.padUsed() ? T( "A wählen   ·   Steuerkreuz bewegen" ) : T( "Eingabe wählen   ·   Pfeile bewegen   ·   F11 Vollbild" ) );
     ui::text( "v" GRAVE_VERSION, GetScreenWidth() - 30 * k, GetScreenHeight() - 44 * k, 22, ui::Dim, ui::AlignE::RIGHT );
     switch ( pick )
@@ -777,18 +780,19 @@ void App::title()
         }
         break;
     case 2: go( ScreenE::QUICK ); break;
-    case 3: go( ScreenE::OPTIONS ); break;
-    case 4:
+    case 3: go( ScreenE::SHELF ); break;
+    case 4: go( ScreenE::OPTIONS ); break;
+    case 5:
         m_inCareer = false;
         startTutorial();
         break;
-    case 5: go( ScreenE::CRYPT ); break;
-    case 6:
+    case 6: go( ScreenE::CRYPT ); break;
+    case 7:
         m_creditsAfter = ScreenE::TITLE;
         m_creditLines.clear();
         go( ScreenE::CREDITS );
         break;
-    case 7: m_quit = true; break;
+    case 8: m_quit = true; break;
     default: break;
     }
 }
@@ -1261,6 +1265,9 @@ void App::quick()
                 break;
             }
         }
+    bool canRandom = m_qMode == 0 || m_qMode == 2 || m_qMode >= 5;
+    // After the places the tracks of one's own (AppBuilder.cpp).
+    if ( canRandom && std::any_of( m_owns.begin(), m_owns.end(), []( const Own &o ) { return !o.m_faults; } ) ) venues.push_back( "own" );
     if ( venues.empty() ) return;
     m_qVenue = std::clamp( m_qVenue, 0, (int)venues.size() - 1 );
     std::vector<std::string> tracks;
@@ -1269,8 +1276,12 @@ void App::quick()
         const TrackDef &d = g_data.m_tracks.at( t );
         if ( d.m_venue == venues[m_qVenue] && d.m_arena == ( m_qMode == 1 ) && t.rfind( "test_", 0 ) != 0 ) tracks.push_back( t );
     }
+    bool own = venues[m_qVenue] == "own";
+    if ( own )
+        for ( const Own &o : m_owns )
+            if ( !o.m_faults ) tracks.push_back( ownTrack( o.m_track ) );
     // Races and time trials: after the venue's tracks a random one.
-    bool canRandom = m_qMode == 0 || m_qMode == 2 || m_qMode >= 5;
+    canRandom &= !own;
     int  slots = (int)tracks.size() + ( canRandom ? 1 : 0 );
     m_qTrack = slots == 0 ? 0 : std::clamp( m_qTrack, 0, slots - 1 );
     bool random = canRandom && m_qTrack == (int)tracks.size();
@@ -1292,7 +1303,7 @@ void App::quick()
     std::string trackName = daily ? randomTrack( dailyVenue, day ) : random ? randomTrack( venues[m_qVenue], m_qSeed )
                           : tracks.empty() || tour ? "" : tracks[m_qTrack];
     const TrackDef *td = trackName.empty() ? nullptr : g_data.track( trackName );
-    const VenueDef *vd = g_data.venue( daily ? dailyVenue : venues[m_qVenue] );
+    const VenueDef *vd = g_data.venue( daily ? dailyVenue : own && td ? td->m_venue : venues[m_qVenue] );
     const CarDef   *cd = g_data.car( daily ? dailyCar : cars[m_qCar] );
     static const char *modes[] = { "Rennen", "Derby", "Zeitfahren", "Endlos-Turnier", "Tagesherausforderung", "Der Letzte wird abgeholt",
                                    "Überfall auf die Sterbekasse" };
@@ -1312,7 +1323,7 @@ void App::quick()
                                      : std::string( T( "keine" ) );
     std::vector<std::string> items = {
         std::string( T( "Art: " ) ) + T( modes[m_qMode] ),
-        std::string( T( "Schauplatz: " ) ) + ( tour ? std::string( T( "überall" ) ) : vd ? vd->m_title.get() : venues[m_qVenue] ),
+        std::string( T( "Schauplatz: " ) ) + ( tour ? std::string( T( "überall" ) ) : !vd ? venues[m_qVenue] : own ? std::string( T( "Eigenbau" ) ) + "  (" + vd->m_title.get() + ")" : vd->m_title.get() ),
         std::string( T( "Strecke: " ) ) + trackLabel,
         std::string( T( "Richtung: " ) ) + ( tour || daily ? std::string( "-" ) : m_qReverse ? T( "rückwärts" ) : T( "vorwärts" ) ),
         std::string( T( "Auto: " ) ) + ( cd ? cd->m_title.get() : cars[m_qCar] ) + ( daily ? T( "  (heute für alle)" ) : "" ),

@@ -559,6 +559,7 @@ void Track::check( std::vector<std::string> &warnings )
     {
         char b[96];
         snprintf( b, sizeof b, ": length %.0f m (450..2600)", m_length );
+        m_faults |= m_length < 450.0f ? SHORT : LONG;
         warnings.push_back( who + b );
     }
     // Corners tighter than the road is wide fold the inner wall over itself.
@@ -574,6 +575,7 @@ void Track::check( std::vector<std::string> &warnings )
                       r, need, m_closing[i] ? " -- on the closing curve: end the path nearer the start, on its heading" : "" );
             warnings.push_back( who + b );
             m_problems.push_back( m_s[i].m_pos );
+            m_faults |= TIGHT;
             last = i;
         }
     }
@@ -615,6 +617,7 @@ void Track::check( std::vector<std::string> &warnings )
                                   at( a.m_s ).c_str(), dist, at( b.m_s ).c_str(), need );
                         warnings.push_back( who + b2 );
                         m_problems.push_back( a.m_pos );
+                        m_faults |= NEAR_;
                         last = i;
                     }
                 }

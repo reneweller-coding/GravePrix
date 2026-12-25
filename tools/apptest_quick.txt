@@ -23,7 +23,7 @@ accept wait 2
 expect quick
 back
 expect title
-down accept
+down down accept
 expect options
 wait 10 shot options
 nexttab nexttab nexttab wait 10 shot options_driving

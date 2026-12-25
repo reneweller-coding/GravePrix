@@ -1,7 +1,7 @@
 # The additions of 13.11.2026 (ctest app_more): the options in tabs, the driving school, the benchmark, two players on
 # one screen and the replay after the race.
 expect title
-down down accept
+down down down accept
 expect options
 wait 10 shot more_options_picture
 nexttab wait 5 shot more_options_sound
@@ -40,7 +40,7 @@ expect options
 back
 expect title
 # Two players in a quick race (the computer drives both), then the finish once more in slow motion.
-up accept
+up up accept
 expect quick
 split replayon
 wait 5 shot more_quick_players

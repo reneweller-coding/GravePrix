@@ -171,6 +171,7 @@ int toolShot( const Options &opt )
     if ( gpuBusy( opt ) ) return 2;
     std::string name = opt.value( "--shot" ), file = opt.value2( "--shot", "work/shot.png" );
     if ( opt.has( "--oldpeople" ) ) people().disable();
+    ensureTrack( name );
     const TrackDef *def = g_data.track( name );
     if ( !def )
     {

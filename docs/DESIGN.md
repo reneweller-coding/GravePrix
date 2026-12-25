@@ -1008,6 +1008,20 @@ ones), from above or from the side by the model's own normal; dents, scratches a
 the roof, or behind it when the sponsor, a coffin or a gunner is there. Rivals: `livery PATTERN EMBLEM NUMBER coat= mark=`
 in data/rivals.txt; the emblems come from `tools/make_emblems.py`. The champions' monsters keep their own paint.
 
+## The track builder (`Builder.cpp`, `AppBuilder.cpp`)
+
+An `OwnTrack` is a handful of corners on an 8 m grid, the place, laps, width, dangers, weather, ramps, side way and a
+throw of the dice for the dressing. `roadOf` rounds each corner as wide as its two sides allow (a side's length is shared
+between its corners, what one does not need the other gets) and puts the start into the longest straight; the result is
+an ordinary track of `straight`, `left` and `right` pieces, so every check and tool works on it. `Track::m_faults` says
+what is wrong (too short, too long, too tight, too near), the drawing board shows it in red.
+
+The code (`ownCode`) is the whole track in letters: base 32 without I, L, O and U, a version, the settings, the steps from
+corner to corner with as many bits as the longest needs, two letters of checksum. **Never change what a code means:**
+places are only added at the end of `Dresses`, a new layout gets a new version; what the dice throw (`beside`, `dress`)
+belongs to the code too, once it has been released. Tracks are kept in `tracks.txt` in the user folder, a code a line, and
+are called `own_<code>` in records and ghosts. Tools: `--sim own_dice_<place>_<seed>_<dangers 0..3>` throws one.
+
 ## Showers and the drying line (`World::wetAt`)
 
 `weather rain lap=N dry=M` in a track: it rains from the leader's lap N to M (default N + 1; 0: to the end). `m_rain` is

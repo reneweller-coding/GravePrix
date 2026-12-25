@@ -1,7 +1,7 @@
 # The pieces of 1.0.0: the test drive, the crypt from the title, a career race with Graves' coffin on the roof and
 # the sponsor's sticker, the dead rivals' ghosts on the cemetery, an escort job.
 expect title
-down down down accept wait 5
+down down down down accept wait 5
 expect race
 wait 400 shot tutorial
 race wait 5
@@ -14,7 +14,7 @@ expect crypt
 wait 10 shot crypt_title
 back
 expect title
-up up up up accept
+up up up up up accept
 expect newgame
 down down down accept
 expect story
@@ -54,7 +54,7 @@ right accept
 expect newgame
 back
 expect title
-down down down down down accept
+down down down down down down accept
 expect credits
 wait 400 shot credits
 back

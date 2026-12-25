@@ -1,0 +1,39 @@
+# The track builder (ctest app_builder): a track drawn point by point, a corner moved, one rubbed
+# out, the dice, a code typed in, a race on it.
+expect title
+down down accept
+expect shelf
+wait 5 shot builder_empty
+accept wait 2
+expect builder
+at20x14 accept at66x12 accept at74x26 accept at50x34 accept at58x46 accept at22x44 accept wait 3 shot builder_drawn
+# Too near: it says so.
+at14x40 accept at24x17 accept wait 5 shot builder_fault
+rubout wait 2
+nexttab wait 3
+right down right down right down right right down right wait 5 shot builder_rows
+back wait 2
+expect shelf
+wait 5 shot builder_shelf
+up up up wait 2 down accept wait 5
+expect builder
+wait 5 shot builder_dice
+back wait 2
+expect shelf
+# A code by hand, with the pad's letters: the first letters over the grid, the rest as if typed; then a lap on it.
+up up up up down down accept wait 2
+pad right right accept left accept wait 3 shot builder_letters
+back back text:AJVFCSYWZ92EA4H49GWFKGY06N wait 5 shot builder_code
+down down down down right right accept wait 3
+expect shelf
+wait 3 accept wait 3
+expect builder
+up accept wait 3
+expect quick
+wait 10 shot builder_quick
+accept wait 5
+expect race
+drive wait 260 shot builder_race
+race wait 5
+expect results
+wait 30 back wait 5 back wait 5 back wait 5

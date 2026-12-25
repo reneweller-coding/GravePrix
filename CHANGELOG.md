@@ -25,6 +25,9 @@ Eight more ideas:
 - **Paint shop:** eleven patterns (racing stripes, flames, chequers, a rib cage, a cobweb ...), a starting number, sixteen
   emblems, four finishes and 26 tins of colour, in the garage and for quick races. A tally of wrecks on the doors, a
   stroke each. All 46 rivals wear a livery of their own.
+- **Track builder:** draw a closed line with a few points (stick, keys or mouse); the game rounds the corners, checks the
+  road, dresses it for any of the fourteen places and adds pickups, dangers, ramps, a side way and weather. Every track is a short
+  code to send to somebody else. The random tracks are dressed the same way now.
 
 Eight ideas for more weight, more light and a track that does not stay the same:
 

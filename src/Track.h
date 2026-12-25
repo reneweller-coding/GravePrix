@@ -312,6 +312,9 @@ public:
     std::vector<BreakSpot>    m_breaks;         ///< what cars drive through
     std::vector<GateSpot>     m_gates;          ///< the driving school's slalom gates (their cones are in m_loose)
     std::vector<Vector2>      m_problems;       ///< where the checks found something (drawn on the map)
+    /** @brief What the checks found (Builder.cpp's drawing board says it in words). */
+    enum FaultE : unsigned { SHORT = 1, LONG = 2, TIGHT = 4, NEAR_ = 8 };
+    unsigned                  m_faults = 0;
     int                       m_crossings = 0;
     Rectangle                 m_bounds = { 0, 0, 0, 0 };   ///< the drivable ground's box (x, z)
 

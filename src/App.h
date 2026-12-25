@@ -8,6 +8,7 @@
 
 #include "Audio.h"
 #include "Blend.h"
+#include "Builder.h"
 #include "Career.h"
 #include "Input.h"
 #include "Render.h"
@@ -26,7 +27,7 @@ namespace grave
 /** @brief The screens. */
 enum class ScreenE : int
 {
-    TITLE, NEWGAME, HUB, OFFERS, GARAGE, PAINT, MARKET, SHARK, SPONSOR, NEWS, TABLE, STORY, RACE, RESULTS, QUICK, OPTIONS,
+    TITLE, NEWGAME, HUB, OFFERS, GARAGE, PAINT, MARKET, SHARK, SPONSOR, NEWS, TABLE, STORY, RACE, RESULTS, QUICK, SHELF, BUILDER, OPTIONS,
     CONTROLS, GRAVEYARD, CRYPT, SLOTS, CREDITS, SCHOOL, BENCH, REPLAY, COUNT
 };
 
@@ -99,6 +100,32 @@ private:
     void bubble( const std::string &who, const std::string &text, Color c );
     bool paintShop( Paint &p, int &sel, Rectangle area );   ///< the paint shop's rows; @return whether something changed
     void paintScreen();
+    // The track builder (AppBuilder.cpp).
+    struct Own
+    {
+        OwnTrack m_track;
+        unsigned m_faults = 0;   ///< Track::FaultE, 0: it can be driven
+    };
+    void        loadOwns();
+    void        saveOwns();
+    unsigned    ownFaults( const OwnTrack &o );   ///< checks a drawing and makes its picture (m_ownMap)
+    std::string ownWords( const OwnTrack &o, unsigned faults ) const;
+    void        drawOwn( Rectangle box, const OwnTrack &o, bool board );
+    void        shelfScreen();
+    void        typeCode();
+    void        openBuilder( const OwnTrack &o, int at );
+    bool        keepOwn();
+    void        builderScreen();
+    bool        drawPoints( Rectangle box, float cell );   ///< @return whether the drawing changed
+    std::vector<Own> m_owns;                    ///< the shelf
+    OwnTrack         m_own;                     ///< on the drawing board
+    unsigned         m_ownFault = 0;
+    int              m_ownAt = -1;              ///< its place on the shelf (-1 new)
+    Track            m_ownMap;                  ///< the picture's road (if m_ownPath)
+    bool             m_ownPath = false, m_ownRows = false, m_ownMoved = false, m_ownHeld = false, m_ownTyping = false;
+    Vector2          m_ownCur = { 45, 28 };     ///< the cursor, in cells
+    int              m_ownGrab = -1, m_ownPen = -1, m_ownKey = 0;
+    std::string      m_ownShown, m_ownTyped, m_ownNote;
     void gunSight();   ///< the cross of the second person at the gun
     float m_bossFlash = 0.0f;   ///< seconds since the monster's last stage fell, counting down
     void announce( const std::string &event, const std::string &name );
