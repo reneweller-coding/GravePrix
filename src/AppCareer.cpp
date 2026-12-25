@@ -914,7 +914,7 @@ void App::newsScreen()
     for ( auto it = m_career.m_news.rbegin(); it != m_career.m_news.rend(); ++it ) ( it->m_ad ? ads : heads ).push_back( &*it );
     float colW = ( W - 200 * k ) * 0.68f;
     float y = 210 * k, photoEnd = 0, photoW = 0;
-    for ( size_t i = 0; i < heads.size() && y < H - 160 * k; ++i )
+    for ( size_t i = 0; i < heads.size(); ++i )
     {
         float size = i == 0 ? 52 : 34;
         // The front page's photo beside its text.
@@ -935,12 +935,15 @@ void App::newsScreen()
                 photoW = pw + 24 * k;
             }
         if ( y < photoEnd ) textW = colW - photoW;   // also a second story beside it
-        for ( const std::string &l : ui::wrap( heads[i]->m_head, textW, size ) )
+        // Only whole stories, and none under the editor's word at the foot of the page.
+        auto head = ui::wrap( heads[i]->m_head, textW, size ), text = ui::wrap( heads[i]->m_text, textW, 26 );
+        if ( i > 0 && y + ( head.size() * size * 1.15f + text.size() * 31 ) * k > H - ( m_greeting.empty() ? 66 : 184 ) * k ) break;
+        for ( const std::string &l : head )
         {
             ui::text( l, 80 * k, y, size, i == 0 ? red : ink );
             y += size * 1.15f * k;
         }
-        for ( const std::string &l : ui::wrap( heads[i]->m_text, textW, 26 ) )
+        for ( const std::string &l : text )
         {
             ui::text( l, 80 * k, y, 26, ink );
             y += 31 * k;
