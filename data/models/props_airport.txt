@@ -1,0 +1,416 @@
+# The airport (venue airport). Written by work/props/v_metro_lake_air.py.
+
+# Graves Air, on its way to the last call
+model plane_taxi
+  part gun r=1.75 len=19.8 y=3.1 z=0.5 color=#e4e6e8 seg=14
+  part sphere r=1.75 rz=3.675 y=3.1 z=-9.4 color=#e4e6e8 seg=14
+  part cone r=1.75 r2=0.35 len=7.2 y=3.6 z=13.6 pitch=184 color=#e4e6e8 seg=14
+  part box w=2.625 h=0.5 d=0.9 y=3.85 z=-11.5 color=#12161c pitch=-32
+  part box w=3.535 h=0.16 d=19.8 y=3.15 z=0.5 color=#7a2230
+  part box w=0.7 h=0.05 d=18 y=4.86 z=0.5 color=#7a2230
+  part plate pts="-1.2,-3.4;-1.2,2.6;-13.4,6.8;-13.6,5.2" thick=0.3 y=2.35 z=-0.4 color=#c4c8cc
+  part plate pts="-0.4,-1.4;-0.4,1.4;-5,2.9;-5,1.8" thick=0.2 y=4.1 z=12.6 color=#c4c8cc
+  part gun r=0.85 len=3.2 x=-5 y=1.5 z=-1.6 color=#9aa0a6 seg=12
+  part disc r=0.72 h=0.1 x=-5 y=1.5 z=-3.2 pitch=90 color=#16181c seg=12
+  part box w=0.2 h=0.9 d=1.8 x=-5 y=2.1 z=-1 color=#b8bcc0
+  part disc r=0.55 h=0.5 x=-1.9 y=0.55 z=1.6 roll=90 color=#1c1d20 seg=10
+  part box w=0.2 h=1.6 d=0.2 x=-1.9 y=1.5 z=1.6 color=#8a8e92
+  part box w=0.3 h=0.12 d=0.3 x=-13.4 y=2.4 z=5.6 color=#ff3020 emit=1
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-8.4 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-7.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-6.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-5.4 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-4.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-3.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-2.4 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-1.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=-0.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=0.6 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=1.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=2.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=3.6 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=4.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=5.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=6.6 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=7.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.724 y=3.55 z=8.6 color=#ffe6a8 emit=0.6
+  part plate pts="1.2,-3.4;1.2,2.6;13.4,6.8;13.6,5.2" thick=0.3 y=2.35 z=-0.4 color=#c4c8cc
+  part plate pts="0.4,-1.4;0.4,1.4;5,2.9;5,1.8" thick=0.2 y=4.1 z=12.6 color=#c4c8cc
+  part gun r=0.85 len=3.2 x=5 y=1.5 z=-1.6 color=#9aa0a6 seg=12
+  part disc r=0.72 h=0.1 x=5 y=1.5 z=-3.2 pitch=90 color=#16181c seg=12
+  part box w=0.2 h=0.9 d=1.8 x=5 y=2.1 z=-1 color=#b8bcc0
+  part disc r=0.55 h=0.5 x=1.9 y=0.55 z=1.6 roll=90 color=#1c1d20 seg=10
+  part box w=0.2 h=1.6 d=0.2 x=1.9 y=1.5 z=1.6 color=#8a8e92
+  part box w=0.3 h=0.12 d=0.3 x=13.4 y=2.4 z=5.6 color=#30e050 emit=1
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-8.4 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-7.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-6.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-5.4 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-4.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-3.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-2.4 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-1.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=-0.4 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=0.6 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=1.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=2.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=3.6 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=4.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=5.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=6.6 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=7.6 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.724 y=3.55 z=8.6 color=#ffe6a8 emit=0.6
+  part plate pts="0,-3;0,1;4.6,2.4;4.6,0.6" thick=0.3 roll=90 y=4.3 z=12.6 color=#7a2230
+  part disc r=0.4 h=0.5 y=0.4 z=-8.1 roll=90 color=#1c1d20 seg=10
+  part box w=0.18 h=1.6 d=0.18 y=1.3 z=-8.1 color=#8a8e92
+
+# one of its sisters, parked
+model plane_parked
+  part gun r=1.6 len=18.48 y=3.1 z=0.5 color=#d8dcd8 seg=14
+  part sphere r=1.6 rz=3.36 y=3.1 z=-8.74 color=#d8dcd8 seg=14
+  part cone r=1.6 r2=0.35 len=6.72 y=3.6 z=12.72 pitch=184 color=#d8dcd8 seg=14
+  part box w=2.4 h=0.5 d=0.9 y=3.85 z=-10.84 color=#12161c pitch=-32
+  part box w=3.232 h=0.16 d=18.48 y=3.15 z=0.5 color=#24524a
+  part box w=0.7 h=0.05 d=16.8 y=4.71 z=0.5 color=#24524a
+  part plate pts="-1.2,-3.4;-1.2,2.6;-13.4,6.8;-13.6,5.2" thick=0.3 y=2.35 z=-0.4 color=#c4c8cc
+  part plate pts="-0.4,-1.4;-0.4,1.4;-5,2.9;-5,1.8" thick=0.2 y=4.1 z=11.76 color=#c4c8cc
+  part gun r=0.85 len=3.2 x=-5 y=1.5 z=-1.6 color=#9aa0a6 seg=12
+  part disc r=0.72 h=0.1 x=-5 y=1.5 z=-3.2 pitch=90 color=#16181c seg=12
+  part box w=0.2 h=0.9 d=1.8 x=-5 y=2.1 z=-1 color=#b8bcc0
+  part disc r=0.55 h=0.5 x=-1.9 y=0.55 z=1.6 roll=90 color=#1c1d20 seg=10
+  part box w=0.2 h=1.6 d=0.2 x=-1.9 y=1.5 z=1.6 color=#8a8e92
+  part box w=0.3 h=0.12 d=0.3 x=-13.4 y=2.4 z=5.6 color=#ff3020 emit=1
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-7.84 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-6.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-5.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-4.84 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-3.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-2.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-1.84 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-0.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=0.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=1.16 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=2.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=3.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=4.16 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=5.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=6.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=7.16 color=#20262c
+  part plate pts="1.2,-3.4;1.2,2.6;13.4,6.8;13.6,5.2" thick=0.3 y=2.35 z=-0.4 color=#c4c8cc
+  part plate pts="0.4,-1.4;0.4,1.4;5,2.9;5,1.8" thick=0.2 y=4.1 z=11.76 color=#c4c8cc
+  part gun r=0.85 len=3.2 x=5 y=1.5 z=-1.6 color=#9aa0a6 seg=12
+  part disc r=0.72 h=0.1 x=5 y=1.5 z=-3.2 pitch=90 color=#16181c seg=12
+  part box w=0.2 h=0.9 d=1.8 x=5 y=2.1 z=-1 color=#b8bcc0
+  part disc r=0.55 h=0.5 x=1.9 y=0.55 z=1.6 roll=90 color=#1c1d20 seg=10
+  part box w=0.2 h=1.6 d=0.2 x=1.9 y=1.5 z=1.6 color=#8a8e92
+  part box w=0.3 h=0.12 d=0.3 x=13.4 y=2.4 z=5.6 color=#30e050 emit=1
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-7.84 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-6.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-5.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-4.84 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-3.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-2.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-1.84 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-0.84 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=0.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=1.16 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=2.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=3.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=4.16 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=5.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=6.16 color=#ffe6a8 emit=0.6
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=7.16 color=#20262c
+  part plate pts="0,-3;0,1;4.6,2.4;4.6,0.6" thick=0.3 roll=90 y=4.3 z=11.76 color=#24524a
+  part disc r=0.4 h=0.5 y=0.4 z=-7.56 roll=90 color=#1c1d20 seg=10
+  part box w=0.18 h=1.6 d=0.18 y=1.3 z=-7.56 color=#8a8e92
+
+# a small propeller plane
+model plane_light
+  part hull len=7 wid=1.2 hgt=1.3 shape=tear seg=9 y=1.2 color=#e8e0c8
+  part box w=10 h=0.14 d=1.5 y=1.97 z=-0.8 color=#c0302a
+  part box w=3.4 h=0.1 d=0.9 y=1.35 z=2.9 color=#c0302a
+  part plate pts="0,-0.6;0,0.6;1.4,0.8;1.4,0.1" thick=0.1 roll=90 y=1.4 z=2.8 color=#c0302a
+  part box w=1 h=0.5 d=1.3 y=1.65 z=-0.9 color=#1a2228
+  part box w=2.2 h=0.16 d=0.06 y=1.23 z=-3.6 color=#26282c
+  part sphere r=0.2 y=1.2 z=-3.6 color=#d8d8d8
+  part disc r=0.28 h=0.16 x=-0.9 y=0.28 z=-0.8 roll=90 color=#1c1d20 seg=9
+  part box w=0.07 h=0.07 d=0.86 x=-0.65 y=0.65 z=-0.8 pitch=54.46 rot=90 color=#7a7e82
+  part disc r=0.28 h=0.16 x=0.9 y=0.28 z=-0.8 roll=90 color=#1c1d20 seg=9
+  part box w=0.07 h=0.07 d=0.86 x=0.65 y=0.65 z=-0.8 pitch=54.46 rot=-90 color=#7a7e82
+
+# kerosene, please do not smoke
+model fuel_truck
+  part box w=2.3 h=0.4 d=6.4 y=0.7 color=#26282c
+  part box w=2.3 h=1.5 d=1.7 y=1.45 z=-2.4 color=#e0d8c0
+  part box w=2.1 h=0.6 d=0.1 y=1.7 z=-3.24 color=#12181e
+  part box w=2.34 h=0.5 d=0.8 y=1.7 z=-2.5 color=#12181e
+  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=-2.3 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=1 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=2.3 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=-2.3 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=1 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=2.3 roll=90 color=#1a1a1c seg=10
+  part box w=0.8 h=0.12 d=0.3 y=2.26 z=-2.4 color=#ff9a20 emit=0.9
+  part gun r=1.05 len=4.2 y=1.75 z=0.9 color=#c0c4c8 seg=12
+  part box w=2.2 h=0.3 d=4 y=1.7 z=0.9 color=#c0302a
+  part box w=0.6 h=0.1 d=3.4 y=2.81 z=0.9 color=#6a6e72
+
+# stairs to the plane
+model stairs_truck
+  part box w=2.3 h=0.4 d=6.4 y=0.7 color=#26282c
+  part box w=2.3 h=1.5 d=1.7 y=1.45 z=-2.4 color=#e8b020
+  part box w=2.1 h=0.6 d=0.1 y=1.7 z=-3.24 color=#12181e
+  part box w=2.34 h=0.5 d=0.8 y=1.7 z=-2.5 color=#12181e
+  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=-2.3 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=1 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=2.3 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=-2.3 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=1 roll=90 color=#1a1a1c seg=10
+  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=2.3 roll=90 color=#1a1a1c seg=10
+  part box w=0.8 h=0.12 d=0.3 y=2.26 z=-2.4 color=#ff9a20 emit=0.9
+  part box w=1.7 h=0.12 d=0.45 y=1.01 z=2.9 color=#a8acb0
+  part box w=1.7 h=0.12 d=0.45 y=1.33 z=2.38 color=#a8acb0
+  part box w=1.7 h=0.12 d=0.45 y=1.65 z=1.86 color=#a8acb0
+  part box w=1.7 h=0.12 d=0.45 y=1.97 z=1.34 color=#a8acb0
+  part box w=1.7 h=0.12 d=0.45 y=2.29 z=0.82 color=#a8acb0
+  part box w=1.7 h=0.12 d=0.45 y=2.61 z=0.3 color=#a8acb0
+  part box w=1.7 h=0.12 d=0.45 y=2.93 z=-0.22 color=#a8acb0
+  part box w=1.7 h=0.12 d=0.45 y=3.25 z=-0.74 color=#a8acb0
+  part box w=1.7 h=0.12 d=0.45 y=3.57 z=-1.26 color=#a8acb0
+  part box w=0.08 h=0.08 d=5.215 x=-0.9 y=3 z=0.8 pitch=32.47 color=#d8d8d8
+  part box w=0.12 h=0.3 d=5.162 x=-0.9 y=2.25 z=0.8 pitch=31.53 color=#7a7e82
+  part box w=0.08 h=0.08 d=5.215 x=0.9 y=3 z=0.8 pitch=32.47 color=#d8d8d8
+  part box w=0.12 h=0.3 d=5.162 x=0.9 y=2.25 z=0.8 pitch=31.53 color=#7a7e82
+
+# a tug and two carts of luggage, one passenger among it
+model baggage_cart
+  part box w=1.4 h=0.7 d=2.2 y=0.65 z=-3.6 color=#e8b020
+  part box w=1 h=0.1 d=0.8 y=1.05 z=-3.3 color=#26282c
+  part box w=0.4 h=0.14 d=0.2 y=1.07 z=-4.4 color=#ff9a20 emit=0.9
+  part box w=1.6 h=0.14 d=2.6 y=0.55 z=-0.6 color=#7a7e82
+  part box w=0.64 h=0.32 d=0.45 x=-0.215 y=0.78 z=-0.292 color=#8a3a2a rot=12
+  part box w=0.732 h=0.32 d=0.45 x=0.345 y=1.1 z=-1.15 color=#8a3a2a rot=2
+  part box w=0.477 h=0.32 d=0.45 x=-0.354 y=1.42 z=-0.798 color=#3a3a3c rot=4
+  part box w=0.572 h=0.32 d=0.45 x=-0.338 y=0.78 z=-1.028 color=#b04a80 rot=-2
+  part box w=0.519 h=0.32 d=0.45 x=0.304 y=1.1 z=-0.317 color=#3a7a5a rot=17
+  part box w=0.688 h=0.32 d=0.45 x=0.362 y=1.42 z=-0.293 color=#b04a80 rot=-14
+  part box w=0.688 h=0.32 d=0.45 x=-0.178 y=0.78 z=0.027 color=#3a7a5a rot=-22
+  part box w=0.614 h=0.32 d=0.45 x=-0.331 y=1.1 z=-1.036 color=#6a5a3a rot=15
+  part box w=0.662 h=0.32 d=0.45 x=-0.017 y=1.42 z=-0.957 color=#6a5a3a rot=9
+  part box w=0.08 h=0.08 d=0.6 y=0.4 z=-2.2 color=#3a3a3c
+  part box w=1.6 h=0.14 d=2.6 y=0.55 z=2.6 color=#7a7e82
+  part box w=0.585 h=0.32 d=0.45 x=-0.093 y=0.78 z=2.474 color=#8a3a2a rot=4
+  part box w=0.561 h=0.32 d=0.45 x=-0.302 y=1.1 z=2.596 color=#b04a80 rot=-7
+  part box w=0.737 h=0.32 d=0.45 x=0.196 y=1.42 z=2.362 color=#3a3a3c rot=5
+  part box w=0.672 h=0.32 d=0.45 x=-0.217 y=0.78 z=3.019 color=#8a3a2a rot=-23
+  part box w=0.74 h=0.32 d=0.45 x=0.046 y=1.1 z=2.983 color=#8a3a2a rot=13
+  part box w=0.577 h=0.32 d=0.45 x=-0.327 y=1.42 z=2.188 color=#3a7a5a rot=22
+  part box w=0.745 h=0.32 d=0.45 x=-0.218 y=0.78 z=2.582 color=#2a4a7a rot=24
+  part box w=0.541 h=0.32 d=0.45 x=-0.212 y=1.1 z=2.97 color=#3a7a5a rot=-18
+  part box w=0.55 h=0.32 d=0.45 x=0.076 y=1.42 z=2.595 color=#6a5a3a rot=0
+  part box w=0.08 h=0.08 d=0.6 y=0.4 z=1 color=#3a3a3c
+  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=-4.3 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=-4.3 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=-2.9 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=-2.9 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=-1.4 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=-1.4 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=0.2 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=0.2 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=1.8 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=1.8 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=3.4 roll=90 color=#1a1a1c seg=8
+  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=3.4 roll=90 color=#1a1a1c seg=8
+  part plate pts="-0.3,-0.95;0.3,-0.95;0.42,-0.4;0.28,0.95;-0.28,0.95;-0.42,-0.4" thick=0.45 y=1.75 z=2.6 rot=12 color=#6a4426
+
+# air freight: this side up, please
+model coffin_pallet
+  part box w=2.6 h=0.14 d=2.4 y=0.07 color=#8a7250
+  part plate pts="-0.32,-1;0.32,-1;0.44,-0.45;0.28,1;-0.28,1;-0.44,-0.45" thick=0.48 x=-0.85 y=0.4 rot=-3 color=#6a4426
+  part box w=0.05 h=0.02 d=0.6 x=-0.85 y=0.66 z=-0.1 color=#d8b850
+  part plate pts="-0.32,-1;0.32,-1;0.44,-0.45;0.28,1;-0.28,1;-0.44,-0.45" thick=0.48 x=-0.85 y=0.92 rot=-3 color=#7a5230
+  part box w=0.05 h=0.02 d=0.6 x=-0.85 y=1.18 z=-0.1 color=#d8b850
+  part plate pts="-0.32,-1;0.32,-1;0.44,-0.45;0.28,1;-0.28,1;-0.44,-0.45" thick=0.48 y=0.4 color=#7a5230
+  part box w=0.05 h=0.02 d=0.6 y=0.66 z=-0.1 color=#d8b850
+  part plate pts="-0.32,-1;0.32,-1;0.44,-0.45;0.28,1;-0.28,1;-0.44,-0.45" thick=0.48 y=0.92 color=#5a3a22
+  part box w=0.05 h=0.02 d=0.6 y=1.18 z=-0.1 color=#d8b850
+  part plate pts="-0.32,-1;0.32,-1;0.44,-0.45;0.28,1;-0.28,1;-0.44,-0.45" thick=0.48 x=0.85 y=0.4 rot=3 color=#5a3a22
+  part box w=0.05 h=0.02 d=0.6 x=0.85 y=0.66 z=-0.1 color=#d8b850
+  part box w=2.7 h=0.05 d=0.08 y=1.225 z=0.5 color=#d8d040
+
+# a freight container for the hold
+model cargo_pod
+  part plate pts="-1.5,-1;1.5,-1;1.5,1;-1.5,1" thick=1.5 y=0.9 color=#b8bec4
+  part box w=3.02 h=0.12 d=2.02 y=0.2 color=#7a7e82
+  part box w=3.04 h=0.3 d=1.4 y=1.05 color=#2a5a8a
+  part box w=2.2 h=1.1 d=0.05 y=0.85 z=-1.02 color=#8a9096
+
+# the tower
+model tower_control lamp=1
+  part box w=4.4 h=12 d=4.4 y=6 color=#c8c4b8
+  part box w=4.5 h=0.5 d=4.5 y=4.25 color=#8a2a30
+  part box w=4.5 h=0.5 d=4.5 y=8.25 color=#8a2a30
+  part disc r=3.2 r2=4 h=0.5 y=12.25 seg=8 color=#9a968c
+  part disc r=3.5 r2=4.1 h=2 y=13.5 seg=8 color=#8fe0d0 emit=0.35
+  part disc r=4.4 h=0.5 y=14.75 seg=8 color=#5a5c60
+  part disc r=0.08 h=3 y=16.5 seg=6 color=#c03028
+  part light r=0.2 y=18 color=#ff3020
+
+# hangar 13
+model hangar lamp=1
+  part box w=2.388 h=0.25 d=14 x=-8.729 y=1.112 z=2 roll=76.28 color=#7a8288
+  part box w=2.603 h=0.25 d=14 x=-7.676 y=3.201 z=2 roll=51.361 color=#8a9298
+  part box w=2.9 h=0.25 d=14 x=-5.697 y=4.904 z=2 roll=31.217 color=#7a8288
+  part box w=3.137 h=0.25 d=14 x=-3.031 y=6.015 z=2 roll=14.728 color=#8a9298
+  part box w=3.226 h=0.25 d=14 x=0 y=6.401 z=2 roll=0 color=#7a8288
+  part box w=3.137 h=0.25 d=14 x=3.031 y=6.015 z=2 roll=-14.728 color=#8a9298
+  part box w=2.9 h=0.25 d=14 x=5.697 y=4.904 z=2 roll=-31.217 color=#7a8288
+  part box w=2.603 h=0.25 d=14 x=7.676 y=3.201 z=2 roll=-51.361 color=#8a9298
+  part box w=2.388 h=0.25 d=14 x=8.729 y=1.112 z=2 roll=-76.28 color=#7a8288
+  part box w=16 h=4.6 d=0.2 y=2.3 z=8.8 color=#6a7076
+  part box w=6 h=0.9 d=0.3 y=5.45 z=-5 color=#1c1d20
+  part box w=5 h=0.2 d=0.34 y=5.45 z=-5.02 color=#ffd040 emit=1
+  part box w=4.2 h=4.4 d=0.2 x=-5.8 y=2.2 z=-4.9 color=#9aa0a4
+  part box w=4.2 h=4.4 d=0.2 x=5.8 y=2.2 z=-4.9 color=#9aa0a4
+  part box w=6.8 h=0.04 d=9 y=0.02 color=#4a4c50
+  part light r=0.15 y=4.6 z=-5.6 color=#ffd890
+
+# wind from everywhere
+model windsock
+  part disc r=0.07 h=5 y=2.5 seg=6 color=#d8d8d8
+  part cone r=0.42 r2=0.37 len=0.55 x=0.3 y=4.75 rot=90 color=#f07020 seg=9
+  part cone r=0.37 r2=0.32 len=0.55 x=0.83 y=4.68 rot=90 color=#f4f0e8 seg=9
+  part cone r=0.32 r2=0.27 len=0.55 x=1.36 y=4.61 rot=90 color=#f07020 seg=9
+  part cone r=0.27 r2=0.22 len=0.55 x=1.89 y=4.54 rot=90 color=#f4f0e8 seg=9
+  part cone r=0.22 r2=0.17 len=0.55 x=2.42 y=4.47 rot=90 color=#f07020 seg=9
+
+# it sees everything and says nothing
+model radar
+  part box w=2.2 h=2.6 d=2.2 y=1.3 color=#d0ccc0
+  part box w=2.3 h=0.4 d=2.3 y=2 color=#c03a30
+  part disc r=0.2 h=0.9 y=3.05 seg=8 color=#5a5c60
+  part box w=4.2 h=1.1 d=0.14 y=4 pitch=-14 color=#c8ccd0 group=spin spin=0.9 spin_axis=y spin_at="0,4.0,0"
+  part box w=0.3 h=0.3 d=1.2 y=3.7 z=-0.6 color=#c03a30 group=spin spin=0.9 spin_axis=y spin_at="0,4.0,0"
+
+# floodlights over the apron
+model lamp_apron lamp=1
+  part disc r=0.16 h=8.5 y=4.25 seg=8 color=#8a8e92
+  part box w=2.6 h=0.2 d=0.3 y=8.5 z=-0.2 color=#5a5c60
+  part box w=0.5 h=0.45 d=0.25 x=-0.95 y=8.25 z=-0.4 pitch=-40 color=#fff2d8 emit=1
+  part box w=0.5 h=0.45 d=0.25 x=-0.32 y=8.25 z=-0.4 pitch=-40 color=#fff2d8 emit=1
+  part box w=0.5 h=0.45 d=0.25 x=0.31 y=8.25 z=-0.4 pitch=-40 color=#fff2d8 emit=1
+  part box w=0.5 h=0.45 d=0.25 x=0.94 y=8.25 z=-0.4 pitch=-40 color=#fff2d8 emit=1
+  part light r=0.1 y=7.8 z=-0.9 color=#ffe8c0
+
+# this way to the end of the runway
+model taxi_sign lamp=1
+  part box w=2.4 h=0.9 d=0.3 y=0.75 color=#141414
+  part box w=2.2 h=0.7 d=0.34 y=0.75 color=#f0c020 emit=0.55
+  part box w=0.14 h=0.5 d=0.36 x=-0.7 y=0.75 color=#141414
+  part box w=0.5 h=0.12 d=0.36 x=0.1 y=0.75 color=#141414
+  part box w=0.3 h=0.12 d=0.36 x=0.45 y=0.85 color=#141414 rot=0 roll=-40
+  part box w=0.3 h=0.12 d=0.36 x=0.45 y=0.65 color=#141414 roll=40
+  part box w=0.1 h=0.3 d=0.1 x=-0.9 y=0.15 color=#5a5c60
+  part box w=0.1 h=0.3 d=0.1 x=0.9 y=0.15 color=#5a5c60
+  part light r=0.04 y=1 z=-0.4 color=#ffd860
+
+# somebody will miss it
+model suitcase scale=1.25
+  part box w=0.75 h=0.5 d=0.26 y=0.25 color=#8a3a2a
+  part box w=0.77 h=0.06 d=0.28 y=0.25 color=#5a241a
+  part box w=0.22 h=0.08 d=0.06 y=0.54 color=#2a2a2c
+  part box w=0.16 h=0.12 d=0.28 x=0.2 y=0.36 color=#e0d8b0
+
+# an engine on its test stand: it blows over the road when it runs (mover blast)
+model jet_test lamp=1
+  part box w=4.4 h=0.4 d=6 y=0.2 color=#5a5c60
+  part box w=0.3 h=0.3 d=3.036 x=-1.55 y=1.65 z=1.2 pitch=62.77 rot=30.26 color=#e0b020
+  part box w=0.3 h=0.3 d=3.216 x=-1.55 y=1.65 z=-0.6 pitch=57.1 rot=156.37 color=#e0b020
+  part box w=0.3 h=0.3 d=3.036 x=1.55 y=1.65 z=1.2 pitch=62.77 rot=-30.26 color=#e0b020
+  part box w=0.3 h=0.3 d=3.216 x=1.55 y=1.65 z=-0.6 pitch=57.1 rot=-156.37 color=#e0b020
+  part gun r=1.45 r2=1.7 len=4.4 y=2.5 z=0.2 color=#b0b6bc seg=16
+  part ring r=1.62 thick=0.2 y=2.5 z=2.3 color=#d8dce0 pitch=90 seg=18
+  part cone r=1.1 r2=0.9 len=1.4 y=2.5 z=-2.5 color=#6a5a50 seg=14
+  part disc r=0.8 h=0.1 y=2.5 z=-3.1 pitch=90 color=#ff7a30 emit=0.7 seg=12
+  part box w=4.6 h=0.35 d=0.1 y=0.625 z=-3 color=#e0b020
+  part light r=0.1 x=1.9 y=3.4 z=0.4 color=#ff9a30
+
+# the engine that came off, its axle along z
+model piece_engine
+  part disc r=2.9 r2=2.9 h=3 pitch=90 color=#b0b6bc seg=20
+  part ring r=2.85 thick=0.3 y=0 z=-1.5 color=#d8dce0 pitch=90 seg=22
+  part ring r=2.7 thick=0.3 y=0 z=1.5 color=#7a6a60 pitch=90 seg=22
+  part disc r=2.4 h=3.1 pitch=90 color=#16181c seg=18
+  part cone r=0.8 len=1 z=-1.7 color=#d8dce0 seg=12
+  part box w=0.22 h=1.7 d=0.12 x=0 y=1.5 z=-1.58 roll=0 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=0.651 y=1.351 z=-1.58 roll=-25.714 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=1.173 y=0.935 z=-1.58 roll=-51.429 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=1.462 y=0.334 z=-1.58 roll=-77.143 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=1.462 y=-0.334 z=-1.58 roll=-102.857 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=1.173 y=-0.935 z=-1.58 roll=-128.571 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=0.651 y=-1.351 z=-1.58 roll=-154.286 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=0 y=-1.5 z=-1.58 roll=-180 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=-0.651 y=-1.351 z=-1.58 roll=-205.714 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=-1.173 y=-0.935 z=-1.58 roll=-231.429 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=-1.462 y=-0.334 z=-1.58 roll=-257.143 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=-1.462 y=0.334 z=-1.58 roll=-282.857 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=-1.173 y=0.935 z=-1.58 roll=-308.571 color=#8a9096
+  part box w=0.22 h=1.7 d=0.12 x=-0.651 y=1.351 z=-1.58 roll=-334.286 color=#8a9096
+  part box w=0.4 h=0.9 d=2 y=3.1 color=#7a2230
+
+# the plane it belonged to, on one wing
+model piece_engine_stand
+  part gun r=1.6 len=17.16 y=3.1 z=0.5 color=#d0d4d6 seg=14
+  part sphere r=1.6 rz=3.36 y=3.1 z=-8.08 color=#d0d4d6 seg=14
+  part cone r=1.6 r2=0.35 len=6.24 y=3.6 z=11.84 pitch=184 color=#d0d4d6 seg=14
+  part box w=2.4 h=0.5 d=0.9 y=3.85 z=-10.18 color=#12161c pitch=-32
+  part box w=3.232 h=0.16 d=17.16 y=3.15 z=0.5 color=#7a2230
+  part box w=0.7 h=0.05 d=15.6 y=4.71 z=0.5 color=#7a2230
+  part plate pts="-1.2,-3.4;-1.2,2.6;-13.4,6.8;-13.6,5.2" thick=0.3 y=2.35 z=-0.4 color=#c4c8cc
+  part plate pts="-0.4,-1.4;-0.4,1.4;-5,2.9;-5,1.8" thick=0.2 y=4.1 z=10.92 color=#c4c8cc
+  part gun r=0.85 len=3.2 x=-5 y=1.5 z=-1.6 color=#9aa0a6 seg=12
+  part disc r=0.72 h=0.1 x=-5 y=1.5 z=-3.2 pitch=90 color=#16181c seg=12
+  part box w=0.2 h=0.9 d=1.8 x=-5 y=2.1 z=-1 color=#b8bcc0
+  part disc r=0.55 h=0.5 x=-1.9 y=0.55 z=1.6 roll=90 color=#1c1d20 seg=10
+  part box w=0.2 h=1.6 d=0.2 x=-1.9 y=1.5 z=1.6 color=#8a8e92
+  part box w=0.3 h=0.12 d=0.3 x=-13.4 y=2.4 z=5.6 color=#ff3020 emit=1
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-7.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-6.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-5.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-4.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-3.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-2.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-1.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=-0.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=0.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=1.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=2.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=3.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=4.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=5.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=-1.576 y=3.55 z=6.72 color=#20262c
+  part plate pts="1.2,-3.4;1.2,2.6;3.9,3.4;3.3,1.9;4.3,1;3.5,-0.4;4.1,-1.9" thick=0.3 y=2.35 z=-0.4 color=#c4c8cc
+  part box w=0.07 h=0.07 d=1.339 x=4.05 y=2.225 z=-1.1 pitch=-10.76 rot=98.75 color=#3a2a22
+  part box w=0.07 h=0.07 d=1.408 x=4.05 y=2.125 z=0.15 pitch=-18.64 rot=102.99 color=#3a2a22
+  part box w=0.07 h=0.07 d=1.507 x=4.05 y=2.025 z=1.4 pitch=-25.54 rot=107.1 color=#3a2a22
+  part plate pts="0.4,-1.4;0.4,1.4;5,2.9;5,1.8" thick=0.2 y=4.1 z=10.92 color=#c4c8cc
+  part disc r=0.55 h=0.5 x=1.9 y=0.55 z=1.6 roll=90 color=#1c1d20 seg=10
+  part box w=0.2 h=1.6 d=0.2 x=1.9 y=1.5 z=1.6 color=#8a8e92
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-7.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-6.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-5.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-4.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-3.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-2.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-1.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=-0.28 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=0.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=1.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=2.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=3.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=4.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=5.72 color=#20262c
+  part box w=0.05 h=0.24 d=0.22 x=1.576 y=3.55 z=6.72 color=#20262c
+  part plate pts="0,-3;0,1;4.6,2.4;4.6,0.6" thick=0.3 roll=90 y=4.3 z=10.92 color=#7a2230
+  part disc r=0.4 h=0.5 y=0.4 z=-7.02 roll=90 color=#1c1d20 seg=10
+  part box w=0.18 h=1.6 d=0.18 y=1.3 z=-7.02 color=#8a8e92

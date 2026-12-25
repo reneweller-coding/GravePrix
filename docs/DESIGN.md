@@ -147,7 +147,7 @@ tyre, sphere, cone, poly), `regions` (faces recoloured by place: a primer bonnet
 paint2, paint3), `light*` glows (`light_dim*` less), `glass`, `chrome*`, `rubber` and anything else keep the colour
 they are given. Keep a car at about 8,000–12,000 triangles (the game draws them unindexed).
 
-    "C:/Program Files/Blender Foundation/Blender 5.2/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
+    "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
 
 `GravePrix --showroom rustbucket work/show.png [--yaws 240,60]` draws a car on the garage turntable (one view per
 yaw side by side); `--gallery` (no graphics card needed) shows the modelled cars too; `--forge-cars` ignores them
@@ -279,6 +279,9 @@ A venue is a place with its own look, sound and props; each has several tracks.
 | `fairground` | an abandoned amusement park | 1 | dusk, rides, clowns, coloured bulbs |
 | `proving` | a military proving ground | 1 | day, dust, craters, bunkers, tank traps |
 | `estate` | Graves' estate: mausoleums, a private chapel, a gothic manor | final | thunderstorm night |
+| `metro` | disused underground lines: platforms, tunnels, parked trains | 2 | indoors, almost only headlights |
+| `lake` | a frozen lake with anglers' huts, penguins, a trapped ghost ship | 3 | pale winter day, snow, bare ice |
+| `airport` | an airport: runway, apron, hangars, freight | 4 | dusk, wide concrete, taxiing planes |
 
 ```
 venue cemetery
@@ -904,6 +907,151 @@ the wheel nearest to it; guns never do. What is left: 84 % of the grip, 90 % of 
 towards that side. A wrench or a full repair puts a new one on. `--without wheels` in the simulations, `--wheel CORNER`
 for a picture.
 
+## The underground, the lake, the airport (`src/Places.cpp`, `src/RenderPlaces.cpp`)
+
+Each of the three has something no other place has. Their tracks are written by `work/tracks/venues3.py`, which solves
+the two `#free` straights of each path so that it closes.
+
+- **Underground** (`indoor 1` in venues.txt: no weather, no birds, no passing day). A *blackout* mover (every track
+  there gets one, 34 s apart): after 1.2 s of flicker the lamps are out for 9 s and only headlights and burning wrecks
+  give light (`World::lightsOut`, 0..1). Trains cross as anywhere, with their own headlights.
+- **Lake**. `Track::findIce` picks thin places from the track's name (the same ones every race), near the line but
+  never in a tight bend, never on swept ice, always with one side of the road that carries. Every car wears them down by
+  its weight (`Ice::m_load`: cracks at 0.3 and 0.7, broken at 1; explosions count too); a hole stays open. A car in it
+  sinks for 1.5 s (`Car::m_dunk`), loses 9 % and is set back on the road. The drivers go round (`World::holeLane`).
+- **Airport**. A *plane* taxis across and back, warned by a bell and lamps for 5 s: its wheels and engines are solid, its
+  belly is high enough to drive under (`StyleE::UNDER`), its jets push whatever is behind it. A *blast* mover is an engine
+  on a test stand beside the road that spools up for 2 s and blows across it for 4 s.
+
+`track` lines: `plane at=.. period=.. offset=.. reach=..`, `blast at=.. side=left|right period=.. offset=..`,
+`blackout period=.. offset=.. len=..`. The picture tool looks at one with `--spot plane|blast|train|ice`.
+
+## Walls to drive through (`src/Breaks.cpp`)
+
+`Track::findBreaks` places them by itself, from the track's name (the same ones every race; none in lessons, arenas and
+against the clock):
+
+- three side ways in four are **shut** by a gate at each mouth, and where they run straight a **building** stands over
+  them (a shed, a barn, a greenhouse, a tent) whose roof hides what is inside until somebody drives in;
+- on about half the tracks a **hoarding** stands right across the road, once.
+
+Everything is a row of panels 2.6 m wide (`BreakSpot`, models `brk_*`, what is left `brk_*_rest`, the pieces `chk_*`,
+written by `work/props/v_breaks.py`). A car fast enough bursts the panels it meets and no others, so the hole is as wide
+as the car and stays. What it takes (at 1200 kg; heavier is easier), and costs:
+
+| | speed | speed lost | damage at 25 m/s |
+|---|---|---|---|
+| canvas | 1.5 m/s | 1.5 % | - |
+| glass, hedge | 3 | 3-5 % | 1.5, 0 |
+| boards | 5 | 4.5 % | 1 |
+| tin, wire | 8 | 8 % | 3 |
+| ice | 9 | 10 % | 4 |
+| bricks | 12 | 15 % | 7 (a ram takes two thirds of all damage off) |
+
+Slower cars are held, but every push counts; so do bullets (not through canvas) and explosions. The first through a gate
+earns `StyleE::THROUGH`. Drivers leave a shut side way alone unless they are heavy and hot-headed (`World::cutShut`);
+once it is open they use it as before. The map shows a shut way dashed. The picture tool: `--spot break|roof|across
+--bust SECONDS`.
+
+## Monsters in stages (`Boss.cpp`, `data/cars/bosses.txt`)
+
+A champion's monster in the showdown (and Graves in the final) fights in three stages (`CarSetup::m_boss`,
+`Car::m_stage`, `StageDef`). When its armour falls to a stage's `until`, `World::bossFalls` changes its model, gun, mass,
+length and habits, throws off what carried the old stage (`shed`: debris; `burst`: `World::m_lost` slides, burns 1.8 s
+and blows up), and leaves a crate of ammunition and a wrench behind it. One hit never takes two stages, and for 1.3 s
+after a fall hits count a quarter.
+
+| Monster | 1 | 2 | 3 |
+|---|---|---|---|
+| crusher | a press in front (15 % gets through), rams | throws cubes of scrap | light, leaks oil |
+| jackknife | scythes on the hubs | throws tyres | harpoon and nitro |
+| inferno | flame nozzle | leaks burning fuel | only the tractor, rockets |
+| sictransit | champagne bottles | a bodyguard in the roof | half a limousine, spikes |
+| triage | a turret | mends itself, stretchers | siren, ram, nitro |
+| undertaker | cannon and coffins | rockets | burns, a trail of fire |
+
+It hunts: `near` is where it likes to be (metres ahead of the player), `pass` where by turns, and `Car::m_hunt` makes it
+quicker (up to `chase`, more only out of sight) or slower to stay there; in the last half lap it only wants to win.
+Its engine, top speed and tyres are matched to the player's car (`bossMatch`), so a duel is one in any car. When it is
+wrecked the lap the player is on becomes the last.
+
+Measured with `--careersim --duels` (18 duels each, normal difficulty; `--fight` drives like somebody who wants to shoot
+it): before, the champion lost 0-17 % of its armour and the player won 91-100 %. Now a driver who only races wins 37-83 %
+and one who fights 88-100 %, in 60-100 % of the duels its last stage is reached (Petra's tanker 40 %). Pictures:
+`--shot ... --boss CAR --stage N [--fall SECONDS]`. The models come from `tools/cars3d/bosses.py`.
+
+## Two in one car (`World::gunner`, `Input::gunner`)
+
+`CarSetup::m_gunner` puts somebody at a gun on the roof that turns by itself (`Car::m_turret`): 1 the second person, 2 a
+hired one who shoots alone (`m_gunnerSkill`). For the second person `CarInput::m_aim` is a way on the ground, from the
+second pad's sticks or from the mouse; within 0.12 rad of a car the gun does the sums (lead and all), from 0.2 rad on it
+does nothing. Fire, rear and front gear are theirs alone, the front gear flies where the gun points; the driver keeps
+wheel, pedals, nitro and horn. With one pad the driver has pad and keys and the gunner the mouse. Not in time trials.
+
+Careers of 30 days (seeds 3 5 7 9, normal): without a gunner league 2.25 on average, with a hired one of skill 0.35 2.5,
+with 0.9 league 1.25 (`--careersim --gunner SKILL`).
+
+## Dirt (`Renderer::Grime`)
+
+Only for the eye. Each car carries dirt of one colour (0..1; the newest lies on top) and scratches at its four sides.
+Loose ground adds its colour with the speed and the slide, an explosion soot, water and rain take it off again. In the
+paint's shader (`grime`, `scars`) it is a film plus caked splashes from warped noise in the car's own frame, thick on the
+sills and behind; it takes the shine away. The dents (`dent`) use the same smooth noise and bend the mirror.
+
+## Liveries (`Livery.cpp`)
+
+`Paint` carries more than three colours: a pattern, a number, an emblem, a coat (gloss, metallic, matt, chrome) and the
+tally of wrecks. `Renderer::livery` draws a car's cell (512 x 512 of one texture: the top seen from above, then the two
+flanks, each readable from outside) in metres, only when something on it changed; a wreck adds a stroke at once. The
+paint's shader (`decalMap`, unit 6) lays it over the panels whose colour's alpha is 1 (`Forge::glbMesh` marks the painted
+ones), from above or from the side by the model's own normal; dents, scratches and dirt come on top. The number sits on
+the roof, or behind it when the sponsor, a coffin or a gunner is there. Rivals: `livery PATTERN EMBLEM NUMBER coat= mark=`
+in data/rivals.txt; the emblems come from `tools/make_emblems.py`. The champions' monsters keep their own paint.
+
+## The track builder (`Builder.cpp`, `AppBuilder.cpp`)
+
+An `OwnTrack` is a handful of corners on an 8 m grid, the place, laps, width, dangers, weather, ramps, side way and a
+throw of the dice for the dressing. `roadOf` rounds each corner as wide as its two sides allow (a side's length is shared
+between its corners, what one does not need the other gets) and puts the start into the longest straight; the result is
+an ordinary track of `straight`, `left` and `right` pieces, so every check and tool works on it. `Track::m_faults` says
+what is wrong (too short, too long, too tight, too near), the drawing board shows it in red.
+
+The code (`ownCode`) is the whole track in letters: base 32 without I, L, O and U, a version, the settings, the steps from
+corner to corner with as many bits as the longest needs, two letters of checksum. **Never change what a code means:**
+places are only added at the end of `Dresses`, a new layout gets a new version; what the dice throw (`beside`, `dress`)
+belongs to the code too, once it has been released. Tracks are kept in `tracks.txt` in the user folder, a code a line, and
+are called `own_<code>` in records and ghosts. Tools: `--sim own_dice_<place>_<seed>_<dangers 0..3>` throws one.
+
+## The crew (`data/crew.txt`, `Crew.cpp`, `AppCrew.cpp`)
+
+Four seats (`SeatE`: mechanic, informer, fence, gunner), three people for each, some only from a higher league on.
+`member` says what they do (`does KEY=VALUE`): factors on prices (`repair upgrade gear sabotage fee loan`, multiplied by
+`Career::crewFactor`), chances and shares (`heal tip offer prize calm gunner applause gift_ITEM`, summed by `crewSum`) and
+drawbacks (`mishap leak raid loss tithe skip pride`). A drawback's chance is multiplied by `crewLuck` (1.5 at no loyalty,
+0.5 at full). `Career::crewDay` runs after every race: wages (a share of the league's purse), loyalty (pay, results, who
+else is aboard), their work, what goes wrong, and at most one chapter for the next day. At no loyalty they leave and take
+some money along; they can be asked again after a season.
+
+A `chapter` belongs to someone (`who`), is number 1 to 3 of their story (`step`) and may ask for a `needs MARK` that an
+earlier choice left; where several fit, the one with the mark wins. Each `choice "de" "en"` has a `cost=` (share of the
+purse) and a `chance=`, and ends `good` or `bad`: `loyal money damage grudge rest leave gift_ITEM mark` and `set_KEY`,
+which changes what they do for good. One choice of every chapter is free; `--validate` checks that, the marks, the names
+and both languages. The English prose is in `crew_en.txt`. The dice are the career's own (seed, day, chapter, choice):
+loading again does not change them.
+
+A hired gunner (`CarSetup::m_gunner` 2) picks targets alone; the driver's trigger brings the gun round to the front
+(`Car::m_gunOrder`), so nobody loses their own shot. If a second person sits at the gun, the hired one has the day off.
+Balance: `--careersim --crew KEY,KEY...|all [--tell]`; over careers of 30 days a crew about pays for itself.
+The portraits are painted by `tools/make_portraits.py` from the `portrait` lines of crew.txt and characters.txt.
+
+## Showers and the drying line (`World::wetAt`)
+
+`weather rain lap=N dry=M` in a track: it rains from the leader's lap N to M (default N + 1; 0: to the end). `m_rain` is
+what falls, `m_wetness` what lies on the road; after the rain it goes down in 90 s. Each wheel that passes dries its cell
+(`m_dried`, the lanes of `m_ruts`): after some eight passes the line is dry, and `wetAt` gives grip, spray and the computer
+drivers' cornering speed by the place. The road's shader reads the same cells from a small texture (`dryMap`, unit 7).
+`World::init` puts all weather back (up to 1.1.0 a wet race left the next one wet).
+
 ## The day passes (`Renderer::passDay`)
 
 The race's progress (`World::progress`, its leader's) runs the light through five stations: golden evening, sun on the
@@ -1069,7 +1217,7 @@ player's race get simulated results, so the table moves every day.
 
 Between races: **Garage** (buy and sell cars, upgrades, repairs, paint), **Black market** (gear, sabotage a rival
 of the next race), **Loan shark** (credit at a cruel rate, collectors when it is overdue), **Sponsor** (one
-contract per league: a bonus per condition), **Tabloid** (the news of the day), **Standings**.
+contract per league: a bonus per condition), **The crew** (see "The crew"), **Tabloid** (the news of the day), **Standings**.
 
 ## Difficulty (`data/difficulty.txt`)
 

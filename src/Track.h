@@ -104,13 +104,24 @@ void ensureTrack( const std::string &name );
 /** @brief A thing that moves by the race clock: a train over a level crossing, a drawbridge, a rockfall. */
 struct MoverSpot
 {
-    std::string m_kind;                  ///< train, drawbridge, rockfall
+    std::string m_kind;                  ///< train, drawbridge, rockfall, plane, blast, blackout (the last three: Places.cpp)
     float       m_s = 0.0f;              ///< the middle (a rockfall: its start)
     float       m_len = 24.0f;           ///< a bridge's span, a rockfall's stretch
     float       m_period = 45.0f, m_offset = 0.0f;
     Vector2     m_pos = { 0, 0 };        ///< the road's centre at m_s
     Vector2     m_dir = { 0, -1 }, m_right = { 1, 0 };
     float       m_half = 8.0f;           ///< the road's half width there
+    float       m_side = 1.0f;           ///< blast: the side its engine stands on (1 right)
+    float       m_off = 6.0f;            ///< blast: how far from the road's edge
+    float       m_blow = 4.0f;           ///< blast, blackout: how long it lasts (seconds)
+    float       m_reach = 44.0f;         ///< plane: how far from the road it waits and turns
+};
+
+/** @brief A thin place of the frozen lake: it cracks under what drives over it, then a hole stays open. */
+struct IceSpot
+{
+    Vector2 m_pos = { 0, 0 };
+    float   m_s = 0.0f, m_lat = 0.0f, m_r = 2.8f;
 };
 
 /** @brief Something large beside the road that breaks once a race and then narrows it (Setpieces.cpp). */
@@ -134,6 +145,17 @@ struct PieceSpot
     static constexpr float RollAccel = 7.0f;   ///< m/s²
     /** @return seconds from letting go to lying there */
     float fallTime() const;
+};
+
+/** @brief A panel a car can drive through: part of a gate, a shed's wall, a hoarding across the road (Breaks.cpp). */
+struct BreakSpot
+{
+    enum MatE : int { WOOD, BRICK, CLOTH, METAL, GLASS, ICE, HEDGE } m_mat = WOOD;
+    std::string m_model, m_rest;                         ///< standing, and what is left of it
+    Vector2     m_pos = { 0, 0 }, m_dir = { 0, -1 };     ///< its middle, the way through it
+    float       m_lat = 0.0f, m_w = 2.6f, m_s = 0.0f;    ///< metres from its row's middle, its width, where along the lap
+    int         m_cut = -1, m_wall = 0, m_house = -1;    ///< which side way it shuts, its row, its building
+    bool        m_roof = false, m_across = false;        ///< a building's roof; part of a row across the road
 };
 
 /** @brief A patch of another surface on the road. */
@@ -278,6 +300,7 @@ public:
     std::vector<ObstacleSpot> m_obstacles;
     std::vector<MoverSpot>    m_movers;
     std::string               m_weatherTo;      ///< the weather turns (rain, fog) ...
+    int                       m_weatherDry = -1;   ///< the rain stops with this lap (TrackDef::m_weatherDry)
     int                       m_weatherLap = 0; ///< ... at this lap of the leader (0 never)
     std::vector<PatchSpot>    m_patches;
     std::vector<PropSpot>     m_props;
@@ -285,8 +308,13 @@ public:
     std::vector<Shortcut>     m_cuts;           ///< side ways (at most one a track)
     std::vector<RampSpot>     m_ramps;
     std::vector<PieceSpot>    m_pieces;         ///< what breaks during a race (at most one a track)
+    std::vector<IceSpot>      m_ice;            ///< the lake's thin places
+    std::vector<BreakSpot>    m_breaks;         ///< what cars drive through
     std::vector<GateSpot>     m_gates;          ///< the driving school's slalom gates (their cones are in m_loose)
     std::vector<Vector2>      m_problems;       ///< where the checks found something (drawn on the map)
+    /** @brief What the checks found (Builder.cpp's drawing board says it in words). */
+    enum FaultE : unsigned { SHORT = 1, LONG = 2, TIGHT = 4, NEAR_ = 8 };
+    unsigned                  m_faults = 0;
     int                       m_crossings = 0;
     Rectangle                 m_bounds = { 0, 0, 0, 0 };   ///< the drivable ground's box (x, z)
 
@@ -306,6 +334,9 @@ private:
     void findShortcuts();
     void findRamps();
     void findPiece( const Catalog &cat );
+    void findIce();       ///< the lake's thin places (Places.cpp)
+    void findBreaks();    ///< gates, sheds and hoardings (Breaks.cpp)
+    void clearMovers();   ///< the way of a plane, an engine's stand (Places.cpp)
     void dressShortcuts( const Catalog &cat );
     float outsideCuts( Vector2 p, Vector2 &nearest ) const;   ///< metres outside every side way
     float segDist( int i, Vector2 p, float &t ) const;

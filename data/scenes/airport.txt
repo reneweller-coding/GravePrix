@@ -1,0 +1,103 @@
+# Airport scenes (written by tools/make_scenes.py; docs/DESIGN.md "Scenes").
+# Frame: x along the road, z away from it; rot 0 turns a thing's nose to the road.
+
+scene airport_spectators
+  venue airport
+  size 9
+  near 2
+  weight 1.6
+  put crowd_row x=0 z=1
+  put crowd_small x=6 z=1.5
+  put baggage_cart x=0 z=4 rot=90
+  put cone x=-6 z=0
+  put cone x=8 z=0
+
+scene airport_start
+  venue airport
+  size 14
+  near 3
+  put crowd_block x=-9 z=1
+  put crowd_block x=9 z=1
+  put stairs_truck x=0 z=6 rot=90
+  put fig_marshal x=-3 z=-2.5 rot=20
+  put windsock x=13 z=0
+  put lamp_apron x=-13 z=1
+
+scene airport_boarding
+  venue airport
+  size 17
+  near 6
+  put plane_parked x=0 z=15 rot=90
+  put stairs_truck x=-5 z=9 rot=20
+  put crowd_row x=1 z=1
+  put baggage_cart x=9 z=3 rot=80
+  put fig_marshal x=-9 z=0 rot=40
+
+scene airport_freight
+  venue airport
+  size 12
+  near 3
+  put cargo_pod x=-5 z=2
+  put cargo_pod x=-5 z=5 rot=10
+  put cargo_pod x=-1 z=3 rot=-8
+  put coffin_pallet x=3 z=2
+  put coffin_pallet x=6 z=2.5 rot=15
+  put forklift x=3 z=-1 rot=70
+  put fig_undertaker x=5 z=0 rot=-20
+  put container x=0 z=7 rot=90
+
+scene airport_fuel
+  venue airport
+  size 12
+  near 4
+  put fuel_truck x=-4 z=3 rot=80
+  put fuel_truck x=5 z=4 rot=100
+  put barrel_oil x=0 z=1
+  put barrel_oil x=0.8 z=1.3
+  put fig_worker x=1.5 z=0 rot=20
+  put lamp_apron x=9 z=2
+
+scene airport_hangar
+  venue airport
+  size 16
+  near 5
+  put hangar x=0 z=10
+  put plane_light x=-7 z=2 rot=30
+  put fig_mechanic x=-4 z=0 rot=10
+  put crate_stack x=7 z=2
+  put tire_stack x=9 z=1
+
+scene airport_tower
+  venue airport
+  size 12
+  near 5
+  weight 0.6
+  put tower_control x=0 z=7
+  put radar x=7 z=4
+  car any x=-5 z=2 rot=90
+  put windsock x=-8 z=1
+  put taxi_sign x=3 z=0
+
+scene airport_lost
+  venue airport
+  size 10
+  near 3
+  put suitcase x=-4 z=0.5
+  put suitcase x=-3 z=1 rot=30
+  put suitcase x=-1.5 z=0.4 rot=-20
+  put suitcase x=0 z=1.2 rot=60
+  put suitcase x=1.4 z=0.6
+  put baggage_cart x=1 z=4 rot=85
+  put fig_widow x=3.5 z=0 rot=-10
+  put fig_tramp x=-5.5 z=1 rot=60
+
+scene airport_crash
+  venue airport
+  size 11
+  near 3
+  wreck any x=-2 z=2 rot=50
+  put plane_light x=4 z=3 rot=70
+  put cone x=-5 z=0
+  put cone x=0 z=-0.5
+  put fig_mechanic x=0 z=0.5 rot=150
+  put oil_stain x=1 z=0

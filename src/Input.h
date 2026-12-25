@@ -60,6 +60,20 @@ public:
      */
     static float aimSteer( float want, const Car &car, int &side );
 
+    /**
+     * @brief The second person in a car (World::gunner): the second pad's sticks or the mouse point the gun, their buttons
+     *        fire and drop. The driver's fire and gear buttons do nothing then.
+     * @param[in,out] in    the driver's input: aim, fire, gear come in
+     * @param[in]     spot  the car on the screen (the mouse points from there)
+     */
+    void gunner( CarInput &in, Vector2 spot );
+    /** @brief Whether the next races have a second person at the gun. */
+    void setGunner( bool on ) { m_gunner = on; }
+    /** @return whether they last used the mouse */
+    bool gunnerMouse() const { return m_mouseGun; }
+    /** @return whether a pad for them is there */
+    bool gunnerPad() const;
+
     /** @return whether an action was pressed since the last step (the presses a step takes: drop, rocket, ... reset) */
     bool latched( ActE a, int i ) const { return m_latch[i & 1][(int)a]; }
 
@@ -134,6 +148,8 @@ private:
     float m_rep[4] = { 0, 0, 0, 0 };
     bool  m_prev[4] = { false, false, false, false };
     bool  m_latch[2][(int)ActE::COUNT] = {};
+    bool  m_gunner = false, m_mouseGun = true;
+    bool  m_gunLatch[4] = {};        ///< their presses: rear gear, front gear, the next of each
     int   m_aimSide[2] = { 0, 0 };   ///< aimSteer's side per driver
     bool  m_padUsed = false;
     bool  m_trigPrev[4][2] = {};

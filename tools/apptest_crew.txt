@@ -1,0 +1,65 @@
+# The crew: hiring all four seats, a second look at everybody, a chapter answered in the hub, somebody dismissed.
+expect title
+accept
+expect newgame
+down down down accept
+expect story
+back wait 2
+expect story
+back wait 2
+expect hub
+money 60000
+down down accept wait 3 shot garage
+expect garage
+back wait 2
+expect hub
+down accept wait 3 shot market
+expect market
+back wait 2
+expect hub
+down accept wait 3 shot shark
+expect shark
+back wait 2
+expect hub
+down down accept wait 5
+expect crew
+wait 3 shot crew_gertie
+accept wait 3 shot crew_hired
+down wait 3 shot crew_otto
+down wait 3 shot crew_viola
+down wait 2 accept wait 3 shot crew_walt
+down wait 3 shot crew_pia
+down down wait 2 accept wait 3 shot crew_colin
+down wait 3 shot crew_fizz
+down down wait 2 accept wait 3 shot crew_bart
+down down wait 3 shot crew_ruth
+back wait 2
+chapter gertie_2 wait 3
+expect chapter
+wait 3 shot chapter_ask
+accept wait 3
+expect chapter
+shot chapter_end
+accept wait 3
+expect hub
+chapter bart_1 wait 3
+expect chapter
+wait 3 shot chapter_bart
+down down accept wait 3 shot chapter_bart_end
+accept wait 3
+expect hub
+accept wait 3
+expect crew
+shot crew_notes
+up up accept wait 2 shot crew_sure
+accept wait 2 shot crew_gone
+back wait 2
+expect hub
+wait 3 shot hub
+back wait 2
+expect title
+up accept wait 3
+expect hub
+accept wait 3
+expect crew
+shot crew_reloaded

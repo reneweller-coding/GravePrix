@@ -6,6 +6,7 @@ assets/voice/<lang>/ricky_<event>_<n>.ogg.
     set PYTHONNOUSERSITE=1
     G:\\Tools\\VoiceLab\\env-qwen\\python.exe tools\\make_announcer.py [--force]
 
+Lines that already have a recording are left alone (--force speaks all of them again).
 One GPU user at a time: start it through tools/gpu_queue.py. Needs ffmpeg with libvorbis on the PATH.
 """
 import argparse
@@ -111,6 +112,8 @@ def main():
         os.makedirs(os.path.join(OUT, lang), exist_ok=True)
         for event, n, text in items:
             name = "ricky_%s_%d" % (event, n)
+            if not args.force and os.path.exists(os.path.join(OUT, lang, name + ".ogg")):
+                continue
             raw = os.path.join(WORK, lang, name + ".wav")
             if args.force or not os.path.exists(raw):
                 for attempt in range(4):

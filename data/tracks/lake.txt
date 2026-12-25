@@ -1,0 +1,199 @@
+# Frozen lake tracks (venue lake, league 3).
+# Written by work/tracks/venues3.py: turtle paths, the "#free" straights solved so that each one closes.
+
+# Between the anglers' huts and their holes. The fish have the better chances.
+track lak_eisangeln
+  title "Eisangeln" title_en "Gone Fishing"
+  venue lake
+  laps 4
+  width 14
+  shoulder 3.5
+  reverse 1
+  start 0 0 90
+  straight 230
+  right 60 r=60
+  straight 75
+  right 90 r=36
+  straight 95
+  left 60 r=50
+  straight 65
+  right 120 r=36
+  straight 70
+  left 30 r=80
+  straight 84.4 #free
+  right 90 r=40
+  straight 205.4 #free
+  right 90 r=40
+  straight 36
+  close
+  place start_gantry x=0 z=0 rot=90
+  prop grandstand at=24 side=right off=4
+  row ice_hut at=70 len=80 side=right every=20 off=5
+  row ice_fishing at=60 len=90 side=left every=13 off=2
+  patch ice at=261 len=26 lat=0.2 w=8
+  patch ice at=546 len=20 lat=-0.3 w=7
+  patch ice at=858 len=30 lat=0.4 w=6
+  lamps lamp_lake every=75 side=left
+  obstacle ice at=747 lat=0.62 r=1.7 model=ice_block
+  hazard barrel at=472 lat=0.88
+  hazard barrel at=1074 lat=-0.88
+  row reeds_snow at=824 len=120 side=right every=8 off=2
+  prop pier_frozen at=1074 side=right off=5
+  prop boat_frozen at=1115 side=right off=4 rot=40
+
+# The wind has swept half of it clean: long slides, and no friend to lean on.
+track lak_spiegelglatt
+  title "Spiegelglatt" title_en "Smooth as Glass"
+  venue lake
+  laps 4
+  width 15
+  shoulder 3.5
+  reverse 1
+  start 0 0 90
+  straight 200
+  right 90 r=50
+  straight 65
+  left 30 r=90
+  straight 75
+  right 120 r=42
+  straight 55
+  left 90 r=36
+  straight 55
+  right 90 r=36
+  straight 178.2 #free
+  right 90 r=42
+  straight 331.0 #free
+  right 90 r=42
+  straight 38
+  close
+  place start_gantry x=0 z=0 rot=90
+  prop grandstand at=24 side=left off=4
+  patch ice at=140 len=40 lat=0 w=9
+  patch ice at=428 len=34 lat=0 w=10
+  patch ice at=830 len=60 lat=0 w=9
+  patch ice at=1186 len=36 lat=0.2 w=9
+  lamps lamp_lake every=80 side=right
+  obstacle ice at=581 lat=-0.6 r=1.9 model=ice_shards
+  hazard barrel at=693 lat=0.88
+  row ice_floe_big at=777 len=150 side=left every=24 off=3
+  prop ice_yacht at=311 side=right off=5 rot=40
+  prop snowmobile at=1120 side=left off=2 rot=70
+
+# Once round, flat out, with the whole weight of the field on the same ice, lap after lap.
+track lak_seerunde
+  title "Große Seerunde" title_en "Round the Lake"
+  venue lake
+  laps 3
+  width 16
+  shoulder 4
+  reverse 1
+  start 0 0 90
+  straight 225
+  right 45 r=120
+  straight 105
+  right 90 r=60
+  straight 85
+  left 45 r=90
+  straight 95
+  right 90 r=52
+  straight 55.7 #free
+  left 30 r=100
+  straight 75
+  right 30 r=100
+  straight 65
+  right 90 r=60
+  straight 413.3 #free
+  right 90 r=56
+  straight 40
+  close
+  place start_gantry x=0 z=0 rot=90
+  prop grandstand at=24 side=left off=4
+  prop grandstand at=74 side=left off=4
+  patch ice at=372 len=30 lat=0.4 w=7
+  patch ice at=884 len=40 lat=-0.3 w=8
+  patch ice at=1452 len=30 lat=0 w=9
+  lamps lamp_lake every=90 side=left
+  row ice_hut at=518 len=70 side=right every=24 off=6
+  obstacle ice at=722 lat=0.6 r=1.7 model=ice_block
+  hazard barrel at=996 lat=-0.88
+  row ice_yacht at=862 len=60 side=right every=30 off=6
+  prop pier_frozen at=1369 side=left off=5
+
+# It has been three degrees above zero since Tuesday. From the second lap on it rains as well.
+track lak_tauwetter
+  title "Tauwetter" title_en "The Thaw"
+  venue lake
+  laps 4
+  width 14
+  shoulder 3.5
+  reverse 1
+  weather rain lap=2
+  start 0 0 90
+  straight 140
+  right 90 r=30
+  straight 55
+  left 90 r=28
+  straight 65
+  right 90 r=28
+  straight 50
+  right 90 r=28
+  straight 60
+  left 90 r=28
+  straight 75.0 #free
+  right 90 r=32
+  straight 183.0 #free
+  right 90 r=32
+  straight 290
+  right 90 r=32
+  straight 36
+  close
+  place start_gantry x=0 z=0 rot=90
+  prop grandstand at=24 side=left off=4
+  patch water at=215 len=16 lat=0 w=9
+  patch water at=519 len=18 lat=0.3 w=7
+  patch water at=792 len=20 lat=-0.3 w=8
+  patch ice at=1126 len=36 lat=0.2 w=9
+  lamps lamp_lake every=75 side=right
+  obstacle ice at=1024 lat=-0.6 r=1.7 model=ice_block
+  hazard barrel at=420 lat=0.88
+  row reeds_snow at=952 len=120 side=left every=8 off=2
+  prop boat_frozen at=319 side=left off=4 rot=30
+  prop warn_ice at=84 side=right off=1
+  prop warn_ice at=623 side=left off=1
+
+# Derby arena on thin ice: the longer it takes, the less there is to stand on.
+track lak_loch
+  title "Loch im Eis" title_en "Hole in the Ice"
+  venue lake
+  arena 1
+  laps 1
+  width 21
+  shoulder 4
+  start 0 0 90
+  straight 46
+  right 90 r=36
+  straight 46
+  right 90 r=36
+  straight 46
+  right 90 r=36
+  straight 46
+  right 90 r=36
+  close
+  patch ice at=74 len=30 lat=0 w=11
+  patch ice at=279 len=30 lat=0 w=11
+  obstacle ice at=126 lat=0.1 r=1.7 model=ice_block
+  obstacle ice at=331 lat=-0.1 r=1.7 model=ice_block
+  hazard barrel at=177 lat=0.85
+  hazard barrel at=382 lat=0.85
+  hazard barrel at=228 lat=-0.85
+  pickup ammo at=20 lat=0
+  pickup wrench at=166 lat=-0.3
+  pickup mine at=291 lat=0.4
+  pickup rocket at=376 lat=-0.4
+  place ice_hut x=23 z=38 rot=0
+  place ice_hut x=31 z=52 rot=70
+  place ice_fishing x=15 z=52
+  place penguin x=26 z=30 rot=180
+  place penguin x=28 z=30.6 rot=160
+  place boat_frozen x=8 z=40 rot=20
+  lamps lamp_lake every=52 side=both

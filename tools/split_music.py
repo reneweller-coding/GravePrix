@@ -23,7 +23,7 @@ import torch
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FULL = os.path.join(ROOT, "work", "music_full")
 OUT = os.path.join(ROOT, "assets", "music")
-VENUES = ("cemetery", "desert", "docks", "downtown", "estate", "fairground", "junkyard", "pass", "proving", "refinery", "swamp")
+VENUES = ("cemetery", "desert", "docks", "downtown", "estate", "fairground", "junkyard", "pass", "proving", "refinery", "swamp", "metro", "lake", "airport")
 
 
 def encode(x, fs, path):

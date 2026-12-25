@@ -8,6 +8,7 @@
 
 #include "Audio.h"
 #include "Blend.h"
+#include "Builder.h"
 #include "Career.h"
 #include "Input.h"
 #include "Render.h"
@@ -26,7 +27,7 @@ namespace grave
 /** @brief The screens. */
 enum class ScreenE : int
 {
-    TITLE, NEWGAME, HUB, OFFERS, GARAGE, MARKET, SHARK, SPONSOR, NEWS, TABLE, STORY, RACE, RESULTS, QUICK, OPTIONS,
+    TITLE, NEWGAME, HUB, OFFERS, GARAGE, PAINT, MARKET, SHARK, SPONSOR, CREW, CHAPTER, NEWS, TABLE, STORY, RACE, RESULTS, QUICK, SHELF, BUILDER, OPTIONS,
     CONTROLS, GRAVEYARD, CRYPT, SLOTS, CREDITS, SCHOOL, BENCH, REPLAY, COUNT
 };
 
@@ -97,6 +98,46 @@ private:
     void endRace();
     void results();
     void bubble( const std::string &who, const std::string &text, Color c );
+    bool paintShop( Paint &p, int &sel, Rectangle area );   ///< the paint shop's rows; @return whether something changed
+    void paintScreen();
+    // The crew (AppCrew.cpp).
+    void crewScreen();      ///< the four seats and who could take them
+    void chapterScreen();   ///< a chapter with its choices, then how the one taken ended
+    const Texture2D *face( const std::string &key );   ///< a person's portrait (nullptr none)
+    bool drawFace( const std::string &key, Rectangle r, bool grey = false );   ///< @return false if there is no portrait
+    /** @brief The header of a counter: who stands behind it and what they say (m_greeting). */
+    void counter( const std::string &title, const std::string &who );
+    std::string m_crewSure;     ///< who is about to be dismissed (pressed once)
+    std::string m_chapterKey;   ///< the chapter shown
+    ChapterEnd  m_chapterEnd;   ///< how it went (m_end nullptr: not answered yet)
+    // The track builder (AppBuilder.cpp).
+    struct Own
+    {
+        OwnTrack m_track;
+        unsigned m_faults = 0;   ///< Track::FaultE, 0: it can be driven
+    };
+    void        loadOwns();
+    void        saveOwns();
+    unsigned    ownFaults( const OwnTrack &o );   ///< checks a drawing and makes its picture (m_ownMap)
+    std::string ownWords( const OwnTrack &o, unsigned faults ) const;
+    void        drawOwn( Rectangle box, const OwnTrack &o, bool board );
+    void        shelfScreen();
+    void        typeCode();
+    void        openBuilder( const OwnTrack &o, int at );
+    bool        keepOwn();
+    void        builderScreen();
+    bool        drawPoints( Rectangle box, float cell );   ///< @return whether the drawing changed
+    std::vector<Own> m_owns;                    ///< the shelf
+    OwnTrack         m_own;                     ///< on the drawing board
+    unsigned         m_ownFault = 0;
+    int              m_ownAt = -1;              ///< its place on the shelf (-1 new)
+    Track            m_ownMap;                  ///< the picture's road (if m_ownPath)
+    bool             m_ownPath = false, m_ownRows = false, m_ownMoved = false, m_ownHeld = false, m_ownTyping = false;
+    Vector2          m_ownCur = { 45, 28 };     ///< the cursor, in cells
+    int              m_ownGrab = -1, m_ownPen = -1, m_ownKey = 0;
+    std::string      m_ownShown, m_ownTyped, m_ownNote;
+    void gunSight();   ///< the cross of the second person at the gun
+    float m_bossFlash = 0.0f;   ///< seconds since the monster's last stage fell, counting down
     void announce( const std::string &event, const std::string &name );
     bool speak( const std::string &event );   ///< Ricky Rattle says a line of his own (false: no recording)
     bool quip( const std::string &event );    ///< a short cry of his at a rival's moment
@@ -110,7 +151,7 @@ private:
     void  musicHeat( float dt );
     bool  m_hot = false;
     float m_closeTime = 0.0f, m_lastQuip = -10.0f;
-    bool m_saidTrain = false, m_saidBridge = false;
+    bool m_saidTrain = false, m_saidBridge = false, m_saidOpen = false;
     std::map<std::string, Texture2D> m_photos;   ///< the tabloid's pictures, loaded when first shown
     const Texture2D *photo( const std::string &event, uint32_t pick );
 

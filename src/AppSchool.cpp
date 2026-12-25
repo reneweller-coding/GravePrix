@@ -302,7 +302,7 @@ void App::startBenchmark()
         CarSetup        s;
         s.m_car = g_data.car( d.m_car ) ? d.m_car : g_data.m_carOrder.front();
         s.m_driver = d.m_name;
-        for ( int j = 0; j < 3; ++j ) s.m_paint.m_c[j] = d.m_colors[j];
+        s.m_paint = d.m_paint;
         s.m_skill = d.m_skill;
         s.m_aggression = d.m_aggression;
         s.m_weapons = d.m_weapons;

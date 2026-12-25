@@ -1,0 +1,797 @@
+# The crew (docs/DESIGN.md "The crew"): twelve people for four seats (mechanic, informer, fence, gunner). One of each
+# can be hired at a time. "wage" is a share of the league's purse a race day; "from" the lowest league they work in
+# (5: from the start); "does" what they are good for and what goes wrong with them (Career::crewSum, crewFactor):
+#   repair upgrade gear sabotage fee loan   factors on what it costs
+#   heal  share of the damage mended every day      tip   chance that a rival of the next race starts battered
+#   offer a job of Graves' every day                prize extra share of the prize money
+#   calm  chance a day that a feud cools down       gunner how well they shoot from the roof     applause more of it
+#   gift_ITEM  chance a day of one for free
+#   mishap mishapsize  chance and size of damage    leak  chance a day that a rival takes a grudge
+#   raid  chance a day that an item is seized       loss losssize  chance and share of the money gone
+#   tithe share of the prize money given away       skip  chance a day that nothing is mended     pride  no pay, no crew
+#
+# A "chapter" is a choice they bring to the player; chapter STEP of 1..3, "needs MARK" picks a version of it by what was
+# done before. choice "de" "en" [cost=share of the purse]; good (and bad, with chance=chance on the choice) say how it
+# ends: loyal, money (share of the purse), damage, grudge (that many rivals more or fewer), mark, leave, rest (days out),
+# gift_ITEM, set_KEY (what they do, changed for good). At least one choice of each chapter costs nothing. The English
+# prose is in crew_en.txt.
+
+# ------------------------------------------------------------------------------------------------ mechanics
+
+member gertie
+  name "Gertie Gasket"
+  seat mechanic
+  role "Schrauberin, früher Heizerin im Krematorium" role_en "Mechanic, formerly a stoker at the crematorium"
+  about "Vierzig Jahre am Ofen, keine einzige Beschwerde. Gertie schweißt alles, was heiß werden darf, und redet dabei mit ihrem Harald. Harald ist seit neun Jahren tot und antwortet nur manchmal." about_en "Forty years at the furnace and not one complaint. Gertie will weld anything that may get hot, chatting to her Harald all the while. Harald has been dead for nine years and only answers now and then."
+  quirk "Raucht. Am liebsten neben dem Tank." quirk_en "Smokes. Preferably next to the fuel tank."
+  portrait "A sturdy woman in her late sixties with short iron-grey hair under a red welder's cap pushed back, soot on both cheeks and a lit cigarette in the corner of her mouth; an oxblood leather apron over a rolled-up boiler suit, a welding torch in one hand, a small dented round tin of plain bare grey metal with a lid, tied with a black ribbon, held lovingly in the crook of the other arm; warm, stubborn, a little crazy; behind her the orange glow of a furnace door."
+  from 5
+  wage 0.05
+  does repair=0.7 heal=0.08 mishap=0.1 mishapsize=0.1
+  likes colin
+  hates viola
+  say strike "Gertie hat geraucht. Der Kotflügel auch." "„War nur ein kleines Feuer“, sagt Gertie. „Ich kenn mich da aus.“"
+  say_en strike "Gertie had a smoke. So did the fender." "“Only a small fire,” says Gertie. “I should know.”"
+  say leave "Gertie nimmt ihre Urne und geht. Harald hätte dich nie gemocht, sagt sie."
+  say_en leave "Gertie takes her urn and goes. Harald never would have liked you, she says."
+
+chapter gertie_1
+  who gertie
+  step 1
+  title "Die Urne im Handschuhfach" title_en "The Urn in the Glove Box"
+> Gertie steht mit einer Keksdose vor dir. In der Dose ist Harald. „Er hat sein Leben lang nur den Hof hinter dem Krematorium gesehen“, sagt sie. „Ich will, dass er mal rauskommt. Einmal richtig schnell.“
+> Sie schaut auf dein Handschuhfach. Dann auf dich. Dann wieder auf das Handschuhfach.
+  choice "Harald darf mitfahren." "Harald may ride along."
+  good "Harald passt genau hinein, neben die Karte und die Handgranate. Gertie poliert die Haube, bis man sich darin rasieren kann." "Harald fits perfectly, between the map and the hand grenade. Gertie polishes the bonnet until you could shave in it." loyal=18 mark=harald
+  choice "Das ist ein Rennwagen und keine Kapelle." "This is a race car, not a chapel."
+  good "„Verstehe“, sagt Gertie und versteht es nicht. An diesem Tag schweißt sie sehr laut." "“I understand,” says Gertie, and does not. She welds very loudly that day." loyal=-12
+  choice "Ab in den Tank mit ihm. Er wollte doch Gas geben." "Into the tank with him. He wanted speed, didn't he?" chance=0.5
+  good "Gertie überlegt. Dann lacht sie, bis sie husten muss. Harald verbrennt zum zweiten Mal, diesmal mit acht Zylindern. Der Wagen läuft wie nie." "Gertie thinks it over, then laughs until she coughs. Harald burns for the second time, this time on eight cylinders. The car has never run better." loyal=20 gift_nitro=2 mark=tank
+  bad "Harald verstopft den Vergaser. „Typisch“, sagt Gertie mit nassen Augen. Sie braucht den ganzen Tag, um ihn wieder herauszubekommen." "Harald clogs the carburettor. “Typical,” says Gertie with wet eyes. It takes her all day to get him out again." loyal=-8 damage=0.25
+
+chapter gertie_2
+  who gertie
+  step 2
+  title "Brandschutz" title_en "Fire Safety"
+> Ein Herr mit Klemmbrett steht in der Werkstatt. Feueraufsicht. Er zählt laut: siebzehn Zigarettenkippen, vier Benzinkanister, ein Aschenbecher aus einer Landmine.
+> „Ich kann das übersehen“, sagt er. „Aber Übersehen ist anstrengend.“
+  choice "Ihm das Übersehen bezahlen." "Pay him for overlooking it." cost=0.25
+  good "Er übersieht alles, auch die Tür, und läuft dagegen. Gertie klopft dir auf die Schulter. Es bleibt ein Abdruck." "He overlooks everything, including the door, and walks into it. Gertie pats your shoulder. It leaves a print." loyal=10
+  choice "Gertie soll mit ihm reden." "Let Gertie talk to him." chance=0.55
+  good "Sie zeigt ihm Fotos aus vierzig Jahren Krematorium. Er geht sehr blass und verzichtet auf jede weitere Prüfung. Für immer." "She shows him pictures from forty years at the crematorium. He leaves very pale and waives all further inspections. For good." loyal=14 set_mishapsize=0.05
+  bad "Sie bietet ihm eine Zigarette an. Danach muss die Werkstatt neu gestrichen werden und der Herr auch." "She offers him a cigarette. Afterwards the garage needs a new coat of paint, and so does the gentleman." money=-0.4 damage=0.2 loyal=4
+
+chapter gertie_3
+  who gertie
+  step 3
+  needs harald
+  title "Haralds letzte Runde" title_en "Harald's Final Lap"
+> Gertie hat die Dose aus dem Handschuhfach geholt. Eine Kugel steckt darin. Kaliber zwölf, von vorn, genau auf Höhe deines Bauchs.
+> „Neun Jahre tot“, sagt sie, „und das erste Mal, dass er zu was gut war.“ Dann muss sie sich setzen. „Was machen wir jetzt mit ihm?“
+  choice "Er bleibt. Der Mann ist Panzerung." "He stays. The man is armour."
+  good "Gertie schweißt die Dose fest, mit einer Naht, die jeden Bischof zum Weinen brächte. Seitdem repariert sie deinen Wagen, als läge ihr Mann darin." "Gertie welds the tin in place with a seam that would make a bishop weep. Ever since, she mends your car as if her husband were in it." loyal=25 set_repair=0.5 set_mishap=0.03
+  choice "Wir streuen ihn auf die Ziellinie." "We scatter him on the finish line."
+  good "Um Mitternacht, ohne Musik, bei Gegenwind. Ihr habt beide etwas davon im Haar. Gertie nimmt dafür eine Flasche mit, und jetzt heilt sie auch, was man nicht schweißen kann." "At midnight, without music, into the wind. Both of you get some in your hair. Gertie brings a bottle, and from then on she mends more than can be welded." loyal=20 set_heal=0.18
+
+chapter gertie_3b
+  who gertie
+  step 3
+  title "Ein Angebot vom alten Ofen" title_en "An Offer from the Old Furnace"
+> Das Krematorium hat geschrieben. Sie wollen Gertie zurück, mit Zulage und eigenem Schlüssel. Der neue Heizer hat Rückenschmerzen und ein Gewissen.
+> Gertie dreht den Brief in den Händen. Er brennt schon an einer Ecke.
+  choice "Hier wirst du mehr gebraucht. Und besser bezahlt." "You are needed here. And better paid." cost=0.5
+  good "Sie zündet sich mit dem Brief eine Zigarette an. „Hätt ich eh nicht gemacht“, sagt sie und steckt das Geld ein." "She lights a cigarette with the letter. “Wouldn't have gone anyway,” she says and pockets the money." loyal=22 set_repair=0.6
+  choice "Geh ruhig, wenn du willst." "Go if you like." chance=0.5
+  good "Sie bleibt. Aus Trotz. Gertie macht grundsätzlich nicht, was man ihr erlaubt." "She stays, out of spite. On principle Gertie never does what she is allowed to." loyal=6
+  bad "Sie geht. Zum Abschied sind alle deine Schrauben nachgezogen und alle deine Feuerzeuge weg." "She goes. As a parting gift every bolt is tightened and every lighter is missing." damage=-0.5 leave=1
+
+member otto
+  name "Otto Overtorque"
+  seat mechanic
+  role "Autodidakt mit Restbeständen" role_en "Self-taught, with leftovers"
+  about "Otto hat das Schrauben aus einem Buch gelernt, dem die letzten vierzig Seiten fehlen. Er baut alles ein, was Leistung bringt, und fast alles wieder an, was vorher dran war." about_en "Otto learnt his trade from a book whose last forty pages are missing. He will fit anything that makes power, and refit nearly everything that was there before."
+  quirk "Hinterher bleibt immer eine Schraube übrig." quirk_en "There is always one bolt left over."
+  portrait "A lanky man in his thirties with a mop of ginger hair, round goggles on his forehead, big ears and a proud, clueless smile; blue overalls with every pocket bulging with screws, holding up a single leftover bolt between two fingers like a jewel; a thick, torn repair manual under his arm; behind him a half-assembled engine with parts spread over the floor."
+  from 5
+  wage 0.035
+  does upgrade=0.8 heal=0.04 mishap=0.16 mishapsize=0.07
+  likes pia
+  hates ruth
+  say strike "Eine Schraube übrig. Otto sagt, sie war bestimmt nur Zierde." "Etwas ist abgefallen. Otto sagt, das spart Gewicht."
+  say_en strike "One bolt left over. Purely decorative, says Otto." "Something fell off. Saves weight, says Otto."
+  say leave "Otto kündigt. Beim Zuschlagen fällt die Tür aus dem Rahmen."
+  say_en leave "Otto quits. When he slams the door it falls off its hinges."
+
+chapter otto_1
+  who otto
+  step 1
+  title "Das Schraubenglas" title_en "The Jar of Bolts"
+> Otto stellt ein Gurkenglas auf den Tisch. Es ist voll. „Zweihundertvierzehn“, sagt er stolz. „Alle von deinem Wagen.“
+> Du überlegst, was an deinem Wagen eigentlich noch festgeschraubt ist.
+  choice "Wir suchen, wohin sie gehören." "We find out where they belong." cost=0.15
+  good "Nach drei Tagen sind zweihundertelf wieder drin. Der Wagen klappert nicht mehr. Du hattest vergessen, wie leise er sein kann." "Three days later two hundred and eleven are back in. The car no longer rattles. You had forgotten how quiet it can be." damage=-0.5 loyal=10 set_mishap=0.1
+  choice "Einschmelzen. Das gibt eine Panzerplatte." "Melt them down. That makes an armour plate."
+  good "Es gibt eine Panzerplatte, in der man noch einzelne Gewinde erkennt. Otto signiert sie." "It makes an armour plate in which you can still see the odd thread. Otto signs it." gift_plating=1 loyal=12 mark=plate
+  choice "Wirf das Glas weg, bevor ich nachdenke." "Throw it away before I start thinking."
+  good "Otto wirft es weg. In deinen Motorraum." "Otto throws it away. Into your engine bay." damage=0.2 loyal=-5
+
+chapter otto_2
+  who otto
+  step 2
+  title "Der Übriggebliebene" title_en "The Leftover"
+> Hinter der Werkstatt steht ein Auto, das gestern noch nicht da war. „Aus Resten“, sagt Otto. „Deinen Resten.“ Es hat drei verschiedene Achsen, kein Lenkrad und läuft schon.
+> „Es fährt von allein“, flüstert er. „Meistens geradeaus.“
+  choice "Unter falschem Namen zum nächsten Rennen melden." "Enter it in the next race under a false name." chance=0.5
+  good "Als „Herr Schmidt“ wird es Vierter. Niemand fragt, warum Herr Schmidt nie aussteigt. Das Preisgeld nimmt Otto in einer Mütze entgegen." "As “Mr Smith” it comes fourth. Nobody asks why Mr Smith never gets out. Otto collects the prize money in his cap." money=0.7 loyal=12
+  bad "Herr Schmidt fährt geradeaus. Durch die Boxengasse, durch die Bratwurstbude und durch den Wohnwagen eines Rivalen." "Mr Smith goes straight on. Through the pit lane, through the sausage stand and through a rival's caravan." money=-0.35 grudge=1 loyal=8
+  choice "Zerlegen und die guten Teile einbauen." "Take it apart and fit the good bits."
+  good "Otto weint ein bisschen, aber er sortiert. Ab jetzt weiß er bei jedem Umbau, wo er schon Teile liegen hat." "Otto weeps a little, but he sorts. From now on he knows where the spare parts are whenever you want an upgrade." set_upgrade=0.7 loyal=-4
+
+chapter otto_3
+  who otto
+  step 3
+  needs plate
+  title "Die Seriennummer" title_en "The Serial Number"
+> Ein Sammler hat Ottos Panzerplatte gesehen. In der Schmelze steckt eine Schraube, die es nur einmal gibt: aus dem ersten Leichenwagen von Graves & Sons. Er bietet einen unanständigen Betrag.
+> Otto steht daneben und sieht dich an wie ein Hund, dessen Knochen verkauft werden soll.
+  choice "Verkaufen. Geteilt wird durch zwei." "Sell. We split it down the middle."
+  good "Der Sammler sägt die Platte eigenhändig heraus. Otto kauft sich von seiner Hälfte ein Buch. Diesmal mit den letzten vierzig Seiten." "The collector saws the plate out himself. Otto spends his half on a book. This time with the last forty pages in it." money=1.0 loyal=12 set_mishap=0.05
+  choice "Nicht zu verkaufen. Das ist Kunst." "Not for sale. That is art."
+  good "Niemand hat je etwas von Otto Kunst genannt. Er schraubt ab jetzt nachts weiter, freiwillig, und summt." "Nobody has ever called anything of Otto's art. He now works nights, unpaid, humming." loyal=30 set_heal=0.14
+
+chapter otto_3b
+  who otto
+  step 3
+  title "Die Meisterprüfung" title_en "The Master's Exam"
+> Otto hat sich zur Meisterprüfung angemeldet. Als Gesellenstück muss er einen Motor zerlegen und zusammensetzen. Es darf nichts übrig bleiben. Die Kommission zählt nach.
+> „Kannst du die eine Schraube in der Hand verstecken?“, fragt er. „Es ist ja nur eine.“
+  choice "In der Hand verstecken. Klar." "Hide it in your hand. Sure." chance=0.65
+  good "Es sind vier. Du hast zum Glück zwei Hände und einen Mund. Otto bekommt seine Urkunde und du ein Stück Kuchen, das du leider nicht essen kannst." "There are four of them. Luckily you have two hands and a mouth. Otto gets his certificate, and you a slice of cake that you sadly cannot eat." loyal=22 set_upgrade=0.65 set_mishap=0.08
+  bad "Du musst niesen. Die Kommission sammelt sieben Schrauben vom Boden auf. Otto fällt durch und sagt drei Tage lang nichts." "You have to sneeze. The board picks seven bolts off the floor. Otto fails and says nothing for three days." loyal=-6 rest=2
+  choice "Besteh sie ehrlich. Ich helfe dir lernen." "Pass it honestly. I'll help you revise." cost=0.2
+  good "Er besteht. Mit null Schrauben Rest und einer Träne. Am Abend fällt bei dir der Auspuff ab, aber das war Tradition." "He passes. With no bolts left over and one tear. That evening your exhaust falls off, but that was tradition." loyal=20 set_mishap=0.04
+
+member viola
+  name "Dr. Viola Weld"
+  seat mechanic
+  role "Chirurgin a. D." role_en "Surgeon, retired by court order"
+  about "Dr. Weld hat ihre Zulassung verloren, weil sie zu viel nähte, was noch lief. Autos klagen seltener. Sie operiert nachts, bei Kerzenlicht, und wäscht sich vorher die Hände." about_en "Dr Weld lost her licence for stitching things that were still running. Cars sue less often. She operates at night, by candlelight, and washes her hands first."
+  quirk "Kann keine Bremsflüssigkeit sehen. Wird dann ohnmächtig." quirk_en "Cannot stand the sight of brake fluid. Faints."
+  portrait "An elegant woman in her fifties with silver-black hair pinned up tightly, half-moon spectacles and a surgical mask pulled down under her chin; a spotless white surgeon's coat over a dark teal waistcoat, long rubber gloves, holding a gleaming wrench as if it were a scalpel; cool, precise, superior; behind her a car on an operating table lit by candles."
+  from 4
+  wage 0.065
+  does heal=0.28 repair=0.85 skip=0.2
+  likes ruth
+  hates gertie
+  say strike "Dr. Weld hat Bremsflüssigkeit gesehen. Sie liegt noch." "Die Operation wurde vertagt. Die Ärztin war bewusstlos."
+  say_en strike "Dr Weld saw brake fluid. She is still lying down." "The operation was postponed. The surgeon was unconscious."
+  say leave "Dr. Weld entlässt sich selbst. Auf eigene Gefahr."
+  say_en leave "Dr Weld discharges herself. Against medical advice."
+
+chapter viola_1
+  who viola
+  step 1
+  title "Der Patient" title_en "The Patient"
+> Zwei Uhr nachts. Auf Dr. Welds Werkbank liegt ein Rivale deiner Liga mit einem Zündschlüssel im Oberschenkel. „Er wollte nicht ins Krankenhaus“, sagt sie. „Dort kennen sie ihn.“
+> Sie hält Nadel und Faden bereit und wartet auf dein Nicken.
+  choice "Zunähen. Er soll bezahlen." "Stitch him up. He pays."
+  good "Er bezahlt bar und humpelt davon. Unter Rennfahrern gilt das fast als Freundschaft." "He pays in cash and limps away. Among racing drivers that nearly counts as friendship." money=0.4 grudge=-1 loyal=8
+  choice "Zunähen. Und den Schraubenschlüssel drinlassen." "Stitch him up. And leave the wrench in."
+  good "Dr. Weld zieht eine Augenbraue hoch, dann den Faden straff. Bei jeder Linkskurve wird er jetzt an dich denken." "Dr Weld raises an eyebrow, then pulls the thread tight. He will think of you in every left-hand corner." loyal=-6 set_tip=0.15 mark=wrench
+  choice "Vor die Tür legen. Wir sind keine Klinik." "Put him outside. This is not a clinic."
+  good "Sie näht ihn trotzdem, heimlich. Dich sieht sie eine Woche lang nur über den Mundschutz hinweg an." "She stitches him anyway, in secret. For a week she only looks at you over her mask." loyal=-14
+
+chapter viola_2
+  who viola
+  step 2
+  title "Die Ärztekammer" title_en "The Medical Board"
+> Die Kammer hat geschrieben: Dr. Weld könnte ihre Zulassung zurückbekommen. Sie müsste nur eine Prüfung ablegen und erklären, was sie in den letzten sechs Jahren getan hat.
+> „Was habe ich in den letzten sechs Jahren getan?“, fragt sie dich.
+  choice "Die Wahrheit. Du hast Leben gerettet. Mit Rädern." "The truth. You saved lives. With wheels." chance=0.5
+  good "Die Kommission lacht so lange, bis sie ihr den Stempel gibt. Dr. Weld ist wieder Dr. Weld und operiert deinen Wagen jetzt mit Diplom." "The board laughs for so long that it stamps the form. Dr Weld is Dr Weld again and now operates on your car with a diploma." loyal=20 set_skip=0.05 mark=licence
+  bad "Die Kommission lacht nicht. Dr. Weld kommt drei Tage zu spät zurück und spricht nur noch Latein." "The board does not laugh. Dr Weld returns three days late and speaks only Latin." loyal=-4 rest=3
+  choice "Wir drucken dir eine Zulassung." "We'll print you a licence." cost=0.2
+  good "Der Stempel zeigt einen Adler mit drei Flügeln. In dieser Branche schaut keiner so genau hin." "The stamp shows an eagle with three wings. Nobody in this business looks that closely." loyal=12
+
+chapter viola_3
+  who viola
+  step 3
+  needs licence
+  title "Eine richtige Klinik" title_en "A Proper Clinic"
+> Die Stadt bietet Dr. Weld die Leitung der Unfallklinik an. „Achtzig Prozent der Patienten“, sagt sie, „sind von dir.“
+> Sie hat den Kittel schon an. Er steht ihr gut.
+  choice "Nimm die Stelle. Und halt mir ein Bett frei." "Take the job. And keep a bed free for me."
+  good "Sie geht. Seitdem kommt jeden Monat ein Karton mit Verbandszeug, Lachgas und einer Karte: Gute Besserung im Voraus." "She goes. Ever since, a box arrives every month with bandages, nitrous oxide and a card: Get well in advance." gift_nitro=3 money=0.8 damage=-1 leave=1
+  choice "Bleib. Hier sind die Fälle interessanter." "Stay. The cases are more interesting here." cost=0.4
+  good "Sie sieht aus dem Fenster auf den Schrottplatz, dann auf deinen Wagen. „Das stimmt leider“, sagt sie und zieht die Handschuhe an." "She looks out at the scrap yard, then at your car. “Sadly, that is true,” she says and pulls on her gloves." loyal=28 set_heal=0.4
+
+chapter viola_3b
+  who viola
+  step 3
+  title "Der Kunstfehler" title_en "Malpractice"
+> Ein Anwalt vertritt drei Männer, denen Dr. Weld früher etwas eingenäht hat. Einer piept. Er verlangt Schadenersatz von ihr oder von dir, das sei ihm gleich.
+  choice "Den Anwalt bezahlen." "Pay the lawyer." cost=0.6
+  good "Der Anwalt geht. Dr. Weld überreicht dir schweigend eine Uhr. Sie piept." "The lawyer leaves. Without a word Dr Weld hands you a watch. It beeps." loyal=24 set_skip=0.08
+  choice "Den Anwalt eine Runde mitnehmen." "Take the lawyer for a lap." chance=0.6
+  good "Nach der ersten Kurve lässt er die Klage fallen, nach der zweiten das Mittagessen." "After the first corner he drops the lawsuit, after the second his lunch." loyal=18
+  bad "Er übersteht es gut. Zu gut. Jetzt will er jedes Wochenende mitfahren und verklagt dich, wenn nicht." "He copes well. Too well. Now he wants a ride every weekend and will sue you otherwise." loyal=8 money=-0.5
+
+# ------------------------------------------------------------------------------------------------ informers
+
+member walt
+  name "Whispering Walt"
+  seat informer
+  role "Organist und Mitwisser" role_en "Organist and confidant"
+  about "Walt spielt auf jeder Beerdigung der Stadt. Trauernde reden, und die Orgelempore hat eine ausgezeichnete Akustik. Was Walt nicht weiß, ist noch nicht gestorben." about_en "Walt plays at every funeral in town. Mourners talk, and the organ loft has excellent acoustics. What Walt does not know has not died yet."
+  quirk "Flüstert in beide Richtungen." quirk_en "Whispers in both directions."
+  portrait "A thin, stooped man in his sixties with long white hair, hollow cheeks and very pale blue eyes; a worn black tailcoat with a high collar, one long finger laid across his lips; leaning towards the viewer as if about to share a secret; behind him the tall pipes of a church organ in candlelight."
+  from 5
+  wage 0.04
+  does sabotage=0.6 tip=0.22 leak=0.12
+  likes perpetua
+  hates pia
+  say strike "Walt hat geflüstert. Leider über dich." "Ein Rivale weiß Dinge über dich. Walt spielt auffällig laut Orgel."
+  say_en strike "Walt whispered. About you, unfortunately." "A rival knows things about you. Walt is playing the organ rather loudly."
+  say leave "Walt geht leise. Am nächsten Tag wissen es alle."
+  say_en leave "Walt leaves quietly. The next day everybody knows."
+
+chapter walt_1
+  who walt
+  step 1
+  title "Das falsche Register" title_en "The Wrong Stop"
+> Walt beugt sich zu dir. „Ein Rivale fährt nächste Woche ohne Lebensversicherung“, haucht er. „Seine Frau weiß es nicht. Er zahlt gut, damit das so bleibt.“
+> „Woher weißt du das?“ – „Ich habe auf der Beerdigung seines Versicherungsvertreters gespielt.“
+  choice "Schweigegeld nehmen." "Take the hush money."
+  good "Es kommt in einem schwarzen Umschlag. Walt nimmt sich zehn Prozent und ein Stück vom Streuselkuchen." "It arrives in a black envelope. Walt takes ten per cent and a slice of crumble cake." money=0.5 loyal=8 mark=hush
+  choice "Es der Frau erzählen." "Tell the wife."
+  good "Sie hört sich alles an, bedankt sich und kauft eine Bratpfanne. Der Rivale startet das nächste Mal mit Helm schon beim Frühstück." "She listens, thanks you and buys a frying pan. From then on the rival wears his helmet at breakfast." grudge=1 loyal=4 set_tip=0.3
+  choice "Behalt es für dich, Walt." "Keep it to yourself, Walt."
+  good "Walt versucht es. Man sieht richtig, wie es ihm wehtut." "Walt tries. You can see how much it hurts him." loyal=-8 set_leak=0.08
+
+chapter walt_2
+  who walt
+  step 2
+  title "Doppelte Buchführung" title_en "Double Entry"
+> Du findest Walts Notenheft. Zwischen den Chorälen stehen Preise. Drei Seiten sind über dich: Reifendruck, Lieblingskurve, was du nachts im Schlaf sagst.
+> Walt wird sehr blass. „Es war ein schlechter Monat“, flüstert er. „Niemand ist gestorben.“
+  choice "Dann verkauf ihnen ab jetzt falsche Seiten." "Then sell them false pages from now on." chance=0.6
+  good "Walt komponiert Lügen in vier Stimmen. Deine Rivalen warten an der falschen Kurve und wundern sich." "Walt composes lies in four parts. Your rivals wait at the wrong corner and wonder." loyal=16 set_tip=0.4 set_leak=0.03
+  bad "Walt lügt leider hörbar in Moll. Die Käufer kommen vorbei und wollen ihr Geld zurück. Von dir." "Unfortunately Walt lies audibly in a minor key. The buyers drop by and want their money back. From you." money=-0.4 grudge=1
+  choice "Die Seiten rausreißen und ihm mehr bezahlen." "Tear out the pages and pay him more." cost=0.3
+  good "Er isst die Seiten auf, vor deinen Augen, mit Würde. Danach flüstert er nur noch für dich." "He eats the pages before your eyes, with dignity. After that he whispers for you alone." loyal=18 set_leak=0.02
+
+chapter walt_3
+  who walt
+  step 3
+  needs hush
+  title "Der schwarze Umschlag" title_en "The Black Envelope"
+> Diesmal ist der Umschlag für dich. Darin ein Foto: du, der Rivale, das Schweigegeld. Auf der Rückseite eine Summe und das Wort „bitte“.
+> Walt räuspert sich. „Ich kenne die Handschrift“, flüstert er. „Es ist meine Schwester.“
+  choice "Bezahlen. Familie ist Familie." "Pay up. Family is family." cost=0.6
+  good "Die Schwester schickt eine Quittung und eine Einladung zum Kaffee. Walt weint in F-Dur. Für dich hört er ab jetzt auch in der Kirche der anderen Straßenseite mit." "The sister sends a receipt and an invitation for coffee. Walt weeps in F major. From now on he also listens in at the church across the road for you." loyal=26 set_tip=0.45
+  choice "Ihr auf der Orgel antworten." "Answer her on the organ." chance=0.55
+  good "Zur nächsten Trauerfeier spielt Walt das Lieblingslied ihres ersten Mannes. Es ist der, den sie für vermisst erklärt hat. Danach ist Ruhe." "At the next funeral Walt plays her first husband's favourite song. The one she reported missing. After that, peace." loyal=18 money=0.4
+  bad "Sie singt mit. Drei Strophen, laut, mit deinem Namen darin." "She sings along. Three verses, loudly, with your name in them." loyal=4 money=-0.5 grudge=2
+
+chapter walt_3b
+  who walt
+  step 3
+  title "Sein eigenes Requiem" title_en "His Own Requiem"
+> Walt hat Husten. Einen, bei dem die Leute im Café aufhören zu reden. Er möchte sein Requiem selbst einspielen, vorher, damit es ordentlich wird. Dafür braucht er die große Orgel. Und Schweigen.
+  choice "Die Orgel mieten." "Rent the organ." cost=0.4
+  good "Es dauert vierzig Minuten und ist das Schönste, was du je gehört hast. Am nächsten Morgen ist der Husten weg. „Schade um das Geld“, flüstert Walt und strahlt." "It lasts forty minutes and is the most beautiful thing you have ever heard. The next morning the cough is gone. “Shame about the money,” whispers Walt, beaming." loyal=28 set_leak=0 set_sabotage=0.4
+  choice "Husten kannst du auch umsonst." "You can cough for free."
+  good "Walt nickt. Er spielt auf der Trauerfeier eines Fremden zu Ende, klappt die Orgel zu und sagt zum ersten Mal in seinem Leben etwas laut. Dann geht er." "Walt nods. He finishes at a stranger's funeral, closes the lid and for the first time in his life says something out loud. Then he goes." leave=1 grudge=1
+
+member pia
+  name "Pigeon Pia"
+  seat informer
+  role "Taubenpost und Wetten" role_en "Pigeon post and wagers"
+  about "Pia hält vierundsechzig Brieftauben auf dem Dach des Wettbüros. Sie weiß die Ergebnisse, bevor der Buchmacher den Stift angesetzt hat, und Graves schickt ihr die Aufträge zuerst." about_en "Pia keeps sixty-four carrier pigeons on the roof of the betting shop. She knows the results before the bookmaker has lifted his pen, and Graves sends her his jobs first."
+  quirk "Ihre Tauben mögen alles, was glänzt. Auch Münzen." quirk_en "Her pigeons like shiny things. Including coins."
+  portrait "A small, bird-like woman in her forties with wild lilac-grey hair with feathers caught in it and quick, bright eyes; a long patched purple-grey coat covered in pockets with rolled-up messages, two grey pigeons on her shoulders and one on her hand; sly and friendly; behind her a rooftop with pigeon lofts at dusk."
+  from 5
+  wage 0.045
+  does offer=1 prize=0.06 loss=0.1 losssize=0.03
+  likes otto
+  hates walt
+  say strike "Die Tauben waren an der Kasse. Es fehlt Kleingeld und ein Knopf." "Eine Taube hat sich auszahlen lassen."
+  say_en strike "The pigeons were at the till. Some change is missing, and a button." "One of the pigeons has cashed out."
+  say leave "Pia pfeift. Vierundsechzig Tauben und sie sind weg. Dein Dach bleibt weiß."
+  say_en leave "Pia whistles. Sixty-four pigeons and she are gone. Your roof stays white."
+
+chapter pia_1
+  who pia
+  step 1
+  title "Nummer siebzehn" title_en "Number Seventeen"
+> Eine Taube ist nicht zurückgekommen: Nummer siebzehn, Pias Beste. Sie trug eine Quote, die dich reich gemacht hätte. Jetzt sitzt sie auf der Stange im Wohnwagen eines Rivalen und frisst dessen Brot.
+  choice "Zurückkaufen." "Buy her back." cost=0.15
+  good "Nummer siebzehn kehrt heim, dicker und mit neuen Manieren. Pia erzählt ihr jeden Abend von dir." "Number seventeen comes home, fatter and with new manners. Pia tells her about you every evening." loyal=16 mark=seventeen
+  choice "Nachts einsteigen und sie holen." "Break in at night and fetch her." chance=0.6
+  good "Du kommst mit der Taube heraus, mit der Quote und mit einem halben Brot. Der Rivale vermisst nur das Brot." "You come out with the pigeon, the odds and half a loaf. The rival only misses the loaf." loyal=20 money=0.4 mark=seventeen
+  bad "Die Taube gurrt. Der Rivale wacht auf. Du kommst mit einer Feder heraus und ohne Hosenbein." "The pigeon coos. The rival wakes up. You come out with a feather and minus a trouser leg." loyal=8 grudge=1
+  choice "Es ist eine Taube, Pia." "It's a pigeon, Pia."
+  good "Pia sieht dich lange an. Dreiundsechzig Tauben auch." "Pia looks at you for a long time. So do sixty-three pigeons." loyal=-15
+
+chapter pia_2
+  who pia
+  step 2
+  title "Todsichere Sache" title_en "A Dead Certainty"
+> „Morgen verliert der Favorit“, sagt Pia. „Meine Tauben haben gesehen, wie er seine eigenen Reifen gefüttert hat.“ Sie hält dir einen Wettschein hin. „Alles oder nichts. Nichts gibt es auch als halbes.“
+  choice "Alles setzen." "Bet it all." cost=0.5 chance=0.5
+  good "Der Favorit fährt gegen die einzige Wand auf der Strecke. Pia kauft Körner, viele Körner." "The favourite hits the only wall on the track. Pia buys birdseed, a lot of birdseed." money=1.4 loyal=10
+  bad "Der Favorit gewinnt auf drei Reifen. Die Tauben gucken in eine andere Richtung." "The favourite wins on three tyres. The pigeons look the other way." loyal=2
+  choice "Ich wette nicht. Ich fahre." "I don't bet. I drive."
+  good "„Wie du meinst“, sagt Pia und schreibt deinen Namen auf einen Schein. Seitdem setzt sie nur noch auf dich, und das spricht sich herum." "“Suit yourself,” says Pia and writes your name on a slip. Since then she only bets on you, and word gets around." loyal=8 set_prize=0.1
+
+chapter pia_3
+  who pia
+  step 3
+  needs seventeen
+  title "Post von oben" title_en "Mail from Above"
+> Nummer siebzehn landet auf deiner Haube. Am Bein ein Zettel in Graves' Handschrift, nicht für dich bestimmt: Maße. Deine Maße. Und ein Datum.
+> „Sie fängt jetzt auch seine Post ab“, sagt Pia. „Aus Dankbarkeit, glaube ich.“
+  choice "Zurückschicken, mit einem anderen Datum." "Send it back with a different date."
+  good "Dreißig Jahre später klingt doch viel besser. Graves lässt ausrichten, er habe Zeit. Und er zahlt für schnelle Boten." "Thirty years later sounds much better. Graves lets you know he has time. And he pays for fast messengers." loyal=18 money=0.8 set_prize=0.14
+  choice "Behalten. Mal sehen, was er noch schreibt." "Keep it. Let's see what else he writes."
+  good "Er schreibt viel. Vor allem, wer als Nächstes dran ist. Das sagt dir, um wen du dich auf der Strecke nicht mehr kümmern musst." "He writes a lot. Mostly about who is next. That tells you whom you need not worry about on the track." loyal=14 set_tip=0.35
+
+chapter pia_3b
+  who pia
+  step 3
+  title "Das Dach" title_en "The Roof"
+> Das Wettbüro wird abgerissen. Vierundsechzig Tauben brauchen bis Freitag ein neues Dach. Pia sieht zu deiner Werkstatt hoch. Es ist ein sehr schönes Dach.
+  choice "Sie dürfen einziehen." "They may move in."
+  good "Seitdem ist es morgens sehr laut und alles sehr weiß. Aber jede Nachricht der Stadt kommt zuerst bei dir an." "Since then mornings are very loud and everything is very white. But all the news in town reaches you first." loyal=26 set_prize=0.12 set_loss=0.16
+  choice "Tauben gibt es auch in Dosen." "Pigeons also come in tins."
+  good "Es war ein Scherz. Pia versteht keinen Spaß bei Dosen. Sie geht, und die Tauben zielen im Abflug sehr genau." "It was a joke. Pia has no sense of humour about tins. She goes, and the pigeons take careful aim on departure." leave=1 damage=0.1
+
+member perpetua
+  name "Sister Perpetua"
+  seat informer
+  role "Beichtschwester der Boxengasse" role_en "Confessor of the pit lane"
+  about "Schwester Perpetua nimmt den Fahrern vor dem Start die Beichte ab. Es dauert immer länger als das Rennen. Das Beichtgeheimnis legt sie sehr, sehr großzügig aus." about_en "Sister Perpetua hears the drivers' confessions before the start. It always takes longer than the race. She interprets the seal of confession very, very generously."
+  quirk "Spendet von deinem Preisgeld. Reichlich." quirk_en "Donates from your prize money. Generously."
+  portrait "A round-faced nun in her fifties in a black habit with a white wimple and an old leather racing helmet with goggles worn over the veil; an innocent smile that does not reach her knowing eyes; a long string of rosary beads made of ball bearings in her hands; behind her the red light of a confessional booth and a stack of racing tyres."
+  from 4
+  wage 0.03
+  does calm=0.5 tip=0.25 tithe=0.06
+  likes walt
+  hates val
+  say strike "Die Waisen danken dir. Schwester Perpetua hat in deinem Namen gegeben." "Ein Teil des Preisgelds ist im Himmel. Quittung gibt es keine."
+  say_en strike "The orphans thank you. Sister Perpetua gave in your name." "Part of the prize money is in heaven. There is no receipt."
+  say leave "Schwester Perpetua verlässt dich. Sie betet für dich. Es klingt wie eine Drohung."
+  say_en leave "Sister Perpetua leaves you. She will pray for you. It sounds like a threat."
+
+chapter perpetua_1
+  who perpetua
+  step 1
+  title "Eine kleine Beichte" title_en "A Small Confession"
+> „Jemand hat mir etwas gestanden“, sagt Schwester Perpetua. „Er hat deine Bremsleitung angesägt. Er bereut es sehr. Ich habe ihm zwanzig Vaterunser gegeben.“
+> Sie lächelt. „Dir sage ich es nur, weil du sonst stirbst.“
+  choice "Ihm vergeben. Laut, vor allen." "Forgive him. Loudly, before everybody."
+  good "Er heult vor der ganzen Boxengasse. So viel Peinlichkeit übersteht keine Fehde." "He bawls in front of the entire pit lane. No feud survives that much embarrassment." grudge=-2 loyal=16 mark=forgive
+  choice "Ihm die Säge zurückgeben. In den Kühler." "Return the saw. Into his radiator."
+  good "Schwester Perpetua schaut weg und zählt die Rosenkranzperlen. Sie zählt sehr langsam, bis du fertig bist." "Sister Perpetua looks away and counts her beads. She counts very slowly, until you are done." grudge=1 loyal=-4 set_tip=0.35
+  choice "Und wer war es?" "And who was it?" chance=0.4
+  good "Sie sagt nichts. Aber sie geht beim nächsten Rennen genau vor einem Wagen auf die Knie." "She says nothing. But at the next race she kneels right in front of one car." loyal=4 set_tip=0.3
+  bad "„Das Beichtgeheimnis“, sagt sie, plötzlich sehr streng. Sie streicht dir den Nachtisch." "“The seal of confession,” she says, suddenly very stern. You get no dessert." loyal=-8
+
+chapter perpetua_2
+  who perpetua
+  step 2
+  title "Das Dach der Kapelle" title_en "The Chapel Roof"
+> Die Kapelle hat ein Loch im Dach. Es hat die Form einer Rakete. Die Rakete war von dir.
+> „Der Herr sieht alles“, sagt Schwester Perpetua. „Seit Dienstag auch bei Regen.“
+  choice "Das Dach bezahlen." "Pay for the roof." cost=0.4
+  good "Auf dem neuen Dach steht dein Name, klein, neben dem Blitzableiter. Du fühlst dich seltsam sicher." "The new roof bears your name, small, next to the lightning rod. You feel strangely safe." loyal=20 set_heal=0.06
+  choice "Eine Rakete ist auch eine Art Glocke." "A rocket is also a kind of bell."
+  good "Sie lacht nicht. Aber in der Predigt am Sonntag kommt der Satz vor, und die Kollekte ist die beste seit Jahren." "She does not laugh. But on Sunday the line turns up in the sermon, and the collection is the best in years." loyal=-3 money=0.2
+
+chapter perpetua_3
+  who perpetua
+  step 3
+  needs forgive
+  title "Die Bekehrung" title_en "The Conversion"
+> Der Mann mit der Säge ist wieder da. Er hat sich taufen lassen, in einem Kühlwassertank. Jetzt möchte er Buße tun. An deinem Wagen.
+> „Gib ihm etwas Schweres“, rät Schwester Perpetua. „Sühne geht über den Rücken.“
+  choice "Er darf jeden Abend den Wagen flicken." "He may patch the car every evening."
+  good "Er kommt jeden Abend, singt beim Hämmern und nimmt keinen Lohn. Eine Bremsleitung fasst er nie wieder an." "He comes every evening, sings while hammering and takes no pay. He never touches a brake line again." loyal=18 set_heal=0.12
+  choice "Er soll seine Freunde bekehren." "Let him convert his friends."
+  good "Er bekehrt sie sehr gründlich, mit Handschlag. Niemand in der Liga hat noch einen offenen Streit mit dir." "He converts them thoroughly, with a handshake. Nobody in the league has a quarrel with you any more." grudge=-9 loyal=14 set_calm=1
+
+chapter perpetua_3b
+  who perpetua
+  step 3
+  title "Oberin gesucht" title_en "Wanted: Mother Superior"
+> Das Mutterhaus will Schwester Perpetua zur Oberin machen. Es gibt dort Kräutertee, Stille und keine Explosionen. Sie hat schon gepackt, aber nur ihren Helm.
+  choice "Bleib. Die Sünder sind alle hier." "Stay. All the sinners are here."
+  good "„Das ist wahr“, sagt sie und packt wieder aus. Zum Dank für den Hinweis spendet sie nur noch die Hälfte. Von deinem Geld." "“That is true,” she says and unpacks. In thanks for the reminder she now donates only half as much. Of your money." loyal=20 set_tithe=0.03 set_calm=0.7
+  choice "Geh mit Gott. Und mit einer Spende." "Go with God. And with a donation." cost=0.2
+  good "Sie geht. An jedem Renntag läutet nun irgendwo eine Glocke, und alle in der Liga sind für eine Weile nett zu dir." "She goes. Somewhere a bell now rings on every race day, and for a while everyone in the league is nice to you." grudge=-9 leave=1
+
+# ------------------------------------------------------------------------------------------------ fences
+
+member colin
+  name "Crowbar Colin"
+  seat fence
+  role "Import, Export, Einbruch" role_en "Import, export, break-in"
+  about "Colin hat alles, was du suchst, und meistens auch das, was du gestern noch hattest. Er gibt Rabatt für Freunde und hat keine, deshalb ist noch viel davon da." about_en "Colin has everything you are looking for, and usually also what you still owned yesterday. He gives discounts to friends and has none, so there is plenty left."
+  quirk "Die Vorbesitzer schicken manchmal die Polizei." quirk_en "The previous owners sometimes send the police."
+  portrait "A shabby, cheerful man in his forties with a stubbly chin, a broken nose, a gold tooth and a dark green woollen hat; an enormous olive coat held open to show watches, spark plugs and rockets hanging in rows on the lining; a crowbar over his shoulder; behind him a warehouse full of crates at night."
+  from 5
+  wage 0.04
+  does gear=0.75 raid=0.08
+  likes gertie
+  hates stamps
+  say strike "Die Polizei war da. Ein Vorbesitzer hat etwas wiedererkannt." "Beschlagnahmt. Colin sagt, das wäre eh abgelaufen gewesen."
+  say_en strike "The police dropped by. A previous owner recognised something." "Confiscated. It was past its date anyway, says Colin."
+  say leave "Colin ist weg. Dein Werkzeug, deine Uhr und die Türklinke auch."
+  say_en leave "Colin is gone. So are your tools, your watch and the door handle."
+
+chapter colin_1
+  who colin
+  step 1
+  title "Vom Laster gefallen" title_en "Fell off a Lorry"
+> Colin hat einen Laster dabei. „Fiel von einem Laster“, erklärt er. Der ganze Laster. Auf der Plane steht „Graves & Sons, Lieferung eilig“.
+> Es klopft von innen.
+  choice "Aufmachen." "Open it." chance=0.55
+  good "Drinnen sitzt ein sehr erleichterter Fahrer auf einem Stapel Raketen. Er tauscht sie gern gegen eine Mitfahrgelegenheit nach Hause." "Inside, a very relieved driver sits on a stack of rockets. He gladly swaps them for a lift home." gift_rocket=2 gift_mine=2 loyal=14 mark=lorry
+  bad "Drinnen sitzt ein Mitarbeiter von Graves und macht eine Liste. Du bist jetzt drauf." "Inside sits an employee of Graves' making a list. You are on it now." money=-0.35 loyal=4
+  choice "Zurückbringen, mit Schleife." "Take it back, with a ribbon."
+  good "Graves ist gerührt. Er gibt Finderlohn und will nicht wissen, wie man einen Laster findet." "Graves is touched. He pays a finder's fee and does not want to know how one finds a lorry." money=0.35 loyal=-8
+  choice "Den Laster verkaufen, ungeöffnet." "Sell the lorry unopened."
+  good "Der Käufer ist auch ein Freund des Hauses. Er ruft später noch oft an. Colin hat die Nummer gewechselt." "The buyer is a friend of the house, too. He calls often later on. Colin has changed his number." money=0.6 loyal=10 grudge=1
+
+chapter colin_2
+  who colin
+  step 2
+  title "Fingerabdrücke" title_en "Fingerprints"
+> Die Polizei hat Abdrücke auf einer Brechstange gefunden. Sie gehören Colin. Er schwört, dass er an dem Abend bei dir war, zum Kartenspielen. Er schwört es sehr laut, in deine Richtung.
+  choice "Stimmt. Er hat verloren." "That's right. He lost."
+  good "Der Kommissar glaubt kein Wort, aber er schreibt es auf. Colin vergisst so etwas nicht. Er vergisst sonst alles." "The inspector believes none of it, but he writes it down. Colin does not forget such things. He forgets everything else." loyal=24 set_gear=0.65
+  choice "Welche Karten?" "What cards?"
+  good "Colin kommt nach zwei Tagen frei, denn jemand hat die Brechstange gestohlen. Er grüßt dich seitdem sehr förmlich." "Colin is out after two days, because somebody stole the crowbar. He has greeted you very formally ever since." loyal=-18 rest=2
+
+chapter colin_3
+  who colin
+  step 3
+  needs lorry
+  title "Der Beifahrer" title_en "The Passenger"
+> Der Fahrer aus dem Laster hat Colin geschrieben. Er fährt jetzt die Nachttour von Graves & Sons und lässt die Tür ab und zu offen. „Aus Freundschaft“, liest Colin vor. Er muss den Satz zweimal lesen.
+  choice "Regelmäßig ein bisschen." "A little, regularly."
+  good "Jede Nacht fällt nun etwas vom Laster. Nie viel, immer in Zeitung gewickelt." "Something falls off that lorry every night now. Never much, always wrapped in newspaper." loyal=18 set_gift_mine=0.35 set_gift_rocket=0.25
+  choice "Einmal richtig." "Once, properly." chance=0.55
+  good "Ihr braucht drei Autos und eine Sackkarre. Der Fahrer bekommt eine Beule zum Vorzeigen und einen Anteil." "It takes three cars and a hand truck. The driver gets a bump to show around, and a share." money=0.6 gift_rocket=3 gift_nitro=3 gift_spikes=2 loyal=10
+  bad "Der Laster ist voller Trauergäste. Ihr singt aus Höflichkeit zwei Lieder mit und gebt etwas in die Kasse." "The lorry is full of mourners. Out of politeness you sing along to two hymns and put something in the box." money=-0.2 loyal=4
+
+chapter colin_3b
+  who colin
+  step 3
+  title "Ehrlich werden" title_en "Going Straight"
+> Colin hat eine Frau kennengelernt. Sie ist Polizistin. „Ich will ehrlich werden“, sagt er und legt dir deinen eigenen Geldbeutel auf den Tisch. „Also ab jetzt.“
+  choice "Dann eröffne einen Laden. Ich geb dir was dazu." "Then open a shop. I'll chip in." cost=0.5
+  good "„Colins Gebrauchtes“ hat Quittungen, Öffnungszeiten und dreimal so viel Auswahl wie vorher. Die Polizei bekommt zehn Prozent. Rabatt." "“Colin's Second Hand” has receipts, opening hours and three times the choice it had before. The police get ten per cent. Off." loyal=26 set_raid=0 set_gear=0.65
+  choice "Ehrlich? In dieser Stadt?" "Straight? In this town?"
+  good "Colin denkt nach. Dann nickt er und nimmt deinen Geldbeutel wieder mit." "Colin thinks about it. Then he nods and takes your wallet back." money=-0.15 loyal=6
+
+member fizz
+  name "Professor Fizzwick"
+  seat fence
+  role "Chemielehrer, beurlaubt" role_en "Chemistry teacher, suspended"
+  about "Professor Fizzwick hat dreißig Jahre lang Chemie unterrichtet, bis die Schule kein Dach mehr hatte. Er mischt Lachgas, Minen und Hustensaft in denselben Töpfen und beschriftet sie später." about_en "Professor Fizzwick taught chemistry for thirty years, until the school had no roof. He brews nitrous, mines and cough syrup in the same pots and labels them later."
+  quirk "Manche Mischungen warten nicht bis zum Rennen." quirk_en "Some mixtures will not wait for the race."
+  portrait "An eccentric man in his late sixties with a burst of singed white hair, one missing eyebrow, soot-ringed eyes and a crooked bow tie; a cream laboratory coat with burn holes, holding up a round flask of glowing green liquid with delight; behind him a blackboard full of chalk formulas and a classroom without a roof, stars above it."
+  from 5
+  wage 0.05
+  does gift_nitro=0.45 gift_mine=0.3 mishap=0.06 mishapsize=0.16
+  likes bart
+  hates colin
+  say strike "Es hat gepufft. Professor Fizzwick notiert die Uhrzeit." "Ein Experiment ist gelungen. Leider in deinem Kofferraum."
+  say_en strike "It went pop. Professor Fizzwick notes the time." "An experiment succeeded. In your boot, unfortunately."
+  say leave "Professor Fizzwick kündigt schriftlich, mit Fußnoten. Der Brief raucht."
+  say_en leave "Professor Fizzwick resigns in writing, with footnotes. The letter is smoking."
+
+chapter fizz_1
+  who fizz
+  step 1
+  title "Versuch Nummer vier" title_en "Experiment Number Four"
+> Auf dem Tisch steht ein Kolben mit etwas Grünem. Es atmet. „Ein Treibstoff“, sagt der Professor, „oder eine Suppe. Ich habe die Zettel vertauscht.“
+> Er schaut dich an, dann deinen Tank, dann deinen Mund.
+  choice "In den Tank." "Into the tank." chance=0.6
+  good "Es war der Treibstoff. Der Wagen macht ein Geräusch wie eine Oper und verbraucht nichts als Straße." "It was the fuel. The car makes a noise like an opera and consumes nothing but road." gift_nitro=3 loyal=14 mark=green
+  bad "Es war die Suppe. Der Motor riecht vierzehn Tage nach Lauch." "It was the soup. The engine smells of leek for a fortnight." damage=0.25 loyal=6
+  choice "In den Mund." "Into the mouth." chance=0.5
+  good "Es war die Suppe. Sehr gute Suppe. Der Professor ist zu Tränen gerührt, seit 1987 hat niemand mehr probiert." "It was the soup. Very good soup. The professor is moved to tears; nobody has tasted anything since 1987." loyal=24
+  bad "Es war der Treibstoff. Du bist an diesem Tag sehr, sehr schnell zu Fuß." "It was the fuel. You are very, very fast on foot that day." loyal=14 money=-0.15
+  choice "In den Ausguss." "Down the drain."
+  good "Der Ausguss ist jetzt eine Etage tiefer. Der Professor macht eine Notiz über dich." "The drain is one floor further down now. The professor makes a note about you." loyal=-10 money=-0.1
+
+chapter fizz_2
+  who fizz
+  step 2
+  title "Elternabend" title_en "Parents' Evening"
+> Drei frühere Schüler stehen vor der Werkstatt. Sie haben zusammen neun Finger an den linken Händen und möchten sich bedanken. Bei ihm hätten sie fürs Leben gelernt.
+> Sie bauen heute Tunnel. Oder Tresore auf. Das bleibt offen.
+  choice "Einstellen, alle drei." "Hire them, all three." cost=0.25
+  good "Der Professor hat wieder eine Klasse. Es wird mehr gemischt, sauberer beschriftet und öfter gelüftet." "The professor has a class again. More is brewed, labels are neater and windows are opened." loyal=20 set_gift_nitro=0.6 set_gift_mine=0.45
+  choice "Ein Klassenfoto und tschüss." "A class photo and goodbye."
+  good "Das Foto wird sehr hell. Es hängt jetzt über der Werkbank, dort, wo früher die Wand war." "The photo comes out very bright. It now hangs above the bench, where the wall used to be." loyal=8
+
+chapter fizz_3
+  who fizz
+  step 3
+  needs green
+  title "Das Rezept" title_en "The Recipe"
+> Ein Ölkonzern hat vom grünen Treibstoff gehört. Ein Herr im Anzug schiebt einen Scheck über den Tisch und möchte, dass das Rezept verschwindet. Der Professor hat es auf einen Einkaufszettel geschrieben. Zwischen Milch und Eier.
+  choice "Verkaufen. Und den falschen Zettel geben." "Sell. And hand over the wrong list." chance=0.7
+  good "Der Konzern besitzt nun die Rechte an Milch, Eiern und Toilettenpapier. Der Scheck ist gedeckt." "The company now owns the rights to milk, eggs and toilet paper. The cheque clears." money=1.3 loyal=16
+  bad "Sie probieren es aus. Es ist die Suppe. Sie wollen das Geld zurück und mehr Suppe." "They try it out. It is the soup. They want their money back, and more soup." loyal=8 money=-0.2
+  choice "Behalten. Das trinkt nur unser Wagen." "Keep it. Only our car drinks that."
+  good "Der Professor braut jetzt jede Nacht. Der Herr im Anzug wird beim Hinausgehen leicht grün." "The professor now brews every night. The gentleman in the suit leaves slightly green." loyal=26 set_gift_nitro=1
+
+chapter fizz_3b
+  who fizz
+  step 3
+  title "Der Nobelpreis" title_en "The Nobel Prize"
+> Ein Brief aus Stockholm. Der Professor ist eingeladen, allerdings nur zum Zuschauen. Er hat trotzdem eine Rede geschrieben und eine kleine Vorführung vorbereitet. In einem Koffer. Der Koffer tickt.
+  choice "Die Reise bezahlen, den Koffer behalten." "Pay for the trip, keep the case." cost=0.3
+  good "Er kommt glücklich zurück, mit einem Hotelhandtuch und einer Urkunde als bester Zuhörer. Der Koffer macht dir inzwischen viel Freude." "He returns happy, with a hotel towel and a certificate for best listener. The case has given you much joy in the meantime." loyal=22 gift_mine=4 gift_rocket=2 set_mishap=0.03
+  choice "Lass ihn fahren. Mit Koffer." "Let him go. With the case."
+  good "Die Vorführung ist kurz. Der Professor hat jetzt Einreiseverbot in Schweden und drei Angebote vom Militär. Er nimmt das mit dem besten Dach." "The demonstration is brief. The professor is now banned from Sweden and has three offers from the military. He takes the one with the best roof." money=0.6 leave=1
+
+member stamps
+  name "Stamps McForge"
+  seat fence
+  role "Urkunden, Stempel, neue Leben" role_en "Papers, stamps, new lives"
+  about "Stamps fälscht alles, was Papier ist: Startgenehmigungen, Schuldscheine, Totenscheine. Graves schätzt seine Handschrift und fragt nie, wessen es ist." about_en "Stamps forges anything made of paper: race permits, promissory notes, death certificates. Graves admires his handwriting and never asks whose it is."
+  quirk "Zahlt manchmal versehentlich mit eigener Ware." quirk_en "Sometimes pays with his own goods by mistake."
+  portrait "A neat, slender man in his fifties with slicked-back dark hair, a thin moustache and a watchmaker's magnifier over one eye; a plum-coloured velvet jacket with ink-stained cuffs, a large rubber stamp raised in one hand and a sheet of parchment in the other; vain and delicate; behind him a wall of blank certificates hanging to dry."
+  from 4
+  wage 0.05
+  does fee=0 loan=0.4 loss=0.08 losssize=0.07
+  likes viola
+  hates colin
+  say strike "Ein Teil deines Geldes war von Stamps. Sehr schön gemacht, sagt die Bank." "Die Scheine hatten alle dieselbe Nummer. Künstlerpech."
+  say_en strike "Some of your money was made by Stamps. Beautiful work, says the bank." "All the notes had the same number. An artist's bad luck."
+  say leave "Stamps verschwindet. Laut Ausweis hat es ihn nie gegeben."
+  say_en leave "Stamps vanishes. According to his papers he never existed."
+
+chapter stamps_1
+  who stamps
+  step 1
+  title "Offiziell tot" title_en "Officially Dead"
+> „Ich habe dir einen Totenschein gemacht“, sagt Stamps. „Gratis. Als Arbeitsprobe.“ Er ist wunderschön: Wasserzeichen, Siegel, Ursache „Leben“.
+> „Tote zahlen keine Steuern“, ergänzt er. „Aber sie bekommen auch kein Preisgeld, wenn man sich zu dumm anstellt.“
+  choice "Einreichen." "File it." chance=0.6
+  good "Das Finanzamt kondoliert und erstattet. Der Kranz ist aus Plastik, aber es zählt die Geste." "The tax office sends condolences and a refund. The wreath is plastic, but it is the thought that counts." money=0.7 loyal=14 mark=dead
+  bad "Das Amt glaubt es. Sehr. Du brauchst eine Woche und viel Geld, um wieder zu leben." "The office believes it. Thoroughly. It takes a week and a lot of money to be alive again." money=-0.4 loyal=6 mark=dead
+  choice "Aufhängen. So etwas Schönes gibt man nicht weg." "Hang it up. One does not give such beauty away."
+  good "Er hängt jetzt gerahmt über dem Bett. Stamps kommt manchmal vorbei und schaut ihn an." "It now hangs framed above the bed. Sometimes Stamps drops by to look at it." loyal=20
+  choice "Stamps, das ist makaber." "Stamps, that is macabre."
+  good "„Makaber“, wiederholt er und notiert das Wort. Er kann es noch für etwas gebrauchen." "“Macabre,” he repeats and writes the word down. He will find a use for it." loyal=-6
+
+chapter stamps_2
+  who stamps
+  step 2
+  title "Der Schuldschein" title_en "The Promissory Note"
+> Der Kredithai hat einen Schuldschein verloren. Stamps hat ihn gefunden, sagt er, und zufällig zweimal. Auf dem einen steht dein Name, auf dem anderen der eines Rivalen.
+  choice "Den mit dem Rivalen zurückgeben." "Return the one with the rival's name." chance=0.6
+  good "Der Hai besucht nun jemand anderen. Der Rivale versteht die Welt nicht mehr und verkauft seine Winterreifen." "The shark now visits somebody else. The rival no longer understands the world and sells his winter tyres." money=0.6 loyal=14 set_loan=0.2
+  bad "Der Hai hält beide Scheine nebeneinander gegen das Licht. Dann hält er Stamps gegen das Licht." "The shark holds both notes up to the light, side by side. Then he holds Stamps up to the light." money=-0.4 rest=2 loyal=-4
+  choice "Beide verbrennen. Mit dem Hai spaßt man nicht." "Burn them both. You don't joke with the shark."
+  good "Der Hai weiß nun nicht mehr, wer ihm etwas schuldet, und ist zu allen vorsichtig freundlich." "The shark no longer knows who owes him, and is cautiously friendly to everyone." loyal=6 set_loan=0.3
+
+chapter stamps_3
+  who stamps
+  step 3
+  needs dead
+  title "Auferstehung" title_en "Resurrection"
+> Zu deiner Beerdigung sind vierzig Leute gekommen. Stamps hatte vergessen, sie abzusagen. Sie sitzen in der Kapelle, es gibt Kuchen, und Graves schaut auf die Uhr.
+  choice "Hingehen und die Rede halten." "Go and give the speech."
+  good "Es wird die beste Beerdigung des Jahres. Man lacht, man weint, zwei Rivalen entschuldigen sich. Graves schickt keine Rechnung, sondern einen Gutschein." "It is the best funeral of the year. People laugh, people cry, two rivals apologise. Instead of a bill Graves sends a voucher." grudge=-9 money=0.4 loyal=20 set_loss=0.03
+  choice "Hinten sitzen und die Geldgeschenke zählen." "Sit at the back and count the condolence money."
+  good "Es kommt mehr zusammen, als du je lebend verdient hast. Beim Kuchen erkennt dich eine Tante, sagt aber nichts. Sie will die Hälfte." "It comes to more than you ever earned alive. Over cake an aunt recognises you but says nothing. She wants half." money=1.0 loyal=10
+
+chapter stamps_3b
+  who stamps
+  step 3
+  title "Das Original" title_en "The Original"
+> Stamps hat zum ersten Mal in seinem Leben etwas Echtes gemacht: ein kleines Bild von deinem Wagen, im Regen. Er weiß nicht, was er damit tun soll. „Es gibt keine Vorlage“, sagt er verstört.
+  choice "Es ausstellen lassen." "Have it exhibited." cost=0.25
+  good "Ein Kritiker nennt es eine gelungene Fälschung. Stamps ist überglücklich und arbeitet seither doppelt so genau." "A critic calls it an accomplished forgery. Stamps is overjoyed and has worked twice as carefully ever since." loyal=26 set_loss=0 set_loan=0.2
+  choice "Mal hundert davon. Alle echt." "Paint a hundred of them. All genuine."
+  good "Nach dem dreißigsten hat er sich an das Gefühl gewöhnt. Ihr verkauft siebzig, die übrigen verkaufen sich an sich selbst." "By the thirtieth he has got used to the feeling. You sell seventy; the rest sell each other." money=0.8 loyal=8
+
+# ------------------------------------------------------------------------------------------------ gunners
+
+member bart
+  name "Blind Bart"
+  seat gunner
+  role "Schütze mit Sehhilfe" role_en "Gunner with visual aid"
+  about "Barts Brille ist so dick, dass man darin die Zukunft sieht. Er schießt nach Gehör, nach Gefühl und manchmal nach hinten. Das Publikum liebt ihn und geht in Deckung." about_en "Bart's glasses are so thick you can see the future in them. He shoots by ear, by instinct and sometimes backwards. The crowd loves him and takes cover."
+  quirk "Trifft auch einmal eine Bratwurstbude." quirk_en "Occasionally hits a sausage stand."
+  portrait "A cheerful, broad man in his sixties with a bushy grey beard and extremely thick round glasses that make his eyes look huge; a mustard-brown work jacket with ammunition belts, a dented old aviator cap, holding a big machine gun the wrong way round while waving at something beside the viewer; behind him a clean, freshly painted, perfectly intact round target, and the bare plaster wall far to its left and right riddled with bullet holes."
+  from 5
+  wage 0.04
+  does gunner=0.3 applause=0.15 loss=0.07 losssize=0.03
+  likes fizz
+  hates val
+  say strike "Bart hat eine Bratwurstbude getroffen. Du zahlst die Wurst." "Bart hat auf den Schiedsrichter gezielt. Er dachte, es sei der Mond."
+  say_en strike "Bart hit a sausage stand. You are paying for the sausages." "Bart aimed at the referee. He thought it was the moon."
+  say leave "Bart geht. Er verabschiedet sich herzlich von einem Laternenpfahl."
+  say_en leave "Bart leaves. He bids a warm farewell to a lamp post."
+
+chapter bart_1
+  who bart
+  step 1
+  title "Die neue Brille" title_en "The New Glasses"
+> Ein Optiker hat Bart eine Brille angepasst. Zum ersten Mal seit Jahren sieht er scharf. Er sieht das Auto. Er sieht die Kanone. Er sieht dich.
+> „Bei euch sieht es ja furchtbar aus“, sagt Bart.
+  choice "Die Brille bezahlen. Willkommen in der Wirklichkeit." "Pay for the glasses. Welcome to reality." cost=0.2
+  good "Bart trifft jetzt, worauf er zielt, und schläft schlecht. Beides gehört wohl zusammen." "Bart now hits what he aims at, and sleeps badly. The two seem to go together." loyal=14 set_gunner=0.45 mark=glasses
+  choice "Setz die alte wieder auf." "Put the old ones back on."
+  good "„Viel besser“, seufzt Bart und lächelt eine Tür an. Das Publikum ist erleichtert." "“Much better,” sighs Bart and smiles at a door. The crowd is relieved." loyal=8 set_applause=0.3
+  choice "Beide übereinander." "One on top of the other." chance=0.5
+  good "Bart sieht jetzt um Ecken. Niemand kann erklären, warum es funktioniert, am wenigsten der Optiker." "Bart can now see round corners. Nobody can explain why it works, least of all the optician." loyal=16 set_gunner=0.5 mark=glasses
+  bad "Bart sieht jetzt alles doppelt und trifft das jeweils andere." "Bart now sees everything twice and hits the other one." loyal=4 set_gunner=0.25
+
+chapter bart_2
+  who bart
+  step 2
+  title "Heckenschütze" title_en "Hedge Marksman"
+> Bart hat aus Versehen einen Dieb gestellt. Er hielt ihn für eine Hecke und wollte ihn schneiden. Die Zeitung nennt ihn einen Helden, und der Bürgermeister will ihm die Hand geben.
+> Bart fragt, ob du mitkommst. Er weiß nicht, welcher der Bürgermeister sein wird.
+  choice "Mitgehen und ihn führen." "Go along and guide him."
+  good "Er schüttelt dem Bürgermeister, einer Statue und einem Pferd die Hand. Das Pferd bekommt die längste Ansprache." "He shakes hands with the mayor, a statue and a horse. The horse gets the longest speech." loyal=20 money=0.2
+  choice "Den Ruhm zu Geld machen." "Turn the fame into cash."
+  good "Bart wirbt jetzt für Augentropfen. Die Plakate hängen verkehrt herum, er hat sie selbst geklebt." "Bart now advertises eye drops. The posters are upside down; he put them up himself." money=0.6 loyal=-4 set_applause=0.3
+
+chapter bart_3
+  who bart
+  step 3
+  needs glasses
+  title "Was Bart sah" title_en "What Bart Saw"
+> Mit der neuen Brille hat Bart alte Zeitungen gelesen. In einer steht, wen er vor zwanzig Jahren bei einem Schützenfest getroffen hat. „Ich dachte immer, es sei der Vogel gewesen“, sagt er leise.
+> Der Mann lebt. Er sitzt in der dritten Reihe und kommt seitdem zu jedem Rennen.
+  choice "Bring ihm Blumen. Ich fahr dich hin." "Take him flowers. I'll drive you."
+  good "Der Mann lacht, bis sein Hut herunterfällt. Es sind zwei Löcher drin. Seitdem sitzt er bei euch am Tisch und zeigt Bart, wo die Ziele sind." "The man laughs until his hat falls off. It has two holes in it. Since then he sits at your table and shows Bart where the targets are." loyal=26 set_gunner=0.6
+  choice "Nimm die Brille ab, dann war es der Vogel." "Take the glasses off, and it was the bird."
+  good "Bart nimmt sie ab. Lange sagt er nichts. Dann fragt er, ob es heute noch regnet, und setzt sie nie wieder auf." "Bart takes them off. For a long time he says nothing. Then he asks whether it will rain today, and never wears them again." loyal=10 set_gunner=0.3 set_applause=0.4
+
+chapter bart_3b
+  who bart
+  step 3
+  title "Das Duell" title_en "The Duel"
+> Ein Rivale hat Bart zum Duell gefordert, im Morgengrauen, zwanzig Schritte. Bart hat zugesagt. Er dachte, es gehe um Schach.
+  choice "Heimlich für ihn schießen, aus dem Gebüsch." "Shoot for him in secret, from the bushes." chance=0.6
+  good "Der Rivale verliert seinen Hut, seine Haltung und dann die Lust. Bart pustet stolz in den falschen Lauf." "The rival loses his hat, his composure and then interest. Bart proudly blows into the wrong barrel." loyal=22 grudge=-1 set_gunner=0.45
+  bad "Du triffst Bart. Nur leicht, am Hosenboden. Er liegt drei Tage auf dem Bauch und verzeiht dir, weil er glaubt, es war eine Biene." "You hit Bart. Only slightly, in the seat of his trousers. He spends three days on his stomach and forgives you, believing it was a bee." loyal=6 rest=3
+  choice "Absagen. Mit einem Attest." "Call it off. With a doctor's note." cost=0.1
+  good "Attest: „Patient sieht den Sinn nicht.“ Alle sind einverstanden." "Note: “Patient does not see the point.” Everyone agrees." loyal=8
+
+member val
+  name "Valkyrie Val"
+  seat gunner
+  role "Heldensopran an der Dachkanone" role_en "Dramatic soprano on the roof gun"
+  about "Val sang an der Oper, bis der Kronleuchter kam. Vom Dach aus singt sie weiter, im Takt der Kanone, und trifft beides: Töne und Rivalen." about_en "Val sang at the opera until the chandelier came down. She still sings, from your roof, in time with the gun, and hits both: notes and rivals."
+  quirk "Singt. Nicht jeder verkraftet das ohne Groll." quirk_en "Sings. Not everybody forgives that."
+  portrait "A magnificent, tall woman in her late forties with long copper-red braids and a winged opera helmet; a crimson velvet stage gown under a steel breastplate, mouth open in a triumphant high note, one hand on a roof-mounted machine gun; behind her a theatre curtain and a fallen crystal chandelier."
+  from 4
+  wage 0.08
+  does gunner=0.5 applause=0.25 leak=0.1
+  likes stamps
+  hates perpetua
+  say strike "Val hat um drei Uhr nachts geübt. Ein Rivale wohnt nebenan." "Das hohe C hat eine Windschutzscheibe gekostet. Nicht deine."
+  say_en strike "Val rehearsed at three in the morning. A rival lives next door." "The high C cost somebody a windscreen. Not yours."
+  say leave "Val geht mit einer Arie ab. Sie dauert zwanzig Minuten."
+  say_en leave "Val exits with an aria. It lasts twenty minutes."
+
+chapter val_1
+  who val
+  step 1
+  title "Der Kronleuchter" title_en "The Chandelier"
+> In der Boxengasse steht ein Herr mit Gipsarm: der frühere Dirigent. Er behauptet, der Kronleuchter sei damals nicht von allein gefallen. Val habe hineingesungen. Mit Absicht. In Richtung der zweiten Geigen.
+  choice "Sie hat höchstens die Schraube getroffen." "At most she hit the bolt."
+  good "Der Dirigent sieht nach oben. Über ihm hängt eine Lampe. Er entschuldigt sich sofort." "The conductor looks up. There is a lamp above him. He apologises at once." loyal=16 mark=conductor
+  choice "Lass sie vorsingen. Dann sehen wir ja." "Let her audition. Then we'll see." chance=0.6
+  good "Sie singt. Der Gips springt, der Arm ist gesund, der Dirigent weint und will ihre Autogrammkarte." "She sings. The plaster cracks, the arm is healed, the conductor weeps and wants her autograph." loyal=20 set_applause=0.4 mark=conductor
+  bad "Sie singt. Deine Scheiben auch, einmal." "She sings. So do your windows, once." loyal=12 damage=0.2
+  choice "Ihm Geld geben, damit er geht." "Give him money to go away." cost=0.2
+  good "Er geht. Val hat es gesehen. „Du glaubst ihm also“, sagt sie, sehr tief, in Moll." "He goes. Val saw it. “So you believe him,” she says, very low, in a minor key." loyal=-10
+
+chapter val_2
+  who val
+  step 2
+  title "Rechte und Gagen" title_en "Rights and Fees"
+> Val will einen Vertrag: eine Garderobe, warmes Wasser mit Honig und ihren Namen auf der Kanone. In Gold. Der Name ist länger als die Kanone.
+  choice "Alles bewilligt." "All granted." cost=0.35
+  good "Auf der Kanone steht jetzt „Valk“. Der Rest ist unterwegs abgefallen, aber ihre Triller sitzen wie nie." "The gun now says “Valk”. The rest fell off on the way, but her trills have never been better." loyal=20 set_gunner=0.6
+  choice "Honig ja. Gold nein." "Honey yes. Gold no."
+  good "Sie nimmt den Honig und malt den Namen selbst. Auf die Motorhaube, in Lippenstift, über beide Kotflügel." "She takes the honey and paints the name herself. On the bonnet, in lipstick, across both fenders." loyal=6
+
+chapter val_3
+  who val
+  step 3
+  needs conductor
+  title "Die Rückkehr" title_en "The Comeback"
+> Der Dirigent hat ein neues Orchester und keinen Kronleuchter mehr. Er will Val zurück, für eine einzige Vorstellung. Am selben Abend wie ein Rennen.
+> „Sag, dass ich nicht gehen soll“, sagt Val. „Oder sag, dass ich gehen soll. Aber sag es laut.“
+  choice "Geh. Und sing die Decke herunter." "Go. And bring the house down."
+  good "Sie bekommt elf Vorhänge und nimmt den zwölften mit nach Hause. Am nächsten Tag steht die halbe Oper an deiner Strecke." "She takes eleven curtain calls and carries the twelfth curtain home. The next day half the opera stands beside your track." loyal=26 rest=1 set_applause=0.6
+  choice "Bleib. Das Orchester kommt zu uns." "Stay. The orchestra comes to us." cost=0.5
+  good "Zweiundvierzig Musiker in der Boxengasse. Die zweiten Geigen tragen Helme. Val hat nie genauer getroffen." "Forty-two musicians in the pit lane. The second violins wear helmets. Val has never been more accurate." loyal=24 set_gunner=0.72 set_applause=0.4
+
+chapter val_3b
+  who val
+  step 3
+  title "Die Stimme" title_en "The Voice"
+> Val hat ihre Stimme verloren. Sie schreibt es auf einen Zettel, mit Ausrufezeichen. Der Arzt verordnet Ruhe. Der letzte Mensch, der Val Ruhe verordnet hat, singt heute selbst sehr hoch.
+  choice "Die beste Klinik der Stadt." "The best clinic in town." cost=0.45
+  good "Nach drei Tagen kommt ein Ton zurück, dann alle. Den ersten singt sie für dich, ins offene Verdeck." "After three days one note returns, then all of them. She sings the first one for you, through the open roof." loyal=24 rest=2 set_gunner=0.62
+  choice "Endlich Ruhe. Du kannst ja weiter schießen." "Peace at last. You can still shoot."
+  good "Sie schießt weiter, stumm und furchtbar genau. Sie schreibt noch einen Zettel. Er ist für die Kündigung." "She shoots on, mute and terribly accurate. She writes one more note. It is her resignation." leave=1 gift_rocket=1
+
+member ruth
+  name "Silent Ruth"
+  seat gunner
+  role "Schützin. Mehr sagt sie nicht" role_en "Gunner. She won't say more"
+  about "Niemand weiß, woher Ruth kommt. Sie ist einfach da, auf dem Dach, und jemand anderes ist es nicht mehr. Sie hat in drei Jahren vier Wörter gesagt, zwei davon waren „Lohn“." about_en "Nobody knows where Ruth comes from. She is simply there, on the roof, and somebody else no longer is. She has said four words in three years, two of which were “wages”."
+  quirk "Ein Tag ohne Lohn, und sie ist fort." quirk_en "One day without pay and she is gone."
+  portrait "A lean woman in her late thirties with cropped black hair, a long scar across one eyebrow and calm grey eyes that look straight at the viewer; a charcoal field jacket with the collar up, a long rifle resting against her shoulder, no expression at all; beside her sits a small scruffy dog with one ear; behind her a car roof and night rain."
+  from 3
+  wage 0.085
+  does gunner=0.82 pride=1
+  likes viola
+  hates otto
+  say strike "Ruth schweigt. Diesmal ist es anders."
+  say_en strike "Ruth is silent. It is different this time."
+  say leave "Ruth ist nicht mehr da. Auf dem Dach liegt eine Patrone. Sie trägt deinen Namen."
+  say_en leave "Ruth is no longer there. A cartridge lies on the roof. It bears your name."
+
+chapter ruth_1
+  who ruth
+  step 1
+  title "Das fünfte Wort" title_en "The Fifth Word"
+> Ruth steht neben dir und sagt: „Hund.“ Es ist ihr fünftes Wort in drei Jahren.
+> Hinter ihr sitzt ein Hund. Er hat ein Ohr, drei Beine und den Blick eines Buchhalters.
+  choice "Der Hund bleibt." "The dog stays."
+  good "Ruth nickt. Der Hund nickt auch. Er schläft jetzt unter dem Wagen und bellt genau einmal, wenn jemand an die Bremsen will." "Ruth nods. So does the dog. He now sleeps under the car and barks exactly once when somebody goes near the brakes." loyal=24 mark=dog
+  choice "Kein Hund in der Werkstatt." "No dogs in the garage."
+  good "Ruth sieht dich an. Der Hund sieht dich an. Später fehlen in deinem Lieblingshut zwei kleine runde Stücke." "Ruth looks at you. The dog looks at you. Later your favourite hat is missing two small round pieces." loyal=-14
+  choice "Kann er was?" "Can he do anything?" chance=0.6
+  good "Der Hund holt eine Mine aus dem Nachbargarten. Er kann also was. Ihr zieht beide vorsichtig den Hut." "The dog fetches a landmine from next door's garden. So he can. You both tip your hats, carefully." loyal=18 gift_mine=2 mark=dog
+  bad "Der Hund frisst den Mietvertrag, die Startunterlagen und einen Handschuh." "The dog eats the lease, the race papers and a glove." loyal=12 money=-0.2 mark=dog
+
+chapter ruth_2
+  who ruth
+  step 2
+  title "Ein altes Foto" title_en "An Old Photograph"
+> Ein Mann im grauen Mantel legt ein Foto auf die Theke. Ruth, jünger, mit Orden, neben jemandem, der sehr nach Präsident aussieht. „Wir suchen sie“, sagt er. „Es gibt eine Belohnung.“
+  choice "Nie gesehen." "Never seen her."
+  good "Er geht. Am Abend liegt eine Schachtel Raketen vor deiner Tür, ohne Karte. Du weißt trotzdem, von wem." "He leaves. That evening a box of rockets lies at your door, without a card. You know who sent it all the same." loyal=22 gift_rocket=3
+  choice "Wie hoch ist die Belohnung?" "How much is the reward?"
+  good "Hoch. Der Mann findet auf dem Dach allerdings nur eine leere Decke. Ruth ist am nächsten Tag wieder da. Sie verlangt nichts. Sie sieht dich nur öfter an." "High. All the man finds on the roof, though, is an empty blanket. Ruth is back the next day. She demands nothing. She just looks at you more often." money=1.0 loyal=-30
+
+chapter ruth_3
+  who ruth
+  step 3
+  needs dog
+  title "Das sechste Wort" title_en "The Sixth Word"
+> Der Hund ist weg. Ruth sitzt auf dem Dach und sagt nichts, aber anders als sonst. Eine Spur aus drei Pfoten führt zum Wohnwagen eines Rivalen.
+> Sie sieht dich an. Dann die Spur. Dann lädt sie durch.
+  choice "Wir holen ihn. Zusammen." "We'll get him. Together."
+  good "Es dauert vier Minuten. Der Hund kommt mit einem fremden Schuh heraus. „Danke“, sagt Ruth. Es ist ihr sechstes Wort, und du weißt, dass es kein siebtes geben muss." "It takes four minutes. The dog emerges with somebody's shoe. “Thanks,” says Ruth. It is her sixth word, and you know there need not be a seventh." loyal=40 grudge=1 set_gunner=0.95 set_pride=0
+  choice "Ihn freikaufen, ohne Lärm." "Buy him back, quietly." cost=0.4
+  good "Der Hund kommt nach Hause und legt dem Rivalen zum Abschied etwas auf die Matte. Ruth legt dir eine Hand auf die Schulter. Es fühlt sich an wie ein Orden." "The dog comes home and leaves something on the rival's mat. Ruth puts a hand on your shoulder. It feels like a medal." loyal=30 grudge=-1 set_pride=0
+
+chapter ruth_3b
+  who ruth
+  step 3
+  title "Der letzte Auftrag" title_en "The Last Job"
+> Ruth schiebt dir einen Umschlag hin. Darin liegt dein Foto und ein Datum: heute. Jemand hat viel Geld bezahlt. Sie hat das Geld danebengelegt und wartet.
+  choice "Es verdoppeln." "Double it." cost=0.8
+  good "Sie zählt nach. Dann zerreißt sie das Foto, die Hälfte mit deinem Gesicht behält sie. Der Auftraggeber wird nie wieder jemanden beauftragen." "She counts it. Then she tears up the photo and keeps the half with your face on it. The client will never hire anyone again." loyal=30 set_gunner=0.92
+  choice "Du triffst mich sowieso nicht." "You'd miss me anyway." chance=0.35
+  good "Sie lacht. Das erste Mal. Es klingt wie eine Tür, die lange zu war. Ihr teilt das Geld." "She laughs. For the first time. It sounds like a door that has long been shut. You split the money." loyal=36 money=1.2
+  bad "Sie trifft. Den Kotflügel, den Spiegel, den Tacho und zuletzt die Zigarette in deinem Mund. Dann geht sie, höflich." "She hits. The fender, the mirror, the speedometer and finally the cigarette in your mouth. Then she leaves, politely." damage=0.4 leave=1

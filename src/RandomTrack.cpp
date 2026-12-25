@@ -5,6 +5,7 @@
  *        tournament and the daily challenge.
  * @author Rene Weller
  */
+#include "Builder.h"
 #include "Data.h"
 #include "Parse.h"
 #include "Track.h"
@@ -33,7 +34,8 @@ struct VenueLook
 const VenueLook Looks[] = { { "junkyard", "", 15 },        { "cemetery", "lamp_old", 15 }, { "docks", "lamp_harbor", 13 },
                             { "desert", "", 13 },          { "refinery", "lamp_sodium", 14 }, { "swamp", "lantern", 13 },
                             { "downtown", "lamp_city", 16 }, { "pass", "lamp_street", 12 }, { "fairground", "lamp_street", 16 },
-                            { "proving", "", 17 },         { "estate", "lamp_gothic", 17 } };
+                            { "proving", "", 17 },         { "estate", "lamp_gothic", 17 },
+                            { "metro", "lamp_metro", 13 }, { "lake", "lamp_lake", 15 },    { "airport", "lamp_apron", 16 } };
 
 }   // namespace
 
@@ -158,7 +160,11 @@ std::string randomTrack( const std::string &venue, uint32_t seed )
         if ( t.build( *def, v, false, false, errors, warnings ) && errors.empty() && warnings.empty() )
         {
             Track back;
-            if ( back.build( *def, v, true, false, errors, warnings ) && errors.empty() && warnings.empty() ) return name;
+            if ( back.build( *def, v, true, false, errors, warnings ) && errors.empty() && warnings.empty() )
+            {
+                ownDecor( *def, seed * 31u + place, total, first );
+                return name;
+            }
         }
         g_data.m_tracks.erase( name );
     }
@@ -167,7 +173,25 @@ std::string randomTrack( const std::string &venue, uint32_t seed )
 
 void ensureTrack( const std::string &name )
 {
-    if ( name.rfind( "rnd_", 0 ) != 0 || g_data.track( name ) ) return;
+    if ( g_data.track( name ) ) return;
+    if ( OwnTrack own; name.rfind( "own_", 0 ) == 0 )
+    {
+        if ( name.rfind( "own_dice", 0 ) == 0 )   // the tools: a line from the dice, "own_dice_<venue>_<seed>_<dangers>"
+        {
+            size_t cut = name.find( '_', 9 );
+            if ( cut == std::string::npos ) return;
+            own.m_venue = name.substr( 9, cut - 9 );
+            uint32_t seed = (uint32_t)std::strtoul( name.c_str() + cut + 1, nullptr, 10 );
+            own.m_danger = name.back() - '0';
+            own.m_dice = (int)( seed % 64 );
+            ownDice( own, seed );
+            std::string made = ownTrack( own );
+            if ( TrackDef *t = g_data.track( made ) ? &g_data.m_tracks[made] : nullptr ) g_data.m_tracks[name] = *t;
+        }
+        else if ( ownRead( name.substr( 4 ), own ) ) ownTrack( own );
+        return;
+    }
+    if ( name.rfind( "rnd_", 0 ) != 0 ) return;
     size_t cut = name.rfind( '_' );
     if ( cut == std::string::npos || cut <= 4 ) return;
     randomTrack( name.substr( 4, cut - 4 ), (uint32_t)std::strtoul( name.c_str() + cut + 1, nullptr, 10 ) );

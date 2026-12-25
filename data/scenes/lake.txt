@@ -1,0 +1,94 @@
+# Lake scenes (written by tools/make_scenes.py; docs/DESIGN.md "Scenes").
+# Frame: x along the road, z away from it; rot 0 turns a thing's nose to the road.
+
+scene lake_spectators
+  venue lake
+  size 9
+  near 2
+  weight 1.6
+  put crowd_row x=0 z=1
+  put penguin x=-5 z=0.5 rot=10
+  put penguin x=-6 z=1.2 rot=-20
+  put ice_block x=6 z=1
+  put crowd_small x=5 z=3
+
+scene lake_start
+  venue lake
+  size 14
+  near 3
+  put crowd_block x=-9 z=1
+  put crowd_block x=9 z=1
+  put fig_marshal x=-3 z=-2.5 rot=20
+  put ice_hut x=0 z=5
+  put flag_pole x=13 z=-1
+  put lamp_lake x=-13 z=0
+
+scene lake_anglers
+  venue lake
+  size 12
+  near 3
+  put ice_hut x=-5 z=4 rot=20
+  put ice_hut x=4 z=5 rot=-15
+  put ice_fishing x=-1 z=1
+  put ice_fishing x=3 z=1.5 rot=70
+  put fig_worker x=-1 z=2.6 rot=180
+  put fish_crate x=1.5 z=0
+  put lamp_lake x=7 z=1
+
+scene lake_penguins
+  venue lake
+  size 9
+  near 2
+  put penguin x=-3 z=1
+  put penguin x=-2 z=0.4 rot=20
+  put penguin x=-1 z=1.4 rot=-15
+  put penguin x=0.4 z=0.8 rot=5
+  put penguin x=1.6 z=1.5 rot=-30
+  put penguin x=3 z=0.6 rot=12
+  put ice_floe_big x=0 z=5
+  put fish_crate x=5 z=1
+
+scene lake_shore
+  venue lake
+  size 12
+  near 4
+  put pier_frozen x=0 z=4
+  put boat_frozen x=-5 z=2 rot=35
+  put boat_frozen x=5 z=3 rot=-20
+  put reeds_snow x=-8 z=1
+  put reeds_snow x=7 z=0.5
+  put reeds_snow x=9 z=2
+  put fir_snow x=0 z=10
+
+scene lake_yachts
+  venue lake
+  size 12
+  near 4
+  put ice_yacht x=-5 z=3 rot=20
+  put ice_yacht x=1 z=4 rot=30
+  put ice_yacht x=7 z=3 rot=15
+  put crowd_small x=0 z=0.5
+  put snowmobile x=-9 z=0.5 rot=90
+
+scene lake_funeral
+  venue lake
+  size 11
+  near 3
+  weight 1.2
+  put ice_fishing x=0 z=3
+  put crowd_mourners x=0 z=6 rot=180
+  put coffin_pallet x=-4 z=2 rot=20
+  put fig_undertaker x=3 z=1 rot=-40
+  put wreath x=-1.5 z=1.2
+  put penguin x=5 z=3 rot=-60
+
+scene lake_crash
+  venue lake
+  size 10
+  near 3
+  wreck any x=0 z=2 rot=40
+  put ice_shards x=4 z=2
+  put ice_shards x=-5 z=3 rot=60
+  put snowmobile x=2 z=-0.5 rot=70
+  put fig_mechanic x=-2 z=0 rot=30
+  put warn_ice x=6 z=0

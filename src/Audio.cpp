@@ -48,7 +48,8 @@ const char *const SfxNames[] = {
     "mine_drop",    "mine_arm",    "spikes_drop", "oil_drop",     "smoke_drop", "nitro",           "tire_burst",
     "crash_light",  "crash_heavy", "crash_wall",  "metal_crunch", "glass",      "explosion_small", "explosion_big",
     "wreck",        "barrel",      "count_beep",  "count_go",     "lap",        "final_lap",       "finish",
-    "wrong_way",    "bell",        "funeral_march", "cheer", "gasp", "applause", "birds_up",   "dog_bark",    "thunder_near", "thunder_far", "creak", "pick_cash",   "pick_wrench",  "pick_ammo",  "pick_nitro",      "pick_weapon",
+    "wrong_way",    "bell",        "funeral_march", "cheer", "gasp", "applause", "birds_up",   "dog_bark",    "thunder_near", "thunder_far", "creak",
+    "ice_crack", "ice_break", "splash", "power_down", "power_up", "wood_break", "brick_break", "spray", "pick_cash",   "pick_wrench",  "pick_ammo",  "pick_nitro",      "pick_weapon",
     "pick_mystery", "horn_plain",  "horn_truck",  "horn_dixie",   "horn_ice",   "horn_funeral",    "horn_siren",
     "horn_klaxon",  "ui_move",     "ui_ok",       "ui_back",      "ui_buy",     "ui_deny",         "ui_cash",
     "ui_paper",     "ui_stamp"
@@ -56,9 +57,9 @@ const char *const SfxNames[] = {
 static_assert( sizeof( SfxNames ) / sizeof( SfxNames[0] ) == SfxCount, "one name per effect" );
 
 const char *const LoopNames[] = { "skid",      "skid_loose",     "scrape",       "gravel",       "flamer",
-                                  "fire",      "rain",           "wind",         "rotor",        "airship",      "tyre_sing", "crowd", "amb_junkyard", "amb_cemetery",
+                                  "fire",      "rain",           "wind",         "rotor",        "airship",      "tyre_sing", "crowd", "jet", "amb_junkyard", "amb_cemetery",
                                   "amb_docks", "amb_desert",     "amb_refinery", "amb_swamp",    "amb_downtown",
-                                  "amb_pass",  "amb_fairground", "amb_proving",  "amb_estate" };
+                                  "amb_pass",  "amb_fairground", "amb_proving",  "amb_estate",   "amb_metro",    "amb_lake",     "amb_airport" };
 static_assert( sizeof( LoopNames ) / sizeof( LoopNames[0] ) == LoopCount, "one name per loop" );
 
 const char *const EngineNames[] = {
@@ -68,7 +69,8 @@ static_assert( sizeof( EngineNames ) / sizeof( EngineNames[0] ) == EngineCount, 
 
 const char *const HornNames[] = { "plain", "truck", "dixie", "ice", "funeral", "siren", "klaxon" };
 const char *const VenueNames[] = { "junkyard", "cemetery", "docks",      "desert",  "refinery", "swamp",
-                                   "downtown", "pass",     "fairground", "proving", "estate" };
+                                   "downtown", "pass",     "fairground", "proving", "estate",   "metro",
+                                   "lake",     "airport" };
 static_assert( sizeof( VenueNames ) / sizeof( VenueNames[0] ) == LoopCount - FirstAmbience, "one per ambience" );
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -1594,6 +1596,112 @@ std::vector<float> makeSfx( SfxE e )
         s.reverb( 0.2f, 0.8f, 0.6f, 0.4f );
         return s.finish( -15, -2 );
     }
+    case SfxE::ICE_CRACK:
+    {
+        // A sheet of ice under strain: the crack runs away under the cars, its high notes arriving first.
+        Fx s( 1.6f, 3101 );
+        for ( int k = 0; k < 3; ++k )
+        {
+            float t = 0.02f + k * 0.19f, a = 0.7f - k * 0.18f;
+            s.tone( t, 0.32f, 3400.0f - k * 500.0f, 260.0f - k * 30.0f, 0.055f, a * 0.55f, { 0.0005f, 0.0f, 0.09f } );
+            s.noise( t, 0.05f, a, { 0.0004f, 0.0f, 0.012f }, Flt::HP, 2600, 1500, 0.02f );
+            s.modal( t, a * 0.35f, { { 410.0f - k * 40, 0.12f, 1 }, { 1130, 0.05f, 0.6f }, { 2470, 0.03f, 0.4f } } );
+        }
+        s.grains( 0.05f, 0.7f, 50, 12, 0.2f, 1800, 6500, 0.002f, 0.008f, 1.0f );
+        s.reverb( 0.2f, 1.1f, 0.5f, 0.5f );
+        return s.finish( -20, -5 );
+    }
+    case SfxE::ICE_BREAK:
+    {
+        // It goes: a deep boom through the whole sheet, plates breaking and grinding, water coming up between them.
+        Fx s( 2.6f, 3102 );
+        s.kick( 0.0f, 150, 42, 0.05f, 0.9f, { 0.001f, 0.02f, 0.35f } );
+        for ( float t : { 0.0f, 0.07f, 0.16f, 0.31f } )
+        {
+            s.tone( t, 0.3f, 2800, 180, 0.05f, 0.4f, { 0.0005f, 0.0f, 0.08f } );
+            s.modal( t, 0.4f, { { 330.0f + t * 500, 0.1f, 1 }, { 870, 0.06f, 0.7f }, { 1960, 0.03f, 0.5f } } );
+        }
+        s.grains( 0.02f, 1.1f, 260, 30, 0.4f, 700, 5200, 0.003f, 0.014f, 1.4f );
+        s.noise( 0.12f, 1.6f, 0.45f, { 0.08f, 0.2f, 0.45f }, Flt::LP, 1900, 420, 0.7f );
+        s.saturate( 1.7f );
+        s.reverb( 0.16f, 0.9f, 0.6f, 0.5f );
+        return s.finish( -15, -2 );
+    }
+    case SfxE::SPLASH:
+    {
+        // A car goes in: the slap, the wall of water, drops falling back, a few bubbles.
+        Fx s( 2.4f, 3103 );
+        s.kick( 0.0f, 180, 60, 0.03f, 0.6f, { 0.001f, 0.01f, 0.12f } );
+        s.noise( 0.0f, 0.9f, 0.9f, { 0.004f, 0.06f, 0.22f }, Flt::BP, 1500, 600, 0.5f, 0.6f );
+        s.noise( 0.02f, 1.6f, 0.35f, { 0.03f, 0.1f, 0.4f }, Flt::HP, 2600, 3600, 0.6f );
+        s.grains( 0.25f, 1.4f, 90, 14, 0.18f, 900, 4200, 0.003f, 0.012f, 1.2f );
+        for ( int k = 0; k < 7; ++k ) s.tone( 0.5f + k * 0.17f, 0.06f, 260.0f + ( k * 97 ) % 240, 520.0f + ( k * 61 ) % 300, 0.03f, 0.16f, { 0.004f, 0.0f, 0.03f } );
+        s.reverb( 0.12f, 0.6f, 0.6f, 0.5f );
+        return s.finish( -17, -3 );
+    }
+    case SfxE::POWER_DOWN:
+    {
+        // The breakers fall one after another, the tubes flicker out, the hum sinks away.
+        Fx s( 2.4f, 3104 );
+        for ( int k = 0; k < 3; ++k )
+        {
+            float t = 0.02f + k * 0.24f;
+            s.modal( t, 0.6f - k * 0.1f, { { 170.0f - k * 14, 0.14f, 1 }, { 455, 0.07f, 0.7f }, { 1340, 0.03f, 0.5f } } );
+            s.noise( t, 0.05f, 0.5f, { 0.0005f, 0.0f, 0.014f }, Flt::BP, 1700, 900, 0.03f );
+        }
+        s.tone( 0.1f, 2.0f, 200, 34, 0.7f, 0.22f, { 0.02f, 0.3f, 0.8f }, Wv::SAW );
+        for ( int k = 0; k < 9; ++k ) s.noise( 0.08f + k * 0.071f, 0.02f, 0.14f, { 0.0005f, 0.0f, 0.006f }, Flt::HP, 4200, 5200, 0.01f );
+        s.filter( Flt::LP, 5200 );
+        s.reverb( 0.3f, 1.5f, 0.6f, 0.5f );
+        return s.finish( -17, -4 );
+    }
+    case SfxE::POWER_UP:
+    {
+        Fx s( 1.6f, 3105 );
+        s.modal( 0.02f, 0.6f, { { 190, 0.12f, 1 }, { 505, 0.06f, 0.7f }, { 1420, 0.03f, 0.5f } } );
+        s.tone( 0.05f, 1.2f, 40, 200, 0.25f, 0.16f, { 0.1f, 0.4f, 0.4f }, Wv::SAW );
+        for ( int k = 0; k < 7; ++k ) s.noise( 0.12f + k * 0.083f, 0.03f, 0.16f, { 0.0005f, 0.0f, 0.008f }, Flt::HP, 3800, 5600, 0.01f );
+        s.filter( Flt::LP, 6000 );
+        s.reverb( 0.26f, 1.3f, 0.6f, 0.5f );
+        return s.finish( -19, -5 );
+    }
+    case SfxE::WOOD_BREAK:
+    {
+        // Through a wooden wall: planks snapping, splinters, the rest clattering down behind.
+        Fx s( 1.7f, 3106 );
+        s.kick( 0.0f, 210, 80, 0.02f, 0.7f, { 0.0008f, 0.01f, 0.08f } );
+        for ( int k = 0; k < 9; ++k )
+        {
+            float t = k < 4 ? k * 0.022f : 0.16f + ( k - 4 ) * 0.17f, a = k < 4 ? 0.6f : 0.3f - ( k - 4 ) * 0.04f, f = 240.0f + ( k * 83 ) % 260;
+            s.modal( t, a, { { f, 0.045f, 1 }, { f * 2.3f, 0.025f, 0.7f }, { f * 4.1f, 0.014f, 0.5f } } );
+            s.noise( t, 0.04f, a * 0.8f, { 0.0004f, 0.0f, 0.01f }, Flt::BP, 2600, 1200, 0.02f );
+        }
+        s.grains( 0.0f, 0.8f, 220, 25, 0.3f, 500, 3600, 0.002f, 0.012f, 1.4f );
+        s.saturate( 1.6f );
+        s.reverb( 0.1f, 0.5f, 0.5f, 0.4f );
+        return s.finish( -16, -3 );
+    }
+    case SfxE::BRICK_BREAK:
+    {
+        // A wall comes down: the dull blow, bricks tumbling over each other, dust settling.
+        Fx s( 2.3f, 3107 );
+        s.kick( 0.0f, 120, 44, 0.03f, 1.0f, { 0.001f, 0.02f, 0.2f } );
+        s.noise( 0.0f, 0.5f, 0.6f, { 0.001f, 0.03f, 0.12f }, Flt::LP, 1600, 380, 0.2f );
+        s.grains( 0.02f, 1.5f, 150, 12, 0.55f, 220, 1700, 0.006f, 0.03f, 1.3f );
+        for ( int k = 0; k < 8; ++k ) s.modal( 0.1f + k * 0.15f + ( k % 3 ) * 0.03f, 0.34f - k * 0.035f, { { 300.0f + ( k * 71 ) % 190, 0.03f, 1 }, { 940, 0.018f, 0.6f } } );
+        s.noise( 0.2f, 1.9f, 0.12f, { 0.2f, 0.3f, 0.5f }, Flt::BP, 1200, 700, 1.0f, 0.6f );
+        s.saturate( 1.8f );
+        s.reverb( 0.12f, 0.7f, 0.6f, 0.4f );
+        return s.finish( -15, -2 );
+    }
+    case SfxE::SPRAY:
+    {
+        // The paint shop's spray can: the ball rattles twice, then a short hiss.
+        Fx s( 0.7f, 3108 );
+        for ( float t : { 0.0f, 0.08f } ) s.modal( t, 0.3f, { { 3100, 0.012f, 1 }, { 5200, 0.008f, 0.6f } } );
+        s.noise( 0.16f, 0.42f, 0.5f, { 0.02f, 0.25f, 0.06f }, Flt::BP, 6200, 5200, 0.4f, 0.8f );
+        return s.finish( -24, -8 );
+    }
     case SfxE::THUNDER_NEAR:
     {
         // A strike in view: the crack at once, the roll after it, a little of the valley's echo.
@@ -2670,6 +2778,18 @@ LoopClip makeShortLoop( LoopE l )
         c.data = b.finish( -21, -10 );
         break;
     }
+    case LoopE::JET:
+    {
+        // A jet engine: the roar behind it, the fan's whine and its overtone, wavering a little.
+        auto g = b.walk( 1, 4, 3 ), w = b.walk( 2, 7, 4 );
+        b.noise( { .amp = 0.75f, .type = Flt::LP, .hz = 520, .amod = &g, .adepth = 0.2f, .width = 0.5f } );
+        b.noise( { .amp = 0.4f, .type = Flt::BP, .hz = 1500, .q = 0.7f, .amod = &w, .adepth = 0.25f } );
+        b.noise( { .amp = 0.13f, .type = Flt::BP, .hz = 3300, .q = 14, .fmod = &w, .fratio = 1.02f } );
+        b.noise( { .amp = 0.4f, .type = Flt::LP, .hz = 110, .amod = &g, .adepth = 0.3f } );
+        b.hum( 1650, 0.02f, &g, 0.4f );
+        c.data = b.finish( -18, -8 );
+        break;
+    }
     case LoopE::AIRSHIP:
     {
         // The airship's two propellers, a little apart in speed so they beat, over the engines' low drone.
@@ -2982,6 +3102,63 @@ LoopClip makeAmbience( LoopE l )
         ev( creak( s + 3, 0.5f ), 3500, 0.35f, 0.9f, -18 );          // the gate
         ev( churchBell( s + 4, 2, 196 ), 2500, 0.55f, 1.3f, -16 );   // the private chapel
         ev( crowCall( s + 5 ), 4000, 0.35f, 1.0f, -18 );
+        c.gapMin = 5;
+        c.gapMax = 12;
+        break;
+    }
+    case LoopE::AMB_METRO:
+    {
+        // The tunnel breathes: the ventilation's drone, tubes humming, water dripping into puddles, trains far off.
+        b.noise( { .amp = 0.8f, .type = Flt::LP, .hz = 130, .amod = &g1, .adepth = 0.35f, .width = 0.6f } );
+        b.noise( { .amp = 0.2f, .type = Flt::BP, .hz = 310, .q = 7, .amod = &g2, .adepth = 0.7f, .fmod = &g3, .fratio = 1.2f, .width = 0.5f } );
+        b.hum( 100, 0.006f, &g1, 0.3f );
+        b.hum( 200, 0.004f, &g3, 0.5f );
+        b.grains( 1.6f, 0.09f, 700, 2300, 0.02f, 0.06f, 0.9f );
+        for ( int k = 0; k < 3; ++k ) ev( carPass( s + k ), 650, 0.7f, 1.6f, -12 );   // a train two tunnels on
+        ev( creak( s + 10, 0.7f ), 2600, 0.6f, 1.4f, -17 );
+        ev( metalSettle( s + 11 ), 3000, 0.6f, 1.4f, -18 );
+        ev( hiss( s + 12, 0.9f, 2200 ), 3600, 0.6f, 1.4f, -19 );
+        c.gapMin = 4;
+        c.gapMax = 10;
+        break;
+    }
+    case LoopE::AMB_LAKE:
+    {
+        // A wide frozen lake: thin wind, snow drifting over the ice, the sheet singing and cracking far away.
+        b.noise( { .amp = 0.5f, .type = Flt::LP, .hz = 320, .amod = &g1, .adepth = 0.7f, .width = 0.9f } );
+        b.noise( { .amp = 0.1f, .type = Flt::BP, .hz = 1200, .q = 14, .amod = &g2, .adepth = 0.9f, .fmod = &g1, .fratio = 1.4f, .width = 0.7f } );
+        b.noise( { .amp = 0.07f, .type = Flt::HP, .hz = 5200, .amod = &g1, .adepth = 0.8f } );
+        for ( int k = 0; k < 4; ++k )
+        {
+            // The ice sings: a note falling away over the whole lake.
+            Fx x( 2.2f, s + 40 + k );
+            x.tone( 0, 1.4f, 2100.0f - k * 320, 170.0f + k * 22, 0.11f, 0.6f, { 0.001f, 0.05f, 0.35f } );
+            x.tone( 0.09f, 1.2f, 1500.0f - k * 210, 120.0f + k * 14, 0.14f, 0.4f, { 0.001f, 0.05f, 0.3f } );
+            ev( std::move( x.m_s ), 3000, 0.6f, 1.6f, -14.0f - k );
+        }
+        for ( int k = 0; k < 2; ++k ) ev( gust( s + k, 0.5f ), 4200, 0.25f, 0.9f, -14 );
+        ev( crowCall( s + 5 ), 3600, 0.4f, 1.1f, -19 );
+        c.gapMin = 5;
+        c.gapMax = 12;
+        break;
+    }
+    case LoopE::AMB_AIRPORT:
+    {
+        // The apron at dusk: engines far away, wind over the concrete, a plane climbing out, a horn on the tugs.
+        b.noise( { .amp = 0.55f, .type = Flt::LP, .hz = 240, .amod = &g1, .adepth = 0.4f, .width = 0.7f } );
+        b.noise( { .amp = 0.14f, .type = Flt::BP, .hz = 1700, .q = 6, .amod = &g2, .adepth = 0.6f, .fmod = &g3, .fratio = 1.08f, .width = 0.6f } );
+        b.noise( { .amp = 0.08f, .type = Flt::BP, .hz = 700, .q = 0.8f, .amod = &g3, .adepth = 0.6f } );
+        for ( int k = 0; k < 2; ++k )
+        {
+            // One takes off behind the hangars: the roar comes up, passes and sinks.
+            Fx x( 8.0f, s + 60 + k );
+            x.noise( 0, 7.6f, 0.9f, { 2.4f, 1.2f, 1.6f }, Flt::LP, 900, 260, 5.0f );
+            x.noise( 0, 6.0f, 0.2f, { 2.0f, 1.0f, 1.2f }, Flt::BP, 2600, 1300, 4.0f, 6.0f );
+            ev( std::move( x.m_s ), 1800, 0.45f, 1.5f, -11 );
+        }
+        ev( honkFar( s + 2 ), 3000, 0.4f, 1.0f, -19 );
+        ev( carPass( s + 3 ), 4000, 0.25f, 0.8f, -17 );
+        ev( sirenFar( s + 4 ), 2200, 0.55f, 1.3f, -20 );
         c.gapMin = 5;
         c.gapMax = 12;
         break;

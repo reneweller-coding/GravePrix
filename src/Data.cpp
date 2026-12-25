@@ -99,9 +99,22 @@ std::string pickLine( const Says &de, const Says &en, const std::string &event, 
     return it->second[pick % it->second.size()];
 }
 
+/** @return how a choice ends: a "good" or a "bad" line of a chapter */
+OutcomeDef readOutcome( const Line &l )
+{
+    OutcomeDef o;
+    o.m_text = { l.arg( 0 ), l.arg( 1 ) };
+    for ( const auto &[key, v] : l.m_kv )
+        if ( key == "mark" ) o.m_mark = v;
+        else o.m_does.push_back( { key, toNumber( v, 0 ) } );
+    std::sort( o.m_does.begin(), o.m_does.end() );   // the same order everywhere (the words list are hashed)
+    return o;
+}
+
 const std::vector<std::string> BlockTypes = { "model",  "car",       "gun",   "gear",       "upgrade", "venue",
                                               "track",  "rival",     "character", "league", "difficulty",
-                                              "news",   "ad",        "story", "story_en",   "sponsor", "scene", "award" };
+                                              "news",   "ad",        "story", "story_en",   "sponsor", "scene", "award", "stage",
+                                              "member", "chapter",   "chapter_en" };
 
 }   // namespace
 
@@ -117,7 +130,13 @@ std::string CharacterDef::line( const std::string &event, uint32_t pick ) const
     return pickLine( m_say, m_sayEn, event, pick );
 }
 
+std::string CrewDef::line( const std::string &event, uint32_t pick ) const
+{
+    return pickLine( m_say, m_sayEn, event, pick );
+}
+
 const std::vector<std::string> &StoryDef::prose() const { return english() && !m_en.empty() ? m_en : m_de; }
+const std::vector<std::string> &ChapterDef::prose() const { return english() && !m_en.empty() ? m_en : m_de; }
 
 namespace
 {
@@ -292,6 +311,7 @@ void readVenue( const Block &b, VenueDef &v, std::vector<std::string> &warnings 
             }
         }
         else if ( k == "density" ) v.m_density = l.argNum( 0, 1.0f );
+        else if ( k == "indoor" ) v.m_indoor = l.argNum( 0, 1 ) != 0;
         else if ( k == "music" ) v.m_music = l.arg( 0 );
         else if ( k == "ambience" ) v.m_ambience = l.arg( 0 );
         else if ( k != "title" && k != "title_en" && k != "desc" && k != "desc_en" && k != "league" )
@@ -391,12 +411,13 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
         else if ( k == "piece" ) t.m_piece = l.argNum( 0, 1 ) != 0;
         else if ( k == "pickup" || k == "hazard" || k == "obstacle" || k == "patch" || k == "prop" || k == "row" ||
                   k == "place" || k == "lamps" || k == "bridge" || k == "train" || k == "drawbridge" || k == "rockfall" ||
-                  k == "gate" )
+                  k == "gate" || k == "plane" || k == "blast" || k == "blackout" )
             t.m_items.push_back( { k, l.arg( 0 ), l } );
         else if ( k == "weather" )
         {
             t.m_weatherTo = l.arg( 0 );
             t.m_weatherLap = (int)l.num( "lap", 2 );
+            t.m_weatherDry = (int)l.num( "dry", -1 );
         }
         else if ( k == "school" )
         {
@@ -415,6 +436,63 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
     if ( t.m_title.empty() ) t.m_title.m_de = t.m_name;
 }
 
+void readStage( const Block &b, StageDef &s, std::vector<std::string> &errors )
+{
+    // Several keys may stand on a line, words as values too ("gun twinmg turret boss_gunner").
+    static const char *rears[] = { "mine", "spikes", "oil", "smoke", "coffin" }, *fronts[] = { "rocket", "harpoon", "wreath" };
+    Props p( b );
+    s.m_title = p.text( "title" );
+    for ( const Line &l : b.m_lines )
+    {
+        std::vector<std::string> w = l.m_args;
+        w.insert( w.begin(), l.m_key );
+        if ( l.m_key == "title" ) continue;
+        auto num = [&]( size_t k, float def ) { return k < w.size() ? toNumber( w[k], def ) : def; };
+        auto word = [&]( size_t k ) { return k < w.size() ? w[k] : std::string(); };
+        for ( size_t k = 0; k < w.size(); ++k )
+        {
+            const std::string &key = w[k];
+            float              v = num( k + 1, 0.0f );
+            if ( key == "car" ) s.m_car = word( ++k );
+            else if ( key == "model" ) s.m_model = word( ++k );
+            else if ( key == "gun" ) s.m_gun = word( ++k );
+            else if ( key == "turret" ) s.m_turret = word( ++k );
+            else if ( key == "look" ) s.m_look = word( ++k );
+            else if ( key == "armor" ) s.m_armor = v, ++k;
+            else if ( key == "until" ) s.m_until = v, ++k;
+            else if ( key == "front" ) s.m_front = v, ++k;
+            else if ( key == "side" ) s.m_side = v, ++k;
+            else if ( key == "rear" ) s.m_rear = v, ++k;
+            else if ( key == "near" ) s.m_near = v, ++k;
+            else if ( key == "pass" ) s.m_pass = v, ++k;
+            else if ( key == "chase" ) s.m_chase = v, ++k;
+            else if ( key == "temper" ) s.m_temper = v, ++k;
+            else if ( key == "nitro" ) s.m_nitroEvery = v, ++k;
+            else if ( key == "deal" ) s.m_deal = v, ++k;
+            else if ( key == "scythe" ) s.m_scythe = v, ++k;
+            else if ( key == "regen" ) s.m_regen = v, ++k;
+            else if ( key == "mass" ) s.m_mass = v, ++k;
+            else if ( key == "length" ) s.m_length = v, ++k;
+            else if ( key == "ram" ) s.m_ram = v != 0, ++k;
+            else if ( key == "trail" ) s.m_trail = v != 0, ++k;
+            else if ( key == "burning" ) s.m_burning = v != 0, ++k;
+            else if ( key == "throw" || key == "drop" )
+            {
+                bool front = key == "throw";
+                int &kind = front ? s.m_throw : s.m_drop;
+                for ( int q = 0; q < ( front ? 3 : 5 ); ++q )
+                    if ( word( k + 1 ) == ( front ? fronts[q] : rears[q] ) ) kind = q;
+                ( front ? s.m_throwEvery : s.m_dropEvery ) = std::max( 1.0f, num( k + 2, 5.0f ) );
+                k += 2;
+            }
+            else if ( key == "front_mount" ) s.m_hasFront = true, s.m_mountFront = { v, num( k + 2, 0 ), num( k + 3, 0 ) }, k += 3;
+            else if ( key == "roof_mount" ) s.m_hasRoof = true, s.m_mountRoof = { v, num( k + 2, 0 ), num( k + 3, 0 ) }, k += 3;
+            else if ( key == "shed" || key == "burst" ) s.m_losses.push_back( { word( k + 1 ), { num( k + 2, 0 ), num( k + 3, 0 ), num( k + 4, 0 ) }, key == "burst" } ), k += 4;
+            else errors.push_back( l.where() + ": stage \"" + b.m_name + "\": unknown word \"" + key + "\"" );
+        }
+    }
+}
+
 void readRival( const Block &b, RivalDef &r )
 {
     Props p( b );
@@ -424,6 +502,18 @@ void readRival( const Block &b, RivalDef &r )
     r.m_car = p.str( "car" );
     if ( const Line *c = lineOf( b, "colors" ) )
         for ( size_t i = 0; i < 3 && i < c->m_args.size(); ++i ) r.m_colors[i] = parseColor( c->m_args[i], r.m_colors[i] );
+    for ( int k = 0; k < 3; ++k ) r.m_paint.m_c[k] = r.m_colors[k];
+    // livery PATTERN EMBLEM NUMBER coat=gloss|metallic|matt|chrome mark=1|2|3|#rrggbb (which of the colours)
+    if ( const Line *c = lineOf( b, "livery" ) )
+    {
+        r.m_paint.m_pattern = patternOf( c->arg( 0 ) );
+        r.m_paint.m_emblem = emblemOf( c->arg( 1 ) );
+        r.m_paint.m_number = std::clamp( (int)c->argNum( 2, 0 ), 0, 99 );
+        r.m_paint.m_coat = coatOf( c->str( "coat", "gloss" ) );
+        std::string mark = c->str( "mark", "3" );
+        r.m_paint.m_mark = mark[0] == '#' ? parseColor( mark, r.m_colors[2] ) : inkOn( r.m_colors[std::clamp( atoi( mark.c_str() ), 1, 3 ) - 1], r.m_colors[0] );
+        r.m_paint.m_ink = inkOn( r.m_paint.m_mark, r.m_colors[0] );
+    }
     r.m_skill = clampf( p.num( "skill", 0.5f ), 0, 1 );
     r.m_aggression = clampf( p.num( "aggression", 0.5f ), 0, 1 );
     r.m_weapons = clampf( p.num( "weapons", 0.5f ), 0, 1 );
@@ -490,6 +580,13 @@ bool Catalog::load( const std::string &dir )
         {
             dup( b, m_cars.count( b.m_name ) > 0 );
             readCar( b, m_cars[b.m_name] );
+        }
+        else if ( t == "stage" )
+        {
+            StageDef s;
+            s.m_name = b.m_name;
+            readStage( b, s, m_errors );
+            m_stages[s.m_car].push_back( s );
         }
         else if ( t == "gun" )
         {
@@ -659,6 +756,55 @@ bool Catalog::load( const std::string &dir )
                 if ( p.has( "title" ) && s.m_title.m_en.empty() ) s.m_title.m_en = p.str( "title" );
             }
         }
+        else if ( t == "member" )
+        {
+            dup( b, m_crew.count( b.m_name ) > 0 );
+            CrewDef &c = m_crew[b.m_name];
+            c.m_key = b.m_name;
+            c.m_name = p.str( "name", b.m_name );
+            static const char *seats[] = { "mechanic", "informer", "fence", "gunner" };
+            bool               ok = false;
+            for ( int k = 0; k < (int)SeatE::COUNT; ++k )
+                if ( p.str( "seat" ) == seats[k] ) c.m_seat = (SeatE)k, ok = true;
+            if ( !ok ) m_errors.push_back( b.m_head.where() + ": unknown seat \"" + p.str( "seat" ) + "\"" );
+            c.m_role = p.text( "role" );
+            c.m_about = p.text( "about" );
+            c.m_quirk = p.text( "quirk" );
+            c.m_from = p.integer( "from", c.m_from );
+            c.m_wage = p.num( "wage", c.m_wage );
+            c.m_likes = p.str( "likes" );
+            c.m_hates = p.str( "hates" );
+            if ( const Line *d = lineOf( b, "does" ) )
+                for ( const auto &[key, v] : d->m_kv ) c.m_does[key] = toNumber( v, 0 );
+            readSays( b, c.m_say, c.m_sayEn );
+            m_crewOrder.push_back( b.m_name );
+        }
+        else if ( t == "chapter" || t == "chapter_en" )
+        {
+            ChapterDef &c = m_chapters[b.m_name];
+            c.m_key = b.m_name;
+            if ( t == "chapter_en" )
+            {
+                c.m_en = b.m_prose;
+                continue;
+            }
+            c.m_de = b.m_prose;
+            c.m_who = p.str( "who" );
+            c.m_needs = p.str( "needs" );
+            c.m_step = p.integer( "step", 1 );
+            c.m_title = p.text( "title" );
+            for ( const Line &l : b.m_lines )
+                if ( l.m_key == "choice" )
+                {
+                    ChoiceDef o;
+                    o.m_text = { l.arg( 0 ), l.arg( 1 ) };
+                    o.m_cost = l.num( "cost", 0 );
+                    o.m_chance = l.num( "chance", 1 );
+                    c.m_choices.push_back( o );
+                }
+                else if ( ( l.m_key == "good" || l.m_key == "bad" ) && !c.m_choices.empty() )
+                    ( l.m_key == "good" ? c.m_choices.back().m_good : c.m_choices.back().m_bad ) = readOutcome( l );
+        }
         else if ( t == "award" )
         {
             dup( b, m_awards.count( b.m_name ) > 0 );
@@ -735,17 +881,66 @@ void Catalog::check()
     }
     for ( const auto &[n, r] : m_rivals )
     {
+        if ( r.m_paint.m_pattern < 0 || r.m_paint.m_emblem < 0 || r.m_paint.m_coat < 0 ) m_errors.push_back( "rival " + n + ": unknown pattern, emblem or coat in its livery" );
         if ( !m_cars.empty() && !m_cars.count( r.m_car ) )
             m_warnings.push_back( "rival " + n + ": no car \"" + r.m_car + "\"" );
         if ( !r.m_boss.empty() && !m_cars.count( r.m_boss ) )
             m_warnings.push_back( "rival " + n + ": no boss car \"" + r.m_boss + "\"" );
     }
+    for ( const auto &[n, list] : m_stages )
+        for ( const StageDef &s : list )
+        {
+            if ( !m_cars.count( n ) ) m_errors.push_back( "stage " + s.m_name + ": no car \"" + n + "\"" );
+            if ( !s.m_gun.empty() && s.m_gun != "-" && !m_guns.count( s.m_gun ) ) m_errors.push_back( "stage " + s.m_name + ": no gun \"" + s.m_gun + "\"" );
+            std::vector<std::string> models = { s.m_model };
+            if ( !s.m_turret.empty() ) models.push_back( s.m_turret );
+            if ( !s.m_look.empty() ) models.push_back( s.m_look );
+            for ( const StageDef::Loss &q : s.m_losses ) models.push_back( q.m_model );
+            for ( const std::string &m : models )
+                if ( !m_models.count( m ) ) m_errors.push_back( "stage " + s.m_name + ": no model \"" + m + "\"" );
+        }
     for ( const auto &[n, s] : m_scenes )
     {
         if ( !m_venues.count( s.m_venue ) ) m_warnings.push_back( "scene " + n + ": no venue \"" + s.m_venue + "\"" );
         for ( const ScenePiece &p : s.m_pieces )
             if ( p.m_kind == ScenePiece::MODEL ? !m_models.count( p.m_what ) : p.m_what != "any" && !m_cars.count( p.m_what ) )
                 m_warnings.push_back( "scene " + n + ": no " + ( p.m_kind == ScenePiece::MODEL ? "model" : "car" ) + " \"" + p.m_what + "\"" );
+    }
+    // The crew: known names everywhere, a way out of every chapter that costs nothing, both languages.
+    static const std::vector<std::string> does = { "repair", "upgrade", "gear", "sabotage", "fee", "loan", "heal", "tip", "offer", "prize", "calm", "gunner",
+                                                   "applause", "mishap", "mishapsize", "leak", "raid", "loss", "losssize", "tithe", "skip", "pride" };
+    static const std::vector<std::string> ends = { "loyal", "money", "damage", "grudge", "leave", "rest" };
+    auto in = []( const std::vector<std::string> &list, const std::string &k ) { return std::find( list.begin(), list.end(), k ) != list.end(); };
+    auto deed = [&]( const std::string &k ) { return in( does, k ) || ( k.rfind( "gift_", 0 ) == 0 && m_gear.count( k.substr( 5 ) ) ); };
+    for ( const auto &[n, c] : m_crew )
+    {
+        for ( const auto &d : c.m_does )
+            if ( !deed( d.first ) ) m_errors.push_back( "member " + n + ": does what? \"" + d.first + "\"" );
+        for ( const std::string &o : { c.m_likes, c.m_hates } )
+            if ( !o.empty() && !m_crew.count( o ) ) m_errors.push_back( "member " + n + ": no member \"" + o + "\"" );
+        if ( c.m_role.m_en.empty() || c.m_about.m_en.empty() || c.m_quirk.m_en.empty() || !c.m_sayEn.count( "strike" ) || !c.m_sayEn.count( "leave" ) )
+            m_errors.push_back( "member " + n + ": English missing" );
+    }
+    for ( const auto &[n, c] : m_chapters )
+    {
+        if ( !m_crew.count( c.m_who ) ) m_errors.push_back( "chapter " + n + ": no member \"" + c.m_who + "\"" );
+        if ( c.m_de.empty() || c.m_en.empty() || c.m_title.m_en.empty() ) m_errors.push_back( "chapter " + n + ": a language missing" );
+        bool free = false, marked = c.m_needs.empty();
+        for ( const auto &[on, o] : m_chapters )
+            for ( const ChoiceDef &ch : o.m_choices )
+                if ( o.m_who == c.m_who && ( ch.m_good.m_mark == c.m_needs || ch.m_bad.m_mark == c.m_needs ) ) marked = true;
+        if ( !marked ) m_errors.push_back( "chapter " + n + ": nothing leaves the mark \"" + c.m_needs + "\"" );
+        for ( const ChoiceDef &ch : c.m_choices )
+        {
+            free = free || ch.m_cost <= 0;
+            if ( ch.m_text.m_en.empty() || ch.m_good.m_text.m_en.empty() || ( ch.m_chance < 1 && ch.m_bad.m_text.m_en.empty() ) )
+                m_errors.push_back( "chapter " + n + ": a choice without its end or its English" );
+            for ( const OutcomeDef *o : { &ch.m_good, &ch.m_bad } )
+                for ( const auto &d : o->m_does )
+                    if ( !in( ends, d.first ) && !( d.first.rfind( "gift_", 0 ) == 0 && deed( d.first ) ) && !( d.first.rfind( "set_", 0 ) == 0 && deed( d.first.substr( 4 ) ) ) )
+                        m_errors.push_back( "chapter " + n + ": unknown end \"" + d.first + "\"" );
+        }
+        if ( !free ) m_errors.push_back( "chapter " + n + ": every choice costs money" );
     }
     for ( const auto &[id, l] : m_leagues )
         for ( const std::string &v : l.m_venues )
@@ -772,6 +967,8 @@ const LeagueDef    *Catalog::league( int id ) const { return findIn( m_leagues, 
 const StoryDef     *Catalog::story( const std::string &n ) const { return findIn( m_stories, n ); }
 const SponsorDef   *Catalog::sponsor( const std::string &n ) const { return findIn( m_sponsors, n ); }
 const AwardDef     *Catalog::award( const std::string &n ) const { return findIn( m_awards, n ); }
+const CrewDef      *Catalog::crew( const std::string &n ) const { return findIn( m_crew, n ); }
+const ChapterDef   *Catalog::chapter( const std::string &n ) const { return findIn( m_chapters, n ); }
 
 const DifficultyDef &Catalog::difficulty( int i ) const
 {

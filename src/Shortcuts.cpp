@@ -136,7 +136,7 @@ void Track::findShortcuts()
     auto clear = [&]( float s0, float s1 ) {
         // Nothing with clockwork or a bridge between the mouths, nor right at them.
         for ( const TrackItem &it : m_def->m_items )
-            if ( it.m_type == "train" || it.m_type == "drawbridge" || it.m_type == "bridge" || it.m_type == "gate" )
+            if ( it.m_type == "train" || it.m_type == "plane" || it.m_type == "blast" || it.m_type == "drawbridge" || it.m_type == "bridge" || it.m_type == "gate" )
             {
                 float s = it.m_line.num( "at", 0 ), e = s + ( it.m_type == "bridge" ? it.m_line.num( "len", 40 ) : 0.0f );
                 if ( m_reverse )
@@ -267,7 +267,8 @@ void Track::findShortcuts()
     if ( bestScore < -1e8f ) return;
     // The ground of the shoulders, or a dirt track.
     SurfaceE sh = m_venue ? m_venue->m_shoulder : SurfaceE::GRAVEL;
-    best.m_look = surfaceLoose( sh ) ? sh : SurfaceE::DIRT;
+    // On the airport's concrete a strip of lawn, in the tunnels ballast: earth would look carted there.
+    best.m_look = surfaceLoose( sh ) ? sh : m_venue && m_venue->m_name == "airport" ? SurfaceE::GRASS : SurfaceE::DIRT;
     Vector2 lo = best.m_p[0], hi = lo;
     for ( Vector2 p : best.m_p )
     {
@@ -305,7 +306,7 @@ void Track::findRamps()
         r.m_dir = a.m_dir;
         r.m_right = a.m_right;
         for ( const MoverSpot &m : m_movers )
-            ok = ok && ( delta( r.m_s, m.m_s ) < -( m.m_len * 0.5f + 20.0f ) || delta( r.m_s, m.m_s ) > m.m_len * 0.5f + 70.0f );
+            ok = ok && ( m.m_kind == "blackout" || delta( r.m_s, m.m_s ) < -( m.m_len * 0.5f + 20.0f ) || delta( r.m_s, m.m_s ) > m.m_len * 0.5f + 70.0f );
         for ( const Shortcut &c : m_cuts )
             ok = ok && std::fabs( delta( r.m_s, c.m_s0 ) ) > 40.0f && std::fabs( delta( r.m_s, c.m_s1 ) ) > 40.0f;
         // What lies on its way or where the car comes down.

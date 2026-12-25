@@ -141,12 +141,16 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     if ( !m_track.build( *def, g_data.venue( def->m_venue ), reverse, false, e, w ) ) return;
     if ( mode != ModeE::DERBY ) m_track.m_laps = std::max( 1, laps );
     m_trackName = track;
-    m_saidTrain = m_saidBridge = false;
+    m_saidTrain = m_saidBridge = m_saidOpen = false;
     m_trackReverse = reverse;
     m_dayRuns = dayRuns;
     m_field = field;
     for ( CarSetup &s : m_field )
         if ( s.m_human ) s.m_assist = m_set.m_assist;
+    // Two in one car: the player drives, somebody else has the gun on the roof (not against the clock, not at school).
+    bool two = m_player2 < 0 && !m_schoolOn && !m_tutorialOn && mode != ModeE::TRIAL && ( m_inCareer ? m_set.m_gunner : m_qPlayers == 3 );
+    if ( player >= 0 && player < (int)m_field.size() && m_field[(size_t)player].m_human ) m_field[(size_t)player].m_gunner = two ? 1 : m_field[(size_t)player].m_gunner;
+    m_in.setGunner( two );
     // Colour vision: the rivals in the Okabe-Ito colours, which stay apart for red-green and blue-yellow eyes.
     if ( m_set.m_palette != 0 )
     {
@@ -203,6 +207,9 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_feed.clear();
     m_announce.clear();
     m_center.clear();
+    if ( m_world.m_cars[(size_t)player].m_setup.m_gunner == 1 )
+        m_feed.push_back( { m_in.gunnerPad() ? T( "Schütze, zweites Pad: Stick zielt, RT schießt, LT Heck, RB Bug, LB und B wechseln" )
+                                             : T( "Schütze, Maus: zielen, links schießen, rechts Heck, Rad gedrückt Bug, Rad wechselt" ), 9.0f } );
     m_lastBest = 0;
     m_worstPlace = 0;
     m_slipped = false;
@@ -238,7 +245,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
             const CarDef    *cd = g_data.car( rd->m_car );
             Renderer::Ghost  gh;
             gh.m_model = cd ? cd->m_model : "?";
-            for ( int c = 0; c < 3; ++c ) gh.m_paint.m_c[c] = rd->m_colors[c];
+            gh.m_paint = rd->m_paint;
             m_view.m_spirits.push_back( gh );
         }
         // Their pace: what the racing line's bends allow, braking ahead of them.
@@ -380,6 +387,9 @@ void App::announce( const std::string &event, const std::string &name )
     if ( m_tutorialOn && event == "start" ) return;   // Ricky explains the first step instead
     // The player's big moments are spoken.
     bool mine = name.empty() || name == m_world.m_cars[m_player].m_setup.m_driver;
+    if ( event == "start" && ( ( m_world.m_cars[m_player].m_setup.m_gunner == 1 && speak( "start_duo" ) ) ||
+                               ( m_trackName.rfind( "own_", 0 ) == 0 && speak( "start_own" ) ) ) )
+        return;
     if ( mine && ( event == "start" || event == "final_lap" || event == "player_lead" || event == "player_wrecked" ||
                    event == "wrong_way" || ( event == "win" && !name.empty() ) || event == "lose" ) &&
          speak( event ) )
@@ -586,15 +596,23 @@ void App::racingLine( Renderer &view, int player )
         Color              c = t < 0.5f ? mixColor( go, lift, t * 2.0f ) : mixColor( lift, stop, t * 2.0f - 1.0f );
         float              a = clampf( ( d - 4.0f ) / 6.0f, 0, 1 ) * clampf( ( look - d ) / ( look * 0.3f ), 0, 1 );
         c.a = (unsigned char)( 215 * a );
-        view.m_guide.push_back( { m_track.pointAt( s, m_world.pieceLane( s, ts.m_line ) ), c } );
+        view.m_guide.push_back( { m_track.pointAt( s, m_world.holeLane( s, m_world.pieceLane( s, ts.m_line ), ts.m_half ) ), c } );
     }
 }
 
 void App::raceStep()
 {
     std::vector<CarInput> inputs( m_world.m_cars.size() );
-    int                   players = m_player2 >= 0 ? 2 : 1;
+    bool                  two = m_world.m_cars[(size_t)m_player].m_setup.m_gunner == 1;
+    int                   players = m_player2 >= 0 || ( two && m_in.gunnerPad() ) ? 2 : 1;
     inputs[m_player] = m_in.car( 0, players, m_set.m_stickAims ? &m_world.m_cars[m_player] : nullptr );
+    if ( two )
+    {
+        const Car &c = m_world.m_cars[(size_t)m_player];
+        float      sx = (float)GetScreenWidth() / std::max( 1, m_view.m_w ), sy = (float)GetScreenHeight() / std::max( 1, m_view.m_h );
+        Vector2    at = m_view.project( { c.m_pos.x, 1.5f, c.m_pos.y } );
+        m_in.gunner( inputs[m_player], { at.x * sx, at.y * sy } );
+    }
     if ( m_player2 >= 0 )
     {
         inputs[m_player2] = m_in.car( 1, 2, m_set.m_stickAims ? &m_world.m_cars[m_player2] : nullptr );
@@ -968,7 +986,8 @@ void App::raceEvents()
             }
             break;
         case EvE::COFFIN:
-            play( e.m_kind == 0 ? SfxE::COFFIN_DROP : SfxE::COFFIN_BREAK, e.m_pos, 0.9f );
+            if ( e.m_text.empty() ) play( e.m_kind == 0 ? SfxE::COFFIN_DROP : SfxE::COFFIN_BREAK, e.m_pos, 0.9f );
+            else play( e.m_kind == 0 ? SfxE::COFFIN_DROP : e.m_text == "haz_bottle" ? SfxE::GLASS : e.m_text == "haz_tyre" ? SfxE::TIRE_BURST : SfxE::METAL_CRUNCH, e.m_pos, 0.9f, e.m_kind == 0 ? 1.4f : 1.0f );
             if ( mine && e.m_kind == 1 ) m_rumbleLow += 0.6f;
             break;
         case EvE::NITRO:
@@ -987,6 +1006,7 @@ void App::raceEvents()
             if ( mine )
             {
                 m_rumbleLow += 0.7f;
+                speak( "wheel" );
                 m_feed.push_back( { T( "Ein Rad ist ab! Ein Schraubenschlüssel bringt ein neues." ), 4.0f } );
                 if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             }
@@ -1015,6 +1035,94 @@ void App::raceEvents()
             }
             else if ( e.m_type == EvE::TRAIN ) play( SfxE::HORN_TRUCK, e.m_pos, 1.0f, 0.7f );
             break;
+        case EvE::PLANE:
+            if ( e.m_kind == 0 )
+            {
+                play( SfxE::BELL, e.m_pos, 0.8f, 1.25f );
+                if ( len( sub( e.m_pos, me.m_pos ) ) < 250 && !m_saidTrain ) m_saidTrain = speak( "plane" );
+            }
+            break;
+        case EvE::BLACKOUT:
+            // The lights go in the whole tunnel, and come back.
+            if ( e.m_kind == 0 )
+            {
+                m_audio.play( SfxE::POWER_DOWN, 0, 0.8f );
+                m_center = T( "STROMAUSFALL!" );
+                m_centerTime = 1.8f;
+                if ( !m_saidBridge ) m_saidBridge = speak( "blackout" );
+            }
+            else if ( e.m_kind == 2 ) m_audio.play( SfxE::POWER_UP, 0, 0.7f );
+            break;
+        case EvE::STAGE:
+        {
+            // The champion's monster loses its armour: a blast, a breath of silence, its words, what comes next.
+            play( SfxE::EXPLOSION_BIG, e.m_pos, 1.0f, 0.85f );
+            play( SfxE::METAL_CRUNCH, e.m_pos, 1.0f, 0.7f );
+            m_audio.duck( 0.75f, 0.6f );
+            m_shake += 0.8f;
+            m_rumbleLow += 0.9f;
+            m_bossFlash = 1.6f;
+            const Car      &b = m_world.m_cars[(size_t)e.m_car];
+            const RivalDef *d = g_data.rival( b.m_setup.m_rival );
+            if ( d )
+            {
+                for ( size_t q = m_bubbles.size(); q-- > 0; )
+                    if ( m_bubbles[q].m_who == d->m_name ) m_bubbles.erase( m_bubbles.begin() + (long long)q );
+                bubble( d->m_name, d->line( e.m_kind == 1 ? "stage2" : "stage3", 0 ), d->m_colors[0] );
+            }
+            if ( b.m_st ) m_feed.push_back( { tf( e.m_kind == 1 ? "Zweite Etappe: %s" : "Letzte Etappe: %s", b.m_st->m_title.get().c_str() ), 5.0f } );
+            speak( e.m_kind == 1 ? "boss2" : "boss3" );
+            break;
+        }
+        case EvE::BREAK:
+        {
+            // A wall bursts: by what it is made of; the roof over it a little later and lower.
+            static const SfxE  sound[] = { SfxE::WOOD_BREAK, SfxE::BRICK_BREAK, SfxE::WOOD_BREAK, SfxE::METAL_CRUNCH, SfxE::GLASS, SfxE::ICE_BREAK, SfxE::WOOD_BREAK };
+            static const float loud[] = { 0.9f, 1.0f, 0.35f, 0.9f, 1.0f, 0.8f, 0.5f }, pitch[] = { 1.0f, 1.0f, 1.7f, 1.0f, 1.0f, 1.35f, 1.5f };
+            int  mat = std::clamp( e.m_kind, 0, 6 );
+            bool roof = e.m_power > 1.5f;
+            play( sound[mat], e.m_pos, loud[mat] * ( roof ? 0.8f : 1.0f ), pitch[mat] * ( roof ? 0.75f : 0.92f + GetRandomValue( 0, 16 ) / 100.0f ) );
+            if ( mine )
+            {
+                m_shake += mat == 2 || mat == 6 ? 0.15f : mat == 1 ? 0.7f : 0.4f;
+                m_rumbleLow += mat == 1 ? 0.9f : mat == 2 ? 0.1f : 0.5f;
+                m_rumbleHigh += 0.3f;
+            }
+            // Whoever opens a side way opens it for all.
+            const BreakSpot &p = m_track.m_breaks[(size_t)e.m_other];
+            if ( e.m_power == 1.0f && p.m_cut >= 0 && p.m_house < 0 && e.m_car >= 0 && !m_saidOpen )
+            {
+                m_saidOpen = true;
+                m_feed.push_back( { tf( T( "%s reißt den Weg frei: Abkürzung offen!" ), m_world.m_cars[(size_t)e.m_car].m_setup.m_driver.c_str() ), 6.0f } );
+                if ( len( sub( e.m_pos, me.m_pos ) ) < 200 ) speak( "wall" );
+            }
+            break;
+        }
+        case EvE::ICE:
+            if ( e.m_kind == 0 ) play( SfxE::ICE_CRACK, e.m_pos, 0.9f, 0.9f + GetRandomValue( 0, 20 ) / 100.0f );
+            else if ( e.m_kind == 1 )
+            {
+                play( SfxE::ICE_BREAK, e.m_pos, 1.0f );
+                if ( len( sub( e.m_pos, me.m_pos ) ) < 60 )
+                {
+                    m_shake += 0.4f;
+                    m_rumbleLow += 0.4f;
+                    if ( !m_saidTrain ) m_saidTrain = speak( "ice" );
+                }
+            }
+            else
+            {
+                play( SfxE::SPLASH, e.m_pos, 1.0f );
+                if ( mine )
+                {
+                    m_shake += 0.6f;
+                    m_rumbleLow += 0.8f;
+                    m_center = T( "EINGEBROCHEN!" );
+                    m_centerTime = 1.8f;
+                    speak( "dunk" );
+                }
+            }
+            break;
         case EvE::ROCK:
             if ( e.m_kind == 1 )
             {
@@ -1031,6 +1139,7 @@ void App::raceEvents()
                 m_centerTime = 3.0f;
                 play( SfxE::CREAK, e.m_pos, 1.0f );
                 crowdGasp( e.m_pos );
+                speak( "piece" );
             }
             else if ( e.m_kind == 1 )
                 play( SfxE::CREAK, e.m_pos, 0.8f, 1.35f );
@@ -1049,9 +1158,9 @@ void App::raceEvents()
         }
         case EvE::WEATHER:
         {
-            if ( e.m_kind <= 1 ) speak( e.m_kind == 0 ? "rain" : "fog" );
-            static const char *words[] = { "Es fängt an zu regnen.", "Nebel zieht auf.", "Das Wetter schlägt um." };
-            m_feed.push_back( { T( words[std::clamp( e.m_kind, 0, 2 )] ), 6.0f } );
+            if ( e.m_kind != 2 ) speak( e.m_kind == 0 ? "rain" : e.m_kind == 1 ? "fog" : "clearing" );
+            static const char *words[] = { "Es fängt an zu regnen.", "Nebel zieht auf.", "Das Wetter schlägt um.", "Der Regen hört auf. Auf der Linie trocknet es zuerst." };
+            m_feed.push_back( { T( words[std::clamp( e.m_kind, 0, 3 )] ), 6.0f } );
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             break;
         }
@@ -1168,7 +1277,8 @@ void App::raceEvents()
             if ( mine )
             {
                 static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
-                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt" };
+                                               "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch", "Mit dem Kopf durch die Wand",
+                                               "Monster zerlegt" };
                 StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
                 Trick  tr;
                 tr.m_time = 2.2f;
@@ -1350,12 +1460,31 @@ void App::raceSound( float dt )
     if ( v )
     {
         if ( v->m_weather == "rain" || v->m_weather == "storm" ) m_audio.loop( LoopE::RAIN, 0.45f );
+        else if ( m_world.m_rain > 0.02f ) m_audio.loop( LoopE::RAIN, 0.45f * m_world.m_rain );
         if ( v->m_weather == "snow" || v->m_weather == "dust" || v->m_weather == "storm" ) m_audio.loop( LoopE::WIND, 0.35f );
         m_audio.loop( Audio::ambienceOf( v->m_name ), 0.45f );
     }
     // What flies over the track (the renderer moves it): the helicopter's rotor, the airship's engines.
     m_audio.loop( LoopE::ROTOR, m_view.m_hum.m_rotor * 0.75f, m_view.m_hum.m_pitch );
     m_audio.loop( LoopE::AIRSHIP, m_view.m_hum.m_airship * 0.6f, m_view.m_hum.m_pitch );
+    // Planes and engines on their stands: louder the nearer, and in their blast.
+    float jet = 0;
+    for ( const MoverSpot &m : m_track.m_movers )
+    {
+        if ( m.m_kind == "plane" )
+        {
+            World::PlaneAt p = m_world.planeAt( m );
+            jet = std::max( jet, ( 0.3f + 0.55f * p.m_thrust ) * clampf( 1.0f - len( sub( p.m_pos, me.m_pos ) ) / 110.0f, 0, 1 ) );
+        }
+        else if ( m.m_kind == "blast" )
+        {
+            float blow;
+            m_world.blastState( m, blow );
+            jet = std::max( jet, ( 0.25f + 0.7f * blow ) * clampf( 1.0f - len( sub( m.m_pos, me.m_pos ) ) / 100.0f, 0, 1 ) );
+        }
+    }
+    if ( jet > 0 ) m_audio.loop( LoopE::JET, jet * 0.85f, 0.85f + 0.2f * jet );
+    if ( me.m_blown > 0 ) m_rumbleLow = std::max( m_rumbleLow, 0.35f * clampf( me.m_blown, 0, 1 ) );
     crowdSound();
     (void)dt;
 }
@@ -1425,6 +1554,31 @@ void App::raceHud()
             DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), w, 26 * ui::k() }, { 0, 0, 0, 150 } );
             DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), 4 * ui::k(), 26 * ui::k() }, c.m_setup.m_paint.m_c[0] );
             ui::text( tag, p.x, p.y - 29 * ui::k(), 20, ui::Ink, ui::AlignE::CENTER );
+        }
+    }
+    // The champion's monster: its armour in stages, across the top.
+    if ( m_world.m_boss >= 0 )
+    {
+        const Car &b = m_world.m_cars[(size_t)m_world.m_boss];
+        auto       it = g_data.m_stages.find( b.m_setup.m_car );
+        if ( b.m_st && it != g_data.m_stages.end() )
+        {
+            float     k = ui::k(), w = 620 * k, x = ( GetScreenWidth() - w ) * 0.5f, y = 18 * k;
+            Rectangle r = { x, y, w, 84 * k };
+            ui::panel( r, 0.62f );
+            m_bossFlash = std::max( 0.0f, m_bossFlash - GetFrameTime() );
+            ui::text( b.m_setup.m_driver, x + 18 * k, y + 8 * k, 28, ui::Ink );
+            ui::text( b.m_wrecked ? std::string( T( "Erledigt" ) ) : b.m_st->m_title.get(), x + w - 18 * k, y + 10 * k, 24, m_bossFlash > 0 ? ui::Warn : ui::Gold, ui::AlignE::RIGHT );
+            // One bar per stage, the last one left: each as wide as its share.
+            float full = w - 36 * k, at = x + 18 * k + full, gap = 5 * k, hp = b.m_maxHp > 0 ? b.m_hp / b.m_maxHp : 0.0f, top = 1.0f;
+            for ( size_t s = 0; s < it->second.size(); ++s )
+            {
+                float low = it->second[s].m_until, share = clampf( ( hp - low ) / std::max( 0.01f, top - low ), 0.0f, 1.0f ), wide = full * ( top - low );
+                at -= wide;
+                bool now = (int)s == b.m_stage;
+                ui::bar( { at, y + 48 * k, wide - ( s + 1 < it->second.size() ? 0.0f : 0.0f ) - gap, 20 * k }, share, now && m_bossFlash > 0 && std::fmod( m_bossFlash, 0.3f ) > 0.15f ? ui::Ink : now ? ui::Warn : Color{ 150, 60, 50, 255 } );
+                top = low;
+            }
         }
     }
     // The debtor or the hearse: always named.
@@ -1534,7 +1688,7 @@ void App::miniMap( Rectangle box )
         DrawLineEx( P( a.m_pos ), P( c.m_pos ), std::max( 3.0f, a.m_half * 2 * sc ), { 200, 190, 178, 235 } );
     }
     for ( const Shortcut &c : m_track.m_cuts )
-        for ( size_t i = 0; i + 2 < c.m_p.size(); i += 2 )
+        for ( size_t i = 0; i + 2 < c.m_p.size(); i += m_world.cutShut( 0 ) ? 4 : 2 )   // dashed as long as its gate stands
             DrawLineEx( P( c.m_p[i] ), P( c.m_p[i + 2] ), std::max( 1.5f, c.m_half * sc ), { 226, 180, 40, 220 } );
     DrawCircleV( P( m_track.m_s[0].m_pos ), 4 * k, WHITE );
     for ( size_t i = 0; i < m_world.m_cars.size(); ++i )
@@ -1554,8 +1708,48 @@ void App::miniMap( Rectangle box )
     }
 }
 
+void App::gunSight()
+{
+    // The gunner's cross: where the gun on the roof points; red brackets round what it is on.
+    const Car &c = m_world.m_cars[(size_t)m_player];
+    if ( !c.m_setup.m_gunner || c.m_wrecked || m_world.m_phase == World::PhaseE::DONE ) return;
+    float sx = (float)GetScreenWidth() / std::max( 1, m_view.m_w ), sy = (float)GetScreenHeight() / std::max( 1, m_view.m_h ), k = ui::k();
+    auto  on = [&]( Vector2 p, float y ) {
+        Vector2 q = m_view.project( { p.x, y, p.y } );
+        return Vector2{ q.x * sx, q.y * sy };
+    };
+    if ( c.m_setup.m_gunner == 1 )
+    {
+        Vector2 from = sub( c.m_pos, mul( c.fwd(), c.roof().z ) ), way = headingDir( c.m_turret );
+        for ( int n = 0; n < 5; ++n ) DrawCircleV( on( add( from, mul( way, 5.0f + 3.0f * n ) ), 1.4f ), 2.5f * k, Fade( ui::Gold, 0.25f + 0.1f * n ) );
+        Vector2 p = on( add( from, mul( way, 21.0f ) ), 1.4f );
+        float   r = 15 * k, th = 3 * k;
+        Color   col = c.m_gunLock >= 0 ? ui::Warn : ui::Gold;
+        DrawRing( p, r - th, r, 0, 360, 32, col );
+        for ( int q = 0; q < 4; ++q )
+        {
+            Vector2 d = headingDir( q * Pi * 0.5f );
+            DrawLineEx( add( p, mul( d, r * 0.55f ) ), add( p, mul( d, r * 1.55f ) ), th, col );
+        }
+    }
+    if ( c.m_gunLock >= 0 && c.m_gunLock < (int)m_world.m_cars.size() )
+    {
+        const Car &o = m_world.m_cars[(size_t)c.m_gunLock];
+        Vector2    p = on( o.m_pos, 0.8f );
+        float      half = std::fabs( on( add( o.m_pos, { o.m_len * 0.62f, 0 } ), 0.8f ).x - p.x ), arm = half * 0.45f, th = 3 * k;
+        for ( int a : { -1, 1 } )
+            for ( int b : { -1, 1 } )
+            {
+                Vector2 e = { p.x + a * half, p.y + b * half };
+                DrawLineEx( e, { e.x - a * arm, e.y }, th, ui::Warn );
+                DrawLineEx( e, { e.x, e.y - b * arm }, th, ui::Warn );
+            }
+    }
+}
+
 void App::raceHudPanels()
 {
+    gunSight();
     float      k = ui::k();
     int        W = GetScreenWidth(), H = GetScreenHeight();
     const Car &me = m_world.m_cars[m_player];
@@ -1660,7 +1854,7 @@ void App::raceHudPanels()
             DrawLineEx( P( a.m_pos ), P( c.m_pos ), std::max( 2.0f, a.m_half * 2 * sc ), { 150, 140, 130, 200 } );
         }
         for ( const Shortcut &c : m_track.m_cuts )   // the side way
-            for ( size_t i = 0; i + 2 < c.m_p.size(); i += 2 )
+            for ( size_t i = 0; i + 2 < c.m_p.size(); i += m_world.cutShut( 0 ) ? 4 : 2 )
                 DrawLineEx( P( c.m_p[i] ), P( c.m_p[i + 2] ), std::max( 1.5f, c.m_half * sc ), { 226, 180, 40, 200 } );
         Vector2 s0 = P( m_track.m_s[0].m_pos );
         DrawCircleV( s0, 4 * k, WHITE );
@@ -2426,6 +2620,8 @@ void App::results()
         row( "Sponsor", m_report.m_sponsor );
         row( "Aufstiegsprämie von Graves", m_report.m_promoBonus );
         row( "Auftrag von Graves", m_report.m_jobPay );
+        row( "Anteil der Crew", m_report.m_crew );
+        row( "Löhne", -m_report.m_wages );
         if ( m_report.m_job != JobE::NONE && !m_report.m_jobDone )
         {
             ui::text( T( "Auftrag verpatzt: kein Lohn" ), m.x + 20 * k, my, 28, ui::Warn );
@@ -2434,7 +2630,7 @@ void App::results()
         DrawRectangle( (int)( m.x + 20 * k ), (int)my, (int)( m.width - 40 * k ), 2, ui::Dim );
         my += 12 * k;
         ui::text( T( "Gesamt" ), m.x + 20 * k, my, 34, ui::Ink );
-        ui::text( formatMoney( m_report.m_total + m_report.m_promoBonus ), m.x + m.width - 20 * k, my, 34, ui::Gold, ui::AlignE::RIGHT );
+        ui::text( formatMoney( m_report.m_total + m_report.m_promoBonus - m_report.m_wages ), m.x + m.width - 20 * k, my, 34, ui::Gold, ui::AlignE::RIGHT );
         my += 60 * k;
         if ( m_career.m_damage > 0.01f )
         {
@@ -2444,6 +2640,15 @@ void App::results()
             my += 40 * k;
         }
         if ( m_report.m_points ) ui::text( tf( "%d Ligapunkte", m_report.m_points ), m.x + 20 * k, my, 28, ui::Good );
+        // What the crew was up to meanwhile.
+        float cy = m.y + m.height + 16 * k;
+        for ( const CrewNote &n : m_career.m_crewNotes )
+            for ( const std::string &l : ui::wrap( n.m_text, m.width, 23 ) )
+            {
+                if ( cy > GetScreenHeight() - 84 * k ) break;
+                ui::text( l, m.x, cy, 23, n.m_bad ? ui::Warn : ui::Ink );
+                cy += 28 * k;
+            }
     }
     hints( m_in.padUsed() ? T( "A weiter" ) : T( "Eingabe weiter" ) );
     if ( m_in.accept() || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )

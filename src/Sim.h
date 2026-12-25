@@ -44,6 +44,9 @@ struct CarInput
     bool  m_cycle = false;     ///< the next rear gear (pressed)
     bool  m_cycleFront = false;   ///< the next front gear (pressed)
     bool  m_horn = false;      ///< pressed
+    // The second person on the roof (CarSetup::m_gunner 1): then fire and gear are theirs.
+    bool  m_aimed = false;     ///< they point somewhere
+    float m_aim = 0.0f;        ///< the way on the ground (as Car::m_head)
 };
 
 /** @brief A car's panels that come off: front bumper, rear bumper, bonnet, left door, right door, boot lid. */
@@ -81,9 +84,13 @@ struct CarSetup
     int         m_plating = 0;         ///< armour plates
     float       m_hpShare = 1.0f;      ///< starts damaged (sabotage)
     float       m_skill = 0.6f, m_aggression = 0.5f, m_weapons = 0.5f;   ///< computer drivers
+    int         m_gunner = 0;      ///< somebody at a gun on the roof that turns: 1 the second person (or a computer for them), 2 a hired one
+    float       m_gunnerSkill = 0.6f;   ///< how well a computer aims it
+    bool        m_boss = false;    ///< a champion's monster in the showdown: it fights in stages (Boss.cpp)
     int         m_grudge = 0;      ///< 0..3: how much this rival wants the player dead (a feud)
     float       m_novice = 0.0f;   ///< 0..1: a beginner's late, wide steering and misjudged corners (tests)
     float       m_hands = 0.0f;    ///< 0..1: a person at a keyboard (0.3 practised, 1 a beginner): late hands, all-or-nothing keys (tests)
+    bool        m_fighter = false;   ///< against a champion's monster: lets it pass and stays in its back, shooting (tests)
     bool        m_flatOut = false; ///< a driver who never lifts for a bend, only steers (the brake help's test)
     float       m_pace = 1.0f;     ///< a computer driver's engine: its league's share (LeagueDef::m_pace)
     bool        m_escort = false;  ///< Graves' hearse in an escort job: the rivals go for it
@@ -188,6 +195,23 @@ struct Car
     float m_lastHitTime = -100.0f;
     int   m_wreckedBy = -1;
     float m_moverHit = -100.0f;      ///< when a train last threw it
+    float m_dunk = 0.0f;           ///< seconds it still sinks in a hole in the ice (0: not in one)
+    float m_brokeAt = -10.0f;      ///< when it last drove through a wall
+    // A champion's monster (Boss.cpp): which stage it fights in (-1 an ordinary car), since when, how hard it goes after the
+    // player (1 its own pace), where its turret points, its clocks.
+    int             m_stage = -1;
+    const StageDef *m_st = nullptr;
+    float           m_turretHead = 0.0f, m_gunBurst = 0.0f;   ///< the car's heading when the turret last turned; the hired gunner's bursts
+    int             m_gunLock = -1;                           ///< the car it is on
+    bool            m_gunOrder = false;                       ///< the driver's trigger is down: a hired gunner fires straight ahead
+    bool    turret() const { return m_setup.m_gunner > 0 || ( m_st && !m_st->m_turret.empty() ); }   ///< the gun turns by itself
+    Vector3 roof() const { return m_st && m_st->m_hasRoof ? m_st->m_mountRoof : m_def->m_mountRoof; }
+    const std::string &model() const { return m_st ? m_st->m_model : m_def->m_model; }   ///< what it looks like now
+    float           m_stageAt = -100.0f, m_hunt = 1.0f, m_turret = 0.0f;
+    float           m_dropIn = 3.0f, m_throwIn = 4.0f, m_nitroIn = 6.0f, m_burst = 0.0f, m_scytheIn = 0.0f, m_trailAt = 0.0f;
+    float           m_burnt = 0.0f;    ///< seconds until the fire it stands in hurts again
+    float m_blown = 0.0f;          ///< 0..1: in an engine's jet (pictures, rumble)
+    bool  m_under = false;         ///< under a taxiing plane's belly
     int   m_partsLost = 0;         ///< how many panels came off so far
     int   m_panels = 0;            ///< which ones, a bit each (PanelCount)
     int   m_wheelOff = -1;         ///< the wheel it has lost: 0 front left, 1 front right, 2 rear left, 3 rear right, -1 none
@@ -248,7 +272,8 @@ struct Rope
 /** @brief Something on the track: a mine, an oil slick, spikes, a smoke cloud, a coffin rolling down the road. */
 struct Hazard
 {
-    enum KindE : int { MINE, OIL, SPIKES, SMOKE, COFFIN } m_kind = MINE;
+    enum KindE : int { MINE, OIL, SPIKES, SMOKE, COFFIN, FIRE } m_kind = MINE;
+    std::string m_look;            ///< a "coffin" that is something else: its model (scrap, a tyre, a bottle)
     Vector2 m_vel = { 0, 0 };      ///< a coffin's
     int     m_hint = -1;           ///< a coffin's place on the track
     bool    m_wreath = false;      ///< a mine that is a wreath nobody caught
@@ -256,6 +281,7 @@ struct Hazard
     Vector2 m_dir = { 1, 0 };      ///< spikes: across the road
     float   m_r = 2.0f;
     float   m_life = 60.0f, m_age = 0.0f, m_arm = 0.6f;
+    float   m_roll = 0.0f;         ///< metres a "coffin" has gone (tyres and bottles roll)
     float   m_damage = 40.0f, m_radius = 4.0f, m_slow = 2.0f;
     int     m_owner = -1;          ///< -1 placed by the track
     bool    m_gone = false;
@@ -269,6 +295,7 @@ struct Pickup
     float       m_respawn = 0.0f;   ///< > 0: gone for so long
     float       m_spin = 0.0f;
     bool        m_air = false;      ///< hangs behind a ramp: only a car in the air reaches it
+    bool        m_once = false;     ///< what a monster lost: taken once
     bool        m_gone = false;     ///< a sack that was taken: it does not come back
 };
 
@@ -292,6 +319,12 @@ enum class EvE : int
     WREATH,    ///< m_kind 0 thrown, 1 stuck to m_car, 2 its fuse ticks, 3 passed on to m_car by m_other
     COFFIN,    ///< m_kind 0 rolled out, 1 broke apart (m_car whom it hit, -1 none)
     COLLECTED, ///< m_car was the last across the line; m_kind how many still race
+    PLANE,     ///< m_kind 0 its engines wake, 1 it rolls (the airport)
+    BLAST,     ///< m_kind 0 an engine on its stand spools up, 1 it blows
+    BLACKOUT,  ///< m_kind 0 the light flickers, 1 it is dark, 2 it is back (the underground)
+    STAGE,     ///< a champion's monster loses a stage: m_kind the new one (1, 2), m_other who did it
+    BREAK,     ///< a panel bursts: m_kind what it is made of (BreakSpot::MatE), m_other which, m_power 1 the first of its row, 2 a roof
+    ICE,       ///< m_kind 0 a crack (m_car which place), 1 it breaks, 2 m_car goes in; m_power how wide
     LOOT,      ///< m_kind 0 a sack falls off the truck, 1 m_car takes one, 2 the truck is cracked, 3 it is home safe
     COUNT
 };
@@ -299,7 +332,7 @@ enum class EvE : int
 /** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
 enum class StyleE : int
 {
-    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, COUNT
+    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, UNDER, THROUGH, STAGE, COUNT
 };
 
 /** @brief A small thing from the shoulders (Track::m_loose): standing, knocked flying, lying. */
@@ -322,6 +355,32 @@ struct Rock
     float   m_r = 1.3f;
     float   m_age = 0.0f;   ///< < 0: still falling (seconds to the ground)
     bool    m_piece = false;   ///< part of what broke (Track::m_pieces): not drawn, it stays
+};
+
+/** @brief How far a thin place of the ice is with breaking (Track::m_ice). */
+struct Ice
+{
+    float m_load = 0.0f;    ///< 0..1: how much it has carried
+    bool  m_open = false;   ///< a hole
+    float m_t = 0.0f;       ///< seconds since
+};
+
+/** @brief A large piece a champion's monster lost: it slides, lies there with its fuse burning, and blows up. */
+struct Lost
+{
+    std::string m_model;
+    Vector2     m_pos = { 0, 0 }, m_vel = { 0, 0 };
+    float       m_y = 0.0f, m_vy = 0.0f, m_head = 0.0f, m_spin = 0.0f, m_fuse = 1.8f;
+    int         m_car = -1, m_by = -1, m_hint = -1;
+};
+
+/** @brief A panel that cars drive through (Track::m_breaks). */
+struct Break
+{
+    float   m_hp = 0.0f;             ///< the damage it has taken
+    bool    m_gone = false;
+    float   m_at = 0.0f;             ///< when it burst
+    Vector2 m_vel = { 0, 0 };        ///< what burst it was this fast
 };
 
 /** @brief How far a track's large thing is with breaking. */
@@ -380,6 +439,9 @@ public:
      * @return 0 untouched .. 1 a firm track: loose ground then holds up to RutGrip more
      */
     float rut( int sample, float lat ) const;
+    /** @return the water on the road there, 0..1: since the rain stopped the driven line dries first */
+    float wetAt( int sample, float lat ) const;
+    static constexpr float WetGrip = 0.16f;      ///< how much less a wet road holds
     static constexpr float RutGrip = 0.12f;      ///< how much more a firm track holds
 
     /** @return where to drive at a place of the lap instead of a lane that something broken blocks (Setpieces.cpp) */
@@ -399,6 +461,26 @@ public:
      * @return 0 calm, 1 the bells, 2 a train passing or a bridge up
      */
     int moverState( const MoverSpot &m, float &amount, float ahead = 0.0f ) const;
+    /** @brief A taxiing plane at a moment (Places.cpp). */
+    struct PlaneAt
+    {
+        Vector2 m_pos = { 0, 0 }, m_dir = { 0, -1 };   ///< its middle, the way its nose points
+        float   m_v = 0.0f, m_speed = 0.0f;            ///< metres along its way from the road's centre, m/s
+        float   m_thrust = 0.0f;                       ///< 0..1: its engines
+        int     m_state = 0;                           ///< 0 waiting, 1 its engines wake, 2 rolling
+    };
+    static constexpr float MoverWarn = 5.0f;   ///< seconds of warning before a train, a bridge, a plane
+    /** @return where a plane is, seconds from now */
+    PlaneAt planeAt( const MoverSpot &m, float ahead = 0.0f ) const;
+    /** @return an engine on its stand: 0 calm, 1 spooling up, 2 blowing (amount: how hard, 0..1) */
+    int blastState( const MoverSpot &m, float &amount ) const;
+    /** @return 0..1: how dark it is because the power has failed (the underground) */
+    float lightsOut( float ahead = 0.0f ) const;
+    /** @return where to drive instead of a lane that leads into a hole in the ice */
+    float holeLane( float s, float lat, float half ) const;
+    /** @return whether the gate across a side way still stands (Breaks.cpp) */
+    bool cutShut( int cut ) const;
+
     /** @return where a passing train's front is, metres along the crossing from the road's centre */
     float trainFront( const MoverSpot &m ) const;
     /** @return whether a driver should stop before it (seconds from now) */
@@ -473,12 +555,20 @@ public:
     std::vector<Barrel>   m_barrels;
     std::vector<Rock>     m_rocks;               ///< from rockfalls: falling (age < 0) or lying on the road
     std::vector<Piece>    m_pieces;              ///< what breaks, one per Track::m_pieces
+    std::vector<Lost>     m_lost;                ///< what the monster lost, about to blow up
+    bool                  m_bossDone = false;    ///< it is wrecked, the last lap has been shortened to this one
+    int                   m_boss = -1;           ///< the champion's monster in a showdown (-1 none)
+    std::vector<Break>    m_breaks;              ///< the walls to drive through, one per Track::m_breaks
+    std::vector<Ice>      m_ice;                 ///< the lake's thin places, one per Track::m_ice
     bool                  m_noPieces = false;    ///< nothing breaks (lessons)
     std::vector<Loose>    m_loose;               ///< the shoulders' small things
     std::vector<int>      m_moverCycle;          ///< each rockfall's last rock
     static constexpr int  RutLanes = 10;         ///< how many lanes across the road and its shoulders the ground remembers
     std::vector<uint8_t>  m_ruts;                ///< per track sample and lane: how firmly loose ground is driven down (0..255)
-    float                 m_wetness = 0.0f;      ///< 0..1: rain that came during the race
+    float                 m_wetness = 0.0f;      ///< 0..1: water on the road from rain that came during the race
+    float                 m_rain = 0.0f;         ///< 0..1: how hard that rain falls now
+    float                 m_rainEnd = -1.0f;     ///< when it stopped (-1 not yet)
+    std::vector<uint8_t>  m_dried;               ///< as m_ruts: how dry the wheels have driven the road since
     float                 m_fogAdd = 0.0f;       ///< fog that came during the race (added density)
     bool                  m_weatherTurned = false;
     std::vector<Event>    m_events;              ///< this step's
@@ -509,6 +599,22 @@ private:
     void hazards();
     void pickups();
     void movers();
+    void venueThings();   ///< planes, engines, the ice, the light (Places.cpp)
+    void gunner( int i, CarInput &in );   ///< the gun on the roof follows a stick, a mouse or a computer
+    // The champions' monsters (Boss.cpp).
+    void  bossInit( int i );
+    void  bossMatch();   ///< the monster is about as quick as the player's car, whatever that is
+    void  bossStage( Car &c, int k );
+    void  bossDrive( int i, CarInput &in );
+    float bossArmor( const Car &c, Vector2 at ) const;
+    void  bossFalls( int i, int by );
+    void  lostThings();
+    void breakThrough( Car &c, int i );
+    void burst( int k, int by, Vector2 vel );
+    bool hitPanel( Vector2 at, float dmg, int by, Vector2 way );
+    void blastPanels( Vector2 at, float radius, int by );
+    void ice();
+    void blow( Vector2 from, Vector2 dir, float wide, float force );   ///< an engine's jet (m/s²)
     void pieces();
     void looseThings();
     void vertical( int i );   ///< ramps, leaps, coming down (on the road or on a roof)

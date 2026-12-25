@@ -79,6 +79,32 @@ struct GunDef
     Color       m_color = { 255, 210, 110, 255 };
 };
 
+/** @brief A stage of a champion's monster in the showdown (data/cars/bosses.txt, Boss.cpp). */
+struct StageDef
+{
+    struct Loss
+    {
+        std::string m_model;
+        Vector3     m_at = { 0, 0, 0 };
+        bool        m_burst = false;   ///< it lies there and blows up (else it is only thrown off)
+    };
+    std::string       m_name, m_car, m_model;
+    Text              m_title;
+    float             m_armor = 1.0f, m_until = 0.0f;                    ///< its armour (the first stage), down to which share it lasts
+    float             m_front = 1.0f, m_side = 1.0f, m_rear = 1.0f;      ///< the damage that gets through from there
+    float             m_near = 0.0f, m_chase = 1.0f, m_temper = -1.0f;   ///< metres ahead of the player it likes to be
+    float             m_pass = 0.0f;                                     ///< and where by turns, that the other gets a shot too (0 no turns)
+    std::string       m_gun, m_turret, m_look;                           ///< "" the car's own gun, "-" none
+    int               m_throw = -1, m_drop = -1;                         ///< FrontE, RearE
+    float             m_throwEvery = 6.0f, m_dropEvery = 4.0f, m_nitroEvery = 0.0f;
+    float             m_deal = 1.0f;                                     ///< its guns' and rockets' damage, times the usual
+    float             m_scythe = 0.0f, m_regen = 0.0f, m_mass = 0.0f, m_length = 0.0f;
+    bool              m_ram = false, m_trail = false, m_burning = false;
+    bool              m_hasFront = false, m_hasRoof = false;             ///< its own mounts
+    Vector3           m_mountFront = { 0, 0, 0 }, m_mountRoof = { 0, 0, 0 };
+    std::vector<Loss> m_losses;                                          ///< what falls off when it begins
+};
+
 /** @brief What the black market sells. */
 enum class GearE : int
 {
@@ -170,6 +196,7 @@ struct VenueDef
     std::vector<std::pair<std::string, float>> m_loose;   ///< things on the shoulders that cars knock over: model, weight
     float       m_density = 1.0f;
     std::string m_music, m_ambience;
+    bool        m_indoor = false;   ///< underground: no sky, no birds, no wind, no airship, and the day does not pass
     /** @return whether a race in which the day passes goes from the night into the morning here (else into the night) */
     bool        dawns() const { return m_time == "night" || m_time == "dawn" || m_weather == "storm"; }
     std::vector<Line> m_extra;   ///< other lines (the renderer's own values)
@@ -218,6 +245,7 @@ struct TrackDef
     bool                    m_piece = true;                       ///< and for a place where something breaks
     std::string             m_where;
     std::string             m_weatherTo;      ///< the weather turns to (rain, fog) ...
+    int                     m_weatherDry = -1;   ///< the rain stops when the leader starts this lap (-1 the next but one, 0 never)
     int                     m_weatherLap = 0; ///< ... when the leader starts this lap (0 never)
     float                   m_medals[3] = { 0, 0, 0 };   ///< a driving school exercise: bronze, silver, gold (seconds)
 };
@@ -225,9 +253,33 @@ struct TrackDef
 /** @brief Lines said on events: event -> lines. */
 using Says = std::map<std::string, std::vector<std::string>>;
 
+/** @brief What a car wears (Livery.cpp): the driver's three colours and what the paint shop puts on them. */
+struct Paint
+{
+    Color m_c[3] = { { 150, 40, 36, 255 }, { 30, 30, 34, 255 }, { 200, 200, 196, 255 } };
+    int   m_pattern = 0;                       ///< patternOf: stripes, flames ... (0 none)
+    Color m_mark = { 220, 210, 190, 255 };     ///< the pattern's colour
+    int   m_number = 0;                        ///< the starting number, 1..99 (0 none)
+    int   m_emblem = 0;                        ///< emblemOf: a skull, a coffin ... (0 none)
+    Color m_ink = { 236, 230, 214, 255 };      ///< the emblem's and the tally's colour
+    int   m_coat = 0;                          ///< coatOf: gloss, metallic, matt, chrome
+    int   m_tally = 0;                         ///< wrecks before this race, a stroke each on the doors (-1: not shown)
+};
+constexpr int PatternCount = 12, EmblemCount = 17, CoatCount = 4;
+/** @return a pattern, an emblem, a coat by its name (-1 unknown) */
+int patternOf( const std::string &name );
+int emblemOf( const std::string &name );
+int coatOf( const std::string &name );
+/** @return a colour that shows on the ground: the one wanted, or near black or white */
+Color inkOn( Color want, Color ground );
+/** @return a paint as one line of numbers (without the tally's count), and back */
+std::string paintText( const Paint &p );
+void        readPaint( const std::string &text, Paint &p );
+
 /** @brief A rival driver (data/rivals.txt). */
 struct RivalDef
 {
+    Paint       m_paint;         ///< the colours with stripes, number and emblem
     std::string m_key;
     std::string m_name;
     int         m_league = 5;
@@ -254,6 +306,58 @@ struct CharacterDef
 
     /** @return a line for an event in the chosen language ("" none) */
     std::string line( const std::string &event, uint32_t pick ) const;
+};
+
+/** @brief The crew's four seats. */
+enum class SeatE : int
+{
+    MECHANIC, INFORMER, FENCE, GUNNER, COUNT
+};
+
+/** @brief Someone who can be hired for the crew (data/crew.txt "member"). */
+struct CrewDef
+{
+    std::string                  m_key, m_name;
+    SeatE                        m_seat = SeatE::MECHANIC;
+    Text                         m_role, m_about, m_quirk;
+    int                          m_from = 5;       ///< the lowest league they work in
+    float                        m_wage = 0.05f;   ///< a share of the league's purse a race day
+    std::map<std::string, float> m_does;           ///< what they are good for and what goes wrong with them
+    std::string                  m_likes, m_hates;   ///< another member's key
+    Says                         m_say, m_sayEn;
+
+    /** @return a line for an event in the chosen language ("" none) */
+    std::string line( const std::string &event, uint32_t pick ) const;
+};
+
+/** @brief How a choice ends: a text and what it changes (loyal, money, damage, grudge, leave, rest, gift_ITEM, set_KEY). */
+struct OutcomeDef
+{
+    Text                                       m_text;
+    std::vector<std::pair<std::string, float>> m_does;
+    std::string                                m_mark;   ///< remembered for a later chapter ("" nothing)
+};
+
+/** @brief One way to answer a chapter. */
+struct ChoiceDef
+{
+    Text       m_text;
+    float      m_cost = 0.0f;     ///< a share of the purse
+    float      m_chance = 1.0f;   ///< how likely the good end is
+    OutcomeDef m_good, m_bad;
+};
+
+/** @brief A crew member's chapter (data/crew.txt "chapter", the English prose in crew_en.txt). */
+struct ChapterDef
+{
+    std::string              m_key, m_who, m_needs;   ///< whose; the mark it asks for ("" any)
+    int                      m_step = 1;              ///< 1..3
+    Text                     m_title;
+    std::vector<std::string> m_de, m_en;
+    std::vector<ChoiceDef>   m_choices;
+
+    /** @return the paragraphs in the chosen language */
+    const std::vector<std::string> &prose() const;
 };
 
 /** @brief A league (data/leagues.txt): 5 the lowest .. 1 the top, 0 the final. */
@@ -349,6 +453,8 @@ public:
     const StoryDef     *story( const std::string &n ) const;
     const SponsorDef   *sponsor( const std::string &n ) const;
     const AwardDef     *award( const std::string &n ) const;
+    const CrewDef      *crew( const std::string &n ) const;
+    const ChapterDef   *chapter( const std::string &n ) const;
     /** @return a difficulty (held to the ones there are) */
     const DifficultyDef &difficulty( int i ) const;
 
@@ -359,6 +465,7 @@ public:
     std::map<std::string, ModelDef>     m_models;
     std::map<std::string, CarDef>       m_cars;
     std::map<std::string, GunDef>       m_guns;
+    std::map<std::string, std::vector<StageDef>> m_stages;   ///< by car: its stages in the showdown
     std::map<std::string, GearDef>      m_gear;
     std::map<std::string, UpgradeDef>   m_upgrades;
     std::map<std::string, VenueDef>     m_venues;
@@ -370,6 +477,9 @@ public:
     std::map<std::string, StoryDef>     m_stories;
     std::map<std::string, SponsorDef>   m_sponsors;
     std::map<std::string, AwardDef>     m_awards;
+    std::map<std::string, CrewDef>      m_crew;
+    std::map<std::string, ChapterDef>   m_chapters;
+    std::vector<std::string>            m_crewOrder;   ///< as in the file (by seats)
     std::vector<std::string>            m_awardOrder;   ///< as the file has them (the crypt's order)
     std::vector<DifficultyDef>          m_difficulties;
     std::vector<NewsDef>                m_news;

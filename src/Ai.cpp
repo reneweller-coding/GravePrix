@@ -58,7 +58,7 @@ float World::cornerSpeed( int i, const TrackPos &tp, float corner, float &decel 
     {
         const TrackSample &s = T.m_s[( tp.m_i + k ) % n];
         float g = gripOf( s.m_surface, s.m_lineGrip ) *
-                  ( surfaceLoose( s.m_surface ) ? 1.0f + RutGrip * rut( ( tp.m_i + k ) % n, s.m_line ) : 1.0f - 0.16f * m_wetness );
+                  ( surfaceLoose( s.m_surface ) ? 1.0f + RutGrip * rut( ( tp.m_i + k ) % n, s.m_line ) : 1.0f - WetGrip * wetAt( ( tp.m_i + k ) % n, s.m_line ) );
         gMin = std::min( gMin, g );
         float dec = decelFull * ( 0.45f + 0.55f * std::min( gMin, 1.0f ) );
         float vmax = std::sqrt( side * g / std::max( s.m_lineCurv, 1e-4f ) );
@@ -87,7 +87,7 @@ void World::speedPlan( int i, float corner, std::vector<float> &plan ) const
     for ( int k = 0; k < n; ++k )
     {
         const TrackSample &s = T.m_s[k];
-        float g = gripOf( s.m_surface, s.m_lineGrip ) * ( surfaceLoose( s.m_surface ) ? 1.0f : 1.0f - 0.16f * m_wetness );
+        float g = gripOf( s.m_surface, s.m_lineGrip ) * ( surfaceLoose( s.m_surface ) ? 1.0f : 1.0f - WetGrip * wetAt( k, s.m_line ) );
         dec[k] = decelFull * ( 0.45f + 0.55f * std::min( g, 1.0f ) );
         plan[k] = std::min( c.m_top, std::sqrt( side * g / std::max( s.m_lineCurv, 1e-4f ) ) );
     }
@@ -132,6 +132,7 @@ CarInput World::ai( int i )
     float trigger = clampf( c.m_setup.m_weapons * ( own ? 1.0f : dif.m_aiWeapons ), 0, 1 );
     bool  calm = c.m_finished;   // a lap of honour after the flag (also for the humans' cars)
     if ( calm ) skill = std::max( skill, 0.7f );
+    if ( c.m_stage >= 0 ) skill = std::max( skill, 0.85f );   // a champion
     float    v = c.speed();
     TrackPos tp = T.locate( c.m_pos, c.m_hint );
     const TrackSample &here = T.m_s[tp.m_i];
@@ -147,6 +148,8 @@ CarInput World::ai( int i )
         {
             a.m_cutAsked = true;
             a.m_cut = !( s_without & NO_CUTS ) && !calm && c.m_len < 5.3f && m_rng.chance( 0.35f + 0.5f * c.m_setup.m_aggression ) ? 0 : -1;
+            // A gate across it: only the heavy and hot-headed go through, the others wait until somebody has.
+            if ( a.m_cut >= 0 && cutShut( 0 ) && !m_rng.chance( clampf( ( c.m_mass - 900.0f ) / 1400.0f, 0.05f, 0.6f ) * ( 0.3f + temper ) ) ) a.m_cut = -1;
             if ( s_without & ALL_CUTS ) a.m_cut = 0;
         }
         if ( a.m_cut >= 0 )
@@ -311,7 +314,7 @@ CarInput World::ai( int i )
         {
             TrackPos op = T.locate( o.m_pos, c.m_hint );
             float    ds = T.delta( c.m_s, op.m_s );
-            if ( ds < -c.m_len - o.m_r || ds > 45 ) continue;
+            if ( ds < -c.m_len - o.m_r || ds > std::max( 45.0f, len( c.m_vel ) * 1.7f ) ) continue;   // known from the first lap on
             float lineLat = here.m_line + a.m_lane;
             if ( std::fabs( op.m_lat - lineLat ) < o.m_r + 2.5f )
                 goal = ( op.m_lat > 0 ? op.m_lat - o.m_r - 3.0f : op.m_lat + o.m_r + 3.0f ) - here.m_line;
@@ -397,6 +400,8 @@ CarInput World::ai( int i )
     float   st = tp.m_s + look;
     const TrackSample &ahead = T.sampleAt( st );
     float   lat = clampf( ahead.m_line + a.m_lane, -( ahead.m_half - 1.4f ), ahead.m_half - 1.4f );
+    // A hole in the ice: round it, over the side that still carries.
+    if ( !m_ice.empty() && a.m_cut < 0 ) lat = holeLane( c.m_s, clampf( here.m_line + a.m_lane, -limit, limit ), here.m_half ) - here.m_line - a.m_lane + lat;
     // The arc from where the car is going (its path: the nose slips a little ahead in a bend) through that point asks
     // for a turn; full lock turns the nose at a known rate (fullLock), so the wheels turn by that share, a little more
     // to make up for the tyres' slip, the nose's own swing damped. (Holding the lock to what the tyres carry, as in a
@@ -439,8 +444,8 @@ CarInput World::ai( int i )
     // Trains and raised bridges ahead: stop short of them (a beginner a little late).
     for ( const MoverSpot &m : T.m_movers )
     {
-        if ( m.m_kind == "rockfall" ) continue;
-        float before = m.m_kind == "drawbridge" ? m.m_len * 0.5f + c.m_len * 0.5f + 2.0f : 5.5f + c.m_len * 0.5f;
+        if ( m.m_kind == "rockfall" || m.m_kind == "blast" || m.m_kind == "blackout" ) continue;
+        float before = m.m_kind == "plane" ? 9.0f + c.m_len * 0.5f : m.m_kind == "drawbridge" ? m.m_len * 0.5f + c.m_len * 0.5f + 2.0f : 5.5f + c.m_len * 0.5f;
         float ds = T.delta( c.m_s, m.m_s ) - before;
         if ( ds < -1.0f || ds > 140.0f ) continue;
         if ( !moverBlocks( m, ds / std::max( std::fabs( v ), 6.0f ) ) && !moverBlocks( m, 0.0f ) ) continue;
@@ -449,6 +454,14 @@ CarInput World::ai( int i )
         if ( v * v / ( 2.0f * decel ) > ds + 1.0f && moverState( m, amount ) == 1 ) continue;
         float stop = std::sqrt( 2.0f * decel * std::max( 0.0f, ds - 3.0f * c.m_setup.m_novice ) );
         want = std::min( want, stop );
+    }
+    for ( size_t k = 0; k < m_ice.size(); ++k )
+    {
+        // Still heading for the hole: brake, what else.
+        const IceSpot &p = T.m_ice[k];
+        float          ds = T.delta( c.m_s, p.m_s ) - p.m_r;
+        if ( !m_ice[k].m_open || ds < 0 || ds > 45.0f || std::fabs( tp.m_lat - p.m_lat ) > p.m_r + 0.7f ) continue;
+        want = std::min( want, 8.0f + std::sqrt( 2.0f * decel * ds ) * 0.7f );
     }
     // The car in front on its lane (wrecks too): slow enough to stop behind it, unless there is room beside it.
     {
@@ -470,9 +483,19 @@ CarInput World::ai( int i )
     // Far off its line: slower.
     float off = std::fabs( tp.m_lat - ( here.m_line + a.m_lane ) );
     if ( off > 3 && a.m_cut < 0 ) want *= clampf( 1.0f - ( off - 3 ) * 0.04f, 0.6f, 1.0f );
+    if ( c.m_setup.m_fighter && m_boss >= 0 && !calm && m_cars[(size_t)m_boss].racing() )
+    {
+        // As a person who wants to shoot it: behind it, on its lane.
+        const Car &b = m_cars[(size_t)m_boss];
+        float      gap = b.m_dist - c.m_dist;
+        if ( gap < 9.0f && gap > -45.0f && c.m_dist < T.m_length * ( m_laps - 0.4f ) ) want *= 0.86f;
+        if ( gap > 5.0f && gap < 60.0f ) a.m_laneGoal = T.locate( b.m_pos, b.m_hint ).m_lat - here.m_line;
+    }
+    // A champion's monster stays where it wants to fight (Boss.cpp): never far ahead.
+    if ( c.m_stage >= 0 && c.m_hunt < 1.0f && !calm ) want *= 1.0f - ( 1.0f - c.m_hunt ) * 1.6f;
     // The field waits for the human a little, and chases them a little.
     for ( const Car &h : m_cars )
-        if ( h.m_setup.m_player && h.racing() && !calm && m_mode != ModeE::HEIST )
+        if ( h.m_setup.m_player && h.racing() && !calm && m_mode != ModeE::HEIST && c.m_stage < 0 )
         {
             float gap = c.m_dist - h.m_dist;
             want *= 1.0f - dif.m_rubber * clampf( gap / 160.0f, -1, 1 ) * 0.14f;

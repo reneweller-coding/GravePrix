@@ -656,7 +656,7 @@ void Renderer::sky( const World &w, float dt )
 
     // ---- what flies over the track: now and then the airship (in daylight) or the news helicopter
     Flyer &f = m_flyer;
-    if ( f.m_kind < 0 && m_track && !w.m_cars.empty() && w.m_time > 10.0f && ( m_flyerTimer -= dt ) <= 0 )
+    if ( f.m_kind < 0 && m_track && !( m_venue && m_venue->m_indoor ) && !w.m_cars.empty() && w.m_time > 10.0f && ( m_flyerTimer -= dt ) <= 0 )
         spawnFlyer( w, !m_dark && toSun.y > 0.35f && m_rng.chance( 0.5f ) ? 0 : 1, 0.0f );
     m_hum = Hum();
     if ( f.m_kind < 0 ) return;
@@ -775,7 +775,7 @@ void Renderer::drawBeam()
     // The searchlight in the air: a cone from the helicopter to the spot, faint on a clear night, bright in rain and fog.
     if ( !m_dark || m_flyer.m_kind != 1 || m_beamOn <= 0.01f ) return;
     float haze = ( m_venue && ( m_venue->m_weather == "rain" || m_venue->m_weather == "storm" || m_venue->m_weather == "fog" ) ) ? 1.0f : 0.45f;
-    haze = std::min( 1.0f, haze + m_wetRace * 0.5f + m_fogRace * 4.0f );
+    haze = std::min( 1.0f, haze + m_rainRace * 0.5f + m_fogRace * 4.0f );
     float   a = 0.13f * haze * m_beamOn;
     Vector3 axis = Vector3Subtract( m_beamTo, m_beamFrom );
     Vector3 mid = Vector3Scale( Vector3Add( m_beamFrom, m_beamTo ), 0.5f );

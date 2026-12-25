@@ -1,0 +1,758 @@
+# What cars drive through (src/Breaks.cpp), written by work/props/v_breaks.py
+
+# a wall of old boards
+model brk_planks
+  part box w=2.6 h=0.14 d=0.09 y=0.57 z=0.09 color=#5c452b
+  part box w=2.6 h=0.14 d=0.09 y=1.77 z=0.09 color=#5c452b
+  part box w=0.269 h=2.139 d=0.05 x=-1.156 y=1.1 color=#9d7649 rot=-0.236
+  part box w=0.269 h=2.335 d=0.05 x=-0.867 y=1.198 color=#8e6b42 rot=0.414
+  part box w=0.269 h=2.12 d=0.05 x=-0.578 y=1.09 color=#9c7549 rot=-0.928
+  part box w=0.269 h=2.291 d=0.05 x=-0.289 y=1.175 color=#a67d4d rot=-0.152
+  part box w=0.269 h=2.358 d=0.05 y=1.209 color=#997347 rot=-0.1
+  part box w=0.269 h=2.328 d=0.05 x=0.289 y=1.194 color=#997347 rot=-0.193
+  part box w=0.269 h=2.388 d=0.05 x=0.578 y=1.224 color=#906c43 rot=-0.753
+  part box w=0.269 h=2.119 d=0.05 x=0.867 y=1.09 color=#8b6840 rot=-0.881
+  part box w=0.269 h=2.306 d=0.05 x=1.156 y=1.183 color=#7b5c39 rot=-0.882
+  part box w=0.13 h=2.35 d=0.13 x=-1.25 y=1.175 z=0.09 color=#543f27
+  part box w=0.13 h=2.35 d=0.13 x=1.25 y=1.175 z=0.09 color=#543f27
+  part box w=0.03 h=0.2 d=1.942 y=1.3 z=-0.05 pitch=34.51 rot=90 color=#b8302a
+  part box w=0.03 h=0.2 d=1.942 y=1.3 z=-0.05 pitch=-34.51 rot=90 color=#b8302a
+
+# what is left: splintered stumps
+model brk_planks_rest
+  part box w=0.259 h=0.072 d=0.05 x=-1.156 y=0.036 color=#a67d4d
+  part box w=0.259 h=0.098 d=0.05 x=-0.578 y=0.049 color=#916d43
+  part box w=0.259 h=0.092 d=0.05 x=-0.289 y=0.046 color=#87663f
+  part box w=0.259 h=0.089 d=0.05 x=0.289 y=0.044 color=#977246
+  part box w=0.259 h=0.104 d=0.05 x=0.578 y=0.052 color=#9e7749
+  part box w=0.259 h=0.114 d=0.05 x=1.156 y=0.057 color=#906c43
+  part box w=0.2 h=0.04 d=0.889 x=-0.671 y=0.02 z=0.303 color=#8a6740 rot=88.816
+  part box w=0.2 h=0.04 d=0.923 x=-0.9 y=0.02 z=-0.463 color=#a1794b rot=71.168
+  part box w=0.2 h=0.04 d=1.194 x=0.015 y=0.02 z=0.762 color=#a47c4d rot=34.484
+
+# a painted fairground wall
+model brk_fair
+  part box w=2.6 h=0.14 d=0.09 y=0.57 z=0.09 color=#81755c
+  part box w=2.6 h=0.14 d=0.09 y=1.77 z=0.09 color=#81755c
+  part box w=0.269 h=2.185 d=0.05 x=-1.156 y=1.123 color=#e3cda1 rot=-0.174
+  part box w=0.269 h=2.336 d=0.05 x=-0.867 y=1.198 color=#d9c49a rot=-0.275
+  part box w=0.269 h=2.167 d=0.05 x=-0.578 y=1.113 color=#cebb93 rot=-0.759
+  part box w=0.269 h=2.229 d=0.05 x=-0.289 y=1.144 color=#ad9d7c rot=0.068
+  part box w=0.269 h=2.246 d=0.05 y=1.153 color=#b5a481 rot=0.674
+  part box w=0.269 h=2.15 d=0.05 x=0.289 y=1.105 color=#af9f7d rot=-0.735
+  part box w=0.269 h=2.246 d=0.05 x=0.578 y=1.153 color=#bdab87 rot=-0.39
+  part box w=0.269 h=2.337 d=0.05 x=0.867 y=1.198 color=#c1af89 rot=0.183
+  part box w=0.269 h=2.272 d=0.05 x=1.156 y=1.166 color=#e8d3a5 rot=0.852
+  part box w=0.13 h=2.35 d=0.13 x=-1.25 y=1.175 z=0.09 color=#766b54
+  part box w=0.13 h=2.35 d=0.13 x=1.25 y=1.175 z=0.09 color=#766b54
+  part box w=0.03 h=0.2 d=1.942 y=1.3 z=-0.05 pitch=34.51 rot=90 color=#2a7fb0
+  part box w=0.03 h=0.2 d=1.942 y=1.3 z=-0.05 pitch=-34.51 rot=90 color=#2a7fb0
+
+# what is left: splintered stumps
+model brk_fair_rest
+  part box w=0.259 h=0.089 d=0.05 x=-1.156 y=0.044 color=#edd7a9
+  part box w=0.259 h=0.109 d=0.05 x=-0.578 y=0.054 color=#e8d3a5
+  part box w=0.259 h=0.114 d=0.05 x=-0.289 y=0.057 color=#e8d3a5
+  part box w=0.259 h=0.094 d=0.05 x=0.289 y=0.047 color=#dfca9f
+  part box w=0.259 h=0.096 d=0.05 x=0.578 y=0.048 color=#cebb93
+  part box w=0.259 h=0.117 d=0.05 x=1.156 y=0.059 color=#d3c096
+  part box w=0.2 h=0.04 d=1.16 x=0.662 y=0.02 z=-0.283 color=#c5b38c rot=125.59
+  part box w=0.2 h=0.04 d=0.894 x=0.379 y=0.02 z=0.548 color=#dcc79d rot=8.255
+  part box w=0.2 h=0.04 d=1.076 x=0.061 y=0.02 z=0.885 color=#ab9b7a rot=86.616
+
+# a brick wall
+model brk_brick
+  part box w=2.58 h=2 d=0.3 y=1 color=#5a2e21
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=0.155 color=#a5553c
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=0.155 color=#af5a40
+  part box w=0.49 h=0.25 d=0.36 y=0.155 color=#984f37
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=0.155 color=#a1533b
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=0.155 color=#a7573d
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=0.44 color=#a2543b
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=0.44 color=#904b34
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=0.44 color=#b75f43
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=0.44 color=#be6245
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=0.44 color=#b05b40
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=0.44 color=#ad5a3f
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=0.725 color=#a5553c
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=0.725 color=#984e37
+  part box w=0.49 h=0.25 d=0.36 y=0.725 color=#8e4934
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=0.725 color=#a1533b
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=0.725 color=#9c5039
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=1.01 color=#974e37
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=1.01 color=#bb6144
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=1.01 color=#b65e42
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=1.01 color=#984e37
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=1.01 color=#aa583e
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=1.01 color=#af5a40
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=1.295 color=#ad593f
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=1.295 color=#ac593f
+  part box w=0.49 h=0.25 d=0.36 y=1.295 color=#a3543b
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=1.295 color=#a9573d
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=1.295 color=#b25c41
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=1.58 color=#984f37
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=1.58 color=#b85f43
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=1.58 color=#a6563d
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=1.58 color=#ad5a3f
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=1.58 color=#9c5139
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=1.58 color=#8d4933
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=1.865 color=#a9573d
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=1.865 color=#b05b40
+  part box w=0.49 h=0.25 d=0.36 y=1.865 color=#9e523a
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=1.865 color=#9e523a
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=1.865 color=#8f4a34
+  part box w=2.6 h=0.12 d=0.5 y=2.08 color=#b9b0a2
+
+# what is left: a row of broken bricks
+model brk_brick_rest
+  part box w=0.45 h=0.12 d=0.34 x=-1.04 y=0.06 color=#a8573d
+  part box w=0.45 h=0.12 d=0.34 y=0.06 color=#934c35
+  part box w=0.45 h=0.12 d=0.34 x=1.04 y=0.06 color=#b35c41
+  part box w=0.24 h=0.1 d=0.13 x=0.826 y=0.05 z=-0.527 color=#854530 rot=79.508
+  part box w=0.24 h=0.1 d=0.13 x=0.918 y=0.05 z=-0.546 color=#a3543b rot=75.343
+  part box w=0.24 h=0.1 d=0.13 x=-0.04 y=0.05 z=0.804 color=#aa583e rot=37.031
+  part box w=0.24 h=0.1 d=0.13 x=-0.33 y=0.05 z=0.166 color=#b75f43 rot=89.716
+  part box w=0.24 h=0.1 d=0.13 x=0.926 y=0.05 z=-0.941 color=#80422e rot=130.464
+  part box w=0.24 h=0.1 d=0.13 x=-0.15 y=0.05 z=-0.042 color=#82432f rot=59.512
+  part box w=0.24 h=0.1 d=0.13 x=0.19 y=0.05 z=0.144 color=#ba6044 rot=88.657
+
+# an old churchyard wall
+model brk_stone
+  part box w=2.58 h=2 d=0.3 y=1 color=#444544
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=0.155 color=#7d7f7c
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=0.155 color=#838582
+  part box w=0.49 h=0.25 d=0.36 y=0.155 color=#90928e
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=0.155 color=#8d8f8c
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=0.155 color=#7f827e
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=0.44 color=#777976
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=0.44 color=#787977
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=0.44 color=#7c7e7b
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=0.44 color=#777976
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=0.44 color=#8e908d
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=0.44 color=#818380
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=0.725 color=#838582
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=0.725 color=#777976
+  part box w=0.49 h=0.25 d=0.36 y=0.725 color=#797b78
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=0.725 color=#80827f
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=0.725 color=#80827f
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=1.01 color=#757674
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=1.01 color=#747673
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=1.01 color=#787977
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=1.01 color=#6c6e6b
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=1.01 color=#878986
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=1.01 color=#6c6e6b
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=1.295 color=#868885
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=1.295 color=#838682
+  part box w=0.49 h=0.25 d=0.36 y=1.295 color=#6b6d6a
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=1.295 color=#717270
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=1.295 color=#696a68
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=1.58 color=#6a6c69
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=1.58 color=#8e908d
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=1.58 color=#8d8f8c
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=1.58 color=#666865
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=1.58 color=#8a8c89
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=1.58 color=#777976
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=1.865 color=#787a77
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=1.865 color=#90928e
+  part box w=0.49 h=0.25 d=0.36 y=1.865 color=#858784
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=1.865 color=#888a87
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=1.865 color=#717370
+  part box w=2.6 h=0.12 d=0.5 y=2.08 color=#9a9c96
+
+# what is left: a row of broken bricks
+model brk_stone_rest
+  part box w=0.45 h=0.12 d=0.34 x=-1.04 y=0.06 color=#898b88
+  part box w=0.45 h=0.12 d=0.34 y=0.06 color=#787a77
+  part box w=0.45 h=0.12 d=0.34 x=1.04 y=0.06 color=#6c6d6b
+  part box w=0.24 h=0.1 d=0.13 x=0.239 y=0.05 z=-0.618 color=#7d7f7c rot=153.678
+  part box w=0.24 h=0.1 d=0.13 x=-0.557 y=0.05 z=0.982 color=#6f716f rot=134.087
+  part box w=0.24 h=0.1 d=0.13 x=-0.706 y=0.05 z=0.944 color=#727472 rot=15.781
+  part box w=0.24 h=0.1 d=0.13 x=0.596 y=0.05 z=-0.99 color=#70726f rot=143.047
+  part box w=0.24 h=0.1 d=0.13 x=0.13 y=0.05 z=-0.274 color=#7d7f7c rot=81.917
+  part box w=0.24 h=0.1 d=0.13 x=0.126 y=0.05 z=-0.274 color=#777976 rot=112.281
+  part box w=0.24 h=0.1 d=0.13 x=0.149 y=0.05 z=-0.861 color=#747673 rot=90.699
+
+# a walled-up tunnel
+model brk_tile
+  part box w=2.58 h=2 d=0.3 y=1 color=#6e716c
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=0.155 color=#b4bab2
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=0.155 color=#d9e0d6
+  part box w=0.49 h=0.25 d=0.36 y=0.155 color=#cad0c7
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=0.155 color=#ccd2c9
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=0.155 color=#e3eae0
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=0.44 color=#b5bab2
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=0.44 color=#afb4ac
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=0.44 color=#c9cfc6
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=0.44 color=#e4ebe0
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=0.44 color=#c5cbc2
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=0.44 color=#e7eee4
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=0.725 color=#dbe2d8
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=0.725 color=#b0b5ad
+  part box w=0.49 h=0.25 d=0.36 y=0.725 color=#a6aba4
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=0.725 color=#c4c9c1
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=0.725 color=#bdc3ba
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=1.01 color=#bcc2b9
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=1.01 color=#dde4da
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=1.01 color=#b9bfb6
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=1.01 color=#e8efe4
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=1.01 color=#c1c7be
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=1.01 color=#dae0d7
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=1.295 color=#b9beb6
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=1.295 color=#acb1a9
+  part box w=0.49 h=0.25 d=0.36 y=1.295 color=#d9dfd5
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=1.295 color=#e9f0e5
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=1.295 color=#d5dbd1
+  part box w=0.235 h=0.25 d=0.36 x=-1.173 y=1.58 color=#e0e6dc
+  part box w=0.49 h=0.25 d=0.36 x=-0.78 y=1.58 color=#c5cbc2
+  part box w=0.49 h=0.25 d=0.36 x=-0.26 y=1.58 color=#a5aaa3
+  part box w=0.49 h=0.25 d=0.36 x=0.26 y=1.58 color=#a7aca5
+  part box w=0.49 h=0.25 d=0.36 x=0.78 y=1.58 color=#bec4bb
+  part box w=0.235 h=0.25 d=0.36 x=1.172 y=1.58 color=#b7bcb4
+  part box w=0.49 h=0.25 d=0.36 x=-1.04 y=1.865 color=#e6ede3
+  part box w=0.49 h=0.25 d=0.36 x=-0.52 y=1.865 color=#aaafa7
+  part box w=0.49 h=0.25 d=0.36 y=1.865 color=#abb0a8
+  part box w=0.49 h=0.25 d=0.36 x=0.52 y=1.865 color=#dee5db
+  part box w=0.49 h=0.25 d=0.36 x=1.04 y=1.865 color=#aaafa8
+  part box w=2.6 h=0.12 d=0.5 y=2.08 color=#5a6a64
+
+# what is left: a row of broken bricks
+model brk_tile_rest
+  part box w=0.45 h=0.12 d=0.34 x=-1.04 y=0.06 color=#a4a8a1
+  part box w=0.45 h=0.12 d=0.34 y=0.06 color=#afb4ac
+  part box w=0.45 h=0.12 d=0.34 x=1.04 y=0.06 color=#b5bab2
+  part box w=0.24 h=0.1 d=0.13 x=0.753 y=0.05 z=-1.026 color=#cad0c7 rot=156.358
+  part box w=0.24 h=0.1 d=0.13 x=-0.527 y=0.05 z=-0.998 color=#adb2aa rot=74.739
+  part box w=0.24 h=0.1 d=0.13 x=-0.99 y=0.05 z=-0.578 color=#cad0c7 rot=73.757
+  part box w=0.24 h=0.1 d=0.13 x=0.451 y=0.05 z=0.65 color=#c1c6be rot=171.218
+  part box w=0.24 h=0.1 d=0.13 x=-0.525 y=0.05 z=0.76 color=#b6bcb4 rot=98.368
+  part box w=0.24 h=0.1 d=0.13 x=-0.819 y=0.05 z=0.593 color=#acb1a9 rot=50.492
+  part box w=0.24 h=0.1 d=0.13 x=-0.694 y=0.05 z=0.33 color=#d9dfd5 rot=37.012
+
+# corrugated iron on posts
+model brk_sheet
+  part box w=0.12 h=2.2 d=0.07 x=-1.2 y=1.1 z=0.03 color=#805a40
+  part box w=0.12 h=2.3 d=0.07 x=-1 y=1.15 z=-0.02 color=#906648
+  part box w=0.12 h=2.25 d=0.07 x=-0.8 y=1.125 z=0.03 color=#815b40
+  part box w=0.12 h=2.2 d=0.07 x=-0.6 y=1.1 z=-0.02 color=#9b6e4d
+  part box w=0.12 h=2.3 d=0.07 x=-0.4 y=1.15 z=0.03 color=#8b9094
+  part box w=0.12 h=2.25 d=0.07 x=-0.2 y=1.125 z=-0.02 color=#93989c
+  part box w=0.12 h=2.2 d=0.07 x=0 y=1.1 z=0.03 color=#8e9397
+  part box w=0.12 h=2.3 d=0.07 x=0.2 y=1.15 z=-0.02 color=#8e9498
+  part box w=0.12 h=2.25 d=0.07 x=0.4 y=1.125 z=0.03 color=#835d41
+  part box w=0.12 h=2.2 d=0.07 x=0.6 y=1.1 z=-0.02 color=#986c4c
+  part box w=0.12 h=2.3 d=0.07 x=0.8 y=1.15 z=0.03 color=#966a4b
+  part box w=0.12 h=2.25 d=0.07 x=1 y=1.125 z=-0.02 color=#906648
+  part box w=0.12 h=2.2 d=0.07 x=1.2 y=1.1 z=0.03 color=#82878b
+  part box w=2.6 h=2.1 d=0.03 y=1.05 color=#6d7276
+  part box w=0.1 h=2.35 d=0.1 x=-1.25 y=1.175 z=0.09 color=#4a4e52
+  part box w=0.1 h=2.35 d=0.1 x=1.25 y=1.175 z=0.09 color=#4a4e52
+  part box w=2.6 h=0.08 d=0.06 y=0.59 z=0.09 color=#4a4e52
+  part box w=2.6 h=0.08 d=0.06 y=1.79 z=0.09 color=#4a4e52
+
+# a torn strip of it
+model brk_sheet_rest
+  part box w=0.14 h=0.1 d=0.05 x=-1 y=0.05 color=#7d6a5a
+  part box w=0.14 h=0.1 d=0.05 x=-0.8 y=0.05 color=#7d6a5a
+  part box w=0.14 h=0.1 d=0.05 x=0 y=0.05 color=#7d6a5a
+  part box w=0.14 h=0.1 d=0.05 x=0.8 y=0.05 color=#7d6a5a
+  part box w=0.14 h=0.1 d=0.05 x=1 y=0.05 color=#7d6a5a
+  part box w=0.9 h=0.03 d=0.7 x=0.5 y=0.015 z=0.8 color=#8b9094 rot=25
+  part box w=0.7 h=0.03 d=0.8 x=-0.7 y=0.015 z=-0.7 color=#94694a rot=70
+
+# chain-link on steel posts
+model brk_wire
+  part disc r=0.05 h=2.3 x=-1.26 y=1.15 seg=6 color=#8a9094
+  part disc r=0.05 h=2.3 x=1.26 y=1.15 seg=6 color=#8a9094
+  part box w=2.6 h=0.06 d=0.05 y=0.15 color=#8a9094
+  part box w=2.6 h=0.06 d=0.05 y=2.18 color=#8a9094
+  part box w=0.028 h=0.028 d=0.99 x=-0.95 y=1.8 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=0.99 x=-0.95 y=0.5 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=1.45 x=-0.788 y=1.638 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=1.45 x=-0.788 y=0.662 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=1.909 x=-0.625 y=1.475 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=1.909 x=-0.625 y=0.825 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.369 x=-0.463 y=1.312 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.369 x=-0.463 y=0.987 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.828 x=-0.3 y=1.15 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.828 x=-0.3 y=1.15 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.828 x=0.025 y=1.15 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.828 x=0.025 y=1.15 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.758 x=0.325 y=1.125 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.758 x=0.325 y=1.175 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.298 x=0.488 y=0.962 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=2.298 x=0.488 y=1.337 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=1.838 x=0.65 y=0.8 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=1.838 x=0.65 y=1.5 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=1.379 x=0.812 y=0.637 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=1.379 x=0.812 y=1.662 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=0.919 x=0.975 y=0.475 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=0.919 x=0.975 y=1.825 pitch=-45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=0.46 x=1.137 y=0.313 pitch=45 rot=90 color=#9aa2a6
+  part box w=0.028 h=0.028 d=0.46 x=1.137 y=1.987 pitch=-45 rot=90 color=#9aa2a6
+  part box w=1 h=0.5 d=0.03 y=1.45 z=-0.05 color=#e8c030
+  part box w=0.8 h=0.1 d=0.03 y=1.45 z=-0.07 color=#1c1c1c
+
+# bent posts and a roll of mesh
+model brk_wire_rest
+  part disc r=0.05 h=0.12 x=-1.26 y=0.06 seg=6 color=#8a9094
+  part disc r=0.05 h=0.12 x=1.26 y=0.06 seg=6 color=#8a9094
+  part box w=0.03 h=0.03 d=1.03 x=-0.65 y=0.045 z=0.75 pitch=0.56 rot=150.95 color=#9aa2a6
+  part box w=0.03 h=0.03 d=1.03 x=-0.25 y=0.045 z=0.75 pitch=0.56 rot=150.95 color=#9aa2a6
+  part box w=0.03 h=0.03 d=1.03 x=0.15 y=0.045 z=0.75 pitch=0.56 rot=150.95 color=#9aa2a6
+  part box w=0.03 h=0.03 d=1.03 x=0.55 y=0.045 z=0.75 pitch=0.56 rot=150.95 color=#9aa2a6
+  part box w=0.03 h=0.03 d=1.03 x=0.95 y=0.045 z=0.75 pitch=0.56 rot=150.95 color=#9aa2a6
+
+# a marquee's striped canvas
+model brk_cloth
+  part box w=0.438 h=2.35 d=0.05 x=-1.083 y=1.215 color=#efe6d2
+  part box w=0.438 h=2.35 d=0.05 x=-0.65 y=1.215 z=0.028 color=#c8352e
+  part box w=0.438 h=2.35 d=0.05 x=-0.217 y=1.215 z=-0.018 color=#efe6d2
+  part box w=0.438 h=2.35 d=0.05 x=0.217 y=1.215 z=-0.017 color=#c8352e
+  part box w=0.438 h=2.35 d=0.05 x=0.65 y=1.215 z=0.029 color=#efe6d2
+  part box w=0.438 h=2.35 d=0.05 x=1.083 y=1.215 z=-0.002 color=#c8352e
+  part box w=0.416 h=0.26 d=0.06 x=-1.083 y=2.29 z=-0.05 color=#c8352e
+  part box w=0.416 h=0.26 d=0.06 x=-0.65 y=2.29 z=-0.05 color=#efe6d2
+  part box w=0.416 h=0.26 d=0.06 x=-0.217 y=2.29 z=-0.05 color=#c8352e
+  part box w=0.416 h=0.26 d=0.06 x=0.217 y=2.29 z=-0.05 color=#efe6d2
+  part box w=0.416 h=0.26 d=0.06 x=0.65 y=2.29 z=-0.05 color=#c8352e
+  part box w=0.416 h=0.26 d=0.06 x=1.083 y=2.29 z=-0.05 color=#efe6d2
+  part disc r=0.06 h=2.55 x=-1.25 y=1.275 seg=6 color=#7a5a3a
+  part disc r=0.06 h=2.55 x=1.25 y=1.275 seg=6 color=#7a5a3a
+
+# torn canvas on the ground
+model brk_cloth_rest
+  part box w=1.1 h=0.03 d=0.8 x=-0.5 y=0.015 z=0.5 color=#c8352e rot=20
+  part box w=0.8 h=0.035 d=0.6 x=0.6 y=0.018 z=-0.5 color=#efe6d2 rot=-30
+  part disc r=0.06 h=0.12 x=-1.25 y=0.06 seg=6 color=#7a5a3a
+  part disc r=0.06 h=0.12 x=1.25 y=0.06 seg=6 color=#7a5a3a
+
+# the mourners' tent
+model brk_cloth_dark
+  part box w=0.438 h=2.35 d=0.05 x=-1.083 y=1.215 color=#5a4a6a
+  part box w=0.438 h=2.35 d=0.05 x=-0.65 y=1.215 z=0.028 color=#2c2a34
+  part box w=0.438 h=2.35 d=0.05 x=-0.217 y=1.215 z=-0.018 color=#5a4a6a
+  part box w=0.438 h=2.35 d=0.05 x=0.217 y=1.215 z=-0.017 color=#2c2a34
+  part box w=0.438 h=2.35 d=0.05 x=0.65 y=1.215 z=0.029 color=#5a4a6a
+  part box w=0.438 h=2.35 d=0.05 x=1.083 y=1.215 z=-0.002 color=#2c2a34
+  part box w=0.416 h=0.26 d=0.06 x=-1.083 y=2.29 z=-0.05 color=#2c2a34
+  part box w=0.416 h=0.26 d=0.06 x=-0.65 y=2.29 z=-0.05 color=#5a4a6a
+  part box w=0.416 h=0.26 d=0.06 x=-0.217 y=2.29 z=-0.05 color=#2c2a34
+  part box w=0.416 h=0.26 d=0.06 x=0.217 y=2.29 z=-0.05 color=#5a4a6a
+  part box w=0.416 h=0.26 d=0.06 x=0.65 y=2.29 z=-0.05 color=#2c2a34
+  part box w=0.416 h=0.26 d=0.06 x=1.083 y=2.29 z=-0.05 color=#5a4a6a
+  part disc r=0.06 h=2.55 x=-1.25 y=1.275 seg=6 color=#7a5a3a
+  part disc r=0.06 h=2.55 x=1.25 y=1.275 seg=6 color=#7a5a3a
+
+# torn canvas on the ground
+model brk_cloth_dark_rest
+  part box w=1.1 h=0.03 d=0.8 x=-0.5 y=0.015 z=0.5 color=#2c2a34 rot=20
+  part box w=0.8 h=0.035 d=0.6 x=0.6 y=0.018 z=-0.5 color=#5a4a6a rot=-30
+  part disc r=0.06 h=0.12 x=-1.25 y=0.06 seg=6 color=#7a5a3a
+  part disc r=0.06 h=0.12 x=1.25 y=0.06 seg=6 color=#7a5a3a
+
+# a greenhouse wall
+model brk_glass
+  part box w=2.6 h=0.35 d=0.16 y=0.175 color=#8d8a80
+  part box w=0.58 h=0.86 d=0.03 x=-0.975 y=0.83 color=#c4e6e0 emit=0.06
+  part box w=0.58 h=0.86 d=0.03 x=-0.975 y=1.75 color=#a8d4cc emit=0.06
+  part box w=0.58 h=0.86 d=0.03 x=-0.325 y=0.83 color=#a8d4cc emit=0.06
+  part box w=0.58 h=0.86 d=0.03 x=-0.325 y=1.75 color=#a8d4cc emit=0.06
+  part box w=0.58 h=0.86 d=0.03 x=0.325 y=0.83 color=#a8d4cc emit=0.06
+  part box w=0.58 h=0.86 d=0.03 x=0.325 y=1.75 color=#c4e6e0 emit=0.06
+  part box w=0.58 h=0.86 d=0.03 x=0.975 y=0.83 color=#c4e6e0 emit=0.06
+  part box w=0.58 h=0.86 d=0.03 x=0.975 y=1.75 color=#a8d4cc emit=0.06
+  part box w=0.06 h=1.95 d=0.07 x=-1.3 y=1.295 color=#e6ebe6
+  part box w=0.06 h=1.95 d=0.07 x=-0.65 y=1.295 color=#e6ebe6
+  part box w=0.06 h=1.95 d=0.07 y=1.295 color=#e6ebe6
+  part box w=0.06 h=1.95 d=0.07 x=0.65 y=1.295 color=#e6ebe6
+  part box w=0.06 h=1.95 d=0.07 x=1.3 y=1.295 color=#e6ebe6
+  part box w=2.6 h=0.06 d=0.07 y=1.3 color=#e6ebe6
+  part box w=2.6 h=0.06 d=0.07 y=2.23 color=#e6ebe6
+
+# its broken foot
+model brk_glass_rest
+  part box w=0.5 h=0.12 d=0.16 x=-0.95 y=0.06 color=#8d8a80
+  part box w=0.5 h=0.12 d=0.16 x=0.29 y=0.06 color=#8d8a80
+  part box w=0.5 h=0.12 d=0.16 x=0.91 y=0.06 color=#8d8a80
+  part box w=0.237 h=0.02 d=0.161 x=-0.254 y=0.01 z=-0.59 color=#c4e6e0 rot=127.031
+  part box w=0.118 h=0.02 d=0.088 x=-0.09 y=0.01 z=0.16 color=#c4e6e0 rot=168.053
+  part box w=0.245 h=0.02 d=0.12 x=-0.609 y=0.01 z=-0.296 color=#c4e6e0 rot=16.94
+  part box w=0.126 h=0.02 d=0.185 x=0.232 y=0.01 z=-0.686 color=#c4e6e0 rot=96.386
+  part box w=0.221 h=0.02 d=0.155 x=-1.19 y=0.01 z=0.557 color=#c4e6e0 rot=139.995
+  part box w=0.241 h=0.02 d=0.157 x=-0.297 y=0.01 z=-0.953 color=#c4e6e0 rot=66.115
+  part box w=0.133 h=0.02 d=0.173 x=-0.974 y=0.01 z=-0.153 color=#c4e6e0 rot=178.059
+  part box w=0.2 h=0.02 d=0.087 x=-0.112 y=0.01 z=-0.472 color=#c4e6e0 rot=148.432
+  part box w=0.174 h=0.02 d=0.133 x=0.546 y=0.01 z=0.871 color=#c4e6e0 rot=47.448
+
+# a wall of ice blocks
+model brk_ice
+  part box w=0.615 h=0.47 d=0.5 x=-0.978 y=0.235 z=-0.009 color=#a8cee1
+  part box w=0.62 h=0.47 d=0.5 x=-0.33 y=0.235 z=0.027 color=#96b8c9
+  part box w=0.62 h=0.47 d=0.5 x=0.32 y=0.235 z=0.01 color=#9ec2d3
+  part box w=0.62 h=0.47 d=0.5 x=0.97 y=0.235 z=-0.004 color=#b3dcf0
+  part box w=0.295 h=0.47 d=0.5 x=-1.138 y=0.725 z=-0.022 color=#a3c8da
+  part box w=0.62 h=0.47 d=0.5 x=-0.65 y=0.725 z=-0.023 color=#95b6c7
+  part box w=0.62 h=0.47 d=0.5 y=0.725 z=0.011 color=#b1d8ec
+  part box w=0.62 h=0.47 d=0.5 x=0.65 y=0.725 z=-0.027 color=#a3c8da
+  part box w=0.295 h=0.47 d=0.5 x=1.137 y=0.725 z=0.012 color=#b8e1f6
+  part box w=0.615 h=0.47 d=0.5 x=-0.978 y=1.215 z=-0.026 color=#bae3f8
+  part box w=0.62 h=0.47 d=0.5 x=-0.33 y=1.215 z=-0.012 color=#b2daee
+  part box w=0.62 h=0.47 d=0.5 x=0.32 y=1.215 z=-0.028 color=#a4c9dc
+  part box w=0.62 h=0.47 d=0.5 x=0.97 y=1.215 z=0.024 color=#b2daee
+  part box w=0.295 h=0.47 d=0.5 x=-1.138 y=1.705 z=-0.014 color=#95b6c7
+  part box w=0.62 h=0.47 d=0.5 x=-0.65 y=1.705 z=-0.028 color=#b4dcf1
+  part box w=0.62 h=0.47 d=0.5 y=1.705 z=0.024 color=#b7e0f5
+  part box w=0.62 h=0.47 d=0.5 x=0.65 y=1.705 z=-0.008 color=#afd6ea
+  part box w=0.295 h=0.47 d=0.5 x=1.137 y=1.705 z=-0.008 color=#97b9ca
+  part box w=2.6 h=0.14 d=0.6 y=2.02 color=#eef4fa
+
+# broken blocks
+model brk_ice_rest
+  part box w=0.21 h=0.078 d=0.273 x=-0.194 y=0.039 z=0.351 color=#9abdcf rot=15.261
+  part box w=0.225 h=0.117 d=0.183 x=0.766 y=0.058 z=0.779 color=#b9e3f7 rot=6.117
+  part box w=0.252 h=0.125 d=0.276 x=-0.328 y=0.062 z=0.433 color=#a9d0e3 rot=14.396
+  part box w=0.291 h=0.097 d=0.271 x=0.33 y=0.048 z=-0.652 color=#b6dff4 rot=13.215
+  part box w=0.159 h=0.078 d=0.261 x=-0.355 y=0.039 z=-0.431 color=#bae4f9 rot=54.506
+  part box w=0.219 h=0.071 d=0.176 x=-0.502 y=0.036 z=-0.689 color=#b4ddf1 rot=15.144
+  part box w=0.281 h=0.087 d=0.231 x=0.065 y=0.043 z=0.05 color=#a7cde0 rot=21.003
+  part box w=0.23 h=0.094 d=0.197 x=-0.834 y=0.047 z=-0.245 color=#add4e8 rot=21.393
+
+# a clipped hedge
+model brk_hedge
+  part box w=2.6 h=1.7 d=0.7 y=0.93 color=#22401f
+  part box w=0.44 h=0.268 d=0.353 x=-0.982 y=1.682 z=0.279 color=#35662f rot=65.135
+  part box w=0.361 h=0.34 d=0.388 x=0.587 y=1.625 z=-0.27 color=#315e2b rot=73.499
+  part box w=0.345 h=0.277 d=0.363 x=0.543 y=1.372 z=-0.31 color=#3c7436 rot=63.26
+  part box w=0.433 h=0.29 d=0.33 x=0.33 y=0.387 z=0.332 color=#2f5a2a rot=71.45
+  part box w=0.396 h=0.424 d=0.431 x=0.945 y=1.249 z=0.288 color=#33612d rot=9.295
+  part box w=0.307 h=0.353 d=0.4 x=-0.458 y=0.464 z=-0.303 color=#3a6f33 rot=44.792
+  part box w=0.478 h=0.399 d=0.439 x=-1.077 y=1.361 z=0.328 color=#274c23 rot=81.451
+  part box w=0.372 h=0.392 d=0.404 x=-0.968 y=1.451 z=0.263 color=#3a6f33 rot=32.279
+  part box w=0.395 h=0.372 d=0.342 x=-0.726 y=1.125 z=-0.292 color=#23431f rot=88.252
+  part box w=0.296 h=0.377 d=0.35 x=0.634 y=1.592 z=-0.255 color=#2b5226 rot=25.486
+  part box w=0.422 h=0.448 d=0.425 x=-0.375 y=1.057 z=-0.31 color=#32612d rot=55.281
+  part box w=0.416 h=0.316 d=0.308 x=0.239 y=0.673 z=-0.257 color=#254821 rot=69.593
+  part box w=0.406 h=0.356 d=0.413 x=1.053 y=0.889 z=0.307 color=#254621 rot=39.192
+  part box w=0.437 h=0.4 d=0.348 x=-0.933 y=0.484 z=0.271 color=#274c23 rot=42.8
+  part box w=0.371 h=0.412 d=0.322 x=-0.635 y=0.576 z=0.303 color=#34642e rot=23.157
+  part box w=0.427 h=0.394 d=0.411 x=0.203 y=1.157 z=-0.282 color=#3c7335 rot=13.97
+  part box w=0.41 h=0.377 d=0.39 x=0.128 y=1.191 z=0.334 color=#35662f rot=15.791
+  part box w=0.372 h=0.359 d=0.34 x=0.024 y=1.6 z=0.303 color=#386b32 rot=26.831
+  part box w=0.288 h=0.396 d=0.424 x=0.006 y=0.855 z=0.286 color=#2b5326 rot=89.979
+  part box w=0.362 h=0.322 d=0.313 x=0.074 y=0.672 z=0.319 color=#2b5326 rot=88.529
+  part box w=0.289 h=0.391 d=0.419 x=1.064 y=1.753 z=0.287 color=#366830 rot=60.861
+  part box w=0.378 h=0.295 d=0.333 x=-0.346 y=1.442 z=-0.255 color=#2a5125 rot=72.499
+  part box w=0.387 h=0.419 d=0.354 x=1.087 y=1.364 z=0.258 color=#376b32 rot=54.11
+  part box w=0.444 h=0.411 d=0.304 x=-1.065 y=0.534 z=-0.298 color=#254721 rot=75.355
+  part box w=0.463 h=0.267 d=0.303 x=0.954 y=0.889 z=-0.347 color=#305d2b rot=60.596
+  part box w=0.38 h=0.325 d=0.389 x=0.921 y=0.622 z=-0.259 color=#294e24 rot=31.832
+  part box w=0.341 h=0.25 d=0.442 x=-1.2 y=1.771 color=#396931 rot=59.158
+  part box w=0.426 h=0.25 d=0.552 x=-0.935 y=1.846 color=#3a6a32 rot=17.679
+  part box w=0.409 h=0.25 d=0.327 x=-0.67 y=1.775 color=#335e2c rot=57.321
+  part box w=0.315 h=0.25 d=0.506 x=-0.405 y=1.786 color=#427a39 rot=71.752
+  part box w=0.345 h=0.25 d=0.419 x=-0.14 y=1.76 color=#3d6f34 rot=53.003
+  part box w=0.435 h=0.25 d=0.32 x=0.125 y=1.765 color=#325c2b rot=4.497
+  part box w=0.43 h=0.25 d=0.458 x=0.39 y=1.783 color=#325c2b rot=71.171
+  part box w=0.368 h=0.25 d=0.428 x=0.655 y=1.816 color=#437a39 rot=88.128
+  part box w=0.391 h=0.25 d=0.386 x=0.92 y=1.78 color=#47823d rot=26.348
+  part box w=0.38 h=0.25 d=0.456 x=1.185 y=1.814 color=#345f2d rot=25.316
+
+# twigs and earth
+model brk_hedge_rest
+  part box w=0.06 h=0.06 d=0.174 x=0.108 y=0.06 z=0.391 pitch=27.31 rot=91.19 color=#4a3520
+  part box w=0.06 h=0.06 d=1.524 x=-0.08 y=0.06 z=-0.431 pitch=3.01 rot=73.85 color=#4a3520
+  part box w=0.06 h=0.06 d=1.076 x=-1.02 y=0.06 z=0.261 pitch=4.26 rot=-168.64 color=#4a3520
+  part box w=0.06 h=0.06 d=1.844 x=0.127 y=0.06 z=-0.362 pitch=2.49 rot=-76.47 color=#4a3520
+  part box w=0.06 h=0.06 d=1.839 x=-0.076 y=0.06 z=0.122 pitch=2.49 rot=-68.23 color=#4a3520
+  part box w=0.06 h=0.06 d=0.742 x=-0.663 y=0.06 z=0.455 pitch=6.19 rot=178.45 color=#4a3520
+  part box w=0.348 h=0.08 d=0.231 x=-0.882 y=0.04 z=0.773 color=#376b31 rot=34.22
+  part box w=0.322 h=0.08 d=0.29 x=-0.392 y=0.04 z=-0.305 color=#2a5126 rot=51.204
+  part box w=0.312 h=0.08 d=0.21 x=-0.186 y=0.04 z=-0.558 color=#2c5427 rot=28.801
+  part box w=0.324 h=0.08 d=0.38 x=-1.064 y=0.04 z=0.73 color=#2b5427 rot=60.713
+  part box w=0.291 h=0.08 d=0.249 x=0.804 y=0.04 z=-0.451 color=#34642e rot=81.483
+  part box w=0.375 h=0.08 d=0.302 x=-0.566 y=0.04 z=0.53 color=#33622d rot=37.006
+
+# a barn's roof
+model brk_roof_barn
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=-3.926 pitch=18.58 rot=90 color=#684631
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=-2.948 pitch=18.58 rot=90 color=#754e37
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=-1.971 pitch=18.58 rot=90 color=#60412d
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=-0.993 pitch=18.58 rot=90 color=#775038
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=-0.015 pitch=18.58 rot=90 color=#61412e
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=0.963 pitch=18.58 rot=90 color=#7a5239
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=1.941 pitch=18.58 rot=90 color=#5d3e2c
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=2.918 pitch=18.58 rot=90 color=#5d3e2c
+  part box w=0.948 h=0.09 d=6.119 x=-2.9 y=3.325 z=3.896 pitch=18.58 rot=90 color=#654430
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=-3.926 pitch=18.58 rot=-90 color=#6b4832
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=-2.948 pitch=18.58 rot=-90 color=#5f402d
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=-1.971 pitch=18.58 rot=-90 color=#764f37
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=-0.993 pitch=18.58 rot=-90 color=#6a4732
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=-0.015 pitch=18.58 rot=-90 color=#6b4833
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=0.963 pitch=18.58 rot=-90 color=#724c35
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=1.941 pitch=18.58 rot=-90 color=#65442f
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=2.918 pitch=18.58 rot=-90 color=#785139
+  part box w=0.948 h=0.09 d=6.119 x=2.9 y=3.325 z=3.896 pitch=18.58 rot=-90 color=#5a3c2a
+  part box w=0.3 h=0.16 d=8.8 y=4.36 color=#3a3026
+  part box w=1.1 h=0.5 d=1.1 y=4.45 z=1.2 color=#8a4a3a
+
+# a shed's tin roof
+model brk_roof_sheet
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=-4.101 pitch=18.58 rot=90 color=#80888d
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=-3.472 pitch=18.58 rot=90 color=#71787d
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=-2.844 pitch=18.58 rot=90 color=#767d82
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=-2.215 pitch=18.58 rot=90 color=#80888d
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=-1.586 pitch=18.58 rot=90 color=#8e979d
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=-0.958 pitch=18.58 rot=90 color=#697074
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=-0.329 pitch=18.58 rot=90 color=#6e7579
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=0.299 pitch=18.58 rot=90 color=#8d969b
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=0.928 pitch=18.58 rot=90 color=#858e93
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=1.556 pitch=18.58 rot=90 color=#7d858a
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=2.185 pitch=18.58 rot=90 color=#828a8f
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=2.814 pitch=18.58 rot=90 color=#878f95
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=3.442 pitch=18.58 rot=90 color=#747b80
+  part box w=0.599 h=0.09 d=6.119 x=-2.9 y=3.325 z=4.071 pitch=18.58 rot=90 color=#697074
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=-4.101 pitch=18.58 rot=-90 color=#8f989d
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=-3.472 pitch=18.58 rot=-90 color=#747b80
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=-2.844 pitch=18.58 rot=-90 color=#81898e
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=-2.215 pitch=18.58 rot=-90 color=#71787c
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=-1.586 pitch=18.58 rot=-90 color=#8a9298
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=-0.958 pitch=18.58 rot=-90 color=#879095
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=-0.329 pitch=18.58 rot=-90 color=#727a7e
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=0.299 pitch=18.58 rot=-90 color=#8d969c
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=0.928 pitch=18.58 rot=-90 color=#7a8287
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=1.556 pitch=18.58 rot=-90 color=#697074
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=2.185 pitch=18.58 rot=-90 color=#697074
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=2.814 pitch=18.58 rot=-90 color=#6c7277
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=3.442 pitch=18.58 rot=-90 color=#798085
+  part box w=0.599 h=0.09 d=6.119 x=2.9 y=3.325 z=4.071 pitch=18.58 rot=-90 color=#8b949a
+  part box w=0.3 h=0.16 d=8.8 y=4.36 color=#5a6064
+
+# a snowed-in roof
+model brk_roof_ice
+  part box w=1.437 h=0.09 d=6.119 x=-2.9 y=3.325 z=-3.682 pitch=18.58 rot=90 color=#ffffff
+  part box w=1.437 h=0.09 d=6.119 x=-2.9 y=3.325 z=-2.215 pitch=18.58 rot=90 color=#e6ecf2
+  part box w=1.437 h=0.09 d=6.119 x=-2.9 y=3.325 z=-0.748 pitch=18.58 rot=90 color=#e4eaf0
+  part box w=1.437 h=0.09 d=6.119 x=-2.9 y=3.325 z=0.718 pitch=18.58 rot=90 color=#e3e9ef
+  part box w=1.437 h=0.09 d=6.119 x=-2.9 y=3.325 z=2.185 pitch=18.58 rot=90 color=#cbd0d6
+  part box w=1.437 h=0.09 d=6.119 x=-2.9 y=3.325 z=3.652 pitch=18.58 rot=90 color=#f4faff
+  part box w=1.437 h=0.09 d=6.119 x=2.9 y=3.325 z=-3.682 pitch=18.58 rot=-90 color=#d9dfe5
+  part box w=1.437 h=0.09 d=6.119 x=2.9 y=3.325 z=-2.215 pitch=18.58 rot=-90 color=#e1e7ed
+  part box w=1.437 h=0.09 d=6.119 x=2.9 y=3.325 z=-0.748 pitch=18.58 rot=-90 color=#d3d8de
+  part box w=1.437 h=0.09 d=6.119 x=2.9 y=3.325 z=0.718 pitch=18.58 rot=-90 color=#c2c7cc
+  part box w=1.437 h=0.09 d=6.119 x=2.9 y=3.325 z=2.185 pitch=18.58 rot=-90 color=#e8eef4
+  part box w=1.437 h=0.09 d=6.119 x=2.9 y=3.325 z=3.652 pitch=18.58 rot=-90 color=#fcffff
+  part box w=0.3 h=0.16 d=8.8 y=4.36 color=#ffffff
+
+# a slate roof
+model brk_roof_slate
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=-4.048 pitch=18.58 rot=90 color=#484e56
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=-3.315 pitch=18.58 rot=90 color=#40464d
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=-2.582 pitch=18.58 rot=90 color=#4f565e
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=-1.848 pitch=18.58 rot=90 color=#454b52
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=-1.115 pitch=18.58 rot=90 color=#40454c
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=-0.382 pitch=18.58 rot=90 color=#4c525a
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=0.352 pitch=18.58 rot=90 color=#4e545d
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=1.085 pitch=18.58 rot=90 color=#535962
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=1.818 pitch=18.58 rot=90 color=#535a63
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=2.552 pitch=18.58 rot=90 color=#40454c
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=3.285 pitch=18.58 rot=90 color=#4a5058
+  part box w=0.703 h=0.09 d=6.119 x=-2.9 y=3.325 z=4.018 pitch=18.58 rot=90 color=#4d535c
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=-4.048 pitch=18.58 rot=-90 color=#484e56
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=-3.315 pitch=18.58 rot=-90 color=#50565f
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=-2.582 pitch=18.58 rot=-90 color=#535a63
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=-1.848 pitch=18.58 rot=-90 color=#434850
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=-1.115 pitch=18.58 rot=-90 color=#464c53
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=-0.382 pitch=18.58 rot=-90 color=#4c525a
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=0.352 pitch=18.58 rot=-90 color=#4c525a
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=1.085 pitch=18.58 rot=-90 color=#525861
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=1.818 pitch=18.58 rot=-90 color=#50565f
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=2.552 pitch=18.58 rot=-90 color=#474d55
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=3.285 pitch=18.58 rot=-90 color=#3d4249
+  part box w=0.703 h=0.09 d=6.119 x=2.9 y=3.325 z=4.018 pitch=18.58 rot=-90 color=#4f565e
+  part box w=0.3 h=0.16 d=8.8 y=4.36 color=#33383e
+
+# a greenhouse's roof
+model brk_roof_glass
+  part box w=1.07 h=0.09 d=6.119 x=-2.9 y=3.325 z=-3.865 pitch=18.58 rot=90 color=#b6ded6
+  part box w=1.07 h=0.09 d=6.119 x=-2.9 y=3.325 z=-2.765 pitch=18.58 rot=90 color=#a6cac3
+  part box w=1.07 h=0.09 d=6.119 x=-2.9 y=3.325 z=-1.665 pitch=18.58 rot=90 color=#95b6af
+  part box w=1.07 h=0.09 d=6.119 x=-2.9 y=3.325 z=-0.565 pitch=18.58 rot=90 color=#cbf8ef
+  part box w=1.07 h=0.09 d=6.119 x=-2.9 y=3.325 z=0.535 pitch=18.58 rot=90 color=#b6dfd7
+  part box w=1.07 h=0.09 d=6.119 x=-2.9 y=3.325 z=1.635 pitch=18.58 rot=90 color=#c9f6ed
+  part box w=1.07 h=0.09 d=6.119 x=-2.9 y=3.325 z=2.735 pitch=18.58 rot=90 color=#bee9e0
+  part box w=1.07 h=0.09 d=6.119 x=-2.9 y=3.325 z=3.835 pitch=18.58 rot=90 color=#a4c8c1
+  part box w=1.07 h=0.09 d=6.119 x=2.9 y=3.325 z=-3.865 pitch=18.58 rot=-90 color=#c6f2e9
+  part box w=1.07 h=0.09 d=6.119 x=2.9 y=3.325 z=-2.765 pitch=18.58 rot=-90 color=#caf7ee
+  part box w=1.07 h=0.09 d=6.119 x=2.9 y=3.325 z=-1.665 pitch=18.58 rot=-90 color=#9dbfb9
+  part box w=1.07 h=0.09 d=6.119 x=2.9 y=3.325 z=-0.565 pitch=18.58 rot=-90 color=#aed5cd
+  part box w=1.07 h=0.09 d=6.119 x=2.9 y=3.325 z=0.535 pitch=18.58 rot=-90 color=#c8f4ec
+  part box w=1.07 h=0.09 d=6.119 x=2.9 y=3.325 z=1.635 pitch=18.58 rot=-90 color=#95b6af
+  part box w=1.07 h=0.09 d=6.119 x=2.9 y=3.325 z=2.735 pitch=18.58 rot=-90 color=#add4cc
+  part box w=1.07 h=0.09 d=6.119 x=2.9 y=3.325 z=3.835 pitch=18.58 rot=-90 color=#abd1ca
+  part box w=0.3 h=0.16 d=8.8 y=4.36 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=-2.9 y=3.4 z=-4.4 pitch=18.67 rot=90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=-2.9 y=3.4 z=-2.64 pitch=18.67 rot=90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=-2.9 y=3.4 z=-0.88 pitch=18.67 rot=90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=-2.9 y=3.4 z=0.88 pitch=18.67 rot=90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=-2.9 y=3.4 z=2.64 pitch=18.67 rot=90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=-2.9 y=3.4 z=4.4 pitch=18.67 rot=90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=2.9 y=3.4 z=-4.4 pitch=18.67 rot=-90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=2.9 y=3.4 z=-2.64 pitch=18.67 rot=-90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=2.9 y=3.4 z=-0.88 pitch=18.67 rot=-90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=2.9 y=3.4 z=0.88 pitch=18.67 rot=-90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=2.9 y=3.4 z=2.64 pitch=18.67 rot=-90 color=#e6ebe6
+  part box w=0.09 h=0.09 d=6.122 x=2.9 y=3.4 z=4.4 pitch=18.67 rot=-90 color=#e6ebe6
+
+# a marquee's top
+model brk_roof_tent
+  part box w=1.46 h=0.05 d=0.634 x=-5.075 y=2.578 z=-4.125 pitch=29.9 rot=180 color=#efe6d2
+  part box w=1.46 h=0.05 d=1.903 x=-3.625 y=2.894 z=-3.575 pitch=29.9 rot=180 color=#c8352e
+  part box w=1.46 h=0.05 d=3.172 x=-2.175 y=3.211 z=-3.025 pitch=29.9 rot=180 color=#efe6d2
+  part box w=1.46 h=0.05 d=4.441 x=-0.725 y=3.527 z=-2.475 pitch=29.9 rot=180 color=#c8352e
+  part box w=1.46 h=0.05 d=4.441 x=0.725 y=3.527 z=-2.475 pitch=29.9 rot=180 color=#efe6d2
+  part box w=1.46 h=0.05 d=3.172 x=2.175 y=3.211 z=-3.025 pitch=29.9 rot=180 color=#c8352e
+  part box w=1.46 h=0.05 d=1.903 x=3.625 y=2.894 z=-3.575 pitch=29.9 rot=180 color=#efe6d2
+  part box w=1.46 h=0.05 d=0.634 x=5.075 y=2.578 z=-4.125 pitch=29.9 rot=180 color=#c8352e
+  part box w=0.22 h=0.1 d=7.707 x=2.9 y=3.685 z=2.2 pitch=19.16 rot=-52.82 color=#efe6d2
+  part box w=1.11 h=0.05 d=0.791 x=5.438 y=2.578 z=-3.85 pitch=23.57 rot=-90 color=#c8352e
+  part box w=1.11 h=0.05 d=2.373 x=4.713 y=2.894 z=-2.75 pitch=23.57 rot=-90 color=#efe6d2
+  part box w=1.11 h=0.05 d=3.955 x=3.987 y=3.211 z=-1.65 pitch=23.57 rot=-90 color=#c8352e
+  part box w=1.11 h=0.05 d=5.537 x=3.262 y=3.527 z=-0.55 pitch=23.57 rot=-90 color=#efe6d2
+  part box w=1.11 h=0.05 d=5.537 x=3.262 y=3.527 z=0.55 pitch=23.57 rot=-90 color=#c8352e
+  part box w=1.11 h=0.05 d=3.955 x=3.987 y=3.211 z=1.65 pitch=23.57 rot=-90 color=#efe6d2
+  part box w=1.11 h=0.05 d=2.373 x=4.713 y=2.894 z=2.75 pitch=23.57 rot=-90 color=#c8352e
+  part box w=1.11 h=0.05 d=0.791 x=5.438 y=2.578 z=3.85 pitch=23.57 rot=-90 color=#efe6d2
+  part box w=0.22 h=0.1 d=7.707 x=-2.9 y=3.685 z=2.2 pitch=19.16 rot=52.82 color=#efe6d2
+  part box w=1.46 h=0.05 d=0.634 x=-5.075 y=2.578 z=4.125 pitch=29.9 color=#efe6d2
+  part box w=1.46 h=0.05 d=1.903 x=-3.625 y=2.894 z=3.575 pitch=29.9 color=#c8352e
+  part box w=1.46 h=0.05 d=3.172 x=-2.175 y=3.211 z=3.025 pitch=29.9 color=#efe6d2
+  part box w=1.46 h=0.05 d=4.441 x=-0.725 y=3.527 z=2.475 pitch=29.9 color=#c8352e
+  part box w=1.46 h=0.05 d=4.441 x=0.725 y=3.527 z=2.475 pitch=29.9 color=#efe6d2
+  part box w=1.46 h=0.05 d=3.172 x=2.175 y=3.211 z=3.025 pitch=29.9 color=#c8352e
+  part box w=1.46 h=0.05 d=1.903 x=3.625 y=2.894 z=3.575 pitch=29.9 color=#efe6d2
+  part box w=1.46 h=0.05 d=0.634 x=5.075 y=2.578 z=4.125 pitch=29.9 color=#c8352e
+  part box w=0.22 h=0.1 d=7.707 x=-2.9 y=3.685 z=-2.2 pitch=19.16 rot=127.18 color=#efe6d2
+  part box w=1.11 h=0.05 d=0.791 x=-5.438 y=2.578 z=-3.85 pitch=23.57 rot=90 color=#c8352e
+  part box w=1.11 h=0.05 d=2.373 x=-4.713 y=2.894 z=-2.75 pitch=23.57 rot=90 color=#efe6d2
+  part box w=1.11 h=0.05 d=3.955 x=-3.987 y=3.211 z=-1.65 pitch=23.57 rot=90 color=#c8352e
+  part box w=1.11 h=0.05 d=5.537 x=-3.262 y=3.527 z=-0.55 pitch=23.57 rot=90 color=#efe6d2
+  part box w=1.11 h=0.05 d=5.537 x=-3.262 y=3.527 z=0.55 pitch=23.57 rot=90 color=#c8352e
+  part box w=1.11 h=0.05 d=3.955 x=-3.987 y=3.211 z=1.65 pitch=23.57 rot=90 color=#efe6d2
+  part box w=1.11 h=0.05 d=2.373 x=-4.713 y=2.894 z=2.75 pitch=23.57 rot=90 color=#c8352e
+  part box w=1.11 h=0.05 d=0.791 x=-5.438 y=2.578 z=3.85 pitch=23.57 rot=90 color=#efe6d2
+  part box w=0.22 h=0.1 d=7.707 x=2.9 y=3.685 z=-2.2 pitch=19.16 rot=-127.18 color=#efe6d2
+  part sphere r=0.3 y=5.1 color=#e8c040
+
+# the mourners' tent's top
+model brk_roof_mourn
+  part box w=1.46 h=0.05 d=0.634 x=-5.075 y=2.578 z=-4.125 pitch=29.9 rot=180 color=#5a4a6a
+  part box w=1.46 h=0.05 d=1.903 x=-3.625 y=2.894 z=-3.575 pitch=29.9 rot=180 color=#2c2a34
+  part box w=1.46 h=0.05 d=3.172 x=-2.175 y=3.211 z=-3.025 pitch=29.9 rot=180 color=#5a4a6a
+  part box w=1.46 h=0.05 d=4.441 x=-0.725 y=3.527 z=-2.475 pitch=29.9 rot=180 color=#2c2a34
+  part box w=1.46 h=0.05 d=4.441 x=0.725 y=3.527 z=-2.475 pitch=29.9 rot=180 color=#5a4a6a
+  part box w=1.46 h=0.05 d=3.172 x=2.175 y=3.211 z=-3.025 pitch=29.9 rot=180 color=#2c2a34
+  part box w=1.46 h=0.05 d=1.903 x=3.625 y=2.894 z=-3.575 pitch=29.9 rot=180 color=#5a4a6a
+  part box w=1.46 h=0.05 d=0.634 x=5.075 y=2.578 z=-4.125 pitch=29.9 rot=180 color=#2c2a34
+  part box w=0.22 h=0.1 d=7.707 x=2.9 y=3.685 z=2.2 pitch=19.16 rot=-52.82 color=#5a4a6a
+  part box w=1.11 h=0.05 d=0.791 x=5.438 y=2.578 z=-3.85 pitch=23.57 rot=-90 color=#2c2a34
+  part box w=1.11 h=0.05 d=2.373 x=4.713 y=2.894 z=-2.75 pitch=23.57 rot=-90 color=#5a4a6a
+  part box w=1.11 h=0.05 d=3.955 x=3.987 y=3.211 z=-1.65 pitch=23.57 rot=-90 color=#2c2a34
+  part box w=1.11 h=0.05 d=5.537 x=3.262 y=3.527 z=-0.55 pitch=23.57 rot=-90 color=#5a4a6a
+  part box w=1.11 h=0.05 d=5.537 x=3.262 y=3.527 z=0.55 pitch=23.57 rot=-90 color=#2c2a34
+  part box w=1.11 h=0.05 d=3.955 x=3.987 y=3.211 z=1.65 pitch=23.57 rot=-90 color=#5a4a6a
+  part box w=1.11 h=0.05 d=2.373 x=4.713 y=2.894 z=2.75 pitch=23.57 rot=-90 color=#2c2a34
+  part box w=1.11 h=0.05 d=0.791 x=5.438 y=2.578 z=3.85 pitch=23.57 rot=-90 color=#5a4a6a
+  part box w=0.22 h=0.1 d=7.707 x=-2.9 y=3.685 z=2.2 pitch=19.16 rot=52.82 color=#5a4a6a
+  part box w=1.46 h=0.05 d=0.634 x=-5.075 y=2.578 z=4.125 pitch=29.9 color=#5a4a6a
+  part box w=1.46 h=0.05 d=1.903 x=-3.625 y=2.894 z=3.575 pitch=29.9 color=#2c2a34
+  part box w=1.46 h=0.05 d=3.172 x=-2.175 y=3.211 z=3.025 pitch=29.9 color=#5a4a6a
+  part box w=1.46 h=0.05 d=4.441 x=-0.725 y=3.527 z=2.475 pitch=29.9 color=#2c2a34
+  part box w=1.46 h=0.05 d=4.441 x=0.725 y=3.527 z=2.475 pitch=29.9 color=#5a4a6a
+  part box w=1.46 h=0.05 d=3.172 x=2.175 y=3.211 z=3.025 pitch=29.9 color=#2c2a34
+  part box w=1.46 h=0.05 d=1.903 x=3.625 y=2.894 z=3.575 pitch=29.9 color=#5a4a6a
+  part box w=1.46 h=0.05 d=0.634 x=5.075 y=2.578 z=4.125 pitch=29.9 color=#2c2a34
+  part box w=0.22 h=0.1 d=7.707 x=-2.9 y=3.685 z=-2.2 pitch=19.16 rot=127.18 color=#5a4a6a
+  part box w=1.11 h=0.05 d=0.791 x=-5.438 y=2.578 z=-3.85 pitch=23.57 rot=90 color=#2c2a34
+  part box w=1.11 h=0.05 d=2.373 x=-4.713 y=2.894 z=-2.75 pitch=23.57 rot=90 color=#5a4a6a
+  part box w=1.11 h=0.05 d=3.955 x=-3.987 y=3.211 z=-1.65 pitch=23.57 rot=90 color=#2c2a34
+  part box w=1.11 h=0.05 d=5.537 x=-3.262 y=3.527 z=-0.55 pitch=23.57 rot=90 color=#5a4a6a
+  part box w=1.11 h=0.05 d=5.537 x=-3.262 y=3.527 z=0.55 pitch=23.57 rot=90 color=#2c2a34
+  part box w=1.11 h=0.05 d=3.955 x=-3.987 y=3.211 z=1.65 pitch=23.57 rot=90 color=#5a4a6a
+  part box w=1.11 h=0.05 d=2.373 x=-4.713 y=2.894 z=2.75 pitch=23.57 rot=90 color=#2c2a34
+  part box w=1.11 h=0.05 d=0.791 x=-5.438 y=2.578 z=3.85 pitch=23.57 rot=90 color=#5a4a6a
+  part box w=0.22 h=0.1 d=7.707 x=2.9 y=3.685 z=-2.2 pitch=19.16 rot=-127.18 color=#5a4a6a
+  part sphere r=0.3 y=5.1 color=#e8c040
+
+# a board
+model chk_plank
+  part box w=0.24 h=0.05 d=1.3 y=0.025 color=#9a7448
+
+# half a board
+model chk_plank_b
+  part box w=0.22 h=0.05 d=0.7 y=0.025 color=#7c5c3a
+  part box w=0.05 h=0.04 d=0.2 x=0.05 y=0.02 z=-0.42 color=#a88454
+
+# a lump of wall
+model chk_brick
+  part box w=0.5 h=0.25 d=0.3 y=0.125 color=#a4553c
+  part box w=0.25 h=0.22 d=0.28 x=0.08 y=0.35 color=#8e4832
+
+# a brick
+model chk_brick_b
+  part box w=0.26 h=0.12 d=0.14 y=0.06 color=#b0604a
+
+# a lump of stone
+model chk_stone
+  part box w=0.5 h=0.28 d=0.36 y=0.14 color=#7d7f7c
+  part box w=0.24 h=0.2 d=0.22 x=-0.1 y=0.36 color=#8e908c
+
+# a torn sheet
+model chk_sheet
+  part box w=0.13 h=0.05 d=1.1 x=-0.3 y=0.025 color=#94694a
+  part box w=0.13 h=0.08 d=0.98 x=-0.15 y=0.04 z=0.03 color=#8b9094
+  part box w=0.13 h=0.05 d=0.86 y=0.025 z=0.06 color=#94694a
+  part box w=0.13 h=0.08 d=0.74 x=0.15 y=0.04 z=0.09 color=#8b9094
+  part box w=0.13 h=0.05 d=0.62 x=0.3 y=0.025 z=0.12 color=#94694a
+
+# a rag of canvas
+model chk_cloth
+  part box w=0.7 h=0.04 d=0.45 y=0.02 color=#c8352e
+  part box w=0.5 h=0.05 d=0.4 x=0.2 y=0.025 z=0.35 color=#efe6d2 rot=18
+
+# a black rag
+model chk_cloth_dark
+  part box w=0.7 h=0.04 d=0.45 y=0.02 color=#2c2a34
+  part box w=0.5 h=0.05 d=0.4 x=0.2 y=0.025 z=0.35 color=#5a4a6a rot=18
+
+# shards
+model chk_glass
+  part box w=0.3 h=0.02 d=0.2 y=0.01 color=#c4e6e0 emit=0.1
+  part box w=0.18 h=0.02 d=0.24 x=0.25 y=0.01 z=0.15 color=#a8d4cc rot=35 emit=0.1
+  part box w=0.06 h=0.05 d=0.7 x=-0.2 y=0.025 z=0.1 color=#e6ebe6 rot=12
+
+# a block of ice
+model chk_ice
+  part box w=0.45 h=0.32 d=0.4 y=0.16 color=#a9cfe2
+  part box w=0.2 h=0.16 d=0.22 x=0.24 y=0.1 z=0.18 color=#cfe6f0 rot=30
+
+# a branch with leaves
+model chk_leaf
+  part box w=0.06 h=0.06 d=0.857 x=0.025 y=0.08 z=0.05 pitch=2.68 rot=96.71 color=#4a3520
+  part box w=0.26 h=0.2 d=0.24 x=-0.2 y=0.14 z=0.08 color=#274c23 rot=0
+  part box w=0.26 h=0.2 d=0.24 y=0.14 z=-0.08 color=#2d5728 rot=25
+  part box w=0.26 h=0.2 d=0.24 x=0.2 y=0.14 z=0.08 color=#33622d rot=50
+  part box w=0.26 h=0.2 d=0.24 x=0.4 y=0.14 z=-0.08 color=#386c32 rot=75
+
+# a roof beam
+model chk_beam
+  part box w=0.2 h=0.18 d=2.4 y=0.09 color=#5a4230
+
+# a slab of roof
+model chk_roof
+  part box w=1.4 h=0.09 d=1 y=0.045 color=#6e4a34
+  part box w=1.2 h=0.1 d=0.3 y=0.1 z=0.2 color=#84583e
+
+# a slab of tin or slate
+model chk_roof_grey
+  part box w=1.4 h=0.08 d=1 y=0.04 color=#6b7278
+  part box w=1.2 h=0.09 d=0.3 y=0.095 z=0.2 color=#59606a

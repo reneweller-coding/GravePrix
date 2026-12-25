@@ -265,3 +265,11 @@ award mourner
 award school_gold
   title "Musterschüler" title_en "Model Pupil"
   desc "Hol in allen drei Übungen der Fahrschule Gold." desc_en "Win gold in all three driving school exercises."
+
+award crew_full
+  title "Volles Haus" title_en "Full House"
+  desc "Besetze alle vier Plätze deiner Crew." desc_en "Fill all four seats of your crew."
+
+award crew_story
+  title "Letztes Kapitel" title_en "The Last Chapter"
+  desc "Erlebe die Geschichte eines Crewmitglieds bis zum Ende." desc_en "See a crew member's story through to its end."

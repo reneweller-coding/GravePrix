@@ -49,7 +49,7 @@ int tyreRow( const Car &c ) { return c.m_setup.m_assist > 0 ? 1 : 0; }
 
 }   // namespace
 
-float sideGrip( const Car &c ) { return LatAccel * TyreHold[tyreRow( c )] * c.m_grip * ( c.m_wheelOff >= 0 ? World::WheelGrip : 1.0f ); }
+float sideGrip( const Car &c ) { return LatAccel * TyreHold[tyreRow( c )] * c.m_grip * ( 0.4f + 0.6f * std::max( 1.0f, c.m_hunt ) ) * ( c.m_wheelOff >= 0 ? World::WheelGrip : 1.0f ); }
 
 float fullLock( const Car &c, float speed )
 {
@@ -176,14 +176,20 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     m_round = 2;   // the first lap sorts the field, nobody goes yet
     m_truck = -1;
     m_crackTime = -1.0f;
+    m_wetness = m_rain = m_fogAdd = 0.0f;   // the weather of the last race is over
+    m_rainEnd = -1.0f;
+    m_weatherTurned = false;
     if ( mode == ModeE::LAST ) m_laps = std::max( 2, (int)cars.size() );   // a lap to sort the field, then one car less with every lap
     m_cars.clear();
     m_bullets.clear();
     m_ruts.clear();
+    m_dried.clear();
     m_rocks.clear();
     m_ropes.clear();
     m_moverCycle.clear();
     m_pieces.clear();
+    m_ice.assign( track.m_ice.size(), Ice() );
+    m_breaks.assign( mode == ModeE::TRIAL ? 0 : track.m_breaks.size(), Break() );   // against the clock every way is open
     m_rockets.clear();
     m_hazards.clear();
     m_pickups.clear();
@@ -267,8 +273,11 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
         c.m_dist = track.delta( 0.0f, tp.m_s );
         c.m_ai.m_lane = c.m_ai.m_laneGoal = tp.m_lat - track.m_s[tp.m_i].m_line;
         c.m_ai.m_think = m_rng.range( 0.5f, 2.0f );
+        c.m_turret = c.m_turretHead = c.m_head;
         m_cars.push_back( c );
+        if ( c.m_setup.m_boss ) bossInit( (int)i );
     }
+    if ( m_boss >= 0 ) bossMatch();
     for ( const PickupSpot &p : track.m_pickups ) m_pickups.push_back( { p.m_kind, p.m_pos, 0.0f, m_rng.range( 0, 6 ), p.m_air } );
     for ( const HazardSpot &h : track.m_hazards )
     {
@@ -343,6 +352,8 @@ void World::step( const std::vector<CarInput> &inputs )
                                                                                  : ai( (int)i );
         if ( !c.m_collected && !c.m_setup.m_human && c.m_setup.m_hands > 0 && !c.m_finished ) in = hands( (int)i, in );
         if ( m_noAi && !c.m_setup.m_human ) in = CarInput();
+        else if ( c.m_stage >= 0 && c.racing() ) bossDrive( (int)i, in );
+        if ( c.m_setup.m_gunner > 0 && c.racing() ) gunner( (int)i, in );
         if ( c.m_collected )
         {
             // Out: it rolls to a stop and waits for the hook.
@@ -392,8 +403,10 @@ void World::step( const std::vector<CarInput> &inputs )
     bullets();
     rockets();
     hazards();
+    lostThings();
     pickups();
     movers();
+    venueThings();
     pieces();
     looseThings();
     for ( size_t i = 0; i < m_cars.size(); ++i ) style( (int)i );
@@ -480,6 +493,7 @@ void World::stepCar( int i, const CarInput &inRaw )
         physics( c, in, Dt * 0.5f );
         walls( c, i );
         obstacles( c, i );
+        breakThrough( c, i );
     }
     vertical( i );
     weapons( i, in );
@@ -689,12 +703,12 @@ void World::physics( Car &c, const CarInput &in, float dt )
         firm = c.m_cut < 0 && c.m_hint >= 0 ? rut( c.m_hint, c.m_lat ) : 0.0f;
         gS = std::min( 1.05f, gS * c.m_offroad * ( 1.0f + RutGrip * firm ) );
     }
-    else gS *= 1.0f - 0.16f * m_wetness;   // rain that came during the race
+    else gS *= 1.0f - WetGrip * ( c.m_cut < 0 ? wetAt( c.m_hint, c.m_lat ) : m_wetness );   // rain that came during the race
     if ( c.m_oilSlip > 0 ) gS *= 0.18f;
     if ( c.m_spiked > 0 ) gS *= 0.55f;
     float drag = surfaceDrag( c.m_surface ) * ( 1.0f - 0.3f * firm ) + ( c.m_spiked > 0 ? 0.12f : 0.0f );
     bool  nitro = c.m_nitroTime > 0;
-    float top = c.m_top * ( nitro ? 1.18f : 1.0f ) * ( c.m_spiked > 0 ? 0.8f : 1.0f ) * ( 1.0f + DraftTop * c.m_draft );
+    float top = c.m_top * c.m_hunt * ( nitro ? 1.18f : 1.0f ) * ( c.m_spiked > 0 ? 0.8f : 1.0f ) * ( 1.0f + DraftTop * c.m_draft );
     float a = 0;
     float thr = clampf( in.m_throttle, 0, 1 ), brk = clampf( in.m_brake, 0, 1 );
     float sp = std::fabs( vl );
@@ -702,7 +716,7 @@ void World::physics( Car &c, const CarInput &in, float dt )
     // The tyres: the most they hold sideways (a tuned engine on full throttle pushes the rear out; lift off and it
     // bites again) and how quickly they swing the path round to the nose. The handbrake lets the rear go.
     if ( c.m_wheelOff >= 0 ) gS *= WheelGrip, top *= WheelTop;
-    float hold = LatAccel * TyreHold[row] * c.m_grip * gS * ( in.m_handbrake ? 0.35f : 1.0f );
+    float hold = LatAccel * TyreHold[row] * c.m_grip * ( 0.4f + 0.6f * std::max( 1.0f, c.m_hunt ) ) * gS * ( in.m_handbrake ? 0.35f : 1.0f );
     float bite = TyreBite[row] * std::min( gS, 1.0f ) * ( in.m_handbrake ? 0.35f : 1.0f );
     if ( c.m_slip > 0 )
     {
@@ -733,7 +747,7 @@ void World::physics( Car &c, const CarInput &in, float dt )
         if ( vl < -0.5f )
             a += c.m_brakeF * BrakeAccel * thr;
         else
-            a += c.m_power * thr * std::max( 0.0f, 1.0f - ( vl / top ) * ( vl / top ) ) *
+            a += c.m_power * c.m_hunt * thr * std::max( 0.0f, 1.0f - ( vl / top ) * ( vl / top ) ) *
                  ( 0.55f + 0.45f * std::min( gS, 1.0f ) ) * ( 1.0f - ScrubDrive * scrub );
     }
     if ( nitro )
@@ -1149,9 +1163,11 @@ void World::weapons( int i, const CarInput &in )
             b.m_kind = g.m_kind == "flame" ? 1 : g.m_kind == "shell" ? 2 : 0;
             float side = ( g.m_name.find( "twin" ) != std::string::npos ) ? ( ( c.m_shots % 2 ) ? 0.5f : -0.5f ) : 0.0f;
             Vector2 muzzle = add( add( c.m_pos, mul( c.fwd(), c.m_len * 0.5f + 0.3f ) ), mul( c.right(), side ) );
+            bool    turret = c.turret();
+            if ( turret ) muzzle = add( add( sub( c.m_pos, mul( c.fwd(), c.roof().z ) ), mul( headingDir( c.m_turret ), c.m_stage >= 0 ? 1.9f : 1.5f ) ), mul( perp( headingDir( c.m_turret ) ), side * 0.5f ) );
             // Computer drivers aim worse the less skilled they are.
-            float aimErr = c.m_setup.m_human ? 0.0f : ( 1.0f - c.m_setup.m_skill ) * 4.0f + 1.0f + c.m_setup.m_novice * 6.0f;
-            float ang = c.m_head + ( m_rng.range( -g.m_spread, g.m_spread ) + m_rng.range( -aimErr, aimErr ) ) * Deg;
+            float aimErr = c.m_gunOrder ? 0.0f : c.m_setup.m_gunner == 2 || ( c.m_setup.m_gunner && !c.m_setup.m_human ) ? 1.0f + 5.0f * ( 1.0f - c.m_setup.m_gunnerSkill ) : c.m_setup.m_human ? 0.0f : ( 1.0f - c.m_setup.m_skill ) * 4.0f + 1.0f + c.m_setup.m_novice * 6.0f;
+            float ang = ( turret ? c.m_turret : c.m_head ) + ( m_rng.range( -g.m_spread, g.m_spread ) + m_rng.range( -aimErr, aimErr ) ) * Deg;
             float   speed = g.m_speed * ( b.m_kind == 1 ? m_rng.range( 0.8f, 1.1f ) : 1.0f );
             b.m_pos = muzzle;
             b.m_vel = add( mul( headingDir( ang ), speed ), c.m_vel );
@@ -1234,7 +1250,8 @@ void World::weapons( int i, const CarInput &in )
             z.m_pos = sub( c.m_pos, mul( c.fwd(), c.m_len * 0.5f + 1.6f ) );
             // Out of the hatch: backwards over the ground, whatever the car does.
             z.m_vel = add( mul( c.fwd(), -( gd ? gd->m_speed : 14.0f ) ), mul( c.right(), m_rng.range( -1.2f, 1.2f ) ) );
-            event( EvE::COFFIN, i, z.m_pos, 1, 0 );
+            if ( c.m_stage >= 0 ) z.m_look = c.m_st->m_look;
+            event( EvE::COFFIN, i, z.m_pos, 1, 0, -1, z.m_look );
             break;
         }
         default:
@@ -1270,6 +1287,72 @@ void World::weapons( int i, const CarInput &in )
     }
 }
 
+void World::gunner( int i, CarInput &in )
+{
+    Car &c = m_cars[(size_t)i];
+    // Left alone the gun turns with the car.
+    c.m_turret = wrapRad( c.m_turret + wrapRad( c.m_head - c.m_turretHead ) );
+    c.m_turretHead = c.m_head;
+    bool    computer = c.m_setup.m_gunner == 2 || !c.m_setup.m_human;
+    Vector2 from = sub( c.m_pos, mul( c.fwd(), c.roof().z ) );
+    float   reach = c.m_gun->m_range * ( computer ? 0.8f : 1.05f );
+    // Where a car has to be shot at from here so that the bullet meets it.
+    auto lead = [&]( const Car &o ) {
+        Vector2 d = sub( o.m_pos, from );
+        return add( d, mul( sub( o.m_vel, c.m_vel ), len( d ) / std::max( 30.0f, c.m_gun->m_speed ) ) );
+    };
+    // The driver's own trigger with a hired gunner: the gun comes round to the front and fires straight ahead.
+    c.m_gunOrder = c.m_setup.m_gunner == 2 && c.m_setup.m_human && in.m_fire;
+    if ( c.m_gunOrder )
+    {
+        float off = wrapRad( c.m_head - c.m_turret ), most = 9.0f * Dt;
+        c.m_turret = wrapRad( c.m_turret + clampf( off, -most, most ) );
+        c.m_gunLock = -1;
+        in.m_aimed = true;
+        in.m_fire = std::fabs( off ) < 0.2f;
+        return;
+    }
+    int   best = -1;
+    float score = 1e9f, want = in.m_aim;
+    for ( size_t k = 0; k < m_cars.size(); ++k )
+    {
+        const Car &o = m_cars[k];
+        if ( (int)k == i || o.m_wrecked || o.m_gone || o.m_collected ) continue;
+        Vector2 d = lead( o );
+        float   dl = len( d );
+        if ( dl > reach ) continue;
+        float off = std::fabs( wrapRad( headingOf( d ) - ( computer ? c.m_turret : in.m_aim ) ) );
+        if ( !computer && ( !in.m_aimed || off > 0.2f ) ) continue;
+        float s = computer ? dl * ( 1.0f + 0.5f * off ) * ( (int)k == c.m_gunLock ? 0.7f : 1.0f ) * ( o.m_setup.m_player ? 1.3f : 1.0f ) : off;
+        if ( s >= score ) continue;
+        score = s;
+        best = (int)k;
+    }
+    c.m_gunLock = best;
+    if ( computer )
+    {
+        in.m_aimed = best >= 0;
+        in.m_fire = false;
+    }
+    if ( best >= 0 )
+    {
+        // A person points at it roughly, the gun does the sums; close to it the help is whole, farther off it fades.
+        float to = headingOf( lead( m_cars[(size_t)best] ) );
+        want = computer ? to : in.m_aim + wrapRad( to - in.m_aim ) * clampf( ( 0.2f - score ) / 0.08f, 0.0f, 1.0f );
+    }
+    if ( in.m_aimed )
+    {
+        float off = wrapRad( want - c.m_turret ), most = ( computer ? 3.5f : 9.0f ) * Dt;
+        c.m_turret = wrapRad( c.m_turret + clampf( off, -most, most ) );
+        if ( computer )
+        {
+            c.m_gunBurst -= Dt;
+            if ( c.m_gunBurst < -0.5f - 0.7f * ( 1.0f - c.m_setup.m_gunnerSkill ) && std::fabs( off ) < 0.12f ) c.m_gunBurst = 0.9f;
+            in.m_fire = c.m_gunBurst > 0;
+        }
+    }
+}
+
 void World::fire( int i )
 {
     // The front gear flies like a rocket: the rocket finds its target and blows up, the harpoon's hook goes nearly
@@ -1284,19 +1367,22 @@ void World::fire( int i )
     Rocket rk;
     rk.m_kind = kind;
     rk.m_owner = i;
-    rk.m_head = c.m_head;
-    rk.m_pos = add( c.m_pos, mul( c.fwd(), c.m_len * 0.5f + 0.5f ) );
+    // The second person throws it from the roof, whichever way the gun points.
+    float   head = c.m_setup.m_gunner == 1 ? c.m_turret : c.m_head;
+    Vector2 way = headingDir( head );
+    rk.m_head = head;
+    rk.m_pos = add( c.m_pos, mul( way, c.m_len * 0.5f + 0.5f ) );
     rk.m_damage = def.m_damage * c.m_dmgDealt;
     rk.m_radius = def.m_radius;
     rk.m_speed = def.m_speed;
     rk.m_turn = def.m_turn * Deg;
-    rk.m_vel = add( mul( c.fwd(), 25.0f ), c.m_vel );
+    rk.m_vel = add( mul( way, 25.0f ), c.m_vel );
     float reach = 140.0f;
     if ( kind != FrontE::ROCKET )
     {
         // Thrown, not driven: its speed comes on top of the car's.
         rk.m_speed += std::max( 0.0f, c.speed() );
-        rk.m_vel = mul( c.fwd(), rk.m_speed );
+        rk.m_vel = mul( way, rk.m_speed );
         rk.m_life = def.m_life;
         reach = 45.0f;
     }
@@ -1308,7 +1394,7 @@ void World::fire( int i )
         Vector2 d = sub( o.m_pos, c.m_pos );
         float   dl = len( d );
         if ( dl > reach ) continue;
-        float ang = std::fabs( wrapRad( headingOf( d ) - c.m_head ) );
+        float ang = std::fabs( wrapRad( headingOf( d ) - head ) );
         if ( ang > cone ) continue;
         float score = dl * ( 1.0f + ang * 3.0f );
         if ( score < bestScore )
@@ -1462,6 +1548,12 @@ void World::bullets()
                     gone = true;
                     explode( h.m_pos, h.m_radius, h.m_damage, b.m_owner );
                 }
+        if ( !gone && !m_breaks.empty() && hitPanel( to, b.m_damage, b.m_owner, b.m_vel ) )
+        {
+            gone = true;
+            if ( b.m_kind != 1 ) event( EvE::RICOCHET, b.m_owner, to );
+            if ( b.m_kind == 2 ) explode( to, 2.5f, b.m_damage * 0.3f, b.m_owner );
+        }
         if ( !gone )
         {
             Vector2 push;
@@ -1515,6 +1607,7 @@ void World::rockets()
         if ( !boom && m_track->outside( r.m_pos, push ) > 0.3f ) boom = true;
         for ( const ObstacleSpot &o : m_track->m_obstacles )
             if ( !boom && dist2( o.m_pos, r.m_pos ) < o.m_r * o.m_r ) boom = true;
+        if ( !boom && !m_breaks.empty() ) boom = hitPanel( r.m_pos, 20.0f, r.m_owner, r.m_vel );
         if ( !boom ) continue;
         r.m_life = -100;
         if ( r.m_kind == FrontE::ROCKET ) explode( r.m_pos, r.m_radius, r.m_damage, r.m_owner );
@@ -1575,10 +1668,14 @@ void World::hazards()
         if ( h.m_age > h.m_life )
         {
             h.m_gone = true;
-            if ( h.m_kind == Hazard::COFFIN ) event( EvE::COFFIN, -1, h.m_pos, 0.5f, 1, h.m_owner );
+            if ( h.m_kind == Hazard::COFFIN ) event( EvE::COFFIN, -1, h.m_pos, 0.5f, 1, h.m_owner, h.m_look );
             continue;
         }
-        if ( h.m_kind == Hazard::COFFIN ) coffin( h );
+        if ( h.m_kind == Hazard::COFFIN )
+        {
+            coffin( h );
+            h.m_roll += len( h.m_vel ) * Dt;
+        }
         bool armed = h.m_age >= h.m_arm;
         if ( h.m_kind == Hazard::MINE && armed && h.m_owner >= 0 && h.m_age - Dt < h.m_arm )
             event( EvE::MINE_ARM, h.m_owner, h.m_pos );
@@ -1628,7 +1725,7 @@ void World::hazards()
                 Vector2 rel = sub( h.m_vel, c.m_vel );
                 float   hard = len( rel );
                 h.m_gone = true;
-                event( EvE::COFFIN, (int)k, h.m_pos, hard, 1, h.m_owner );
+                event( EvE::COFFIN, (int)k, h.m_pos, hard, 1, h.m_owner, h.m_look );
                 c.m_vel = add( c.m_vel, mul( rel, 0.2f * 1200.0f / std::max( 600.0f, c.m_mass ) ) );
                 c.m_yaw += clampf( -q.x, -1.0f, 1.0f ) * std::min( 2.2f, hard * 0.05f );
                 if ( c.m_wrecked ) break;
@@ -1636,6 +1733,13 @@ void World::hazards()
                 damage( (int)k, h.m_damage * clampf( hard / 30.0f, 0.3f, 1.4f ), h.m_owner, h.m_pos );
                 break;
             }
+            case Hazard::FIRE:
+                // Burning fuel on the road: it hurts as long as one stands in it.
+                if ( !armed || (int)k == h.m_owner || d > h.m_r + 0.6f || c.m_burnt > m_time ) break;
+                c.m_burnt = m_time + 0.25f;
+                m_source = 5;
+                damage( (int)k, h.m_damage * 0.25f, h.m_owner, c.m_pos );
+                break;
             case Hazard::SMOKE:
                 if ( d < h.m_r * std::min( 1.0f, 0.4f + h.m_age ) ) c.m_smoked = 0.6f;
                 break;
@@ -1661,6 +1765,7 @@ void World::pickups()
         for ( size_t k = 0; k < m_cars.size() && !p.m_gone; ++k )
         {
             Car &c = m_cars[k];
+            if ( c.m_stage >= 0 ) continue;   // a champion's monster leaves the crates to the other
             if ( c.m_wrecked || dist2( c.m_pos, p.m_pos ) > ( loot ? 3.2f * 3.2f : 2.8f * 2.8f ) ) continue;
             if ( p.m_air ? c.m_y < 0.6f : c.m_y > 1.6f ) continue;
             if ( loot )
@@ -1672,6 +1777,7 @@ void World::pickups()
                 break;
             }
             p.m_respawn = 20.0f;
+            p.m_gone = p.m_once;
             std::string kind = p.m_kind;
             if ( kind == "mystery" )
             {
@@ -1724,7 +1830,7 @@ void World::pickups()
             break;
         }
     }
-    if ( m_mode == ModeE::HEIST )
+    if ( m_mode == ModeE::HEIST || m_boss >= 0 )
         m_pickups.erase( std::remove_if( m_pickups.begin(), m_pickups.end(), []( const Pickup &p ) { return p.m_gone; } ), m_pickups.end() );
 }
 
@@ -1849,8 +1955,40 @@ float World::rut( int sample, float lat ) const
     return m_ruts[(size_t)sample * RutLanes + (size_t)lane] / 255.0f;
 }
 
+float World::wetAt( int sample, float lat ) const
+{
+    if ( m_wetness <= 0.0f || m_dried.empty() || sample < 0 || sample >= (int)m_track->m_s.size() ) return m_wetness;
+    const TrackSample &s = m_track->m_s[(size_t)sample];
+    int                lane = std::clamp( (int)( ( lat / ( s.m_half + s.m_shoulder ) * 0.5f + 0.5f ) * RutLanes ), 0, RutLanes - 1 );
+    return m_wetness * ( 1.0f - 0.92f * m_dried[(size_t)sample * RutLanes + (size_t)lane] / 255.0f );
+}
+
 void World::press( Car &c, const TrackPos &tp )
 {
+    // On a road that dries every wheel carries water away: some eight passes and the line is dry.
+    if ( m_rainEnd >= 0 && m_wetness > 0 && !m_track->m_s.empty() && tp.m_cut < 0 && !c.m_air && !surfaceLoose( c.m_surface ) )
+    {
+        if ( m_dried.empty() ) m_dried.assign( m_track->m_s.size() * RutLanes, 0 );
+        const TrackSample &s = m_track->m_s[(size_t)tp.m_i];
+        int                lane = (int)( ( tp.m_lat / ( s.m_half + s.m_shoulder ) * 0.5f + 0.5f ) * RutLanes ), cell = tp.m_i * RutLanes + lane;
+        if ( lane >= 0 && lane < RutLanes && cell != c.m_rutAt )
+        {
+            // A fast car passes over several samples in a step: all of them.
+            int n = (int)m_track->m_s.size(), from = c.m_rutAt >= 0 ? c.m_rutAt / RutLanes : tp.m_i, gap = ( tp.m_i - from + n ) % n;
+            c.m_rutAt = cell;
+            if ( gap > 4 ) gap = 1;
+            for ( int k = 0; k < std::max( 1, gap ); ++k )
+            {
+                int  row = ( tp.m_i - k + n ) % n * RutLanes;
+                auto more = [&]( int l, int by ) {
+                    if ( l >= 0 && l < RutLanes ) m_dried[(size_t)( row + l )] = (uint8_t)std::min( 255, m_dried[(size_t)( row + l )] + by );
+                };
+                more( lane, 32 );
+                more( lane - 1, 13 );
+                more( lane + 1, 13 );
+            }
+        }
+    }
     // Each car that drives over a cell presses it a little firmer, its neighbours less: after a lap of the field the
     // line shows, after two or three it holds as well as it ever will.
     if ( m_track->m_s.empty() || tp.m_cut >= 0 || c.m_air || !surfaceLoose( c.m_surface ) ) return;
@@ -1981,17 +2119,19 @@ void World::damage( int victim, float amount, int by, Vector2 at )
     if ( c.m_wrecked || amount <= 0 ) return;
     amount *= c.m_dmgTaken;
     if ( by >= 0 && by != victim ) amount *= m_cars[by].m_dmgDealt;
+    if ( c.m_stage >= 0 ) amount *= bossArmor( c, at );
     c.m_hp -= amount;
     c.m_damage += amount;
     m_dmgBy[std::clamp( m_source, 0, 5 )] += amount;
     c.m_lastSource = std::clamp( m_source, 0, 5 );
     // The panel nearest to the hit flies off when the armour falls below the next of these shares.
     float share = c.m_maxHp > 0 ? c.m_hp / c.m_maxHp : 1.0f;
-    while ( c.m_partsLost < PanelCount && share < PanelOff[c.m_partsLost] ) losePanel( victim, at );
+    if ( c.m_stage >= 0 && c.m_st->m_until > 0 && share <= c.m_st->m_until ) bossFalls( victim, by >= 0 && by != victim ? by : m_time - c.m_lastHitTime < 6.0f ? c.m_lastHitBy : -1 );
+    if ( c.m_stage < 0 ) while ( c.m_partsLost < PanelCount && share < PanelOff[c.m_partsLost] ) losePanel( victim, at );
     // A heavy blow on a car already battered tears off the wheel nearest to it (guns never do; docs/DESIGN.md "A wheel
     // off"). It drives on, on three.
     if ( c.m_hp > 0 && share < WheelAt && c.m_wheelOff < 0 && c.m_lastSource >= 1 && c.m_lastSource <= 3 && amount > c.m_maxHp * 0.07f &&
-         victim != m_truck && !( s_without & NO_WHEELS ) )
+         victim != m_truck && c.m_stage < 0 && !( s_without & NO_WHEELS ) )
     {
         Vector2 q = local( c, at );
         c.m_wheelOff = ( q.y >= 0 ? 0 : 2 ) + ( q.x >= 0 ? 1 : 0 );
@@ -2045,7 +2185,11 @@ void World::losePanel( int i, Vector2 at )
 
 void World::explode( Vector2 at, float radius, float dmg, int by )
 {
+    for ( size_t k = 0; k < m_ice.size(); ++k )
+        if ( float d = len( sub( m_track->m_ice[k].m_pos, at ) ) - m_track->m_ice[k].m_r; d < radius && !m_ice[k].m_open )
+            m_ice[k].m_load += 0.65f * std::min( 1.0f, dmg / 40.0f );
     event( EvE::EXPLODE, by, at, radius );
+    if ( !m_breaks.empty() ) blastPanels( at, radius * 0.8f, by );
     for ( size_t k = 0; k < m_cars.size(); ++k )
     {
         Car  &c = m_cars[k];
@@ -2126,6 +2270,8 @@ bool World::resetCar( int i )
             if ( !b.m_gone ) r = std::min( r, len( sub( b.m_pos, p ) ) - 0.6f );
         for ( const Hazard &h : m_hazards )
             if ( !h.m_gone ) r = std::min( r, len( sub( h.m_pos, p ) ) - h.m_r );
+        for ( size_t k = 0; k < m_ice.size(); ++k )
+            if ( m_ice[k].m_open || m_ice[k].m_load > 0.6f ) r = std::min( r, len( sub( T.m_ice[k].m_pos, p ) ) - T.m_ice[k].m_r - 1.5f );
         return std::max( 0.0f, r );
     };
     float bestRoom = -1.0f, bestS = T.wrap( c.m_s - 8.0f ), bestLat = 0.0f;
@@ -2153,7 +2299,7 @@ bool World::resetCar( int i )
             float s = T.wrap( c.m_s - back );
             bool  mover = false;
             for ( const MoverSpot &m : T.m_movers )
-                if ( m.m_kind != "rockfall" && std::fabs( T.delta( m.m_s, s ) ) < m.m_len * 0.5f + 8.0f ) mover = true;
+                if ( m.m_kind != "rockfall" && m.m_kind != "blackout" && std::fabs( T.delta( m.m_s, s ) ) < m.m_len * 0.5f + 8.0f ) mover = true;
             if ( mover ) continue;
             const TrackSample &t = T.sampleAt( s );
             for ( float lat : { t.m_line, t.m_line * 0.5f, t.m_line - 3.5f, t.m_line + 3.5f } )

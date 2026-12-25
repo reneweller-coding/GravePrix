@@ -68,6 +68,13 @@ std::vector<CarSetup> testField( const std::string &only )
         s.m_car = cars.empty() ? "?" : cars[(size_t)k % cars.size()];
         s.m_driver = "AI";
         s.m_paint = paintOf( k );
+        for ( const std::string &r : g_data.m_rivalOrder )   // in the livery of somebody who drives it
+            if ( const RivalDef &d = g_data.m_rivals.at( r ); d.m_car == s.m_car )
+            {
+                s.m_paint = d.m_paint;
+                s.m_paint.m_tally = 3 + k * 5;
+                break;
+            }
         s.m_skill = 0.7f;
         s.m_weapons = 0.8f;
         s.m_aggression = 0.6f;
@@ -164,6 +171,7 @@ int toolShot( const Options &opt )
     if ( gpuBusy( opt ) ) return 2;
     std::string name = opt.value( "--shot" ), file = opt.value2( "--shot", "work/shot.png" );
     if ( opt.has( "--oldpeople" ) ) people().disable();
+    ensureTrack( name );
     const TrackDef *def = g_data.track( name );
     if ( !def )
     {
@@ -188,14 +196,56 @@ int toolShot( const Options &opt )
     World                 world;
     std::vector<CarSetup> field = testField( opt.value( "--car" ) );
     for ( CarSetup &s : field ) s.m_hpShare = opt.num( "--hurt", 1.0f );   // every car this damaged from the start
+    if ( opt.has( "--gunner" ) )
+        for ( CarSetup &s : field ) s.m_gunner = 2;   // somebody at a gun on every roof
+    if ( std::string boss = opt.value( "--boss" ); !boss.empty() )
+    {
+        field[0].m_car = boss;
+        field[0].m_boss = true;
+        field[0].m_gun.clear();
+        for ( const auto &[key, d] : g_data.m_rivals )
+            if ( d.m_boss == boss || d.m_car == boss )
+                field[0].m_paint = d.m_paint;
+        if ( field.size() > 1 ) field[1].m_player = true;
+    }
     std::string mode = opt.value( "--mode" ), weapon = opt.value( "--weapon" );
     if ( mode == "heist" ) field.insert( field.begin(), moneyTruck() );
     world.init( t, field, t.m_arena ? ModeE::DERBY : mode == "heist" ? ModeE::HEIST : mode == "last" ? ModeE::LAST : ModeE::RACE, 2, 11 );
     float seconds = opt.num( "--time", 6.0f );
+    // --boss CAR [--stage N] [--fall SECONDS]: a champion's monster among them in its N-th stage, which it reaches that
+    // long before the picture.
+    if ( int stage = (int)opt.num( "--stage", 1 ); world.m_boss >= 0 )
+        for ( int k = 1; k < stage - ( opt.has( "--fall" ) ? 1 : 0 ); ++k )
+        {
+            Car &c = world.m_cars[(size_t)world.m_boss];
+            c.m_hp = c.m_st->m_until * c.m_maxHp;
+            world.hurt( world.m_boss, 1.0f, c.m_pos );
+        }
+    world.m_lost.clear();
     std::vector<CarInput> none( field.size() );
     for ( int k = 0; k < (int)( seconds * 60 ); ++k )
     {
         world.step( none );
+        // --bust SECONDS: that long before the picture the first car drives at the wall of --spot break|roof|across.
+        if ( opt.has( "--bust" ) && k == (int)( ( seconds - opt.num( "--bust", 1.0f ) ) * 60 ) )
+            for ( const BreakSpot &b : t.m_breaks )
+                if ( std::string kind = opt.value( "--spot" ); ( kind == "break" && !b.m_across ) || ( kind == "across" && b.m_across ) || ( kind == "roof" && b.m_roof ) )
+                {
+                    Car    &c = world.m_cars[0];
+                    Vector2 mid = b.m_roof ? b.m_pos : add( b.m_pos, mul( perp( b.m_dir ), 1.3f - b.m_lat ) );
+                    c.m_pos = sub( mid, mul( b.m_dir, b.m_roof ? 20.0f : 13.0f ) );
+                    c.m_head = headingOf( b.m_dir );
+                    c.m_vel = mul( b.m_dir, 25.0f );
+                    c.m_yaw = 0;
+                    c.m_hint = t.locate( c.m_pos, -1 ).m_i;
+                    break;
+                }
+        if ( opt.has( "--fall" ) && world.m_boss >= 0 && k == (int)( ( seconds - opt.num( "--fall", 0.5f ) ) * 60 ) )
+        {
+            Car &c = world.m_cars[(size_t)world.m_boss];
+            c.m_hp = c.m_st->m_until * c.m_maxHp;
+            world.hurt( world.m_boss, 1.0f, c.m_pos );
+        }
         // --smash SECONDS: that long before the picture the leading cars are hit hard from all sides, the first wrecked.
         if ( opt.has( "--smash" ) && k == (int)( ( seconds - opt.num( "--smash", 0.6f ) ) * 60 ) )
             for ( int i = 0; i < 4 && i < (int)world.m_cars.size(); ++i )
@@ -281,6 +331,27 @@ int toolShot( const Options &opt )
     else
         v.m_focus = world.m_cars[(size_t)( world.m_truck >= 0 ? world.m_truck : world.m_leader )].m_pos;
     if ( opt.has( "--piece" ) && !t.m_pieces.empty() ) v.m_focus = t.pointAt( t.m_pieces[0].m_s, 0 );
+    if ( opt.has( "--spot" ) )
+    {
+        // A mover of a kind (train, plane, blast ...) or "ice": the thin place that has carried most.
+        std::string kind = opt.value( "--spot" );
+        for ( const MoverSpot &m : t.m_movers )
+            if ( m.m_kind == kind ) v.m_focus = m.m_pos;
+        for ( const BreakSpot &b : t.m_breaks )
+            if ( ( kind == "break" && !b.m_across ) || ( kind == "across" && b.m_across ) || ( kind == "roof" && b.m_roof ) )
+            {
+                v.m_focus = b.m_pos;
+                break;
+            }
+        float most = -1.0f;
+        for ( size_t k = 0; k < world.m_ice.size() && kind == "ice"; ++k )
+            if ( float is = world.m_ice[k].m_open ? 2.0f : world.m_ice[k].m_load; is > most )
+            {
+                most = is;
+                v.m_focus = t.m_ice[k].m_pos;
+            }
+    }
+    if ( world.m_boss >= 0 ) v.m_focus = world.m_cars[(size_t)world.m_boss].m_pos;
     if ( opt.has( "--on" ) ) v.m_focus = world.m_cars[(size_t)std::clamp( (int)opt.num( "--on", 0 ), 0, (int)world.m_cars.size() - 1 )].m_pos;   // a car
     v.m_height = opt.num( "--height", 80.0f );
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).
@@ -332,6 +403,13 @@ int toolShowroom( const Options &opt )
 {
     if ( gpuBusy( opt ) ) return 2;
     std::string name = opt.value( "--showroom" ), file = opt.value2( "--showroom", "work/showroom.png" );
+    Paint paint = paintOf( (int)opt.num( "--paint", 0 ) );
+    if ( const RivalDef *rd = g_data.rival( name ) )   // a rival's car in their livery
+    {
+        paint = rd->m_paint;
+        paint.m_tally = (int)opt.num( "--tally", 0 );
+        name = rd->m_car;
+    }
     if ( const CarDef *cd = g_data.car( name ) ) name = cd->m_model;
     if ( !g_data.model( name ) )
     {
@@ -353,7 +431,7 @@ int toolShowroom( const Options &opt )
     Image all = GenImageColor( w * (int)yaws.size(), h, BLACK );
     for ( size_t k = 0; k < yaws.size(); ++k )
     {
-        r.showroom( name, paintOf( (int)opt.num( "--paint", 0 ) ), yaws[k], opt.num( "--dist", 7.5f ) );
+        r.showroom( name, paint, yaws[k], opt.num( "--dist", 7.5f ) );
         Image img = LoadImageFromTexture( r.texture() );
         ImageFlipVertical( &img );
         ImageDraw( &all, img, { 0, 0, (float)w, (float)h }, { (float)( w * k ), 0, (float)w, (float)h }, WHITE );

@@ -1,0 +1,41 @@
+# Two in one car, the gunner's cross on the screen; then a showdown with a hired gunner on the roof: the monster's
+# stages on the bar, the crew's share and wages in the results.
+expect title
+down accept
+expect quick
+gunner
+up accept wait 5
+expect race
+drive wait 450 shot showdown_duo
+race wait 5
+expect results
+accept wait 2
+expect quick
+back
+expect title
+up accept
+expect newgame
+down down down accept
+expect story
+back wait 2
+expect story
+back wait 2
+expect hub
+money 60000
+down down down down down down accept wait 3
+expect crew
+accept wait 2
+down down down accept wait 2
+down down down accept wait 2
+down down down accept wait 2
+back wait 2
+expect hub
+careerrace junk_squeeze boss wait 5
+expect race
+drive wait 500 shot showdown_1
+wait 900 shot showdown_2
+wait 900 shot showdown_3
+race wait 5
+expect results
+wait 90 shot showdown_results
+accept wait 30 shot showdown_after

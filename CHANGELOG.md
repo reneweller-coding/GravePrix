@@ -2,6 +2,44 @@
 
 ## [Unreleased]
 
+Eight more ideas:
+
+- **Three new places** with four tracks and an arena each. The *underground*: disused lines lit by little more than your
+  headlights, and now and then the power fails. The *frozen lake*: the ice cracks where the field drives most, breaks,
+  and the holes stay. The *airport*: planes taxi across the runway, their engines blow cars off the line, and the bold
+  drive under the belly.
+- **Walls to drive through:** gates, sheds, barns, greenhouses and tents now stand on many side ways, and on some tracks
+  a hoarding right across the road. Drive fast enough and they burst into boards, bricks and glass that stay where they
+  fall. Whoever makes the hole opens the shortcut for everybody, so choose your moment.
+- **Champions' monsters in stages:** a showdown is now a fight. Each champion's machine has three lives of its own: Barry's
+  crusher loses its press and throws scrap, Petra's tanker leaks fire and in the end only the tractor is left, half of
+  Gloria's limousine drives on without the other half. They hunt you, stay close and change what they do each time; what
+  falls off lies on the road, and with it ammunition and a wrench.
+- **Two in one car:** one drives, the other stands in the roof at a gun that turns all the way round, and throws the
+  traps, the harpoon and the wreaths. With a second pad or the mouse, in quick races (*Players: 2 in one car*) and in
+  the career (*Options, Controls*).
+- **Dirt on the cars:** mud, dust, snow and soot collect during the race, scratches stay where metal met metal, rain and
+  deep water wash the dirt off. Dented sheet mirrors like crumpled metal instead of in squares.
+- **Showers end:** rain that comes during a race stops a lap later. The road dries first where the cars drive, and that
+  line holds better; wet roads throw a mist up behind the wheels. Showers on three more tracks.
+- **Paint shop:** eleven patterns (racing stripes, flames, chequers, a rib cage, a cobweb ...), a starting number, sixteen
+  emblems, four finishes and 26 tins of colour, in the garage and for quick races. A tally of wrecks on the doors, a
+  stroke each. All 46 rivals wear a livery of their own.
+- **Track builder:** draw a closed line with a few points (stick, keys or mouse); the game rounds the corners, checks the
+  road, dresses it for any of the fourteen places and adds pickups, dangers, ramps, a side way and weather. Every track is a short
+  code to send to somebody else. The random tracks are dressed the same way now.
+- **A crew for the career:** four seats (mechanic, informer, fence, roof gunner) and twelve people who want them, each
+  with a talent, a price and a quirk: Gertie mends cheaply and smokes beside the tank, Walt knows who starts battered and
+  whispers in both directions, Blind Bart shoots by ear. They like or hate each other, bring you their troubles, and
+  what you decide stays: 48 short stories with choices, in German and English. Painted portraits for all of them and for
+  the old hands (Lazarus, Dolores, the shark, the editor).
+- **Ricky** has new lines for all of it: planes, power cuts, broken ice, walls, the monsters' stages, a wheel off, two in
+  one car and tracks you drew yourself.
+- **Rivals** see wrecks and rocks on the road from further away at speed and get stuck far less often; nothing big falls
+  right behind an obstacle any more.
+- **Fixed:** what Lazarus, Dolores and the loan shark say when you come in was never shown; after a race in the rain the
+  next one stayed wet.
+
 Eight ideas for more weight, more light and a track that does not stay the same:
 
 - **Lights throw shadows:** headlights, the news helicopter's searchlight, explosions and burning wrecks throw real

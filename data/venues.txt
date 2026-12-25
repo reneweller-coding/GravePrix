@@ -197,3 +197,58 @@ venue estate
   litter flowers*3 gravestone*1.5 rock_small*1 bones_small*0.4 wreath*0.6 hedge_block*0.6 gargoyle*0.2 tree_dead*0.4 urn_stone*0.6 grave_lantern*0.8
   loose gnome*3 urn_stone*3 chair_plastic*1 sawhorse*1 wood_cross*1 grave_lantern*1
   density 1.6
+
+venue metro
+  title "U-Bahn Letzte Linie" title_en "The Last Line"
+  league 2
+  indoor 1
+  time night
+  weather clear
+  sun dir=20 height=70 color=#8a98a8 power=0.05
+  ambient #2f373e power=0.8
+  fog #14181a density=0.010
+  grade shadows=#88b0a4 highlights=#fff0d0 amount=0.9 sat=0.92 contrast=1.08 vignette=0.95
+  ground concrete color=#4a4b47 color2=#33332f
+  road concrete color=#5a5b57 line=#d8b030
+  shoulder gravel color=#3a3733
+  wall tile
+  props metro_pillar*7 metro_dead*1.6 metro_bench*2 metro_waiting*0.8 metro_kiosk*0.7 metro_stairs*0.7 metro_gates*1 ticket_machine*1.4 vending*1.4 metro_sign*2 cable_drum*1.5 rail_stack*1.5 metro_rubble*1.6 metro_fan*0.8 metro_cart*1 signal_metro*1.6
+  litter newspaper*4 rat*2 trash_bag*2 rock_small*2 suitcase*1 signal_metro*0.5 metro_rubble*0.4 metro_bench*0.5 bones_small*0.6
+  loose bin*3 suitcase*2 box_cardboard*3 drum_road*1 sawhorse*2 trash_bag*1
+  density 1.2
+
+venue lake
+  title "Zugefrorener Seelensee" title_en "Frozen Lake Limbo"
+  league 3
+  time day
+  weather snow
+  sun dir=205 height=17 color=#ffc890 power=0.8
+  ambient #6f8aac power=0.62
+  fog #a9bccf density=0.005
+  grade shadows=#8ab0d8 highlights=#fff4e6 amount=0.85 sat=1.0 contrast=1.06 vignette=0.6
+  ground ice color=#6c97aa color2=#dfe8f2
+  road snow color=#b4c4d2 line=#7090a8
+  shoulder snow color=#ccd8e4
+  wall snowbank
+  props ice_hut*2 ice_fishing*3 ice_block*2 ice_shards*3 ice_floe_big*2 reeds_snow*5 boat_frozen*1 ice_yacht*0.8 pier_frozen*0.6 snowmobile*0.8 penguin*1.6 fish_crate*1 warn_ice*1 fir_snow*3
+  litter reeds_snow*3 ice_block*1 sledge*1 fish_crate*1 penguin*0.8 rock_small*1 ice_shards*0.6 bones_small*0.4
+  loose snowman*2 sledge*2 fish_crate*2 warn_ice*2 sawhorse*1 drum_road*1
+  density 1.0
+
+venue airport
+  title "Flughafen Himmelfahrt" title_en "Ascension Airport"
+  league 4
+  time dusk
+  weather clear
+  sun dir=285 height=11 color=#ffa060 power=0.75
+  ambient #4c5674 power=0.95
+  fog #5a5468 density=0.004
+  grade shadows=#8c98c8 highlights=#ffdcb4 amount=0.85 sat=1.08 contrast=1.06 vignette=0.7
+  ground concrete color=#686a6c color2=#4e5a38
+  road asphalt color=#3c3e44 line=#f0d040
+  shoulder concrete color=#76787a
+  wall barrier
+  props plane_parked*0.5 plane_light*1.2 fuel_truck*1.6 stairs_truck*1.6 baggage_cart*2.4 cargo_pod*3 coffin_pallet*1.6 tower_control*0.2 hangar*0.3 windsock*1 radar*0.5 lamp_apron*1 taxi_sign*2 container*1 crate_stack*1
+  litter suitcase*4 taxi_sign*1 cargo_pod*0.8 cone*2 oil_stain*2 newspaper*1 coffin_pallet*0.3
+  loose suitcase*4 cone*3 box_cardboard*2 bin*1 drum_road*1 crate*1
+  density 0.9

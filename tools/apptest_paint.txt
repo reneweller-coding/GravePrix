@@ -1,0 +1,24 @@
+# The paint shop (ctest app_paint): a paint of one's own for the quick race, then the garage's.
+expect title
+down accept
+expect quick
+down down down down down accept wait 3
+expect paint
+wait 5 shot paint_scheme
+right down right right down down right right down right right right down left down right right right right right right right down right right down right right wait 5 shot paint_own
+back wait 2
+expect quick
+wait 5 shot paint_quick
+back wait 2
+expect title
+up accept
+expect newgame
+down down right right right down accept
+expect story
+back wait 2 back wait 2
+expect hub
+down down accept wait 3
+expect garage
+prevtab wait 5 shot paint_garage
+back wait 2
+expect hub

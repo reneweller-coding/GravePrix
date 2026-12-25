@@ -134,7 +134,7 @@ int toolResets( const Options &opt )
                 next = w.m_time + 6.0f;
                 Car  &c = w.m_cars[0];
                 float before = c.m_s;
-                bool  can = c.racing();
+                bool  can = c.racing() && w.m_time - c.m_resetAt >= World::ResetWait;   // the ice puts cars back too
                 bool  ok = w.resetCar( 0 );
                 if ( ok != can )
                 {

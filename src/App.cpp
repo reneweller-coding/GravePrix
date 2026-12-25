@@ -61,6 +61,20 @@ const Paint &scheme( int i )
         };
         for ( int k = 0; k < 10; ++k )
             for ( int j = 0; j < 3; ++j ) p[k].m_c[j] = c[k][j];
+        const struct { const char *m_pattern, *m_emblem, *m_coat; int m_number, m_mark; } wear[10] = {
+            { "stripes", "skull", "gloss", 13, 2 }, { "none", "coffin", "metallic", 0, 1 }, { "ribs", "skull", "matt", 6, 1 }, { "camo", "shovels", "matt", 42, 1 },
+            { "web", "raven", "metallic", 9, 2 },   { "flames", "candle", "gloss", 31, 2 }, { "band", "cross", "gloss", 24, 1 }, { "hazard", "bomb", "gloss", 72, 0 },
+            { "none", "none", "matt", 7, 2 },       { "stripes", "heart", "gloss", 52, 1 },
+        };
+        for ( int k = 0; k < 10; ++k )
+        {
+            p[k].m_pattern = patternOf( wear[k].m_pattern );
+            p[k].m_emblem = emblemOf( wear[k].m_emblem );
+            p[k].m_coat = coatOf( wear[k].m_coat );
+            p[k].m_number = wear[k].m_number;
+            p[k].m_mark = p[k].m_c[wear[k].m_mark];
+            p[k].m_ink = inkOn( p[k].m_c[2], p[k].m_c[0] );
+        }
         made = true;
     }
     return p[( ( i % 10 ) + 10 ) % 10];
@@ -108,6 +122,7 @@ bool App::init( const Options &o )
     m_opt = o;
     m_set.load( userDir() + "settings.txt" );
     m_rec.load( userDir() + "records.txt" );
+    loadOwns();
     for ( const std::string &b : m_set.m_binds ) m_in.load( b );
     setLanguage( m_set.m_language.empty() ? systemLanguage() : m_set.m_language );
     loadUiTexts( o.m_data );
@@ -276,8 +291,8 @@ void App::run()
 
 void App::testStep()
 {
-    static const char *names[] = { "title", "newgame", "hub", "offers", "garage", "market", "shark", "sponsor", "news", "table",
-                                   "story", "race", "results", "quick", "options", "controls", "graveyard", "crypt", "slots",
+    static const char *names[] = { "title", "newgame", "hub", "offers", "garage", "paint", "market", "shark", "sponsor", "crew", "chapter", "news", "table",
+                                   "story", "race", "results", "quick", "shelf", "builder", "options", "controls", "graveyard", "crypt", "slots",
                                    "credits", "school", "bench", "replay" };
     // A hard limit: a script that hangs ends by itself.
     if ( ++m_testFrames > 30 * 60 * 8 )
@@ -347,6 +362,12 @@ void App::testStep()
         m_in.forcePad( true );
         return;
     }
+    if ( w == "gunner" )
+    {
+        // Two in one car in the next quick race.
+        m_qPlayers = 3;
+        return;
+    }
     if ( w == "split" )
     {
         // Two players in the next quick race without a pad (the second driven by the computer with "drive").
@@ -385,6 +406,21 @@ void App::testStep()
             m_camCar = m_world.m_cars[m_player].m_pos;
         return;
     }
+    if ( w == "chapter" && m_testAt < m_testWords.size() )
+    {
+        // Somebody's chapter waits in the hub; the day before they were all busy.
+        m_career.m_chapter = m_testWords[m_testAt++];
+        const ChapterDef *c = g_data.chapter( m_career.m_chapter );
+        if ( !c || !m_career.hired( g_data.crew( c->m_who )->m_seat ) )
+        {
+            printf( "apptest: word %zu: no such chapter or nobody hired for it\n", m_testAt );
+            ++m_testFails;
+        }
+        m_career.m_crewNotes.clear();
+        for ( const std::string &k : g_data.m_crewOrder )
+            if ( const CrewState *s = m_career.crew( k ); s && s->m_hired ) m_career.m_crewNotes.push_back( { k, g_data.crew( k )->line( "strike", 0 ), k.size() % 2 == 0 } );
+        return;
+    }
     if ( w == "graves" )
     {
         // Three rivals of the league die, so the graveyard has stones to show.
@@ -416,11 +452,18 @@ void App::testStep()
     if ( w == "careerrace" && m_testAt + 1 < m_testWords.size() )
     {
         // careerrace TRACK JOB: today's main race moved to that track, with a job of Graves' (none, coffin, debtor,
-        // escort, wreaths).
+        // escort, wreaths), or against the league's champion (boss).
         Offer o = m_career.m_offers.empty() ? Offer() : m_career.m_offers[std::min<size_t>( 1, m_career.m_offers.size() - 1 )];
         o.m_track = m_testWords[m_testAt++];
         std::string job = m_testWords[m_testAt++];
-        o.m_job = job == "coffin" ? JobE::COFFIN : job == "debtor" ? JobE::DEBTOR : job == "escort" ? JobE::ESCORT
+        if ( job == "boss" )
+        {
+            std::string at = o.m_track;
+            o = m_career.showdown();
+            o.m_track = at;
+        }
+        o.m_job = job == "boss" ? JobE::NONE
+                : job == "coffin" ? JobE::COFFIN : job == "debtor" ? JobE::DEBTOR : job == "escort" ? JobE::ESCORT
                 : job == "wreaths" ? JobE::WREATHS : JobE::NONE;
         o.m_mode = ModeE::RACE;
         o.m_reverse = false;
@@ -461,9 +504,12 @@ void App::frame( float dt )
     case ScreenE::HUB: hub(); break;
     case ScreenE::OFFERS: offers(); break;
     case ScreenE::GARAGE: garage(); break;
+    case ScreenE::PAINT: paintScreen(); break;
     case ScreenE::MARKET: market(); break;
     case ScreenE::SHARK: shark(); break;
     case ScreenE::SPONSOR: sponsor(); break;
+    case ScreenE::CREW: crewScreen(); break;
+    case ScreenE::CHAPTER: chapterScreen(); break;
     case ScreenE::NEWS: newsScreen(); break;
     case ScreenE::TABLE: tableScreen(); break;
     case ScreenE::GRAVEYARD: graveyard(); break;
@@ -471,6 +517,8 @@ void App::frame( float dt )
     case ScreenE::RACE: race( dt ); break;
     case ScreenE::RESULTS: results(); break;
     case ScreenE::QUICK: quick(); break;
+    case ScreenE::SHELF: shelfScreen(); break;
+    case ScreenE::BUILDER: builderScreen(); break;
     case ScreenE::OPTIONS: options(); break;
     case ScreenE::CONTROLS: controls(); break;
     case ScreenE::CRYPT: crypt(); break;
@@ -523,7 +571,7 @@ void App::attract( float dt )
                 const RivalDef &d = g_data.m_rivals.at( rivals[r.below( (int)rivals.size() )] );
                 s.m_car = d.m_car;
                 s.m_driver = d.m_name;
-                for ( int j = 0; j < 3; ++j ) s.m_paint.m_c[j] = d.m_colors[j];
+                s.m_paint = d.m_paint;
                 s.m_skill = d.m_skill;
                 s.m_aggression = d.m_aggression;
                 s.m_weapons = d.m_weapons;
@@ -715,12 +763,12 @@ void App::title()
             only = s;
         }
     bool                     canLoad = saves > 0;
-    std::vector<std::string> items = { T( "Karriere fortsetzen" ), T( "Neue Karriere" ), T( "Schnelles Rennen" ), T( "Optionen" ),
+    std::vector<std::string> items = { T( "Karriere fortsetzen" ), T( "Neue Karriere" ), T( "Schnelles Rennen" ), T( "Strecken-Baukasten" ), T( "Optionen" ),
                                        T( "Probefahrt beim Bestatter" ), T( "Die Gruft der Grabinschriften" ), T( "Abspann" ),
                                        T( "Beenden" ) };
-    std::vector<bool>        on = { canLoad, true, true, true, true, true, true, true };
+    std::vector<bool>        on = { canLoad, true, true, true, true, true, true, true, true };
     if ( !canLoad && m_sel[(int)ScreenE::TITLE] == 0 ) m_sel[(int)ScreenE::TITLE] = 1;
-    int pick = menu( items, m_sel[(int)ScreenE::TITLE], { 96 * k, 420 * k, 640 * k, 420 * k }, 48, &on );
+    int pick = menu( items, m_sel[(int)ScreenE::TITLE], { 96 * k, 420 * k, 640 * k, 560 * k }, 42, &on );
     hints( m_in.padUsed() ? T( "A wählen   ·   Steuerkreuz bewegen" ) : T( "Eingabe wählen   ·   Pfeile bewegen   ·   F11 Vollbild" ) );
     ui::text( "v" GRAVE_VERSION, GetScreenWidth() - 30 * k, GetScreenHeight() - 44 * k, 22, ui::Dim, ui::AlignE::RIGHT );
     switch ( pick )
@@ -756,18 +804,19 @@ void App::title()
         }
         break;
     case 2: go( ScreenE::QUICK ); break;
-    case 3: go( ScreenE::OPTIONS ); break;
-    case 4:
+    case 3: go( ScreenE::SHELF ); break;
+    case 4: go( ScreenE::OPTIONS ); break;
+    case 5:
         m_inCareer = false;
         startTutorial();
         break;
-    case 5: go( ScreenE::CRYPT ); break;
-    case 6:
+    case 6: go( ScreenE::CRYPT ); break;
+    case 7:
         m_creditsAfter = ScreenE::TITLE;
         m_creditLines.clear();
         go( ScreenE::CREDITS );
         break;
-    case 7: m_quit = true; break;
+    case 8: m_quit = true; break;
     default: break;
     }
 }
@@ -1145,7 +1194,7 @@ std::vector<CarSetup> App::quickField( const VenueDef *vd, const std::string &ca
     CarSetup              me;
     me.m_car = car;
     me.m_driver = m_inCareer ? m_career.m_name : T( "Du" );
-    me.m_paint = scheme( m_qColor );
+    me.m_paint = m_qColor == 10 ? m_set.m_paint : scheme( m_qColor );
     me.m_human = true;
     me.m_player = true;
     me.m_engine = me.m_tires = me.m_armor = me.m_gunLv = 3;
@@ -1176,7 +1225,7 @@ std::vector<CarSetup> App::quickField( const VenueDef *vd, const std::string &ca
             s.m_rival = pool[i];
             s.m_driver = d.m_name;
             s.m_car = d.m_car;
-            for ( int j = 0; j < 3; ++j ) s.m_paint.m_c[j] = d.m_colors[j];
+            s.m_paint = d.m_paint;
             s.m_skill = d.m_skill;
             s.m_aggression = d.m_aggression;
             s.m_weapons = d.m_weapons;
@@ -1240,6 +1289,9 @@ void App::quick()
                 break;
             }
         }
+    bool canRandom = m_qMode == 0 || m_qMode == 2 || m_qMode >= 5;
+    // After the places the tracks of one's own (AppBuilder.cpp).
+    if ( canRandom && std::any_of( m_owns.begin(), m_owns.end(), []( const Own &o ) { return !o.m_faults; } ) ) venues.push_back( "own" );
     if ( venues.empty() ) return;
     m_qVenue = std::clamp( m_qVenue, 0, (int)venues.size() - 1 );
     std::vector<std::string> tracks;
@@ -1248,8 +1300,12 @@ void App::quick()
         const TrackDef &d = g_data.m_tracks.at( t );
         if ( d.m_venue == venues[m_qVenue] && d.m_arena == ( m_qMode == 1 ) && t.rfind( "test_", 0 ) != 0 ) tracks.push_back( t );
     }
+    bool own = venues[m_qVenue] == "own";
+    if ( own )
+        for ( const Own &o : m_owns )
+            if ( !o.m_faults ) tracks.push_back( ownTrack( o.m_track ) );
     // Races and time trials: after the venue's tracks a random one.
-    bool canRandom = m_qMode == 0 || m_qMode == 2 || m_qMode >= 5;
+    canRandom &= !own;
     int  slots = (int)tracks.size() + ( canRandom ? 1 : 0 );
     m_qTrack = slots == 0 ? 0 : std::clamp( m_qTrack, 0, slots - 1 );
     bool random = canRandom && m_qTrack == (int)tracks.size();
@@ -1271,7 +1327,7 @@ void App::quick()
     std::string trackName = daily ? randomTrack( dailyVenue, day ) : random ? randomTrack( venues[m_qVenue], m_qSeed )
                           : tracks.empty() || tour ? "" : tracks[m_qTrack];
     const TrackDef *td = trackName.empty() ? nullptr : g_data.track( trackName );
-    const VenueDef *vd = g_data.venue( daily ? dailyVenue : venues[m_qVenue] );
+    const VenueDef *vd = g_data.venue( daily ? dailyVenue : own && td ? td->m_venue : venues[m_qVenue] );
     const CarDef   *cd = g_data.car( daily ? dailyCar : cars[m_qCar] );
     static const char *modes[] = { "Rennen", "Derby", "Zeitfahren", "Endlos-Turnier", "Tagesherausforderung", "Der Letzte wird abgeholt",
                                    "Überfall auf die Sterbekasse" };
@@ -1282,6 +1338,7 @@ void App::quick()
         if ( it != m_rec.m_bestLap.end() ) best = tf( "  (Rekord %.2f s)", it->second );
     }
     // Two players: races and derbies; the second needs a pad (the first keeps the keys or the first pad).
+    bool alone = m_qMode == 2 || m_qMode == 4;   // against the clock
     bool twoModes = m_qMode == 0 || m_qMode == 1 || m_qMode >= 5, twoPads = IsGamepadAvailable( 0 ) || m_testSplit;
     std::string trackLabel = tour    ? std::string( T( "jede Runde eine neue Zufallsstrecke" ) )
                            : daily   ? tf( T( "Tagesstrecke vom %02u.%02u." ), day % 100, day / 100 % 100 ) + best
@@ -1290,11 +1347,11 @@ void App::quick()
                                      : std::string( T( "keine" ) );
     std::vector<std::string> items = {
         std::string( T( "Art: " ) ) + T( modes[m_qMode] ),
-        std::string( T( "Schauplatz: " ) ) + ( tour ? std::string( T( "überall" ) ) : vd ? vd->m_title.get() : venues[m_qVenue] ),
+        std::string( T( "Schauplatz: " ) ) + ( tour ? std::string( T( "überall" ) ) : !vd ? venues[m_qVenue] : own ? std::string( T( "Eigenbau" ) ) + "  (" + vd->m_title.get() + ")" : vd->m_title.get() ),
         std::string( T( "Strecke: " ) ) + trackLabel,
         std::string( T( "Richtung: " ) ) + ( tour || daily ? std::string( "-" ) : m_qReverse ? T( "rückwärts" ) : T( "vorwärts" ) ),
         std::string( T( "Auto: " ) ) + ( cd ? cd->m_title.get() : cars[m_qCar] ) + ( daily ? T( "  (heute für alle)" ) : "" ),
-        std::string( T( "Lackierung: " ) ) + T( SchemeNames[m_qColor] ),
+        std::string( T( "Lackierung: " ) ) + ( m_qColor == 10 ? T( "eigene  (Eingabe: Werkstatt)" ) : T( SchemeNames[m_qColor] ) ),
         T( "Gegner: " ) + std::to_string( m_qMode == 2 || daily ? 0 : m_qCars - 1 ),
         std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour || daily ? std::string( "-" ) : m_qMode == 5 ? std::to_string( m_qCars ) : std::to_string( m_qLaps ) ),
         std::string( T( "Licht: " ) ) + ( m_qMode == 2 || tour || daily ? std::string( "-" ) : !m_qDay ? std::string( T( "wie immer hier" ) )
@@ -1303,6 +1360,8 @@ void App::quick()
         std::string( T( "Spieler: " ) ) + ( m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
                                            : m_qPlayers == 2 && !twoPads ? std::string( T( "2  (Spieler 2 braucht ein Pad)" ) )
                                            : m_qPlayers == 2             ? std::string( T( "2  (geteilter Bildschirm)" ) )
+                                           : m_qPlayers == 3 && alone    ? std::string( T( "1  (zu zweit: nicht im Zeitfahren)" ) )
+                                           : m_qPlayers == 3             ? std::string( T( "2 in einem Auto  (Fahrer und Schütze)" ) )
                                                                          : std::string( "1" ) ),
         tour ? tf( T( "Start!   (Rekord: %d Runden)" ), m_rec.m_tourBest ) : std::string( T( "Start!" ) ),
     };
@@ -1318,12 +1377,12 @@ void App::quick()
         case 2: if ( slots > 0 ) m_qTrack = ( m_qTrack + dir + slots ) % slots; break;
         case 3: m_qReverse = !m_qReverse; break;
         case 4: m_qCar = ( m_qCar + dir + (int)cars.size() ) % (int)cars.size(); break;
-        case 5: m_qColor = ( m_qColor + dir + 10 ) % 10; break;
+        case 5: m_qColor = ( m_qColor + dir + 11 ) % 11; break;
         case 6: m_qCars = std::clamp( m_qCars + dir, 2, 8 ); break;
         case 7: m_qLaps = std::clamp( m_qLaps + dir, 1, 9 ); break;
         case 8: m_qDay = !m_qDay; break;
         case 9: m_qDiff = std::clamp( m_qDiff + dir, 0, (int)g_data.m_difficulties.size() - 1 ); break;
-        case 10: m_qPlayers = 3 - m_qPlayers; break;
+        case 10: m_qPlayers = ( m_qPlayers - 1 + dir + 3 ) % 3 + 1; break;
         default: break;
         }
     }
@@ -1335,7 +1394,7 @@ void App::quick()
     }
     if ( td && m_qReverse && !td->m_reverse ) m_qReverse = false;
     // The car turning on the right.
-    m_show.showroom( cd ? cd->m_model : "?", scheme( m_qColor ), m_time * 0.6f, 7.5f );
+    m_show.showroom( cd ? cd->m_model : "?", m_qColor == 10 ? m_set.m_paint : scheme( m_qColor ), m_time * 0.6f, 7.5f );
     const Texture2D &t = m_show.texture();
     float            sw = 640 * k, sh = 480 * k;
     Rectangle        pic = { GetScreenWidth() - sw - 60 * k, 200 * k, sw, sh };
@@ -1366,9 +1425,17 @@ void App::quick()
         m_qDay = !m_qDay;
         sound( SfxE::UI_MOVE );
     }
+    if ( pick == 5 )
+    {
+        // The paint shop, starting from the scheme that was chosen.
+        if ( m_qColor != 10 ) m_set.m_paint = scheme( m_qColor );
+        m_qColor = 10;
+        go( ScreenE::PAINT );
+        return;
+    }
     if ( pick == 10 )
     {
-        m_qPlayers = 3 - m_qPlayers;
+        m_qPlayers = m_qPlayers % 3 + 1;
         sound( SfxE::UI_MOVE );
     }
     if ( pick != 11 ) return;
@@ -1542,6 +1609,8 @@ void App::options()
         rows.push_back( { std::string( T( "Lenkung: " ) ) + ( m_set.m_stickAims ? T( "Stick zeigt Richtung" ) : T( "Stick dreht" ) ),
                           [this]( int ) { m_set.m_stickAims = !m_set.m_stickAims; },
                           T( "Stick zeigt Richtung: Der Wagen fährt dahin, wohin der Stick zeigt." ) } );
+        rows.push_back( { std::string( T( "Karriere zu zweit: " ) ) + ( m_set.m_gunner ? T( "Beifahrer schießt" ) : T( "aus" ) ), [this]( int ) { m_set.m_gunner = !m_set.m_gunner; },
+                          T( "Einer fährt, einer steht im Dach an der Kanone: mit dem zweiten Pad oder der Maus." ) } );
         rows.push_back( { std::string( T( "Vibration: " ) ) + onOff( m_set.m_rumble ), [this]( int ) { m_set.m_rumble = !m_set.m_rumble; } } );
         rows.push_back( { T( "Fahrschule" ), nullptr, T( "Drei kurze Übungen für Lenkung und Bremse, mit Medaillen." ), false, 2 } );
         rows.push_back( { T( "Steuerung" ), nullptr, T( "Tasten und Pad-Knöpfe neu belegen." ), false, 1 } );

@@ -40,6 +40,10 @@ expect sponsor
 accept back
 expect hub
 down accept
+expect crew
+back
+expect hub
+down accept
 expect news
 accept
 expect hub

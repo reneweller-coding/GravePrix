@@ -163,6 +163,38 @@ S = {
         "family": (13, 4, ["put mausoleum -6 6", "put crypt 6 5", "put obelisk 0 3", "put wreath -2 1", "put wreath 2 1",
                            "put grave_lantern 0 1", "put lamp_gothic 9 1"]),
     },
+    "metro": {
+        "spectators": (9, 2, ["put crowd_row 0 1", "put metro_bench -5 2.5", "put metro_sign 4 3", "put crowd_small 6 1"]),
+        "start": (14, 3, ["put crowd_block -9 1", "put crowd_block 9 1", "put metro_sign 0 4", "put fig_marshal -3 -2.5 20", "put metro_kiosk 0 7", "put lamp_metro 13 0"]),
+        "platform": (13, 3, ["put metro_dead 0 6 90", "put metro_bench -6 1", "put metro_waiting -2 1", "put metro_bench 3 1", "put vending 7 1.5", "put ticket_machine 8.5 1.5", "put fig_widow 1 -0.2 20"]),
+        "gates": (11, 3, ["put metro_gates 0 1", "put ticket_machine -5 1", "put ticket_machine -6.4 1", "put metro_stairs 0 9", "put fig_undertaker 4 0 -30", "put metro_sign 6 3"]),
+        "tramps": (10, 3, ["put tramps_fire 0 1", "put metro_rubble -5 3", "put cable_drum 4 2 40", "put metro_pillar -3 5", "put metro_pillar 3 5", "put trash_bag 2 -0.5", "put rat -2 -0.6 40"]),
+        "works": (11, 3, ["put rail_stack 0 3 80", "put cable_drum -5 1", "put cable_drum -5.5 3.5 60", "put fig_worker 3 0 -20", "put fig_worker 5 1.5 100", "put signal_metro 7 0", "put metro_cart -1 0 70"]),
+        "fan": (10, 3, ["put metro_fan 0 3", "put metro_pillar -4 3", "put metro_pillar 4 3", "put metro_rubble 6 1", "put lamp_metro -6 0"]),
+        "crash": (10, 3, ["wreck any -2 1.5 50", "wreck any 3 3 110 70", "put metro_pillar 0 5", "put metro_rubble -5 3", "put fig_mechanic 0 -0.5 160", "put lamp_metro 6 0"]),
+        "news": (10, 3, ["put metro_kiosk 0 3", "put newsstand 5 2", "put crowd_small -5 1", "put fig_tramp 3 0 150", "put newspaper 1 -0.8", "put lamp_metro -7 0"]),
+    },
+    "lake": {
+        "spectators": (9, 2, ["put crowd_row 0 1", "put penguin -5 0.5 10", "put penguin -6 1.2 -20", "put ice_block 6 1", "put crowd_small 5 3"]),
+        "start": (14, 3, ["put crowd_block -9 1", "put crowd_block 9 1", "put fig_marshal -3 -2.5 20", "put ice_hut 0 5", "put flag_pole 13 -1", "put lamp_lake -13 0"]),
+        "anglers": (12, 3, ["put ice_hut -5 4 20", "put ice_hut 4 5 -15", "put ice_fishing -1 1", "put ice_fishing 3 1.5 70", "put fig_worker -1 2.6 180", "put fish_crate 1.5 0", "put lamp_lake 7 1"]),
+        "penguins": (9, 2, ["put penguin -3 1", "put penguin -2 0.4 20", "put penguin -1 1.4 -15", "put penguin 0.4 0.8 5", "put penguin 1.6 1.5 -30", "put penguin 3 0.6 12", "put ice_floe_big 0 5", "put fish_crate 5 1"]),
+        "shore": (12, 4, ["put pier_frozen 0 4", "put boat_frozen -5 2 35", "put boat_frozen 5 3 -20", "put reeds_snow -8 1", "put reeds_snow 7 0.5", "put reeds_snow 9 2", "put fir_snow 0 10"]),
+        "yachts": (12, 4, ["put ice_yacht -5 3 20", "put ice_yacht 1 4 30", "put ice_yacht 7 3 15", "put crowd_small 0 0.5", "put snowmobile -9 0.5 90"]),
+        "funeral": (11, 3, ["put ice_fishing 0 3", "put crowd_mourners 0 6 180", "put coffin_pallet -4 2 20", "put fig_undertaker 3 1 -40", "put wreath -1.5 1.2", "put penguin 5 3 -60"]),
+        "crash": (10, 3, ["wreck any 0 2 40", "put ice_shards 4 2", "put ice_shards -5 3 60", "put snowmobile 2 -0.5 70", "put fig_mechanic -2 0 30", "put warn_ice 6 0"]),
+    },
+    "airport": {
+        "spectators": (9, 2, ["put crowd_row 0 1", "put crowd_small 6 1.5", "put baggage_cart 0 4 90", "put cone -6 0", "put cone 8 0"]),
+        "start": (14, 3, ["put crowd_block -9 1", "put crowd_block 9 1", "put stairs_truck 0 6 90", "put fig_marshal -3 -2.5 20", "put windsock 13 0", "put lamp_apron -13 1"]),
+        "boarding": (17, 6, ["put plane_parked 0 15 90", "put stairs_truck -5 9 20", "put crowd_row 1 1", "put baggage_cart 9 3 80", "put fig_marshal -9 0 40"]),
+        "freight": (12, 3, ["put cargo_pod -5 2", "put cargo_pod -5 5 10", "put cargo_pod -1 3 -8", "put coffin_pallet 3 2", "put coffin_pallet 6 2.5 15", "put forklift 3 -1 70", "put fig_undertaker 5 0 -20", "put container 0 7 90"]),
+        "fuel": (12, 4, ["put fuel_truck -4 3 80", "put fuel_truck 5 4 100", "put barrel_oil 0 1", "put barrel_oil 0.8 1.3", "put fig_worker 1.5 0 20", "put lamp_apron 9 2"]),
+        "hangar": (16, 5, ["put hangar 0 10", "put plane_light -7 2 30", "put fig_mechanic -4 0 10", "put crate_stack 7 2", "put tire_stack 9 1"]),
+        "tower": (12, 5, ["put tower_control 0 7", "put radar 7 4", "car any -5 2 90", "put windsock -8 1", "put taxi_sign 3 0"]),
+        "lost": (10, 3, ["put suitcase -4 0.5", "put suitcase -3 1 30", "put suitcase -1.5 0.4 -20", "put suitcase 0 1.2 60", "put suitcase 1.4 0.6", "put baggage_cart 1 4 85", "put fig_widow 3.5 0 -10", "put fig_tramp -5.5 1 60"]),
+        "crash": (11, 3, ["wreck any -2 2 50", "put plane_light 4 3 70", "put cone -5 0", "put cone 0 -0.5", "put fig_mechanic 0 0.5 150", "put oil_stain 1 0"]),
+    },
 }
 
 

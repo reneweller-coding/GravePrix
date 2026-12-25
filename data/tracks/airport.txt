@@ -1,0 +1,183 @@
+# Airport tracks (venue airport, league 4).
+# Written by work/tracks/venues3.py: turtle paths, the "#free" straights solved so that each one closes.
+
+# Three hundred and thirty metres of runway, and a plane on its way across it.
+track air_startbahn
+  title "Startbahn West" title_en "Runway West"
+  venue airport
+  laps 3
+  width 20
+  shoulder 3
+  reverse 1
+  start 0 0 90
+  straight 330
+  right 90 r=36
+  straight 75 w=16
+  right 90 r=30
+  straight 115
+  left 60 r=50
+  straight 65
+  right 60 r=50
+  straight 163.9 #free
+  right 90 r=32
+  straight 175.3 #free
+  right 90 r=40
+  straight 50 w=20
+  close
+  place start_gantry x=0 z=0 rot=90
+  lamps lamp_apron every=85 side=left
+  prop grandstand at=24 side=left off=4
+  prop grandstand at=74 side=left off=4
+  plane at=244 period=46 offset=33
+  blast at=867 side=right period=13
+  patch asphalt at=509 len=115
+  obstacle cargo at=566 lat=0.62 r=1.8 model=cargo_pod rot=20
+  hazard oil at=709 lat=-0.4 r=2.4
+  hazard barrel at=925 lat=0.88
+  hazard barrel at=937 lat=0.88
+  prop taxi_sign at=424 side=right off=1
+  prop hangar at=566 side=left off=14
+  prop windsock at=1095 side=left off=3
+
+# Between baggage carts and freight: everything over eight kilos stays here.
+track air_handgepaeck
+  title "Handgepäck" title_en "Carry-On"
+  venue airport
+  laps 4
+  width 14
+  shoulder 3
+  reverse 1
+  start 0 0 90
+  straight 155
+  right 90 r=24
+  straight 62
+  left 90 r=22
+  straight 82
+  right 90 r=22
+  straight 62
+  right 90 r=24
+  straight 92
+  left 90 r=22
+  straight 68.0 #free
+  right 90 r=24
+  straight 185.0 #free
+  right 90 r=24
+  straight 280
+  right 90 r=26
+  straight 36
+  close
+  place start_gantry x=0 z=0 rot=90
+  lamps lamp_apron every=75 side=right
+  prop grandstand at=24 side=left off=4
+  blast at=1100 side=left period=12
+  obstacle cargo at=552 lat=-0.6 r=1.8 model=cargo_pod rot=70
+  obstacle cargo at=338 lat=0.62 r=1.8 model=cargo_pod
+  row baggage_cart at=506 len=60 side=right every=26 off=3
+  patch metal at=793 len=40
+  hazard oil at=867 lat=0.4 r=2.4
+  hazard barrel at=437 lat=-0.88
+  hazard barrel at=1016 lat=-0.88
+  row stairs_truck at=960 len=90 side=right every=30 off=5
+
+# Parked planes left and right, and not all of them have switched their engines off.
+track air_vorfeld
+  title "Vorfeld" title_en "The Apron"
+  venue airport
+  laps 4
+  weather rain lap=2
+  width 16
+  shoulder 3
+  reverse 1
+  start 0 0 90
+  straight 185
+  right 60 r=42
+  straight 85
+  left 60 r=42
+  straight 65
+  right 135 r=27
+  straight 105
+  left 45 r=42
+  straight 85
+  right 90 r=27
+  straight 312.8 #free
+  right 90 r=30
+  straight 317.6 #free
+  right 90 r=30
+  straight 38
+  close
+  place start_gantry x=0 z=0 rot=90
+  lamps lamp_apron every=85 side=left
+  prop grandstand at=24 side=left off=4
+  plane at=893 period=48 offset=20
+  blast at=539 side=left period=14 offset=5
+  patch cobble at=625 len=60
+  hazard oil at=390 lat=0.4 r=2.4
+  hazard barrel at=271 lat=-0.88
+  hazard barrel at=1271 lat=0.88
+  obstacle cargo at=667 lat=0.62 r=1.8 model=coffin_pallet
+  prop fuel_truck at=508 side=right off=4 rot=60
+  prop fuel_truck at=524 side=right off=4 rot=70
+
+# A figure of eight over the runway: passengers meet their fellow travellers at the crossing.
+track air_letzteraufruf
+  title "Letzter Aufruf" title_en "Final Call"
+  venue airport
+  laps 3
+  width 18
+  shoulder 3
+  reverse 1
+  start 0 0 90
+  straight 230
+  right 90 r=32
+  straight 105 w=15
+  right 90 r=32
+  straight 75
+  right 90 r=28
+  straight 323.0 #free
+  left 90 r=32
+  straight 139.0 #free
+  left 90 r=32
+  straight 150
+  left 90 r=32
+  straight 40 w=18
+  close
+  place start_gantry x=0 z=0 rot=90
+  lamps lamp_apron every=90 side=left
+  prop grandstand at=24 side=left off=4
+  plane at=333 period=50 offset=40 reach=46
+  blast at=997 side=right period=13 offset=4
+  hazard oil at=473 lat=-0.4 r=2.4
+  hazard barrel at=797 lat=0.88
+  hazard barrel at=1192 lat=-0.88
+  patch asphalt at=928 len=60
+  prop tower_control at=997 side=left off=8
+
+# Derby arena: round and round until somebody claims you.
+track air_gepaeckband
+  title "Gepäckband" title_en "Baggage Reclaim"
+  venue airport
+  arena 1
+  laps 1
+  width 20
+  shoulder 3
+  start 0 0 90
+  straight 80
+  right 180 r=31
+  straight 80
+  right 180 r=31
+  close
+  blast at=217 side=left period=11
+  obstacle cargo at=40 lat=0.1 r=1.8 model=cargo_pod rot=30
+  obstacle cargo at=306 lat=-0.2 r=1.8 model=coffin_pallet rot=20
+  hazard barrel at=109 lat=0.85
+  hazard barrel at=326 lat=0.85
+  hazard barrel at=158 lat=-0.85
+  hazard oil at=129 lat=0 r=2.8
+  pickup ammo at=12 lat=0
+  pickup wrench at=138 lat=0.3
+  pickup mine at=193 lat=-0.4
+  pickup rocket at=296 lat=0.4
+  place plane_light x=30 z=31 rot=60
+  place baggage_cart x=52 z=30 rot=90
+  place stairs_truck x=66 z=33 rot=40
+  lamps lamp_apron every=70 side=both

@@ -88,12 +88,6 @@ struct MeshBuilder
     void clear();
 };
 
-/** @brief The driver's three colours. */
-struct Paint
-{
-    Color m_c[3] = { { 150, 40, 36, 255 }, { 30, 30, 34, 255 }, { 200, 200, 196, 255 } };
-};
-
 /** @brief Where a wheel sits. */
 struct WheelSpot
 {
@@ -178,6 +172,8 @@ public:
      * @param[in] dir  the assets folder ("" = the Forge's parts only)
      */
     static void setAssetDir( const std::string &dir );
+    /** @return the folder of the assets ("" none) */
+    static const std::string &assetDir();
 
     /**
      * @brief Where the stands' spectators' bodies are (assets/models/people3d/crowd_*.txt, tools/crowd_templates.py):

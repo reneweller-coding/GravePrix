@@ -306,6 +306,21 @@ private:
     void                    passDay( const World &w );
     float                   lampOn( float at ) const;   ///< 0..1: a lamp that comes on at this share of the night, flickering first
     float                   m_wet = 0.0f;
+    /** @brief What the race leaves on a car's paint: dirt of one colour, scratches at its four sides (docs/DESIGN.md "Dirt"). */
+    struct Grime
+    {
+        Vector3 m_col = { 0.2f, 0.15f, 0.1f };
+        float   m_amt = 0.0f;                    ///< 0 clean .. 1 all over
+        float   m_scar[4] = { 0, 0, 0, 0 };      ///< front, right, rear, left
+        void    add( Vector3 col, float by );    ///< some more of a colour
+    };
+    std::vector<Grime>      m_grime;             ///< per car
+    Texture2D               m_dryTex = {};       ///< the road's cells that the wheels have dried (World::m_dried)
+    float                   m_dryTimer = 0.0f;
+    void                    grime( const World &w, float dt );
+    void                    scratch( const World &w, int car, Vector2 at, float by );
+    void                    dryLine( const World &w, float dt );
+    float                   m_rainRace = 0.0f;   ///< how hard a shower falls now
     float                   m_wetRace = 0.0f, m_fogRace = 0.0f;   ///< weather that came during the race
     std::vector<std::pair<std::string, Matrix>> m_turning;          ///< props whose spin group turns (wheels, carousels)
     struct Debris
@@ -321,7 +336,7 @@ private:
         float         m_air = 0.5f, m_flips = 1.0f, m_rest = 0.0f;   ///< seconds in the air, turns over, the roll it ends with
         Vector2       m_wheel = { 0.2f, 0.33f };                     ///< a wheel's width and radius
         float         m_roll = 0.0f, m_fall = 0.0f;                  ///< how far it rolled (radians), tipped over (0..1)
-        bool          m_slide = false, m_kicked = false;
+        bool          m_slide = false, m_kicked = false, m_tumble = false;
     };
     std::vector<Debris> m_debris;   ///< parts that came off the cars: thrown, then lying on the road
     /** @brief A car's panel as a mesh of its own. */
@@ -334,9 +349,25 @@ private:
     static constexpr int         Panels = PanelCount;
     std::map<std::string, Panel> m_panelMeshes;   ///< by car model, panel and paint
     static int     panelAt( Vector3 l, Vector4 box );
+    // The liveries (Livery.cpp): a cell for each car in one texture.
+    RenderTexture2D          m_decals = {};
+    Texture2D                m_emblems = {};
+    std::vector<std::string> m_liveryKey;         ///< what each cell shows
+    static constexpr int     LiveryCells = 12;
+    /**
+     * @brief Paints a car's cell if something on it changed.
+     * @param[in] slot       the cell (the car in the race)
+     * @param[in] d          the car
+     * @param[in] p          its paint
+     * @param[in] tally      wrecks to show on the doors
+     * @param[in] roofTaken  something stands on the roof: the number goes behind it
+     */
+    void livery( int slot, const CarDef &d, const Paint &p, int tally, bool roofTaken );
+    void wearLivery( int slot, const CarDef &d, const Paint &p, float gloss );   ///< for the next body drawn; slot -1: none again
     static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
     const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
     void           throwPanel( const Car &c, int panel );
+    void           trimDebris();   ///< room for one more: the oldest goes
     void           ageDebris( const World &w, float dt );
     void           drawDebris( bool shadow );
     // What is painted on the road.
@@ -431,6 +462,20 @@ private:
     void spawnFlyer( const World &w, int kind, float at );
     void skyLights( const World &w );
     void drawFlyer( bool shadow );
+    // What only one place has (RenderPlaces.cpp).
+    void placeLights( const World &w );                                  ///< a train's and a plane's lights, the power cut, the ice near the view
+    void placeParticles( const World &w, float dt );                     ///< the engines' jets, drops from the tunnel's roof
+    void drawPlane( const World &w, const MoverSpot &m, const Material &mat );   ///< a plane on its way, an engine on its stand
+    void drawFloes( const World &w, const Material &mat );
+    void iceEvent( const Event &e, const World &w );
+    void drawBreaks( const World &w, const Material &mat, bool shadow );   ///< walls, sheds and hoardings, and what is left of them
+    void bossParticles( const World &w, float dt );                     ///< burning fuel, a lost tank's fuse, a burning hearse
+    void stageEvent( const Event &e, const World &w );                  ///< a champion's monster loses its armour
+    void breakEvent( const Event &e, const World &w );                     ///< one bursts: boards, bricks, dust
+    void drawModel( const std::string &name, Matrix xf, const Material &mat );   ///< a model by its name
+    void addLight( Vector3 p, Color c, float r, float power );           ///< a light of this picture, while there is room
+    float                m_lightsOut = 0.0f;   ///< 0..1: the lamps are off (World::lightsOut)
+    std::vector<Vector4> m_iceAt;              ///< the thin places near the view, for the ground's shader
     void drawBolt();
     void drawBeam();                         ///< the helicopter's searchlight as a cone of light in the air (night)
     /** @brief A mesh lit like the cars and props (the helicopter in the picture: its colours' alpha is their glow). */

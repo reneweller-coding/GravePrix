@@ -64,6 +64,7 @@ void Track::place( const TrackDef &def, const Catalog &cat )
 {
     m_weatherTo = def.m_weatherTo;
     m_weatherLap = def.m_weatherLap;
+    m_weatherDry = def.m_weatherDry;
     float latSign = ( m_reverse != m_mirror ) ? -1.0f : 1.0f;
     auto  S = [&]( float s ) { return m_reverse ? wrap( m_length - s ) : wrap( s ); };
     for ( const TrackItem &it : def.m_items )
@@ -76,12 +77,18 @@ void Track::place( const TrackDef &def, const Catalog &cat )
             m_pickups.push_back( { it.m_what, pointAt( s, lat ), s } );
         else if ( it.m_type == "hazard" )
             m_hazards.push_back( { it.m_what, pointAt( s, lat ), l.num( "r", it.m_what == "barrel" ? 0.6f : 2.5f ) } );
-        else if ( it.m_type == "train" || it.m_type == "drawbridge" || it.m_type == "rockfall" )
+        else if ( it.m_type == "train" || it.m_type == "drawbridge" || it.m_type == "rockfall" || it.m_type == "plane" ||
+                  it.m_type == "blast" || it.m_type == "blackout" )
         {
             MoverSpot m;
             m.m_kind = it.m_type;
-            m.m_len = l.num( "len", it.m_type == "rockfall" ? 60.0f : 24.0f );
-            m.m_period = l.num( "period", it.m_type == "train" ? 42.0f : it.m_type == "drawbridge" ? 50.0f : 7.0f );
+            m.m_len = l.num( "len", it.m_type == "rockfall" ? 60.0f : it.m_type == "blast" ? 9.0f : it.m_type == "blackout" ? 0.0f : 24.0f );
+            m.m_period = l.num( "period", it.m_type == "train" || it.m_type == "plane" ? 42.0f : it.m_type == "drawbridge" ? 50.0f
+                                          : it.m_type == "blast" ? 13.0f : it.m_type == "blackout" ? 34.0f : 7.0f );
+            m.m_blow = l.num( "blow", it.m_type == "blackout" ? 9.0f : 4.0f );
+            m.m_off = l.num( "off", 7.5f );
+            m.m_reach = l.num( "reach", 44.0f );
+            m.m_side = latSign * ( l.str( "side", "right" ) == "left" ? -1.0f : 1.0f );
             m.m_offset = l.num( "offset", 0.0f );
             // A rockfall runs forwards from its start, in either direction of travel.
             m.m_s = it.m_type == "rockfall" && m_reverse ? wrap( s - m.m_len ) : s;
@@ -151,6 +158,18 @@ void Track::place( const TrackDef &def, const Catalog &cat )
             float s0 = l.num( "at", 0 ), s1 = s0 + l.num( "len", 40 );
             for ( float d = s0; d <= s1; d += m_step ) m_s[indexAt( S( d ) )].m_bridge = true;
         }
+    }
+    if ( m_venue && m_venue->m_indoor && m_def && m_def->m_medals[0] <= 0 &&
+         std::none_of( m_movers.begin(), m_movers.end(), []( const MoverSpot &m ) { return m.m_kind == "blackout"; } ) )
+    {
+        // The underground's power fails now and then, on every track there.
+        MoverSpot m;
+        m.m_kind = "blackout";
+        m.m_len = 0;
+        m.m_period = 34.0f;
+        m.m_offset = 12.0f;
+        m.m_blow = 9.0f;
+        m_movers.push_back( m );
     }
     for ( const PatchSpot &pa : m_patches )
     {
@@ -465,7 +484,7 @@ void Track::loose( const Catalog &cat )
         if ( ts.m_shoulder < 1.6f || ts.m_bridge ) continue;
         bool nearMover = false;
         for ( const MoverSpot &mv : m_movers )
-            if ( std::fabs( delta( s, mv.m_s ) ) < mv.m_len * 0.5f + 18.0f ) nearMover = true;
+            if ( mv.m_kind != "blackout" && std::fabs( delta( s, mv.m_s ) ) < mv.m_len * 0.5f + 18.0f ) nearMover = true;
         if ( nearMover ) continue;
         float pick = rng.range( 0, total );
         const std::string *model = &m_venue->m_loose.back().first;
