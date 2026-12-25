@@ -913,7 +913,7 @@ void App::newsScreen()
     std::vector<const NewsItem *> heads, ads;
     for ( auto it = m_career.m_news.rbegin(); it != m_career.m_news.rend(); ++it ) ( it->m_ad ? ads : heads ).push_back( &*it );
     float colW = ( W - 200 * k ) * 0.68f;
-    float y = 210 * k;
+    float y = 210 * k, photoEnd = 0, photoW = 0;
     for ( size_t i = 0; i < heads.size() && y < H - 160 * k; ++i )
     {
         float size = i == 0 ? 52 : 34;
@@ -931,8 +931,10 @@ void App::newsScreen()
                 Rectangle at = { 80 * k + colW - pw, y + 8 * k, pw, ph };
                 DrawTexturePro( *p, { 0, 0, (float)p->width, (float)p->height }, at, { 0, 0 }, 0, { 236, 226, 206, 255 } );
                 DrawRectangleLinesEx( at, 2, ink );
-                textW = colW - pw - 24 * k;
+                photoEnd = at.y + at.height + 6 * k;
+                photoW = pw + 24 * k;
             }
+        if ( y < photoEnd ) textW = colW - photoW;   // also a second story beside it
         for ( const std::string &l : ui::wrap( heads[i]->m_head, textW, size ) )
         {
             ui::text( l, 80 * k, y, size, i == 0 ? red : ink );

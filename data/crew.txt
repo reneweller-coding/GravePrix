@@ -26,7 +26,7 @@ member gertie
   quirk "Raucht. Am liebsten neben dem Tank." quirk_en "Smokes. Preferably next to the fuel tank."
   portrait "A sturdy woman in her late sixties with short iron-grey hair under a red welder's cap pushed back, soot on both cheeks and a lit cigarette in the corner of her mouth; an oxblood leather apron over a rolled-up boiler suit, a welding torch in one hand, a small dented round tin of plain bare grey metal with a lid, tied with a black ribbon, held lovingly in the crook of the other arm; warm, stubborn, a little crazy; behind her the orange glow of a furnace door."
   from 5
-  wage 0.06
+  wage 0.05
   does repair=0.7 heal=0.08 mishap=0.1 mishapsize=0.1
   likes colin
   hates viola
@@ -159,7 +159,7 @@ member viola
   quirk "Kann keine Bremsflüssigkeit sehen. Wird dann ohnmächtig." quirk_en "Cannot stand the sight of brake fluid. Faints."
   portrait "An elegant woman in her fifties with silver-black hair pinned up tightly, half-moon spectacles and a surgical mask pulled down under her chin; a spotless white surgeon's coat over a dark teal waistcoat, long rubber gloves, holding a gleaming wrench as if it were a scalpel; cool, precise, superior; behind her a car on an operating table lit by candles."
   from 4
-  wage 0.08
+  wage 0.065
   does heal=0.28 repair=0.85 skip=0.2
   likes ruth
   hates gertie
@@ -420,7 +420,7 @@ member colin
   quirk "Die Vorbesitzer schicken manchmal die Polizei." quirk_en "The previous owners sometimes send the police."
   portrait "A shabby, cheerful man in his forties with a stubbly chin, a broken nose, a gold tooth and a dark green woollen hat; an enormous olive coat held open to show watches, spark plugs and rockets hanging in rows on the lining; a crowbar over his shoulder; behind him a warehouse full of crates at night."
   from 5
-  wage 0.05
+  wage 0.04
   does gear=0.75 raid=0.08
   likes gertie
   hates stamps
@@ -548,7 +548,7 @@ member stamps
   quirk "Zahlt manchmal versehentlich mit eigener Ware." quirk_en "Sometimes pays with his own goods by mistake."
   portrait "A neat, slender man in his fifties with slicked-back dark hair, a thin moustache and a watchmaker's magnifier over one eye; a plum-coloured velvet jacket with ink-stained cuffs, a large rubber stamp raised in one hand and a sheet of parchment in the other; vain and delicate; behind him a wall of blank certificates hanging to dry."
   from 4
-  wage 0.055
+  wage 0.05
   does fee=0 loan=0.4 loss=0.08 losssize=0.07
   likes viola
   hates colin
@@ -740,7 +740,7 @@ member ruth
   quirk "Ein Tag ohne Lohn, und sie ist fort." quirk_en "One day without pay and she is gone."
   portrait "A lean woman in her late thirties with cropped black hair, a long scar across one eyebrow and calm grey eyes that look straight at the viewer; a charcoal field jacket with the collar up, a long rifle resting against her shoulder, no expression at all; beside her sits a small scruffy dog with one ear; behind her a car roof and night rain."
   from 3
-  wage 0.1
+  wage 0.085
   does gunner=0.82 pride=1
   likes viola
   hates otto

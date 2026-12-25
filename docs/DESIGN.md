@@ -1041,7 +1041,7 @@ loading again does not change them.
 
 A hired gunner (`CarSetup::m_gunner` 2) picks targets alone; the driver's trigger brings the gun round to the front
 (`Car::m_gunOrder`), so nobody loses their own shot. If a second person sits at the gun, the hired one has the day off.
-Balance: `--careersim --crew KEY,KEY...|all [--tell]`; over 12 careers of 30 days a crew is worth about half a league.
+Balance: `--careersim --crew KEY,KEY...|all [--tell]`; over careers of 30 days a crew about pays for itself.
 The portraits are painted by `tools/make_portraits.py` from the `portrait` lines of crew.txt and characters.txt.
 
 ## Showers and the drying line (`World::wetAt`)

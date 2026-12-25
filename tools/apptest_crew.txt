@@ -60,6 +60,6 @@ back wait 2
 expect title
 up accept wait 3
 expect hub
-down down down down down down accept wait 3
+accept wait 3
 expect crew
 shot crew_reloaded
