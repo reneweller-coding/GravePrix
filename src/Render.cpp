@@ -185,6 +185,9 @@ float shadowAt( vec3 p, vec3 n )
     return 0.25 * ( texture( shadowMap, vec3( s.xy + vec2( -e.x, -e.y ), z ) ) + texture( shadowMap, vec3( s.xy + vec2( e.x, -e.y ), z ) ) +
                     texture( shadowMap, vec3( s.xy + vec2( -e.x, e.y ), z ) ) + texture( shadowMap, vec3( s.xy + e, z ) ) );
 }
+// A lamp a metre up hits the road at a glancing angle: so much of it counts however flat, or the beams would end after
+// ten metres. A car's roof and bonnet take less of it, or a white car vanishes in the beam behind it.
+float glance = 0.17;
 vec3 lighting( vec3 p, vec3 n, vec3 albedo, float spec, float rough )
 {
     vec3 v = normalize( camPos - p );
@@ -226,13 +229,13 @@ vec3 lighting( vec3 p, vec3 n, vec3 albedo, float spec, float rough )
         vec3 Ld = L / max( d, 0.001 );
         float cone = dot( -Ld, spotDir[i].xyz );
         if ( cone <= spotDir[i].w || d >= spotPos[i].w ) continue;
+        // A hot core and soft sides, and the light thins out along the way: the road keeps its darks in the beam.
         float edge = smoothstep( spotDir[i].w, spotDir[i].w + 0.1, cone );
-        float att = 1.0 - d / spotPos[i].w;
+        edge *= 0.35 + 0.65 * edge;
+        float att = ( 1.0 - d / spotPos[i].w ) * ( 0.34 + 0.66 / ( 1.0 + d * d / 230.0 ) );
         if ( lampOn[i] > 0.0 ) att *= mix( 1.0, lampShadow( i, p, n ), lampOn[i] );
         vec3 lc = spotCol[i].rgb * spotCol[i].a * edge * att;
-        // A lamp a metre up hits the road at a glancing angle: some of it counts however flat, or the beams would end
-        // after ten metres.
-        col += albedo * lc * ( 0.17 + 0.83 * max( dot( n, Ld ), 0.0 ) ) + lc * pow( max( dot( n, normalize( Ld + v ) ), 0.0 ), rough ) * spec;
+        col += albedo * lc * ( glance + ( 1.0 - glance ) * max( dot( n, Ld ), 0.0 ) ) + lc * pow( max( dot( n, normalize( Ld + v ) ), 0.0 ), rough ) * spec;
     }
     // Lightning: a cold light from the sky that throws the shadows of the moon's direction for a moment.
     col += albedo * flash * vec3( 0.7, 0.75, 1.0 ) * ( 0.3 + 0.7 * sh ) * ao;
@@ -387,7 +390,17 @@ void main()
         shine *= 1.0 - 0.9 * k;
         sp *= 1.0 - 0.8 * k;
     }
+    if ( !prop ) glance = 0.05;
+    // A car's flanks darken towards the road.
+    if ( !prop && decal.w > 0.0 && em < 0.1 ) albedo *= mix( 0.42, 1.0, smoothstep( 0.05, 0.62, fragLocal.y / carBox.y ) );
     vec3 col = lighting( fragPos, n, albedo, sp, 40.0 );
+    if ( !prop && !inner && em < 0.1 )
+    {
+        // The rim: where a car's body bends away from the camera it takes the sky, a line round it that tells it from the road.
+        float away = 1.0 - max( dot( n, normalize( camPos - fragPos ) ), 0.0 );
+        float side = 0.55 + 0.45 * dot( n, -sunDir );
+        col += ( envTop * 1.6 + sunColor * 0.16 + vec3( 0.05, 0.06, 0.08 ) ) * smoothstep( 0.30, 0.85, away ) * side * smoothstep( 0.1, 0.7, fragLocal.y / carBox.y );
+    }
     if ( panes > 0.5 )
     {
         // Glass: what it mirrors lies over what is behind it; tinted panes hold more of the view back than a lamp's cover.
@@ -4739,7 +4752,7 @@ void Renderer::lights( const World &w )
             Vector3 dir = Vector3Normalize( { fw.x, -0.22f, fw.y } );
             m_spotPos.push_back( { at.x, 1.0f + c.m_y, at.y, 48.0f } );
             m_spotDir.push_back( { dir.x, dir.y, dir.z, std::cos( 26.0f * Deg ) } );
-            m_spotCol.push_back( { 1.0f, 0.93f, 0.8f, 3.2f * on * ( 0.55f + 0.45f * m_night ) } );
+            m_spotCol.push_back( { 1.0f, 0.93f, 0.8f, 3.5f * on * ( 0.55f + 0.45f * m_night ) } );
             m_spotCar.push_back( who );
         }
     }
@@ -5811,6 +5824,22 @@ void Renderer::drawDecals( const World &w )
         rlTexCoord2f( 1, 1 ); rlVertex3f( p.x + x.x + z.x, 0.068f, p.y + x.y + z.y );
         rlTexCoord2f( 1, 0 ); rlVertex3f( p.x + x.x - z.x, 0.068f, p.y + x.y - z.y );
     };
+    // Every car dims the ground round its sills, by day and night: a rounded box that fades over half a metre and more.
+    auto skirt = [&]( Vector2 p, Vector2 f, float len2, float wid2, float fade, float a ) {
+        Vector2     r = perp( f );
+        const float u[4] = { 0.02f, 0.5f, 0.5f, 0.98f }, x[4] = { -wid2 - fade, -wid2 + 0.25f, wid2 - 0.25f, wid2 + fade },
+                    z[4] = { -len2 - fade, -len2 + 0.25f, len2 - 0.25f, len2 + fade };
+        rlColor4ub( 0, 0, 0, (unsigned char)( 255 * clampf( a, 0, 1 ) ) );
+        auto at = [&]( int i, int k ) {
+            rlTexCoord2f( u[i], u[k] );
+            rlVertex3f( p.x + r.x * x[i] + f.x * z[k], 0.066f, p.y + r.y * x[i] + f.y * z[k] );
+        };
+        for ( int i = 0; i < 3; ++i )
+            for ( int k = 0; k < 3; ++k ) at( i, k ), at( i, k + 1 ), at( i + 1, k + 1 ), at( i + 1, k );
+    };
+    for ( const Car &c : w.m_cars )
+        if ( !c.m_gone && c.m_tow < 0 && c.m_dunk <= 0 && c.m_y < 0.6f )
+            skirt( c.m_pos, c.fwd(), c.m_len * 0.5f, c.m_wid * 0.5f, 0.75f, lerpf( 0.62f, 0.86f, m_night ) * ( 1.0f - c.m_y / 0.6f ) );
     for ( const Car &c : w.m_cars )
         if ( c.m_y > 0.15f ) under( c.m_pos, c.fwd(), c.m_len * 0.62f, c.m_wid * 0.7f, 0.8f - c.m_y * 0.08f );
     for ( const Pickup &p : w.m_pickups )
