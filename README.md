@@ -48,9 +48,15 @@ SmartScreen may warn once ("More info", "Run anyway").
 | ![Downtown at night](docs/shots/downtown.jpg) | ![The fairground](docs/shots/fairground.jpg) |
 | Downtown at night, neon and wet streets | The fairground |
 | ![The refinery](docs/shots/refinery.jpg) | ![The cemetery](docs/shots/cemetery.jpg) |
-| The refinery | Night at the cemetery |
-| ![The docks](docs/shots/docks.jpg) | ![The podium](docs/shots/podium.jpg) |
-| The docks | The podium: the first three on a pile of coffins, Graves beside them |
+| The refinery | Night at the cemetery: a skeleton skis between the gravestones |
+| ![The docks](docs/shots/docks.jpg) | ![The airport](docs/shots/airport.jpg) |
+| The docks | The airport: every place has a start arch of its own |
+| ![The frozen lake](docs/shots/lake.jpg) | ![The swamp](docs/shots/swamp.jpg) |
+| The frozen lake | The swamp |
+| ![An arena](docs/shots/arena.jpg) | ![The workshop](docs/shots/workshop.jpg) |
+| An arena at Graves' house: dinner is served | Lazarus' workshop, with the crew you hired |
+| ![The podium](docs/shots/podium.jpg) | |
+| The podium: the first three on a pile of coffins, Graves beside them | |
 
 ## The game
 
