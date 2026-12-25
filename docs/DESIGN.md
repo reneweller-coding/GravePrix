@@ -117,6 +117,7 @@ engines and guns with x ≠ 0 mirror by default).
 | `band` | `pts="x,y,z;..." w side="x,y,z" n=5` — a flat strap or cloth along points |
 | `tyre` | `r w hole=0.58 wear=0.3` — a tyre with its tread, lying |
 | `rock` | `r rx ry rz rough=0.16 cuts seed split freq=2.3 top=colour cover=0.62 sink strata lift col2` — a boulder: flat cuts, moss or snow (`top`) where it faces up, `strata` bands of `col2` a metre (the desert) |
+| `canvas` | `r=5 r2=0.3 h=2.5 gores=16 sag=0.1 hem=0 col2` — a tent's or a carousel's roof: lengths of cloth in two colours, each hanging between its seams |
 | `leaves` | `r / rx ry rz` or `w h d` or `ring`, `size=0.18 slim=0.42 flat=0.55 col2 core=1` — a clump of leaves round a rough dark core (egg, block for hedges, wreath) |
 | `fir` | `h r snow sag` — tiers of drooping branches |
 | `blossom`, `bag` | a flower (`r cup`), a filled sack (`w h d full creases`) |
@@ -776,6 +777,18 @@ Frame times on the Steam Deck (`--deckcheck`, 24.12.2026, hidden, five tracks, a
 3.3-4.5, fine 4.3-6.3, ultra 7.4-11.0; before the shadows of the lamps and the faster ground, walls and lamps it was
 3.7-4.8 (fast) and 5.9-8.1 (balanced). So the Deck starts in "fine": the work of the old "fast" at full resolution. The game's own benchmark there (1600 x 900,
 fine, no vertical sync): 128 frames a second with the miniature look, the slowest 5 % at 113; before, 67 and 62.
+
+With the new cars, roadside, figures and spectators (25.12.2026, balanced, average): 3.4-4.7 ms; the version before them,
+measured in turn with it, 3.5-5.9 on the same six tracks. At first the new models took 8-10 ms. What brought them back:
+
+- **Only what is seen** (`Sight`, `Gpu.h`): each pass knows the four sides of its picture, the sun's shadow pass also the
+  camera's, with every box stretched along the light down to the ground (whatever cannot throw a shadow into the picture is
+  left out). The scene lies in chunks of 32 m with the box round their real vertices (big props cut up like the walls),
+  and `drawMesh` tests every other mesh by its ball. The picture stays the same, point by point.
+- **Never write into a buffer the card still draws from** (`streamBuffer`): the spectators filled one buffer again for each
+  of eleven bodies, and the card finished everything before each draw; that alone was 4.5 ms. Now all instances of a pass
+  go up once into fresh storage, and each mesh draws its share. The passers-by's skinned vertices the same way.
+- A spectator's shadow follows one bone a vertex instead of four.
 
 ## Seeing the road, and getting back on it
 

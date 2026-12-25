@@ -112,15 +112,7 @@ model carousel lamp=1
   part disc r=5.6 h=0.5 y=0.25 seg=16 color=#5a3a3a
   part disc r=5.3 h=0.15 y=0.575 seg=16 color=#8a6a48 group=spin spin=24 spin_axis=y spin_at=0,0,0
   part disc r=0.9 h=4.2 y=2.75 seg=10 color=#d8b040 emit=0.15 group=spin
-  part disc r=5.9 r2=0.4 h=2.4 y=5.9 seg=16 color=#b82a2a group=spin
-  part box w=1.1 h=0.06 d=5.595 x=0.595 y=5.93 z=-2.991 pitch=24.27 rot=-168.75 color=#efe8d8 group=spin   # roof stripes
-  part box w=1.1 h=0.06 d=5.595 x=2.536 y=5.93 z=-1.694 pitch=24.27 rot=-123.75 color=#efe8d8 group=spin
-  part box w=1.1 h=0.06 d=5.595 x=2.991 y=5.93 z=0.595 pitch=24.27 rot=-78.75 color=#efe8d8 group=spin
-  part box w=1.1 h=0.06 d=5.595 x=1.694 y=5.93 z=2.536 pitch=24.27 rot=-33.75 color=#efe8d8 group=spin
-  part box w=1.1 h=0.06 d=5.595 x=-0.595 y=5.93 z=2.991 pitch=24.27 rot=11.25 color=#efe8d8 group=spin
-  part box w=1.1 h=0.06 d=5.595 x=-2.536 y=5.93 z=1.694 pitch=24.27 rot=56.25 color=#efe8d8 group=spin
-  part box w=1.1 h=0.06 d=5.595 x=-2.991 y=5.93 z=-0.595 pitch=24.27 rot=101.25 color=#efe8d8 group=spin
-  part box w=1.1 h=0.06 d=5.595 x=-1.694 y=5.93 z=-2.536 pitch=24.27 rot=146.25 color=#efe8d8 group=spin
+  part canvas r=5.95 r2=0.4 h=2.4 y=5.95 gores=16 sag=0.06 color=#b82a2a col2=#efe8d8 group=spin   # the roof
   part box w=1.4 h=0.5 d=0.08 y=4.5 z=-5.85 color=#2a6ac8 rot=0 group=spin   # valance
   part sphere r=0.12 y=4.72 z=-5.95 color=#fff2b0 emit=1 seg=4 group=spin
   part box w=1.4 h=0.5 d=0.08 x=1.514 y=4.5 z=-5.651 color=#e8c040 rot=15 group=spin
@@ -372,15 +364,7 @@ model tent_striped
   part box w=2.5 h=3.2 d=0.12 x=-5.728 y=1.6 z=-2.373 color=#efe8d8 rot=292.5
   part box w=2.5 h=3.2 d=0.12 x=-4.384 y=1.6 z=-4.384 color=#c82a2a rot=315
   part box w=2.5 h=3.2 d=0.12 x=-2.373 y=1.6 z=-5.728 color=#efe8d8 rot=337.5
-  part disc r=6.6 r2=0.3 h=5 y=5.7 seg=16 color=#c82a2a
-  part box w=1.5 h=0.06 d=7.619 x=0.654 y=5.71 z=-3.286 pitch=39.25 rot=-168.75 color=#efe8d8
-  part box w=1.5 h=0.06 d=7.619 x=2.785 y=5.71 z=-1.861 pitch=39.25 rot=-123.75 color=#efe8d8
-  part box w=1.5 h=0.06 d=7.619 x=3.286 y=5.71 z=0.654 pitch=39.25 rot=-78.75 color=#efe8d8
-  part box w=1.5 h=0.06 d=7.619 x=1.861 y=5.71 z=2.785 pitch=39.25 rot=-33.75 color=#efe8d8
-  part box w=1.5 h=0.06 d=7.619 x=-0.654 y=5.71 z=3.286 pitch=39.25 rot=11.25 color=#efe8d8
-  part box w=1.5 h=0.06 d=7.619 x=-2.785 y=5.71 z=1.861 pitch=39.25 rot=56.25 color=#efe8d8
-  part box w=1.5 h=0.06 d=7.619 x=-3.286 y=5.71 z=-0.654 pitch=39.25 rot=101.25 color=#efe8d8
-  part box w=1.5 h=0.06 d=7.619 x=-1.861 y=5.71 z=-2.785 pitch=39.25 rot=146.25 color=#efe8d8
+  part canvas r=6.6 r2=0.3 h=5 y=5.7 gores=16 sag=0.22 hem=0.45 rot=11.25 color=#c82a2a col2=#efe8d8
   part sphere r=0.3 y=3.05 z=-6.55 color=#2a6ac8 ry=0.25 seg=5   # scallops
   part sphere r=0.3 x=2.507 y=3.05 z=-6.051 color=#e8c040 ry=0.25 seg=5
   part sphere r=0.3 x=4.632 y=3.05 z=-4.632 color=#2a6ac8 ry=0.25 seg=5

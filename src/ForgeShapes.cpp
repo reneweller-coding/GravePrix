@@ -276,6 +276,49 @@ std::vector<Vector3> curve( const std::vector<Vector3> &p, int n )
     return out;
 }
 
+/**
+ * @brief A tent's or a carousel's roof: gores= lengths of cloth from the rim (r) up to the middle (r2) over h metres,
+ *        every other one in col2=, each hanging between its two seams and a little hollow towards the middle (sag=, metres);
+ *        a hem all round (hem=, metres).
+ */
+void canvas( const Skin &s, const Line &p, Color col )
+{
+    const float r = p.num( "r", 5.0f ), r2 = p.num( "r2", 0.3f ), h = p.num( "h", 2.5f ), sag = p.num( "sag", 0.10f ), hem = p.num( "hem", 0.0f );
+    const int   gores = std::clamp( p.integer( "gores", 16 ), 4, 48 ), across = 4, up = 7;
+    Color       other = p.color( "col2", col );
+    other.a = col.a;   // (alpha is how much it glows)
+    auto        at = [&]( int g, int i, int j ) {
+        // t from the rim to the middle, u across the cloth from seam to seam.
+        float   t = (float)i / up, u = (float)j / across, a = 2 * Pi * ( g + u ) / gores, q = r + ( r2 - r ) * t;
+        float   low = sag * std::sin( Pi * t ) * 1.4f + sag * std::sin( Pi * u ) * ( 1.0f - 0.8f * t );
+        return Vector3{ std::cos( a ) * q, -h * 0.5f + h * t - low, std::sin( a ) * q };
+    };
+    for ( int g = 0; g < gores; ++g )
+    {
+        const Color c = g % 2 ? other : col;
+        auto        P = [&]( int i, int j ) {
+            Vector3 x = Vector3Subtract( at( g, i, std::min( j + 1, across ) ), at( g, i, std::max( j - 1, 0 ) ) );
+            Vector3 y = Vector3Subtract( at( g, std::min( i + 1, up ), j ), at( g, std::max( i - 1, 0 ), j ) );
+            Vector3 n = Vector3Normalize( Vector3CrossProduct( x, y ) );
+            if ( n.y < 0 ) n = Vector3Negate( n );
+            // The seams lie in their own shade.
+            return s.at( at( g, i, j ), n, shaded( c, j == 0 || j == across ? 0.86f : 1.0f ) );
+        };
+        for ( int i = 0; i < up; ++i )
+            for ( int j = 0; j < across; ++j ) s.quad( P( i, j ), P( i, j + 1 ), P( i + 1, j + 1 ), P( i + 1, j ) );
+        if ( hem <= 0 ) continue;
+        for ( int j = 0; j < across; ++j )
+        {
+            auto H = [&]( int q, bool low ) {
+                Vector3 v = at( g, 0, q );
+                if ( low ) v.y -= hem * ( 0.55f + 0.45f * std::sin( Pi * q / across ) );   // scalloped
+                return s.at( v, { v.x, 0, v.z }, c );
+            };
+            s.quad( H( j, false ), H( j + 1, false ), H( j + 1, true ), H( j, true ) );
+        }
+    }
+}
+
 /** @brief A tube along points: r its radius at the start, r2 at the end; ribs= rib= as the lathe's; ends rounded. */
 void tube( const Skin &s, const Line &p, const std::vector<Vector3> &way, float r0, float r1, int seg, Color col )
 {
@@ -931,6 +974,11 @@ bool buildShape( MeshBuilder &mb, const Line &p, const Xf &xf, Color col, float 
     if ( k == "rock" )
     {
         rock( s, p, c );
+        return true;
+    }
+    if ( k == "canvas" )
+    {
+        canvas( s, p, c );
         return true;
     }
     if ( k == "leaves" )

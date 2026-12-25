@@ -113,7 +113,7 @@ model chapel_gothic lamp=1
   part cone r=0.35 len=2.5 x=2.5 y=18.25 z=-13.1 pitch=90 seg=4 color=#4a4846
   part cone r=0.35 len=2.5 x=-2.5 y=18.25 z=-8.1 pitch=90 seg=4 color=#4a4846
   part cone r=0.35 len=2.5 x=2.5 y=18.25 z=-8.1 pitch=90 seg=4 color=#4a4846
-  part disc r=2.9 r2=0.05 h=12 y=23 z=-10.6 seg=8 color=#2e2e34 rot=22.5
+  part disc r=2.9 r2=0.05 h=12 y=23 z=-10.6 seg=8 flat=1 color=#2e2e34 rot=22.5
   part sphere r=0.25 y=29 z=-10.6 color=#c8a040 seg=6
   part disc r=1.7 h=0.15 pitch=90 y=11.5 z=-13.45 color=#c04070 emit=0.75 seg=16   # the rose window
   part ring r=1.7 thick=0.12 y=11.5 z=-13.5 color=#3a3836 pitch=90 seg=16
