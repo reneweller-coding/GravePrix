@@ -18,6 +18,7 @@
 
 #include <map>
 #include <string>
+#include <unordered_map>
 #include <vector>
 
 namespace grave
@@ -34,6 +35,12 @@ struct View
     float   m_tilt = 67.0f;       ///< degrees above the ground (90 straight down)
 };
 
+/** @brief The particles' pictures (T_SMOKE, T_FLAME, T_BLAST: the book of fire and smoke, Fire.h). */
+enum TexE : int
+{
+    T_SOFT, T_SMOKE, T_SPARK, T_FLARE, T_STREAK, T_RING, T_FLAME, T_DROP, T_CHIP, T_BLAST, T_COUNT
+};
+
 /** @brief A bit of light, smoke or fire. */
 struct Particle
 {
@@ -47,6 +54,23 @@ struct Particle
     float   m_rise = 0.0f;    ///< upwards acceleration (smoke rises)
     float   m_rot = 0.0f, m_spin = 0.0f;
     float   m_boost = 1.5f;   ///< brightness for the bloom
+    /** @return whether fire and smoke's own shader draws it (Fire.h); an age below zero: it has yet to begin */
+    bool body() const { return m_tex == T_SMOKE || m_tex == T_FLAME || m_tex == T_BLAST; }
+};
+
+/** @brief A burning piece an explosion threw: it trails flames, falls, bounces, burns down where it lies. */
+struct Brand
+{
+    Vector3 m_pos = { 0, 0, 0 }, m_vel = { 0, 0, 0 };
+    float   m_size = 0.3f, m_age = 0.0f, m_life = 2.0f;
+    bool    m_down = false;
+};
+
+/** @brief A fire on the ground (only seen, it hurts nobody). */
+struct Blaze
+{
+    Vector2 m_at = { 0, 0 };
+    float   m_r = 0.6f, m_age = 0.0f, m_life = 3.0f;
 };
 
 /** @brief A short-lived light. */
@@ -263,6 +287,8 @@ private:
     std::vector<StaticLight> m_lamps;
     std::vector<Particle>   m_parts;
     std::vector<GlowLight>  m_glows;
+    std::vector<Brand>      m_brands;
+    std::vector<Blaze>      m_blazes;
     /** @brief A blast's wave running out through the picture. */
     struct Wave
     {
@@ -396,6 +422,10 @@ private:
     void                placeRoadAds();
     void                buildPaint();
     void                paintUniforms();
+    void                blast( Vector3 at, float r );   ///< a fireball r metres wide, soot, dust, brands, fires (RenderFire.cpp)
+    void                ageFires( float dt );
+    void                drawBodies( Shader s, Texture2D book, Vector3 right, Vector3 up, Vector3 toCam );
+    void                buildKerbs( MeshBuilder &mb );   ///< kerbstones, red and white strips (into the road's mesh)
     std::vector<std::pair<Vector3, float>> m_fountains;   ///< broken hydrants: where, seconds left
     // Life by the road (docs/DESIGN.md "Life by the road"): only pictures, the race knows nothing of it.
     struct Person
@@ -503,6 +533,21 @@ private:
     float   m_beamOn = 0.0f;
     void bakeContact();
     void setContactUniforms( Shader &s, float up );
+    /** @brief Remembers what glows in a baked piece of the scene. @param[in] m its triangles (still in memory) */
+    void gatherGlow( const Mesh &m );
+    /** @brief The light all of it throws on the ground around it, once per track (docs/DESIGN.md "Spilled light"). */
+    void bakeSpill();
+    void setSpillUniforms( Shader &s );
+    /** @brief What glows within a metre and looks the same way. */
+    struct Glow
+    {
+        Vector3 m_at = { 0, 0, 0 }, m_n = { 0, 0, 0 };   ///< sums, weighted by m_w
+        Vector3 m_light = { 0, 0, 0 };                   ///< colour times area
+        float   m_w = 0.0f;
+    };
+    std::unordered_map<uint64_t, Glow> m_glowing;
+    Texture2D                          m_glowMap = {};
+    Vector4                            m_spillRect = { 0, 0, 0, 0 };
     struct Grade
     {
         Vector3 m_lo = { 0.92f, 0.96f, 1.08f }, m_hi = { 1.06f, 1.0f, 0.92f };   ///< tints of the darks and the lights

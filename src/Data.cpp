@@ -297,6 +297,18 @@ void readVenue( const Block &b, VenueDef &v, std::vector<std::string> &warnings 
                 v.m_shoulderColor = l.color( "color", v.m_shoulderColor );
             }
         }
+        else if ( k == "wear" )
+        {
+            VenueDef::Wear &q = v.m_wear;
+            std::string     kerb = l.str( "kerb", "none" );
+            q.m_worn = l.argNum( 0, q.m_worn );
+            q.m_drift = l.num( "drift", q.m_drift );
+            q.m_kerb = kerb == "stone" ? 1 : kerb == "strips" ? 2 : 0;
+            if ( kerb != "none" && !q.m_kerb ) warnings.push_back( l.where() + ": kerb is none, stone or strips" );
+            q.m_covers = l.num( "covers", q.m_covers );
+            q.m_gullies = l.num( "gullies", q.m_gullies );
+            q.m_seals = l.num( "seals", q.m_seals );
+        }
         else if ( k == "wall" ) v.m_wall = l.arg( 0, v.m_wall );
         else if ( k == "props" || k == "litter" || k == "loose" )
         {

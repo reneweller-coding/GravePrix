@@ -13,6 +13,7 @@
 #include <cfloat>
 #include <cmath>
 #include <cstdint>
+#include <cstring>
 #include <unordered_map>
 
 namespace grave
@@ -202,6 +203,12 @@ void streamBuffer( unsigned &vbo, const void *data, size_t bytes )
     glBindBuffer( GL_ARRAY_BUFFER, vbo );
     glBufferData( GL_ARRAY_BUFFER, (GLsizeiptr)bytes, data, GL_STREAM_DRAW );
     glBindBuffer( GL_ARRAY_BUFFER, 0 );
+}
+
+bool softwareCard()
+{
+    const char *who = (const char *)glGetString( GL_RENDERER );
+    return who && ( strstr( who, "llvmpipe" ) || strstr( who, "softpipe" ) || strstr( who, "SwiftShader" ) );
 }
 
 void compareDepth( unsigned texture )

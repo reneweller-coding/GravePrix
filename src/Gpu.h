@@ -112,6 +112,9 @@ void dropMesh( const Mesh &m );
  */
 void streamBuffer( unsigned &vbo, const void *data, size_t bytes );
 
+/** @return whether a program on the processor plays the graphics card (Mesa's llvmpipe and the like) */
+bool softwareCard();
+
 /** @brief Lets a depth texture be read with sampler2DShadow: compared and smoothed over four texels by the card. */
 void compareDepth( unsigned texture );
 

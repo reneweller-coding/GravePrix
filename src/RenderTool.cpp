@@ -302,6 +302,16 @@ int toolShot( const Options &opt )
         }
         if ( opt.has( "--panels" ) )   // --panels BITS: without those (1 front, 2 rear bumper, 4 bonnet, 8 and 16 doors, 32 boot)
             for ( Car &c : world.m_cars ) c.m_panels = (int)opt.num( "--panels", 63 );
+        // --blast SECONDS R: that long before the picture something blew up beside the first car, R metres wide.
+        if ( opt.has( "--blast" ) && k == (int)( ( seconds - opt.num( "--blast", 0.3f ) ) * 60 ) )
+        {
+            const Car &c = world.m_cars[(size_t)world.m_leader];
+            Event      e;
+            e.m_type = EvE::EXPLODE;
+            e.m_pos = add( c.m_pos, add( mul( c.right(), 5.0f ), mul( c.m_vel, opt.num( "--blast", 0.3f ) ) ) );
+            e.m_power = (float)std::atof( opt.value2( "--blast", "6" ).c_str() );
+            world.m_events.push_back( e );
+        }
         r.events( world );
         r.update( world, Dt );
         // --wheel CORNER: the leader has lost that wheel a second before the picture (0 front left .. 3 rear right).
