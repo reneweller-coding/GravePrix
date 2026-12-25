@@ -1022,6 +1022,28 @@ places are only added at the end of `Dresses`, a new layout gets a new version; 
 belongs to the code too, once it has been released. Tracks are kept in `tracks.txt` in the user folder, a code a line, and
 are called `own_<code>` in records and ghosts. Tools: `--sim own_dice_<place>_<seed>_<dangers 0..3>` throws one.
 
+## The crew (`data/crew.txt`, `Crew.cpp`, `AppCrew.cpp`)
+
+Four seats (`SeatE`: mechanic, informer, fence, gunner), three people for each, some only from a higher league on.
+`member` says what they do (`does KEY=VALUE`): factors on prices (`repair upgrade gear sabotage fee loan`, multiplied by
+`Career::crewFactor`), chances and shares (`heal tip offer prize calm gunner applause gift_ITEM`, summed by `crewSum`) and
+drawbacks (`mishap leak raid loss tithe skip pride`). A drawback's chance is multiplied by `crewLuck` (1.5 at no loyalty,
+0.5 at full). `Career::crewDay` runs after every race: wages (a share of the league's purse), loyalty (pay, results, who
+else is aboard), their work, what goes wrong, and at most one chapter for the next day. At no loyalty they leave and take
+some money along; they can be asked again after a season.
+
+A `chapter` belongs to someone (`who`), is number 1 to 3 of their story (`step`) and may ask for a `needs MARK` that an
+earlier choice left; where several fit, the one with the mark wins. Each `choice "de" "en"` has a `cost=` (share of the
+purse) and a `chance=`, and ends `good` or `bad`: `loyal money damage grudge rest leave gift_ITEM mark` and `set_KEY`,
+which changes what they do for good. One choice of every chapter is free; `--validate` checks that, the marks, the names
+and both languages. The English prose is in `crew_en.txt`. The dice are the career's own (seed, day, chapter, choice):
+loading again does not change them.
+
+A hired gunner (`CarSetup::m_gunner` 2) picks targets alone; the driver's trigger brings the gun round to the front
+(`Car::m_gunOrder`), so nobody loses their own shot. If a second person sits at the gun, the hired one has the day off.
+Balance: `--careersim --crew KEY,KEY...|all [--tell]`; over 12 careers of 30 days a crew is worth about half a league.
+The portraits are painted by `tools/make_portraits.py` from the `portrait` lines of crew.txt and characters.txt.
+
 ## Showers and the drying line (`World::wetAt`)
 
 `weather rain lap=N dry=M` in a track: it rains from the leader's lap N to M (default N + 1; 0: to the end). `m_rain` is
@@ -1195,7 +1217,7 @@ player's race get simulated results, so the table moves every day.
 
 Between races: **Garage** (buy and sell cars, upgrades, repairs, paint), **Black market** (gear, sabotage a rival
 of the next race), **Loan shark** (credit at a cruel rate, collectors when it is overdue), **Sponsor** (one
-contract per league: a bonus per condition), **Tabloid** (the news of the day), **Standings**.
+contract per league: a bonus per condition), **The crew** (see "The crew"), **Tabloid** (the news of the day), **Standings**.
 
 ## Difficulty (`data/difficulty.txt`)
 

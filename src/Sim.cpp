@@ -1166,7 +1166,7 @@ void World::weapons( int i, const CarInput &in )
             bool    turret = c.turret();
             if ( turret ) muzzle = add( add( sub( c.m_pos, mul( c.fwd(), c.roof().z ) ), mul( headingDir( c.m_turret ), c.m_stage >= 0 ? 1.9f : 1.5f ) ), mul( perp( headingDir( c.m_turret ) ), side * 0.5f ) );
             // Computer drivers aim worse the less skilled they are.
-            float aimErr = c.m_setup.m_gunner == 2 || ( c.m_setup.m_gunner && !c.m_setup.m_human ) ? 1.0f + 5.0f * ( 1.0f - c.m_setup.m_gunnerSkill ) : c.m_setup.m_human ? 0.0f : ( 1.0f - c.m_setup.m_skill ) * 4.0f + 1.0f + c.m_setup.m_novice * 6.0f;
+            float aimErr = c.m_gunOrder ? 0.0f : c.m_setup.m_gunner == 2 || ( c.m_setup.m_gunner && !c.m_setup.m_human ) ? 1.0f + 5.0f * ( 1.0f - c.m_setup.m_gunnerSkill ) : c.m_setup.m_human ? 0.0f : ( 1.0f - c.m_setup.m_skill ) * 4.0f + 1.0f + c.m_setup.m_novice * 6.0f;
             float ang = ( turret ? c.m_turret : c.m_head ) + ( m_rng.range( -g.m_spread, g.m_spread ) + m_rng.range( -aimErr, aimErr ) ) * Deg;
             float   speed = g.m_speed * ( b.m_kind == 1 ? m_rng.range( 0.8f, 1.1f ) : 1.0f );
             b.m_pos = muzzle;
@@ -1301,6 +1301,17 @@ void World::gunner( int i, CarInput &in )
         Vector2 d = sub( o.m_pos, from );
         return add( d, mul( sub( o.m_vel, c.m_vel ), len( d ) / std::max( 30.0f, c.m_gun->m_speed ) ) );
     };
+    // The driver's own trigger with a hired gunner: the gun comes round to the front and fires straight ahead.
+    c.m_gunOrder = c.m_setup.m_gunner == 2 && c.m_setup.m_human && in.m_fire;
+    if ( c.m_gunOrder )
+    {
+        float off = wrapRad( c.m_head - c.m_turret ), most = 9.0f * Dt;
+        c.m_turret = wrapRad( c.m_turret + clampf( off, -most, most ) );
+        c.m_gunLock = -1;
+        in.m_aimed = true;
+        in.m_fire = std::fabs( off ) < 0.2f;
+        return;
+    }
     int   best = -1;
     float score = 1e9f, want = in.m_aim;
     for ( size_t k = 0; k < m_cars.size(); ++k )

@@ -105,7 +105,7 @@ stage sictransit_1
   car sictransit
   title "Champagner für alle" title_en "Champagne for everyone"
   model boss_sictransit
-  armor 1.55
+  armor 1.3
   until 0.64
   near 14 chase 1.16 deal 0.6
   drop coffin 2.4 look haz_bottle
@@ -116,7 +116,7 @@ stage sictransit_2
   model boss_sictransit_2
   shed shed_crate 0 1.5 1.5
   until 0.32
-  near 4 chase 1.1 deal 0.24
+  near 4 chase 1.1 deal 0.17
   gun twinmg turret boss_gunner roof_mount 0 1.42 0.2
 
 stage sictransit_3

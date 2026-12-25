@@ -41,11 +41,14 @@ Test drive   eight short lessons on the Graves & Sons yard, Ricky Rattle explain
              guns, mines, nitro, rockets (from the title screen, and first on a new career's paddock)
 Driving school   three timed exercises with medals (Options > Driving): a slalom through cone gates (a missed gate
              costs 2 s, a cone 1 s), hairpins, esses; the racing line shows where to brake
-The crypt    65 epitaphs to earn over all your races and careers, each a gravestone (title screen and paddock)
+The crypt    68 epitaphs to earn over all your races and careers, each a gravestone (title screen and paddock)
 Three career slots; the credits from the title screen (and after the final).
 Quick race   any track and car; race, derby (last car driving wins), time trial or one of the two below; or a
              random track.
-             Two players: race or derby side by side on one screen; the second player needs a pad
+             Two players: race or derby side by side on one screen; the second player needs a pad.
+             Two in one car: one drives, the other turns the gun on the roof and throws the gear
+Track builder   draw a closed line with a few points, choose the place, width, dangers, ramps, a side way and the
+             weather, race on it, and send it to somebody as a short code
 Last One Gets Collected   from the second lap on, Graves' airship hooks up whoever crosses the line last, one car
              every lap, until one is left. No clock.
 Burial Fund Heist   a cash van drives ahead: shoot money sacks off it and collect them, the most sacks win. Wreck
@@ -110,6 +113,37 @@ Some race days bring a fourth card: a job for Mortimer Graves. No league points,
 - The debtor: a rival owes Graves money. Wreck their car yourself.
 - The hearse: the Graves & Sons hearse races with you. The rivals go for it; see it home.
 - The wreaths: nine lie on the track. Pick up six before the others run them over.
+
+The crew (paddock, The Crew)
+----------------------------
+Four seats: mechanic, informer, fence, roof gunner; twelve people who want one, some only in the higher leagues. Each
+does something for you, costs a wage every race day and has a quirk that costs you something too. The bar shows how
+loyal they are: pay them, win, and mind who cannot stand whom. Without pay they leave and take some money along. Now
+and then one of them brings you a problem before the race day; what you decide stays decided.
+A hired gunner picks targets alone. Press your fire button and the gun turns to the front and shoots where you drive.
+
+Two in one car
+--------------
+Quick race, "Players: 2 in one car", or for a career Options > Driving, "Career for two". The second person aims the
+roof gun with a stick or the mouse and also throws the traps, the harpoon and the wreaths; the driver keeps the wheel,
+the nitro and the horn.
+
+The paint shop (garage, and before a quick race)
+------------------------------------------------
+Patterns, a starting number, an emblem, a finish and three colours. The strokes on the door are your wrecks.
+
+Walls, ice and planes
+---------------------
+Gates, sheds, barns, greenhouses, tents and hoardings burst when you hit them fast; slowly they only cost paint. The
+hole stays and is a shortcut for everybody. On the frozen lake the ice cracks where the field drives most: dark cracks
+mean the next one falls in. In the underground the lights fail now and then. At the airport a bell rings before a
+plane rolls across; low cars fit under the belly, not under the engines.
+After a shower the road dries first where the cars drive.
+
+The champions' monsters
+-----------------------
+Three stages, shown on the bar at the top. When one ends, armour comes off, ammunition and a wrench fall out, and the
+monster changes what it does. You need not wreck it: crossing the line first wins too.
 
 Upgrades have a price on the road
 ---------------------------------

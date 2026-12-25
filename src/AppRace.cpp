@@ -387,6 +387,9 @@ void App::announce( const std::string &event, const std::string &name )
     if ( m_tutorialOn && event == "start" ) return;   // Ricky explains the first step instead
     // The player's big moments are spoken.
     bool mine = name.empty() || name == m_world.m_cars[m_player].m_setup.m_driver;
+    if ( event == "start" && ( ( m_world.m_cars[m_player].m_setup.m_gunner == 1 && speak( "start_duo" ) ) ||
+                               ( m_trackName.rfind( "own_", 0 ) == 0 && speak( "start_own" ) ) ) )
+        return;
     if ( mine && ( event == "start" || event == "final_lap" || event == "player_lead" || event == "player_wrecked" ||
                    event == "wrong_way" || ( event == "win" && !name.empty() ) || event == "lose" ) &&
          speak( event ) )
@@ -1003,6 +1006,7 @@ void App::raceEvents()
             if ( mine )
             {
                 m_rumbleLow += 0.7f;
+                speak( "wheel" );
                 m_feed.push_back( { T( "Ein Rad ist ab! Ein Schraubenschlüssel bringt ein neues." ), 4.0f } );
                 if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             }
@@ -1135,6 +1139,7 @@ void App::raceEvents()
                 m_centerTime = 3.0f;
                 play( SfxE::CREAK, e.m_pos, 1.0f );
                 crowdGasp( e.m_pos );
+                speak( "piece" );
             }
             else if ( e.m_kind == 1 )
                 play( SfxE::CREAK, e.m_pos, 0.8f, 1.35f );
@@ -1153,7 +1158,7 @@ void App::raceEvents()
         }
         case EvE::WEATHER:
         {
-            if ( e.m_kind <= 1 ) speak( e.m_kind == 0 ? "rain" : "fog" );
+            if ( e.m_kind != 2 ) speak( e.m_kind == 0 ? "rain" : e.m_kind == 1 ? "fog" : "clearing" );
             static const char *words[] = { "Es fängt an zu regnen.", "Nebel zieht auf.", "Das Wetter schlägt um.", "Der Regen hört auf. Auf der Linie trocknet es zuerst." };
             m_feed.push_back( { T( words[std::clamp( e.m_kind, 0, 3 )] ), 6.0f } );
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
@@ -2615,6 +2620,8 @@ void App::results()
         row( "Sponsor", m_report.m_sponsor );
         row( "Aufstiegsprämie von Graves", m_report.m_promoBonus );
         row( "Auftrag von Graves", m_report.m_jobPay );
+        row( "Anteil der Crew", m_report.m_crew );
+        row( "Löhne", -m_report.m_wages );
         if ( m_report.m_job != JobE::NONE && !m_report.m_jobDone )
         {
             ui::text( T( "Auftrag verpatzt: kein Lohn" ), m.x + 20 * k, my, 28, ui::Warn );
@@ -2623,7 +2630,7 @@ void App::results()
         DrawRectangle( (int)( m.x + 20 * k ), (int)my, (int)( m.width - 40 * k ), 2, ui::Dim );
         my += 12 * k;
         ui::text( T( "Gesamt" ), m.x + 20 * k, my, 34, ui::Ink );
-        ui::text( formatMoney( m_report.m_total + m_report.m_promoBonus ), m.x + m.width - 20 * k, my, 34, ui::Gold, ui::AlignE::RIGHT );
+        ui::text( formatMoney( m_report.m_total + m_report.m_promoBonus - m_report.m_wages ), m.x + m.width - 20 * k, my, 34, ui::Gold, ui::AlignE::RIGHT );
         my += 60 * k;
         if ( m_career.m_damage > 0.01f )
         {
@@ -2633,6 +2640,15 @@ void App::results()
             my += 40 * k;
         }
         if ( m_report.m_points ) ui::text( tf( "%d Ligapunkte", m_report.m_points ), m.x + 20 * k, my, 28, ui::Good );
+        // What the crew was up to meanwhile.
+        float cy = m.y + m.height + 16 * k;
+        for ( const CrewNote &n : m_career.m_crewNotes )
+            for ( const std::string &l : ui::wrap( n.m_text, m.width, 23 ) )
+            {
+                if ( cy > GetScreenHeight() - 84 * k ) break;
+                ui::text( l, m.x, cy, 23, n.m_bad ? ui::Warn : ui::Ink );
+                cy += 28 * k;
+            }
     }
     hints( m_in.padUsed() ? T( "A weiter" ) : T( "Eingabe weiter" ) );
     if ( m_in.accept() || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )

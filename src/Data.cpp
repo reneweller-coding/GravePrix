@@ -99,9 +99,22 @@ std::string pickLine( const Says &de, const Says &en, const std::string &event, 
     return it->second[pick % it->second.size()];
 }
 
+/** @return how a choice ends: a "good" or a "bad" line of a chapter */
+OutcomeDef readOutcome( const Line &l )
+{
+    OutcomeDef o;
+    o.m_text = { l.arg( 0 ), l.arg( 1 ) };
+    for ( const auto &[key, v] : l.m_kv )
+        if ( key == "mark" ) o.m_mark = v;
+        else o.m_does.push_back( { key, toNumber( v, 0 ) } );
+    std::sort( o.m_does.begin(), o.m_does.end() );   // the same order everywhere (the words list are hashed)
+    return o;
+}
+
 const std::vector<std::string> BlockTypes = { "model",  "car",       "gun",   "gear",       "upgrade", "venue",
                                               "track",  "rival",     "character", "league", "difficulty",
-                                              "news",   "ad",        "story", "story_en",   "sponsor", "scene", "award", "stage" };
+                                              "news",   "ad",        "story", "story_en",   "sponsor", "scene", "award", "stage",
+                                              "member", "chapter",   "chapter_en" };
 
 }   // namespace
 
@@ -117,7 +130,13 @@ std::string CharacterDef::line( const std::string &event, uint32_t pick ) const
     return pickLine( m_say, m_sayEn, event, pick );
 }
 
+std::string CrewDef::line( const std::string &event, uint32_t pick ) const
+{
+    return pickLine( m_say, m_sayEn, event, pick );
+}
+
 const std::vector<std::string> &StoryDef::prose() const { return english() && !m_en.empty() ? m_en : m_de; }
+const std::vector<std::string> &ChapterDef::prose() const { return english() && !m_en.empty() ? m_en : m_de; }
 
 namespace
 {
@@ -737,6 +756,55 @@ bool Catalog::load( const std::string &dir )
                 if ( p.has( "title" ) && s.m_title.m_en.empty() ) s.m_title.m_en = p.str( "title" );
             }
         }
+        else if ( t == "member" )
+        {
+            dup( b, m_crew.count( b.m_name ) > 0 );
+            CrewDef &c = m_crew[b.m_name];
+            c.m_key = b.m_name;
+            c.m_name = p.str( "name", b.m_name );
+            static const char *seats[] = { "mechanic", "informer", "fence", "gunner" };
+            bool               ok = false;
+            for ( int k = 0; k < (int)SeatE::COUNT; ++k )
+                if ( p.str( "seat" ) == seats[k] ) c.m_seat = (SeatE)k, ok = true;
+            if ( !ok ) m_errors.push_back( b.m_head.where() + ": unknown seat \"" + p.str( "seat" ) + "\"" );
+            c.m_role = p.text( "role" );
+            c.m_about = p.text( "about" );
+            c.m_quirk = p.text( "quirk" );
+            c.m_from = p.integer( "from", c.m_from );
+            c.m_wage = p.num( "wage", c.m_wage );
+            c.m_likes = p.str( "likes" );
+            c.m_hates = p.str( "hates" );
+            if ( const Line *d = lineOf( b, "does" ) )
+                for ( const auto &[key, v] : d->m_kv ) c.m_does[key] = toNumber( v, 0 );
+            readSays( b, c.m_say, c.m_sayEn );
+            m_crewOrder.push_back( b.m_name );
+        }
+        else if ( t == "chapter" || t == "chapter_en" )
+        {
+            ChapterDef &c = m_chapters[b.m_name];
+            c.m_key = b.m_name;
+            if ( t == "chapter_en" )
+            {
+                c.m_en = b.m_prose;
+                continue;
+            }
+            c.m_de = b.m_prose;
+            c.m_who = p.str( "who" );
+            c.m_needs = p.str( "needs" );
+            c.m_step = p.integer( "step", 1 );
+            c.m_title = p.text( "title" );
+            for ( const Line &l : b.m_lines )
+                if ( l.m_key == "choice" )
+                {
+                    ChoiceDef o;
+                    o.m_text = { l.arg( 0 ), l.arg( 1 ) };
+                    o.m_cost = l.num( "cost", 0 );
+                    o.m_chance = l.num( "chance", 1 );
+                    c.m_choices.push_back( o );
+                }
+                else if ( ( l.m_key == "good" || l.m_key == "bad" ) && !c.m_choices.empty() )
+                    ( l.m_key == "good" ? c.m_choices.back().m_good : c.m_choices.back().m_bad ) = readOutcome( l );
+        }
         else if ( t == "award" )
         {
             dup( b, m_awards.count( b.m_name ) > 0 );
@@ -838,6 +906,42 @@ void Catalog::check()
             if ( p.m_kind == ScenePiece::MODEL ? !m_models.count( p.m_what ) : p.m_what != "any" && !m_cars.count( p.m_what ) )
                 m_warnings.push_back( "scene " + n + ": no " + ( p.m_kind == ScenePiece::MODEL ? "model" : "car" ) + " \"" + p.m_what + "\"" );
     }
+    // The crew: known names everywhere, a way out of every chapter that costs nothing, both languages.
+    static const std::vector<std::string> does = { "repair", "upgrade", "gear", "sabotage", "fee", "loan", "heal", "tip", "offer", "prize", "calm", "gunner",
+                                                   "applause", "mishap", "mishapsize", "leak", "raid", "loss", "losssize", "tithe", "skip", "pride" };
+    static const std::vector<std::string> ends = { "loyal", "money", "damage", "grudge", "leave", "rest" };
+    auto in = []( const std::vector<std::string> &list, const std::string &k ) { return std::find( list.begin(), list.end(), k ) != list.end(); };
+    auto deed = [&]( const std::string &k ) { return in( does, k ) || ( k.rfind( "gift_", 0 ) == 0 && m_gear.count( k.substr( 5 ) ) ); };
+    for ( const auto &[n, c] : m_crew )
+    {
+        for ( const auto &d : c.m_does )
+            if ( !deed( d.first ) ) m_errors.push_back( "member " + n + ": does what? \"" + d.first + "\"" );
+        for ( const std::string &o : { c.m_likes, c.m_hates } )
+            if ( !o.empty() && !m_crew.count( o ) ) m_errors.push_back( "member " + n + ": no member \"" + o + "\"" );
+        if ( c.m_role.m_en.empty() || c.m_about.m_en.empty() || c.m_quirk.m_en.empty() || !c.m_sayEn.count( "strike" ) || !c.m_sayEn.count( "leave" ) )
+            m_errors.push_back( "member " + n + ": English missing" );
+    }
+    for ( const auto &[n, c] : m_chapters )
+    {
+        if ( !m_crew.count( c.m_who ) ) m_errors.push_back( "chapter " + n + ": no member \"" + c.m_who + "\"" );
+        if ( c.m_de.empty() || c.m_en.empty() || c.m_title.m_en.empty() ) m_errors.push_back( "chapter " + n + ": a language missing" );
+        bool free = false, marked = c.m_needs.empty();
+        for ( const auto &[on, o] : m_chapters )
+            for ( const ChoiceDef &ch : o.m_choices )
+                if ( o.m_who == c.m_who && ( ch.m_good.m_mark == c.m_needs || ch.m_bad.m_mark == c.m_needs ) ) marked = true;
+        if ( !marked ) m_errors.push_back( "chapter " + n + ": nothing leaves the mark \"" + c.m_needs + "\"" );
+        for ( const ChoiceDef &ch : c.m_choices )
+        {
+            free = free || ch.m_cost <= 0;
+            if ( ch.m_text.m_en.empty() || ch.m_good.m_text.m_en.empty() || ( ch.m_chance < 1 && ch.m_bad.m_text.m_en.empty() ) )
+                m_errors.push_back( "chapter " + n + ": a choice without its end or its English" );
+            for ( const OutcomeDef *o : { &ch.m_good, &ch.m_bad } )
+                for ( const auto &d : o->m_does )
+                    if ( !in( ends, d.first ) && !( d.first.rfind( "gift_", 0 ) == 0 && deed( d.first ) ) && !( d.first.rfind( "set_", 0 ) == 0 && deed( d.first.substr( 4 ) ) ) )
+                        m_errors.push_back( "chapter " + n + ": unknown end \"" + d.first + "\"" );
+        }
+        if ( !free ) m_errors.push_back( "chapter " + n + ": every choice costs money" );
+    }
     for ( const auto &[id, l] : m_leagues )
         for ( const std::string &v : l.m_venues )
             if ( !m_venues.empty() && !m_venues.count( v ) )
@@ -863,6 +967,8 @@ const LeagueDef    *Catalog::league( int id ) const { return findIn( m_leagues, 
 const StoryDef     *Catalog::story( const std::string &n ) const { return findIn( m_stories, n ); }
 const SponsorDef   *Catalog::sponsor( const std::string &n ) const { return findIn( m_sponsors, n ); }
 const AwardDef     *Catalog::award( const std::string &n ) const { return findIn( m_awards, n ); }
+const CrewDef      *Catalog::crew( const std::string &n ) const { return findIn( m_crew, n ); }
+const ChapterDef   *Catalog::chapter( const std::string &n ) const { return findIn( m_chapters, n ); }
 
 const DifficultyDef &Catalog::difficulty( int i ) const
 {

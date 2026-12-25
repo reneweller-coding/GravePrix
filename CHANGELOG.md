@@ -28,6 +28,17 @@ Eight more ideas:
 - **Track builder:** draw a closed line with a few points (stick, keys or mouse); the game rounds the corners, checks the
   road, dresses it for any of the fourteen places and adds pickups, dangers, ramps, a side way and weather. Every track is a short
   code to send to somebody else. The random tracks are dressed the same way now.
+- **A crew for the career:** four seats (mechanic, informer, fence, roof gunner) and twelve people who want them, each
+  with a talent, a price and a quirk: Gertie mends cheaply and smokes beside the tank, Walt knows who starts battered and
+  whispers in both directions, Blind Bart shoots by ear. They like or hate each other, bring you their troubles, and
+  what you decide stays: 48 short stories with choices, in German and English. Painted portraits for all of them and for
+  the old hands (Lazarus, Dolores, the shark, the editor).
+- **Ricky** has new lines for all of it: planes, power cuts, broken ice, walls, the monsters' stages, a wheel off, two in
+  one car and tracks you drew yourself.
+- **Rivals** see wrecks and rocks on the road from further away at speed and get stuck far less often; nothing big falls
+  right behind an obstacle any more.
+- **Fixed:** what Lazarus, Dolores and the loan shark say when you come in was never shown; after a race in the rain the
+  next one stayed wet.
 
 Eight ideas for more weight, more light and a track that does not stay the same:
 

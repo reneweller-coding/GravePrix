@@ -112,10 +112,41 @@ int toolCareerSim( const Options &opt )
     }
     int  leagueStart = 1, lastLeague = c.m_league;
     int  dead = 0, wins = 0, showdowns = 0;
+    // --crew KEY,KEY ... or --crew all (the first of every seat): hired as soon as the money is there; their chapters
+    // are answered by the dice.
+    std::vector<std::string> crew;
+    if ( opt.has( "--crew" ) )
+    {
+        std::string list = opt.value( "--crew" ), word;
+        if ( list == "all" ) list = "gertie,walt,colin,bart";
+        for ( char ch : list + "," )
+            if ( ch != ',' ) word += ch;
+            else if ( !word.empty() ) crew.push_back( word ), word.clear();
+    }
+    long long wages = 0;
+    int       chapters = 0, left = 0;
+    Rng       dice;
+    dice.seed( seed * 31 + 7 );
     long long minMoney = c.m_money;
     printf( "day league   money    debt  car            rank  pts  event\n" );
     while ( !c.m_over && c.m_day <= maxDays )
     {
+        if ( const ChapterDef *ch = g_data.chapter( c.m_chapter ) )
+        {
+            int n = (int)ch->m_choices.size(), pick = dice.below( n );
+            while ( ch->m_choices[(size_t)pick].m_cost * c.purse() * 2 > c.m_money && ch->m_choices[(size_t)pick].m_cost > 0 ) pick = ( pick + 1 ) % n;
+            std::string key = c.m_chapter;
+            ChapterEnd  end = c.choose( pick );
+            ++chapters;
+            if ( opt.has( "--tell" ) )
+            {
+                printf( "    chapter %s, choice %d, %s:", key.c_str(), pick + 1, end.m_good ? "good" : "bad" );
+                for ( const std::string &q : end.m_changes ) printf( " %s;", q.c_str() );
+                printf( "\n" );
+            }
+        }
+        for ( const std::string &k : crew )
+            if ( const CrewDef *d = g_data.crew( k ); d && !c.hired( d->m_seat ) && c.m_money > c.purse() / 2 + 2 * c.crewFee( *d ) ) c.hire( k );
         shop( c );
         if ( c.m_damage >= 0.95f )
         {
@@ -184,6 +215,12 @@ int toolCareerSim( const Options &opt )
         RaceReport r = c.finish( o, world, player );
         dead += (int)r.m_dead.size();
         if ( r.m_place == 1 ) ++wins;
+        wages += r.m_wages;
+        for ( const CrewNote &n : c.m_crewNotes )
+        {
+            if ( const CrewState *s = c.crew( n.m_who ); s && !s->m_hired ) ++left;
+            if ( opt.has( "--tell" ) ) printf( "    %s: %s\n", n.m_who.c_str(), n.m_text.c_str() );
+        }
         minMoney = std::min( minMoney, c.m_money );
         const CarDef *cd = g_data.car( c.m_car );
         std::string kind = duel ? "SHOWDOWN" : o.m_job != JobE::NONE ? std::string( "job_" ) + jobKey( o.m_job ) + ( r.m_jobDone ? "(done)" : "(failed)" )
@@ -217,6 +254,7 @@ int toolCareerSim( const Options &opt )
             lastLeague = c.m_league;
         }
     }
+    if ( !crew.empty() ) printf( "crew: %lld in wages, %d chapters, %d left in anger\n", wages, chapters, left );
     printf( "%s after %d days: league %d, money %lld, debt %lld, %d wins, %d showdowns, %d rivals dead, lowest money %lld\n",
             c.m_won ? "WON" : c.m_over ? "BANKRUPT" : "STOPPED", c.m_day - 1, c.m_league, c.m_money, c.m_loan, wins, showdowns, dead, minMoney );
     return c.m_won || ( !c.m_over && opt.has( "--days" ) ) ? 0 : 1;

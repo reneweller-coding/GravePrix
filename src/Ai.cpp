@@ -314,7 +314,7 @@ CarInput World::ai( int i )
         {
             TrackPos op = T.locate( o.m_pos, c.m_hint );
             float    ds = T.delta( c.m_s, op.m_s );
-            if ( ds < -c.m_len - o.m_r || ds > 45 ) continue;
+            if ( ds < -c.m_len - o.m_r || ds > std::max( 45.0f, len( c.m_vel ) * 1.7f ) ) continue;   // known from the first lap on
             float lineLat = here.m_line + a.m_lane;
             if ( std::fabs( op.m_lat - lineLat ) < o.m_r + 2.5f )
                 goal = ( op.m_lat > 0 ? op.m_lat - o.m_r - 3.0f : op.m_lat + o.m_r + 3.0f ) - here.m_line;

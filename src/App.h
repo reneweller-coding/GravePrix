@@ -27,7 +27,7 @@ namespace grave
 /** @brief The screens. */
 enum class ScreenE : int
 {
-    TITLE, NEWGAME, HUB, OFFERS, GARAGE, PAINT, MARKET, SHARK, SPONSOR, NEWS, TABLE, STORY, RACE, RESULTS, QUICK, SHELF, BUILDER, OPTIONS,
+    TITLE, NEWGAME, HUB, OFFERS, GARAGE, PAINT, MARKET, SHARK, SPONSOR, CREW, CHAPTER, NEWS, TABLE, STORY, RACE, RESULTS, QUICK, SHELF, BUILDER, OPTIONS,
     CONTROLS, GRAVEYARD, CRYPT, SLOTS, CREDITS, SCHOOL, BENCH, REPLAY, COUNT
 };
 
@@ -100,6 +100,16 @@ private:
     void bubble( const std::string &who, const std::string &text, Color c );
     bool paintShop( Paint &p, int &sel, Rectangle area );   ///< the paint shop's rows; @return whether something changed
     void paintScreen();
+    // The crew (AppCrew.cpp).
+    void crewScreen();      ///< the four seats and who could take them
+    void chapterScreen();   ///< a chapter with its choices, then how the one taken ended
+    const Texture2D *face( const std::string &key );   ///< a person's portrait (nullptr none)
+    bool drawFace( const std::string &key, Rectangle r, bool grey = false );   ///< @return false if there is no portrait
+    /** @brief The header of a counter: who stands behind it and what they say (m_greeting). */
+    void counter( const std::string &title, const std::string &who );
+    std::string m_crewSure;     ///< who is about to be dismissed (pressed once)
+    std::string m_chapterKey;   ///< the chapter shown
+    ChapterEnd  m_chapterEnd;   ///< how it went (m_end nullptr: not answered yet)
     // The track builder (AppBuilder.cpp).
     struct Own
     {

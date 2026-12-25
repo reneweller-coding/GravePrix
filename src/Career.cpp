@@ -71,8 +71,7 @@ std::string formatMoney( long long m )
         if ( i && ( digits.size() - i ) % 3 == 0 ) out += english() ? "," : ".";
         out += digits[i];
     }
-    if ( m < 0 ) out = "-" + out;
-    return english() ? "$" + out : out + " $";
+    return ( m < 0 ? "-" : "" ) + ( english() ? "$" + out : out + " $" );
 }
 
 Rng Career::rng( uint32_t salt ) const
@@ -235,7 +234,8 @@ void Career::newDay()
         m_offers.push_back( o );
     }
     // Every other day or so Graves has a job: a race of the league's with a task of his, paid apart.
-    if ( r.chance( 0.5f ) && !own.empty() )
+    bool job = r.chance( 0.5f );   // (someone in the crew may hear of them every day)
+    if ( ( job || crewSum( "offer" ) > 0 ) && !own.empty() )
     {
         Offer o;
         o.m_tier = 1;
@@ -310,6 +310,7 @@ CarSetup Career::rivalSetup( const std::string &key, int tier ) const
     s.m_ram = league <= 3 && s.m_aggression > 0.6f;
     s.m_plating = league <= 2 ? 1 : 0;
     if ( key == m_sabotaged ) s.m_hpShare = 0.5f;
+    else if ( key == m_tip ) s.m_hpShare = 0.7f;
     // A feud: more temper, more lead, and the player is the one they want.
     if ( st && st->m_grudge > 0 )
     {
@@ -340,6 +341,11 @@ CarSetup Career::playerSetup() const
     s.m_ram = m_ram;
     s.m_plating = m_plating;
     s.m_hpShare = clampf( 1.0f - m_damage, 0.05f, 1.0f );
+    if ( float skill = crewSum( "gunner" ); skill > 0 )
+    {
+        s.m_gunner = 2;
+        s.m_gunnerSkill = std::min( 1.0f, skill );
+    }
     return s;
 }
 
@@ -434,10 +440,12 @@ bool Career::dayPasses( const Offer &o ) const
     return ( h >> 13 ) % 3 == 0;
 }
 
+int Career::fee( const Offer &o ) const { return (int)( o.m_fee * crewFactor( "fee" ) ); }
+
 bool Career::enter( const Offer &o )
 {
-    if ( m_money < o.m_fee ) return false;
-    m_money -= o.m_fee;
+    if ( m_money < fee( o ) ) return false;
+    m_money -= fee( o );
     return true;
 }
 
@@ -589,7 +597,8 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     rep.m_cash = (int)( me.m_cash * o.m_purse * 0.04f );
     rep.m_lap = w.m_bestLapCar == player ? (int)( o.m_purse * 0.1f ) : 0;
     // The stands pay for the show, at most a quarter of the purse (a wreck has lost its pot already).
-    rep.m_applause = applausePay( o.m_purse, me.m_pot );
+    rep.m_applause = (int)( applausePay( o.m_purse, me.m_pot ) * ( 1.0f + crewSum( "applause" ) ) );
+    rep.m_crew = (int)( rep.m_prize * ( crewSum( "prize" ) - crewSum( "tithe" ) ) );
     if ( const SponsorDef *sp = g_data.sponsor( m_sponsor ) )
     {
         auto bonus = [&]( const char *k ) { auto it = sp->m_bonus.find( k ); return it != sp->m_bonus.end() ? it->second : 0; };
@@ -608,7 +617,7 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
         if ( rep.m_jobDone ) ++m_jobsDone;
         news( std::string( rep.m_jobDone ? "job_done_" : "job_failed_" ) + jobKey( o.m_job ), o.m_target, trackTitle, rep.m_place, o.m_pay );
     }
-    rep.m_total = rep.m_prize + rep.m_bounty + rep.m_cash + rep.m_lap + rep.m_applause + rep.m_sponsor + rep.m_jobPay;
+    rep.m_total = rep.m_prize + rep.m_bounty + rep.m_cash + rep.m_lap + rep.m_applause + rep.m_sponsor + rep.m_jobPay + rep.m_crew;
     m_money += rep.m_total;
     m_earned += rep.m_total;
     for ( RivalState &s : m_rivals )
@@ -701,7 +710,7 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     if ( me.m_damage < me.m_maxHp * 0.05f && !me.m_wrecked && r.chance( 0.5f ) ) news( "player_clean", "", trackTitle, rep.m_place, 0 );
     if ( !m_sabotaged.empty() )
     {
-        if ( r.chance( 0.2f ) )
+        if ( r.chance( 0.2f * crewFactor( "sabotage" ) ) )
         {
             long long fine = purse() / 2;
             m_money -= fine;
@@ -746,7 +755,8 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     }
     ads( 2 );
     // The loan grows overnight.
-    if ( m_loan > 0 ) m_loan = (long long)std::ceil( m_loan * ( 1.0 + dif.m_interest ) );
+    if ( m_loan > 0 ) m_loan = (long long)std::ceil( m_loan * ( 1.0 + dif.m_interest * crewFactor( "loan" ) ) );
+    crewDay( rep );
     ++m_day;
     ++m_leagueDay;
     // A season is SeasonDays race days: then the league's table starts afresh (a bad start is not for ever).
@@ -913,7 +923,7 @@ int Career::upgradeCost( UpE u ) const
     const UpgradeDef *d = g_data.upgrade( names[(int)u] );
     const CarDef     *c = g_data.car( m_car );
     int               base = d && lv < (int)d->m_cost.size() ? d->m_cost[lv] : 500 * ( lv + 1 ) * ( lv + 1 );
-    return (int)( base * ( c ? c->m_upgradeCost : 1.0f ) * g_data.difficulty( m_difficulty ).m_prices );
+    return (int)( base * ( c ? c->m_upgradeCost : 1.0f ) * g_data.difficulty( m_difficulty ).m_prices * crewFactor( "upgrade" ) );
 }
 
 bool Career::upgrade( UpE u )
@@ -930,7 +940,7 @@ int Career::repairCost() const
 {
     const CarDef *c = g_data.car( m_car );
     float         worth = 300.0f + ( c ? c->m_price : 0 ) * 0.05f + m_upPaid * 0.03f;
-    return (int)std::ceil( m_damage * worth * g_data.difficulty( m_difficulty ).m_repair );
+    return (int)std::ceil( m_damage * worth * g_data.difficulty( m_difficulty ).m_repair * crewFactor( "repair" ) );
 }
 
 bool Career::repair()
@@ -975,7 +985,7 @@ bool Career::buyGun( const std::string &gun )
 int Career::gearPrice( const std::string &gear ) const
 {
     const GearDef *g = g_data.gear( gear );
-    return g ? (int)( g->m_price * g_data.difficulty( m_difficulty ).m_prices ) : 0;
+    return g ? (int)( g->m_price * g_data.difficulty( m_difficulty ).m_prices * crewFactor( "gear" ) ) : 0;
 }
 
 int Career::gearCount( const std::string &gear ) const
@@ -1009,7 +1019,16 @@ bool Career::buyGear( const std::string &gear )
     int price = gearPrice( gear );
     if ( m_money < price || gearCount( gear ) >= gearMax( gear ) ) return false;
     m_money -= price;
-    int add = std::min( g->m_pack, gearMax( gear ) - gearCount( gear ) );
+    addGear( gear, g->m_pack );
+    return true;
+}
+
+int Career::addGear( const std::string &gear, int n )
+{
+    const GearDef *g = g_data.gear( gear );
+    if ( !g ) return 0;
+    // At most to the top, and (n < 0: taken away) down to none.
+    int have = gearCount( gear ), add = std::clamp( have + n, 0, std::max( have, gearMax( gear ) ) ) - have;
     int rear = rearOfGear( g->m_kind );
     if ( rear >= 0 )
         m_rear[rear] += add;
@@ -1018,13 +1037,13 @@ bool Career::buyGear( const std::string &gear )
     else if ( g->m_kind == GearE::NITRO )
         m_nitro += add;
     else if ( g->m_kind == GearE::RAM )
-        m_ram = true;
+        m_ram = have + add > 0;
     else if ( g->m_kind == GearE::PLATING )
-        m_plating += 1;
-    return true;
+        m_plating += add;
+    return add;
 }
 
-int Career::sabotagePrice() const { return (int)( purse() * 0.3f * g_data.difficulty( m_difficulty ).m_prices ); }
+int Career::sabotagePrice() const { return (int)( purse() * 0.3f * g_data.difficulty( m_difficulty ).m_prices * crewFactor( "sabotage" ) ); }
 
 bool Career::sabotage( const std::string &rival )
 {
@@ -1146,6 +1165,16 @@ bool Career::save( const std::string &path ) const
     if ( !m_used.empty() ) fprintf( f, "used %s %d %s\n", m_used.c_str(), m_usedPrice, m_usedFrom.empty() ? "-" : m_usedFrom.c_str() );
     fprintf( f, "stats %d %d %d %d %d\nover %d %d\nseed %u\nstory %s\njobs %d\nfinals %d\n", m_races, m_wins, m_wrecks, m_wrecked, m_earned,
              m_over ? 1 : 0, m_won ? 1 : 0, m_seed, m_story.empty() ? "-" : m_story.c_str(), m_jobsDone, m_finalsLost );
+    for ( const CrewState &s : m_crew )
+    {
+        fprintf( f, "crew %s %d %d %d %d %d %d %d %d", s.m_key.c_str(), s.m_hired ? 1 : 0, s.m_gone ? 1 : 0, s.m_loyalty, s.m_days, s.m_step, s.m_rest,
+                 s.m_back, s.m_next );
+        for ( const std::string &m : s.m_marks ) fprintf( f, " %s", m.c_str() );
+        for ( const auto &[key, v] : s.m_set ) fprintf( f, " %s=%.4f", key.c_str(), v );
+        fprintf( f, "\n" );
+    }
+    fprintf( f, "chapter %s %d\ntip %s\n", m_chapter.empty() ? "-" : m_chapter.c_str(), m_chapterDay, m_tip.empty() ? "-" : m_tip.c_str() );
+    for ( const CrewNote &n : m_crewNotes ) fprintf( f, "crewnote %s %d %s\n", n.m_who.c_str(), n.m_bad ? 1 : 0, n.m_text.c_str() );
     for ( const RivalState &r : m_rivals )
     {
         fprintf( f, "rival %s %d %d %d %d %d %d %d %d %d\n", r.m_key.c_str(), r.m_active ? 1 : 0, r.m_alive ? 1 : 0, r.m_league,
@@ -1256,6 +1285,38 @@ bool Career::load( const std::string &path )
         {
             ss >> c.m_story;
             if ( c.m_story == "-" ) c.m_story.clear();
+        }
+        else if ( key == "crew" )
+        {
+            CrewState   s;
+            int         hired = 0, gone = 0;
+            std::string word;
+            ss >> s.m_key >> hired >> gone >> s.m_loyalty >> s.m_days >> s.m_step >> s.m_rest >> s.m_back >> s.m_next;
+            s.m_hired = hired != 0;
+            s.m_gone = gone != 0;
+            while ( ss >> word )
+                if ( size_t eq = word.find( '=' ); eq == std::string::npos ) s.m_marks.push_back( word );
+                else s.m_set[word.substr( 0, eq )] = toNumber( word.substr( eq + 1 ), 0 );
+            if ( g_data.crew( s.m_key ) ) c.m_crew.push_back( s );
+        }
+        else if ( key == "chapter" )
+        {
+            ss >> c.m_chapter >> c.m_chapterDay;
+            if ( !g_data.chapter( c.m_chapter ) ) c.m_chapter.clear();
+        }
+        else if ( key == "tip" )
+        {
+            ss >> c.m_tip;
+            if ( c.m_tip == "-" ) c.m_tip.clear();
+        }
+        else if ( key == "crewnote" )
+        {
+            CrewNote n;
+            int      bad = 0;
+            ss >> n.m_who >> bad >> std::ws;
+            n.m_bad = bad != 0;
+            std::getline( ss, n.m_text );
+            c.m_crewNotes.push_back( n );
         }
         else if ( key == "rival" )
         {

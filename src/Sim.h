@@ -203,6 +203,7 @@ struct Car
     const StageDef *m_st = nullptr;
     float           m_turretHead = 0.0f, m_gunBurst = 0.0f;   ///< the car's heading when the turret last turned; the hired gunner's bursts
     int             m_gunLock = -1;                           ///< the car it is on
+    bool            m_gunOrder = false;                       ///< the driver's trigger is down: a hired gunner fires straight ahead
     bool    turret() const { return m_setup.m_gunner > 0 || ( m_st && !m_st->m_turret.empty() ); }   ///< the gun turns by itself
     Vector3 roof() const { return m_st && m_st->m_hasRoof ? m_st->m_mountRoof : m_def->m_mountRoof; }
     const std::string &model() const { return m_st ? m_st->m_model : m_def->m_model; }   ///< what it looks like now

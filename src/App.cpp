@@ -291,7 +291,7 @@ void App::run()
 
 void App::testStep()
 {
-    static const char *names[] = { "title", "newgame", "hub", "offers", "garage", "paint", "market", "shark", "sponsor", "news", "table",
+    static const char *names[] = { "title", "newgame", "hub", "offers", "garage", "paint", "market", "shark", "sponsor", "crew", "chapter", "news", "table",
                                    "story", "race", "results", "quick", "shelf", "builder", "options", "controls", "graveyard", "crypt", "slots",
                                    "credits", "school", "bench", "replay" };
     // A hard limit: a script that hangs ends by itself.
@@ -406,6 +406,21 @@ void App::testStep()
             m_camCar = m_world.m_cars[m_player].m_pos;
         return;
     }
+    if ( w == "chapter" && m_testAt < m_testWords.size() )
+    {
+        // Somebody's chapter waits in the hub; the day before they were all busy.
+        m_career.m_chapter = m_testWords[m_testAt++];
+        const ChapterDef *c = g_data.chapter( m_career.m_chapter );
+        if ( !c || !m_career.hired( g_data.crew( c->m_who )->m_seat ) )
+        {
+            printf( "apptest: word %zu: no such chapter or nobody hired for it\n", m_testAt );
+            ++m_testFails;
+        }
+        m_career.m_crewNotes.clear();
+        for ( const std::string &k : g_data.m_crewOrder )
+            if ( const CrewState *s = m_career.crew( k ); s && s->m_hired ) m_career.m_crewNotes.push_back( { k, g_data.crew( k )->line( "strike", 0 ), k.size() % 2 == 0 } );
+        return;
+    }
     if ( w == "graves" )
     {
         // Three rivals of the league die, so the graveyard has stones to show.
@@ -437,11 +452,18 @@ void App::testStep()
     if ( w == "careerrace" && m_testAt + 1 < m_testWords.size() )
     {
         // careerrace TRACK JOB: today's main race moved to that track, with a job of Graves' (none, coffin, debtor,
-        // escort, wreaths).
+        // escort, wreaths), or against the league's champion (boss).
         Offer o = m_career.m_offers.empty() ? Offer() : m_career.m_offers[std::min<size_t>( 1, m_career.m_offers.size() - 1 )];
         o.m_track = m_testWords[m_testAt++];
         std::string job = m_testWords[m_testAt++];
-        o.m_job = job == "coffin" ? JobE::COFFIN : job == "debtor" ? JobE::DEBTOR : job == "escort" ? JobE::ESCORT
+        if ( job == "boss" )
+        {
+            std::string at = o.m_track;
+            o = m_career.showdown();
+            o.m_track = at;
+        }
+        o.m_job = job == "boss" ? JobE::NONE
+                : job == "coffin" ? JobE::COFFIN : job == "debtor" ? JobE::DEBTOR : job == "escort" ? JobE::ESCORT
                 : job == "wreaths" ? JobE::WREATHS : JobE::NONE;
         o.m_mode = ModeE::RACE;
         o.m_reverse = false;
@@ -486,6 +508,8 @@ void App::frame( float dt )
     case ScreenE::MARKET: market(); break;
     case ScreenE::SHARK: shark(); break;
     case ScreenE::SPONSOR: sponsor(); break;
+    case ScreenE::CREW: crewScreen(); break;
+    case ScreenE::CHAPTER: chapterScreen(); break;
     case ScreenE::NEWS: newsScreen(); break;
     case ScreenE::TABLE: tableScreen(); break;
     case ScreenE::GRAVEYARD: graveyard(); break;

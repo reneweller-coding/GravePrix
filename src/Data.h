@@ -308,6 +308,58 @@ struct CharacterDef
     std::string line( const std::string &event, uint32_t pick ) const;
 };
 
+/** @brief The crew's four seats. */
+enum class SeatE : int
+{
+    MECHANIC, INFORMER, FENCE, GUNNER, COUNT
+};
+
+/** @brief Someone who can be hired for the crew (data/crew.txt "member"). */
+struct CrewDef
+{
+    std::string                  m_key, m_name;
+    SeatE                        m_seat = SeatE::MECHANIC;
+    Text                         m_role, m_about, m_quirk;
+    int                          m_from = 5;       ///< the lowest league they work in
+    float                        m_wage = 0.05f;   ///< a share of the league's purse a race day
+    std::map<std::string, float> m_does;           ///< what they are good for and what goes wrong with them
+    std::string                  m_likes, m_hates;   ///< another member's key
+    Says                         m_say, m_sayEn;
+
+    /** @return a line for an event in the chosen language ("" none) */
+    std::string line( const std::string &event, uint32_t pick ) const;
+};
+
+/** @brief How a choice ends: a text and what it changes (loyal, money, damage, grudge, leave, rest, gift_ITEM, set_KEY). */
+struct OutcomeDef
+{
+    Text                                       m_text;
+    std::vector<std::pair<std::string, float>> m_does;
+    std::string                                m_mark;   ///< remembered for a later chapter ("" nothing)
+};
+
+/** @brief One way to answer a chapter. */
+struct ChoiceDef
+{
+    Text       m_text;
+    float      m_cost = 0.0f;     ///< a share of the purse
+    float      m_chance = 1.0f;   ///< how likely the good end is
+    OutcomeDef m_good, m_bad;
+};
+
+/** @brief A crew member's chapter (data/crew.txt "chapter", the English prose in crew_en.txt). */
+struct ChapterDef
+{
+    std::string              m_key, m_who, m_needs;   ///< whose; the mark it asks for ("" any)
+    int                      m_step = 1;              ///< 1..3
+    Text                     m_title;
+    std::vector<std::string> m_de, m_en;
+    std::vector<ChoiceDef>   m_choices;
+
+    /** @return the paragraphs in the chosen language */
+    const std::vector<std::string> &prose() const;
+};
+
 /** @brief A league (data/leagues.txt): 5 the lowest .. 1 the top, 0 the final. */
 struct LeagueDef
 {
@@ -401,6 +453,8 @@ public:
     const StoryDef     *story( const std::string &n ) const;
     const SponsorDef   *sponsor( const std::string &n ) const;
     const AwardDef     *award( const std::string &n ) const;
+    const CrewDef      *crew( const std::string &n ) const;
+    const ChapterDef   *chapter( const std::string &n ) const;
     /** @return a difficulty (held to the ones there are) */
     const DifficultyDef &difficulty( int i ) const;
 
@@ -423,6 +477,9 @@ public:
     std::map<std::string, StoryDef>     m_stories;
     std::map<std::string, SponsorDef>   m_sponsors;
     std::map<std::string, AwardDef>     m_awards;
+    std::map<std::string, CrewDef>      m_crew;
+    std::map<std::string, ChapterDef>   m_chapters;
+    std::vector<std::string>            m_crewOrder;   ///< as in the file (by seats)
     std::vector<std::string>            m_awardOrder;   ///< as the file has them (the crypt's order)
     std::vector<DifficultyDef>          m_difficulties;
     std::vector<NewsDef>                m_news;

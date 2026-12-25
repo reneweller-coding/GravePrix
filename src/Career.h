@@ -4,8 +4,8 @@
  *        with three offers (small, main, big; now and then a derby), the showdown with a league's champion and the
  *        final race against Mortimer Graves; the money (prizes, bounties, cash on the track, fees, repairs), the
  *        garage (cars, upgrades, guns, paint), the black market (gear, sabotage), the loan shark, the sponsors;
- *        rivals who die and the rookies who take their seats; the tabloid after every race day. Kept as a text
- *        file in the player's folder.
+ *        rivals who die and the rookies who take their seats; the crew of four seats with its quirks and stories
+ *        (Crew.cpp); the tabloid after every race day. Kept as a text file in the player's folder.
  * @author Rene Weller
  */
 #pragma once
@@ -13,6 +13,7 @@
 #include "Data.h"
 #include "Sim.h"
 
+#include <map>
 #include <string>
 #include <vector>
 
@@ -41,6 +42,42 @@ struct RivalState
     std::string m_words;            ///< their last words
     int         m_grudge = 0;       ///< 0..3: a feud with the player
 };
+
+/** @brief Someone of data/crew.txt in this career. */
+struct CrewState
+{
+    std::string                  m_key;
+    bool                         m_hired = false;
+    bool                         m_gone = false;    ///< left for good
+    int                          m_loyalty = 50;    ///< 0..100: at 0 they leave; the more, the less goes wrong
+    int                          m_days = 0;        ///< race days with the player
+    int                          m_step = 0;        ///< chapters of their story told
+    int                          m_rest = 0;        ///< days they are still out
+    int                          m_back = 0;        ///< the day from which they can be hired again
+    int                          m_next = 0;        ///< the day from which the next chapter may come
+    std::vector<std::string>     m_marks;           ///< what earlier choices left behind
+    std::map<std::string, float> m_set;             ///< what they do, changed by their story
+};
+
+/** @brief What a crew member did on the last race day. */
+struct CrewNote
+{
+    std::string m_who, m_text;
+    bool        m_bad = false;
+};
+
+/** @brief How a choice went. */
+struct ChapterEnd
+{
+    bool                     m_good = true;
+    const OutcomeDef        *m_end = nullptr;
+    std::vector<std::string> m_changes;   ///< what it changed, in words
+};
+
+/** @return what an effect means in words ("" a detail of another); "size" is a mishap's damage */
+std::string crewEffect( const std::string &key, float v, float size );
+/** @return whether an effect is a drawback */
+bool crewDrawback( const std::string &key );
 
 /** @brief Graves' jobs (docs/DESIGN.md "Jobs"): a race with a task of his, paid apart, no league points. */
 enum class JobE : int
@@ -108,6 +145,8 @@ struct RaceReport
     JobE                     m_job = JobE::NONE;     ///< the job it was
     bool                     m_jobDone = false;
     int                      m_jobPay = 0;
+    int                      m_crew = 0;             ///< what the crew added to the prize (or gave away)
+    int                      m_wages = 0;            ///< what the crew was paid
 };
 
 /** @return what the stands pay for a pot of applause: a share of the purse, at most a quarter */
@@ -147,6 +186,9 @@ public:
 
     /** @return whether the day passes during this race (about one in three of the longer ones, the same all day long) */
     bool dayPasses( const Offer &o ) const;
+
+    /** @return an offer's entry fee (a forger in the crew writes the permits) */
+    int fee( const Offer &o ) const;
 
     /** @brief Pays the fee (false: too poor). */
     bool enter( const Offer &o );
@@ -215,6 +257,38 @@ public:
     std::vector<std::string> sponsors() const;
     void                     sign( const std::string &sponsor );
 
+    // The crew (Crew.cpp).
+    /** @return someone's state in this career (nullptr never met) */
+    const CrewState *crew( const std::string &key ) const;
+    /** @return who has a seat (nullptr nobody) */
+    const CrewDef *hired( SeatE seat ) const;
+    /** @return what someone does now: the data's value or what their story made of it (0 nothing) */
+    float crewDoes( const CrewDef &d, const std::string &key ) const;
+    /** @return the chance that a drawback strikes: less with loyalty */
+    float crewLuck( const CrewDef &d ) const;
+    /** @return an effect of everyone at work, summed */
+    float crewSum( const std::string &key ) const;
+    /** @return a price's factors of everyone at work, multiplied (1 nobody has a hand in it) */
+    float crewFactor( const std::string &key ) const;
+    /** @return a day's wage */
+    int crewWage( const CrewDef &d ) const;
+    /** @return a day's wages of everyone hired */
+    int crewWages() const;
+    /** @return what hiring costs: two days' wages in hand */
+    int crewFee( const CrewDef &d ) const { return 2 * crewWage( d ); }
+    /** @return whether someone could be hired today (money aside) */
+    bool crewFree( const CrewDef &d ) const;
+    /** @brief Hires someone; whoever had the seat goes. @return false: too poor or not to be had */
+    bool hire( const std::string &key );
+    /** @brief Sends someone away (they may come back in a few days). */
+    void dismiss( const std::string &key );
+    /**
+     * @brief Answers the waiting chapter.
+     * @param[in] choice  which choice
+     * @return how it went (m_end nullptr: too poor or no chapter waiting)
+     */
+    ChapterEnd choose( int choice );
+
     /** @return whether a finished race did the job (the race's own rules: see JobE) */
     static bool jobDone( const Offer &o, const World &w, int player );
 
@@ -259,6 +333,11 @@ public:
     std::vector<Offer>      m_offers;
     std::vector<NewsItem>   m_news;
     std::string             m_story;   ///< a story waiting to be shown
+    std::vector<CrewState>  m_crew;
+    std::vector<CrewNote>   m_crewNotes;   ///< the last race day's
+    std::string             m_chapter;     ///< a crew member's chapter waiting for an answer
+    int                     m_chapterDay = 0;   ///< the day from which the next one may come
+    std::string             m_tip;         ///< a rival of the next race who starts battered (an informer's tip)
     int  m_races = 0, m_wins = 0, m_wrecks = 0, m_wrecked = 0, m_earned = 0;
     int  m_jobsDone = 0;               ///< Graves' jobs done
     int  m_finalsLost = 0;             ///< finals lost to Graves (each one slows him: his rheumatism)
@@ -276,6 +355,12 @@ private:
     CarSetup rivalSetup( const std::string &key, int tier ) const;
     void promote();
     Rng  rng( uint32_t salt ) const;
+    int  addGear( const std::string &gear, int n );
+    CrewState &crewState( const std::string &key );
+    /** @brief The crew's day after a race: wages, loyalty, what they mend, bring, know and break, the next chapter. */
+    void crewDay( RaceReport &rep );
+    void crewNote( const CrewDef &d, const std::string &text, bool bad );
+    void crewLeaves( CrewState &s, const CrewDef &d );
 };
 
 }   // namespace grave

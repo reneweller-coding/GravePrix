@@ -1,0 +1,173 @@
+# The crew's stories (crew.txt) in English: the prose of every chapter.
+
+chapter_en gertie_1
+> Gertie stands before you with a biscuit tin. Harald is in the tin. "All his life he saw nothing but the yard behind the crematorium," she says. "I want him to get out for once. Properly fast, for once."
+> She looks at your glove box. Then at you. Then at the glove box again.
+
+chapter_en gertie_2
+> A gentleman with a clipboard is standing in the garage. Fire inspection. He counts out loud: seventeen cigarette ends, four petrol cans, one ashtray made from a landmine.
+> "I could overlook this," he says. "But overlooking is hard work."
+
+chapter_en gertie_3
+> Gertie has taken the tin out of the glove box. There is a bullet in it. Large calibre, from the front, exactly level with your stomach.
+> "Nine years dead," she says, "and the first time he was good for anything." Then she has to sit down. "What do we do with him now?"
+
+chapter_en gertie_3b
+> The crematorium has written. They want Gertie back, with a raise and her own key. The new stoker has a bad back and a conscience.
+> Gertie turns the letter over in her hands. One corner is already on fire.
+
+chapter_en otto_1
+> Otto puts a pickle jar on the table. It is full. "Two hundred and fourteen," he says proudly. "All from your car."
+> You wonder what on your car is actually still bolted on.
+
+chapter_en otto_2
+> Behind the garage stands a car that was not there yesterday. "Made from leftovers," says Otto. "Your leftovers." It has three different axles, no steering wheel, and its engine is already running.
+> "It drives itself," he whispers. "Mostly straight on."
+
+chapter_en otto_3
+> A collector has seen Otto's armour plate. Somewhere in the melt is a bolt of which only one was ever made: from the first hearse of Graves & Sons. He offers an indecent sum.
+> Otto stands beside you and looks like a dog whose bone is up for sale.
+
+chapter_en otto_3b
+> Otto has registered for his master's exam. He has to take an engine apart and put it back together. Nothing may be left over. The board counts.
+> "Could you hide the one bolt in your hand?" he asks. "It's only the one."
+
+chapter_en viola_1
+> Two in the morning. On Dr Weld's workbench lies a rival from your league with an ignition key in his thigh. "He didn't want to go to hospital," she says. "They know him there."
+> She holds needle and thread at the ready and waits for your nod.
+
+chapter_en viola_2
+> The board has written: Dr Weld could have her licence back. All she has to do is sit an exam and explain what she has been doing for the past six years.
+> "What have I been doing for the past six years?" she asks you.
+
+chapter_en viola_3
+> The city offers Dr Weld the post of head of the accident clinic. "Eighty per cent of the patients," she says, "are yours."
+> She is already wearing the coat. It suits her.
+
+chapter_en viola_3b
+> A lawyer represents three men into whom Dr Weld once sewed something. One of them beeps. He demands damages from her or from you; he is not particular.
+
+chapter_en walt_1
+> Walt leans over. "One of your rivals will be racing without life insurance next week," he breathes. "His wife doesn't know. He pays well to keep it that way."
+> "How do you know?" – "I played at his insurance agent's funeral."
+
+chapter_en walt_2
+> You find Walt's music book. Between the hymns there are prices. Three pages are about you: tyre pressure, favourite corner, what you say in your sleep.
+> Walt turns very pale. "It was a bad month," he whispers. "Nobody died."
+
+chapter_en walt_3
+> This time the envelope is for you. Inside, a photograph: you, the rival, the hush money. On the back, a sum and the word "please".
+> Walt clears his throat. "I know that handwriting," he whispers. "It's my sister's."
+
+chapter_en walt_3b
+> Walt has a cough. The kind that makes people in a café stop talking. He would like to record his own requiem, beforehand, so that it is done properly. For that he needs the big organ. And silence.
+
+chapter_en pia_1
+> A pigeon has not come home: number seventeen, Pia's best. She was carrying odds that would have made you rich. Now she is sitting on the rail in a rival's caravan, eating his bread.
+
+chapter_en pia_2
+> "Tomorrow the favourite loses," says Pia. "My pigeons saw him feeding his own tyres." She holds out a betting slip. "All or nothing. Nothing is also available by the half."
+
+chapter_en pia_3
+> Number seventeen lands on your bonnet. On her leg a note in Graves' handwriting, not meant for you: measurements. Your measurements. And a date.
+> "She intercepts his mail now, too," says Pia. "Out of gratitude, I think."
+
+chapter_en pia_3b
+> The betting shop is being pulled down. Sixty-four pigeons need a new roof by Friday. Pia looks up at your garage. It is a very nice roof.
+
+chapter_en perpetua_1
+> "Somebody has confessed something to me," says Sister Perpetua. "He sawed at your brake line. He is very sorry. I gave him twenty Our Fathers."
+> She smiles. "I am only telling you because otherwise you will die."
+
+chapter_en perpetua_2
+> The chapel has a hole in its roof. It is the shape of a rocket. The rocket was yours.
+> "The Lord sees everything," says Sister Perpetua. "Since Tuesday also when it rains."
+
+chapter_en perpetua_3
+> The man with the saw is back. He has had himself baptised, in a coolant tank. Now he would like to do penance. On your car.
+> "Give him something heavy," advises Sister Perpetua. "Atonement goes through the back."
+
+chapter_en perpetua_3b
+> The mother house wants to make Sister Perpetua its superior. It has herbal tea, silence and no explosions. She has already packed, but only her helmet.
+
+chapter_en colin_1
+> Colin has brought a lorry. "Fell off a lorry," he explains. The entire lorry. The tarpaulin says "Graves & Sons, urgent delivery".
+> Something knocks from inside.
+
+chapter_en colin_2
+> The police have found prints on a crowbar. They are Colin's. He swears he was with you that evening, playing cards. He swears it very loudly, in your direction.
+
+chapter_en colin_3
+> The driver from the lorry has written to Colin. He now does the night run for Graves & Sons and leaves the door open now and then. "Out of friendship," Colin reads aloud. He has to read the sentence twice.
+
+chapter_en colin_3b
+> Colin has met a woman. She is a policewoman. "I want to go straight," he says and puts your own wallet on the table in front of you. "I mean, from now on."
+
+chapter_en fizz_1
+> On the table stands a flask of something green. It is breathing. "A fuel," says the professor, "or a soup. I mixed up the labels."
+> He looks at you, then at your tank, then at your mouth.
+
+chapter_en fizz_2
+> Three former pupils stand outside the garage. Between them they have nine fingers on their left hands, and they would like to say thank you. What he taught them, they learnt for life.
+> These days they build tunnels. Or open safes. They leave that open.
+
+chapter_en fizz_3
+> An oil company has heard of the green fuel. A gentleman in a suit slides a cheque across the table and would like the recipe to disappear. The professor wrote it on a shopping list. Between the milk and the eggs.
+
+chapter_en fizz_3b
+> A letter from Stockholm. The professor is invited, though only to watch. He has written a speech all the same and prepared a small demonstration. In a case. The case is ticking.
+
+chapter_en stamps_1
+> "I made you a death certificate," says Stamps. "Free of charge. A sample of my work." It is beautiful: watermark, seal, cause of death "life".
+> "The dead pay no taxes," he adds. "But they don't get prize money either, if they go about it stupidly."
+
+chapter_en stamps_2
+> The loan shark has lost a promissory note. Stamps has found it, he says, and by coincidence twice. One bears your name, the other that of a rival.
+
+chapter_en stamps_3
+> Forty people have come to your funeral. Stamps forgot to call it off. They are sitting in the chapel, there is cake, and Graves is looking at his watch.
+
+chapter_en stamps_3b
+> For the first time in his life Stamps has made something real: a small painting of your car in the rain. He does not know what to do with it. "There is nothing I copied it from," he says, shaken.
+
+chapter_en bart_1
+> An optician has fitted Bart with glasses. For the first time in years he sees clearly. He sees the car. He sees the gun. He sees you.
+> "It looks dreadful in here," says Bart.
+
+chapter_en bart_2
+> Bart has caught a thief by mistake. He took him for a hedge and wanted to trim him. The paper calls him a hero, and the mayor wants to shake his hand.
+> Bart asks whether you will come along. He does not know which one will be the mayor.
+
+chapter_en bart_3
+> With his new glasses Bart has been reading old newspapers. One of them says whom he hit at a shooting fair twenty years ago. "I always thought it was the wooden bird," he says quietly.
+> The man is alive. He sits in the third row and has come to every race since.
+
+chapter_en bart_3b
+> A rival has challenged Bart to a duel, at dawn, twenty paces. Bart has accepted. He thought it was about chess.
+
+chapter_en val_1
+> In the pit lane stands a gentleman with his arm in plaster: the former conductor. He claims the chandelier did not come down by itself. Val sang into it. On purpose. In the direction of the second violins.
+
+chapter_en val_2
+> Val wants a contract: a dressing room, warm water with honey and her name on the gun. In gold. The name is longer than the gun.
+
+chapter_en val_3
+> The conductor has a new orchestra and no chandelier any more. He wants Val back, for a single performance. On the same evening as a race.
+> "Tell me not to go," says Val. "Or tell me to go. But say it loudly."
+
+chapter_en val_3b
+> Val has lost her voice. She writes it on a piece of paper, with an exclamation mark. The doctor prescribes silence. The last man to prescribe Val silence now sings rather high himself.
+
+chapter_en ruth_1
+> Ruth stands beside you and says: "Dog." It is her fifth word in three years.
+> Behind her sits a dog. He has one ear, three legs and the gaze of an accountant.
+
+chapter_en ruth_2
+> A man in a grey coat puts a photograph on the counter. Ruth, younger, with medals, next to somebody who looks very much like a president. "We are looking for her," he says. "There is a reward."
+
+chapter_en ruth_3
+> The dog is gone. Ruth sits on the roof and says nothing, but differently from usual. A trail of three paws leads to a rival's caravan.
+> She looks at you. Then at the trail. Then she chambers a round.
+
+chapter_en ruth_3b
+> Ruth slides you an envelope. Inside are your photograph and a date: today. Somebody has paid a lot of money. She has put the money next to it and is waiting.

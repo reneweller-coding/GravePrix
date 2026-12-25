@@ -88,6 +88,15 @@ void App::hub()
         go( ScreenE::TABLE );
         return;
     }
+    if ( !m_career.m_chapter.empty() )
+    {
+        // Someone of the crew has something on their mind.
+        m_chapterKey = m_career.m_chapter;
+        m_chapterEnd = {};
+        sound( SfxE::UI_PAPER );
+        go( ScreenE::CHAPTER );
+        return;
+    }
     backdrop();
     float            k = ui::k();
     const LeagueDef *l = g_data.league( m_career.m_league );
@@ -121,7 +130,7 @@ void App::hub()
         keys.push_back( "offers" );
     }
     static const char *rest[][2] = { { "Werkstatt", "garage" },   { "Schwarzmarkt", "market" }, { "Kredithai", "shark" },
-                                     { "Sponsor", "sponsor" },    { "Das Sensenblatt", "news" }, { "Tabelle", "table" },
+                                     { "Sponsor", "sponsor" },    { "Die Crew", "crew" }, { "Das Sensenblatt", "news" }, { "Tabelle", "table" },
                                      { "Ehrenfriedhof", "graveyard" }, { "Grabinschriften", "crypt" },
                                      { "Speichern und Hauptmenü", "save" } };
     for ( const auto &r : rest )
@@ -129,7 +138,7 @@ void App::hub()
         items.push_back( T( r[0] ) );
         keys.push_back( r[1] );
     }
-    int pick = menu( items, m_sel[(int)ScreenE::HUB], { 96 * k, 220 * k, 760 * k, 700 * k }, 44 );
+    int pick = menu( items, m_sel[(int)ScreenE::HUB], { 96 * k, 210 * k, 760 * k, 780 * k }, 41 );
     carCard( { GetScreenWidth() - 760 * k, 200 * k, 700 * k, 760 * k } );
     hints( m_in.padUsed() ? T( "A wählen   ·   B Hauptmenü" ) : T( "Eingabe wählen   ·   Esc Hauptmenü" ) );
     if ( m_in.back() )
@@ -147,8 +156,8 @@ void App::hub()
     {
         if ( m_career.m_damage >= 0.95f )
         {
-            m_greeting = greet( "mechanic", "broke" );
             go( ScreenE::GARAGE );
+            m_greeting = greet( "mechanic", "broke" );
             return;
         }
         m_offer = m_career.showdown();
@@ -167,24 +176,25 @@ void App::hub()
     else if ( what == "offers" ) go( ScreenE::OFFERS );
     else if ( what == "garage" )
     {
-        m_greeting = greet( "mechanic", "greet" );
         go( ScreenE::GARAGE );
+        m_greeting = greet( "mechanic", "greet" );
     }
     else if ( what == "market" )
     {
-        m_greeting = greet( "dealer", "greet" );
         go( ScreenE::MARKET );
+        m_greeting = greet( "dealer", "greet" );
     }
     else if ( what == "shark" )
     {
-        m_greeting = greet( "shark", "greet" );
         go( ScreenE::SHARK );
+        m_greeting = greet( "shark", "greet" );
     }
     else if ( what == "sponsor" ) go( ScreenE::SPONSOR );
+    else if ( what == "crew" ) go( ScreenE::CREW );
     else if ( what == "news" )
     {
-        m_greeting = greet( "editor", "greet" );
         go( ScreenE::NEWS );
+        m_greeting = greet( "editor", "greet" );
     }
     else if ( what == "table" ) go( ScreenE::TABLE );
     else if ( what == "graveyard" ) go( ScreenE::GRAVEYARD );
@@ -322,7 +332,7 @@ void App::offers()
         ui::text( ( o.m_mode == ModeE::HEIST ? T( "Je Geldsack: " ) + formatMoney( (long long)( o.m_purse * SackShare ) )
                                              : T( "Siegprämie: " ) + formatMoney( o.m_purse ) ), r.x + 24 * k, y, 28, ui::Gold );
         y += 38 * k;
-        ui::text( T( "Startgeld: " ) + formatMoney( o.m_fee ), r.x + 24 * k, y, 28, o.m_fee > m_career.m_money ? ui::Warn : ui::Ink );
+        ui::text( T( "Startgeld: " ) + formatMoney( m_career.fee( o ) ), r.x + 24 * k, y, 28, m_career.fee( o ) > m_career.m_money ? ui::Warn : ui::Ink );
         y += 54 * k;
         if ( o.m_mode == ModeE::LAST || o.m_mode == ModeE::HEIST )
         {
@@ -391,7 +401,7 @@ void App::garage()
     backdrop();
     float k = ui::k();
     static const char *tabs[] = { "Reparatur", "Tuning", "Autohaus", "Bordwaffen", "Lack" };
-    header( T( "Werkstatt" ), m_greeting );
+    counter( T( "Werkstatt" ), "mechanic" );
     moneyBox();
     if ( m_in.prevTab() ) m_tab = ( m_tab + 4 ) % 5;
     if ( m_in.nextTab() ) m_tab = ( m_tab + 1 ) % 5;
@@ -690,7 +700,7 @@ void App::market()
 {
     backdrop();
     float k = ui::k();
-    header( T( "Schwarzmarkt" ), m_greeting );
+    counter( T( "Schwarzmarkt" ), "dealer" );
     moneyBox();
     int                     &sel = m_sel[(int)ScreenE::MARKET];
     std::vector<std::string> items, keys;
@@ -729,7 +739,7 @@ void App::market()
     std::string desc = sel < (int)keys.size() && keys[sel] != "_sabotage" ? g_data.m_gear.at( keys[sel] ).m_desc.get()
                                                                            : T( "Ihr Wagen startet im nächsten Rennen halb kaputt. Wer erwischt wird, zahlt." );
     float y = 930 * k;
-    for ( const std::string &l : ui::wrap( desc, 1100 * k, 26 ) )
+    for ( const std::string &l : ui::wrap( desc, GetScreenWidth() - 890 * k, 26 ) )
     {
         ui::text( l, 96 * k, y, 26, ui::Ink );
         y += 32 * k;
@@ -764,7 +774,7 @@ void App::shark()
 {
     backdrop();
     float k = ui::k();
-    header( T( "Kredithai" ), m_greeting );
+    counter( T( "Kredithai" ), "shark" );
     moneyBox();
     const DifficultyDef &dif = g_data.difficulty( m_career.m_difficulty );
     int                  step = std::max( 250, m_career.purse() / 2 );
@@ -952,7 +962,8 @@ void App::newsScreen()
         }
         ay += h + 18 * k;
     }
-    if ( !m_greeting.empty() ) ui::text( m_greeting, 80 * k, H - 110 * k, 24, { 90, 60, 40, 255 } );
+    if ( !m_greeting.empty() )
+        ui::text( m_greeting, drawFace( "editor", { 80 * k, H - 172 * k, 88 * k, 110 * k } ) ? 186 * k : 80 * k, H - 104 * k, 24, { 90, 60, 40, 255 } );
     hints( m_in.padUsed() ? T( "A weiter" ) : T( "Eingabe weiter" ) );
     if ( m_in.accept() || m_in.back() || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )
     {

@@ -96,6 +96,11 @@ void Track::findPiece( const Catalog &cat )
         float d = delta( s, at );   // > 0: it lies further on
         return d < -behind || d > before;
     };
+    // What stands or lies on the road before it: the field changes sides there.
+    std::vector<float> lies;
+    for ( const ObstacleSpot &o : m_obstacles ) lies.push_back( locate( o.m_pos, -1 ).m_s );
+    for ( const HazardSpot &z : m_hazards )
+        if ( z.m_kind == "oil" ) lies.push_back( locate( z.m_pos, -1 ).m_s );
     PieceSpot best;
     float     bestScore = -1e9f;
     for ( float s = 110.0f; s < m_length - 110.0f; s += 4.0f )
@@ -114,10 +119,13 @@ void Track::findPiece( const Catalog &cat )
         for ( const RampSpot &r : m_ramps ) ok = ok && farFrom( s, r.m_s, 30.0f, 80.0f );
         for ( const GateSpot &g : m_gates ) ok = ok && farFrom( s, g.m_s, 60.0f, 60.0f );
         for ( const Shortcut &c : m_cuts ) ok = ok && farFrom( s, c.m_s0, 26.0f, 14.0f ) && farFrom( s, c.m_s1, 14.0f, 26.0f );
-        for ( const ObstacleSpot &o : m_obstacles ) ok = ok && dist2( o.m_pos, t.m_pos ) > 28.0f * 28.0f;
+        for ( float at : lies ) ok = ok && farFrom( s, at, 28.0f, 85.0f );
         for ( const PatchSpot &p : m_patches )
             if ( p.m_surface == SurfaceE::OIL || p.m_surface == SurfaceE::ICE ) ok = ok && farFrom( s, p.m_s0, 50.0f, 50.0f );
         if ( !ok ) continue;
+        // Straight out of a hairpin there is no time to change sides.
+        float before = 0;
+        for ( float d = -72.0f; d < -44.0f; d += 4.0f ) before = std::max( before, std::fabs( sampleAt( wrap( s + d ) ).m_curv ) );
         for ( float side : { -1.0f, 1.0f } )
         {
             PieceSpot p;
@@ -204,7 +212,7 @@ void Track::findPiece( const Catalog &cat )
             float open = crossed ? tip + kind->m_thick + edge : edge + tip;
             if ( open < 6.4f ) continue;
             // A long view, room beside the wall, few things in the way.
-            float score = -bend * 420.0f + open * 0.6f + rng.range( 0.0f, 5.0f ) - std::fabs( s / m_length - 0.55f ) * 4.0f;
+            float score = -bend * 420.0f - before * 160.0f + open * 0.6f + rng.range( 0.0f, 5.0f ) - std::fabs( s / m_length - 0.55f ) * 4.0f;
             for ( auto &[at, r] : big )
             {
                 float d = std::sqrt( dist2( at, p.m_foot ) ) - r * 0.7f;
