@@ -93,6 +93,8 @@ struct Mark
     Color   m_color = { 10, 10, 10, 255 };
 };
 
+enum class PersonAct;
+
 /** @brief The picture of a race. */
 class Renderer
 {
@@ -127,8 +129,9 @@ public:
      * @param[in] paint  its colours
      * @param[in] yaw    its turn (radians)
      * @param[in] dist   the camera's distance (metres)
+     * @param[in] own    how it was tuned (nullptr: as it left the factory)
      */
-    void showroom( const std::string &model, const Paint &paint, float yaw, float dist );
+    void showroom( const std::string &model, const Paint &paint, float yaw, float dist, const CarSetup *own = nullptr );
 
     /** @return the finished picture */
     const Texture2D &texture() const { return m_out.texture; }
@@ -188,6 +191,43 @@ public:
      * @param[in] dt    seconds since the last picture
      */
     void podium( const std::vector<PodiumCar> &cars, float dt );
+
+    /** @brief Who is in the workshop and what the car does on its lift. */
+    struct Shop
+    {
+        std::string m_who[5];          ///< outfits (People): Lazarus, the hired mechanic, informer, fence, gunner ("" nobody)
+        bool        m_turn = false;    ///< the car turns; else its nose points along m_yaw
+        float       m_yaw = -2.29f;    ///< a heading (0 away from the camera, towards the back wall)
+        bool        m_busy = true;     ///< somebody works at the car while it stands
+        float       m_health = 1.0f;   ///< the car's condition 0..1
+        int         m_near = -1;       ///< a picture of one of them alone from close by (tools)
+        int         m_act = -1;        ///< ... doing this (PersonAct)
+    };
+
+    /**
+     * @brief The workshop behind the paddock and the garage (RenderWorkshop.cpp): the car on the lift with its damage and
+     *        its upgrades, Lazarus and the crew round it. It borrows this renderer between two pictures of a race.
+     * @param[in,out] w  a world with the one car (World::parade; it is put onto the lift)
+     * @param[in]     s  who is there
+     * @param[in]     dt seconds since the last picture
+     */
+    void workshop( World &w, const Shop &s, float dt );
+    /** @brief Sparks fly: something was bought or mended. */
+    void shopSpark();
+    /** @brief Sets the workshop's clock (tools). @param[in] t seconds */
+    void shopClock( float t ) { m_shopTime = t; }
+    /** @brief The next picture of the workshop starts afresh: everybody where they belong, the car turned as asked. */
+    void shopOpen() { m_shopFresh = true; }
+
+    /**
+     * @brief Another size for the picture, at once: everything else (track, shadows, liveries) stays, and the targets of
+     *        the sizes it had are kept (docs/DESIGN.md "The picture's size follows the load").
+     * @param[in] w  its width
+     * @param[in] h  its height
+     */
+    void resize( int w, int h );
+    /** @return how long the card took for a picture a moment ago, in milliseconds; below 0: unknown */
+    float gpuMs() const { return m_timer.ms(); }
 
     int   m_w = 0, m_h = 0;
     float m_hurt = 0.0f;    ///< a red edge (the player was hit)
@@ -265,6 +305,21 @@ private:
     void drawPieces( const World &w, const Material &mat );
     void pieceEffects( const World &w, float dt );   ///< its dust, its fire, its warning light
     void drawCar( const World &w, int i, bool shadow );
+    void figureThing( const std::string &model, const Matrix &xf, bool shadow );   ///< a model of the data, lit or as a shadow
+    /** @brief A skinned person (People.h) lit or as a shadow; hand: a model instead of what the outfit holds. */
+    void figure( int slot, const std::string &outfit, PersonAct act, float t, float seed, const Matrix &xf, bool shadow, const char *hand = nullptr );
+    void indoors( Vector3 ambient, Vector3 key );   ///< the light under a roof, after setLookUniforms()
+    /** @brief Somebody in the workshop: where they are on their way. */
+    struct ShopHand
+    {
+        std::string m_who;
+        Vector2     m_at = { 0, 0 };
+        float       m_head = 0.0f, m_walk = 0.0f;
+    };
+    ShopHand              m_shopHands[5];
+    std::vector<Particle> m_shopParts;   ///< its sparks and smoke
+    float                 m_shopTime = 0.0f, m_shopYaw = 0.0f, m_shopFlash = 0.0f;
+    bool                  m_shopFresh = true;
     void drawDecals( const World &w );
     void drawParticles();
     void drawBullets( const World &w );
@@ -279,12 +334,26 @@ private:
     RenderTexture2D         m_hdr = {}, m_out = {}, m_shadow = {};
     SmoothTarget            m_smooth;   ///< the scene is drawn here, several samples a pixel, then averaged into m_hdr
     std::vector<RenderTexture2D> m_bloom;
+    /** @brief The targets of a size the picture had: kept, so that going back to it costs nothing (resize). */
+    struct Sizes
+    {
+        int                          m_w = 0, m_h = 0;
+        RenderTexture2D              m_hdr = {}, m_out = {}, m_blur[2] = {};
+        SmoothTarget                 m_smooth;
+        std::vector<RenderTexture2D> m_bloom;
+    };
+    std::vector<Sizes> m_spare;
+    GpuTimer           m_timer;
+    void               makeSized();        ///< the targets that hang on m_w and m_h
+    void               swapSized( Sizes &s );
+    static void        freeSized( Sizes &s );
     int                     m_quality = 1;
     int                     m_shadowSize = 2048;
     Matrix                  m_lightVP = {};
     Vector3                 m_sunDir = { -0.4f, -0.8f, -0.3f };
     Mesh                    m_ground = {}, m_road = {};
     bool                    m_hasScene = false;
+    bool     m_fieldBuilt = false;   ///< the cars of this race have their models (else the first sight of one costs 20-30 ms)
     std::vector<Chunk>      m_chunks;
     std::vector<Mesh>       m_spills;      ///< per Track::m_pieces: what runs over the road (its middle at the origin)
     std::vector<StaticLight> m_lamps;
@@ -413,6 +482,9 @@ private:
      */
     void livery( int slot, const CarDef &d, const Paint &p, int tally, bool roofTaken );
     void wearLivery( int slot, const CarDef &d, const Paint &p, float gloss );   ///< for the next body drawn; slot -1: none again
+    float          floorOf( const std::string &model, const ModelMesh &m, const Vector4 &box );   ///< how high its floor is
+    std::map<std::string, float> m_floors;
+    void drawKit( const CarDef &d, const ModelMesh &m, const CarSetup &s, int lost, const Material &mat, const Matrix &base );   ///< its upgrades
     static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
     const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
     void           throwPanel( const Car &c, int panel );
@@ -508,6 +580,7 @@ private:
     // track (their shadows only: they fly above the camera), lightning, baked contact shadows.
     void lookInit();
     void lookShutdown();
+    void blurTargets();   ///< the miniature's blur at the picture's size
     void lookTrack();
     void lookFrame( const World &w );
     void miniaturePasses( bool tilt );

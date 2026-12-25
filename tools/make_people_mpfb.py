@@ -33,15 +33,15 @@ KEEP, TOP, STRIPE, LEGS, HAIR, SKIN = 255, 200, 170, 140, 100, 50
 
 
 def look(gender, age, skin, hair, clothes, tris=3200, muscle=0.5, weight=0.5, height=0.5, race=(0.05, 0.05, 0.9),
-         brows="eyebrow003", stripes=False):
+         brows="eyebrow003", stripes=False, tops=()):
     """A look: MakeHuman's macros (age 0.5 is 25 years, 1.0 is 90), a skin, hair ("" none), clothes (the first is
-    split into top and legs; shoes and gloves keep their colours), the triangles it keeps, reflective tape across the
-    legs' chest and shins."""
+    split into top and legs; shoes and gloves keep their colours, those named in tops go with the top), the triangles
+    it keeps, reflective tape across the legs' chest and shins."""
     return {"phenotype": {"gender": gender, "age": age, "muscle": muscle, "weight": weight, "proportions": 0.6,
                           "height": height, "cupsize": 0.5, "firmness": 0.5,
                           "race": {"african": race[0], "asian": race[1], "caucasian": race[2]}},
             "skin": "%s/%s.mhmat" % (skin, skin), "hair": "%s/%s.mhclo" % (hair, hair) if hair else "",
-            "eyebrows": "%s/%s.mhclo" % (brows, brows), "clothes": clothes, "tris": tris, "stripes": stripes}
+            "eyebrows": "%s/%s.mhclo" % (brows, brows), "clothes": clothes, "tris": tris, "stripes": stripes, "tops": tuple(tops)}
 
 
 # The podium's two (more triangles: they stand close to the camera) and the people by the road and in the crowds.
@@ -83,6 +83,34 @@ LOOKS = {
                          weight=0.7, height=0.45),
     "crowd_fjacket": look(0.0, 0.5, "young_caucasian_female", "braid01", ["male_casualsuit05", "shoes03"], tris=2600,
                           weight=0.5, height=0.5),
+    # The workshop's people, after their portraits (assets/people): Lazarus Sprocket and the twelve one can hire. Their
+    # colours come from src/People.cpp, what they wear on their heads and faces from data/models/props_workshop.txt.
+    "crew_lazarus": look(1.0, 0.88, "old_caucasian_male", "", ["male_worksuit01", "shoes03"], tris=6500, muscle=0.75,
+                         weight=0.55, height=0.6),
+    "crew_gertie": look(0.0, 0.85, "old_caucasian_female", "toigo_inverted_bob", ["male_worksuit01", "shoes03"],
+                        tris=6500, muscle=0.6, weight=0.8, height=0.45),
+    "crew_otto": look(1.0, 0.5, "young_caucasian_male", "cortu_short_messy_hair", ["male_worksuit01", "shoes03"],
+                      tris=6500, muscle=0.3, weight=0.12, height=0.66),
+    "crew_viola": look(0.0, 0.7, "middleage_caucasian_female", "short02",
+                       ["female_elegantsuit01", "toigo_gloves_medium", "shoes04"], tris=6500, weight=0.35, height=0.6),
+    "crew_walt": look(1.0, 0.92, "old_caucasian_male", "long01", ["male_elegantsuit01", "shoes04"], tris=6500,
+                      muscle=0.25, weight=0.1, height=0.64),
+    "crew_pia": look(0.0, 0.62, "middleage_caucasian_female", "cortu_shaggy_green_hair",
+                     ["male_casualsuit05", "shoes02"], tris=6500, weight=0.3, height=0.36),
+    "crew_perpetua": look(0.0, 0.75, "middleage_caucasian_female", "",
+                          ["donitz_monk_robe", "shoes04"], tris=6500, weight=0.95, height=0.36),
+    "crew_colin": look(1.0, 0.65, "middleage_caucasian_male", "short01", ["male_casualsuit05", "shoes03"], tris=6500,
+                       weight=0.7, height=0.55),
+    "crew_fizz": look(1.0, 0.88, "old_caucasian_male", "cortu_short_messy_hair", ["male_elegantsuit01", "shoes01"],
+                      tris=6500, muscle=0.35, weight=0.4, height=0.45),
+    "crew_stamps": look(1.0, 0.72, "middleage_caucasian_male", "short02", ["male_elegantsuit01", "shoes04"],
+                        tris=6500, muscle=0.35, weight=0.2, height=0.58),
+    "crew_bart": look(1.0, 0.85, "old_caucasian_male", "short01", ["male_casualsuit01", "shoes03"], tris=6500,
+                      muscle=0.6, weight=0.98, height=0.35),
+    "crew_val": look(0.0, 0.66, "middleage_caucasian_female", "braid01", ["female_elegantsuit01", "shoes03"],
+                     tris=6500, muscle=0.35, weight=0.42, height=0.78),
+    "crew_ruth": look(0.0, 0.56, "young_caucasian_female2", "short03", ["male_casualsuit05", "shoes02"], tris=6500,
+                      muscle=0.55, weight=0.3, height=0.55),
 }
 
 # Each bone of the rig and the joint it points at, as in the animation library.
@@ -480,6 +508,8 @@ def make(name, out_dir, preview_dir):
             roles[o.name] = garment_roles(o, hip_z)
         elif o is body:
             roles[o.name] = [SKIN] * len(o.data.vertices)
+        elif any(t in (o.name + " " + o.data.name).lower() for t in spec["tops"]):
+            roles[o.name] = [TOP] * len(o.data.vertices)
         else:
             roles[o.name] = [KEEP] * len(o.data.vertices)
     # The brows and the hair laid onto the skin (the scalp between the hair's cards takes their colour).

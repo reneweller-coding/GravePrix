@@ -4,7 +4,7 @@ this script once decimated for them are gone.
 
     python tools/make_people3d.py --dc G:/Tools/Games/DarkConcordance
 
-Writes assets/models/people3d/anims1.glb and anims2.glb.
+Writes assets/models/people3d/anims1.glb to anims4.glb.
 """
 import argparse
 import json
@@ -16,6 +16,9 @@ import numpy as np
 # Only the clips src/People.cpp plays (A_TPose is the reference the retargeting measures from).
 CLIPS1 = ["A_TPose", "Idle_Loop", "Idle_Talking_Loop", "Death01"]
 CLIPS2 = ["A_TPose", "Idle_FoldArms_Loop", "LayToIdle"]
+# What only the workshop's people do, in files of their own (the race and the crowd never read them).
+CLIPS3 = ["A_TPose", "Fixing_Kneeling", "Walk_Loop"]
+CLIPS4 = ["A_TPose", "Idle_TalkingPhone_Loop"]
 CTYPE = {5120: np.int8, 5121: np.uint8, 5122: np.int16, 5123: np.uint16, 5125: np.uint32, 5126: np.float32}
 NCOMP = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4, "MAT4": 16}
 
@@ -151,6 +154,8 @@ def main():
     os.makedirs(out, exist_ok=True)
     anims(os.path.join(q, "anim_library.glb"), CLIPS1, os.path.join(out, "anims1.glb"))
     anims(os.path.join(q, "anim_library2.glb"), CLIPS2, os.path.join(out, "anims2.glb"))
+    anims(os.path.join(q, "anim_library.glb"), CLIPS3, os.path.join(out, "anims3.glb"))
+    anims(os.path.join(q, "anim_library2.glb"), CLIPS4, os.path.join(out, "anims4.glb"))
 
 
 if __name__ == "__main__":

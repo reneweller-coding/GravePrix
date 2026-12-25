@@ -8,6 +8,7 @@
 
 #include "Crash.h"
 #include "Files.h"
+#include "People.h"
 #include "IconPng.h"
 #include "Lang.h"
 #include "Rumble.h"
@@ -172,13 +173,13 @@ bool App::init( const Options &o )
     bool full = !m_test && ( o.has( "--fullscreen" ) ||
                              ( !o.has( "--window" ) && ( m_set.m_fullscreen || ( m_deck && m_set.m_width == 0 ) ) ) );
     if ( full ) ToggleBorderlessWindowed();
-    SetTargetFPS( m_test ? 0 : m_set.m_fps );
+    m_battery = onBattery();
+    frameLimit();
     bool mute = o.has( "--mute" ) || m_test;
     if ( !mute ) InitAudioDevice();
     m_audio.init( !mute, o.m_root + "/assets" );
     ui::init( o.m_root + "/assets" );
     applySettings();
-    m_show.init( 640, 480, 2 );
     m_podium.init( 1280, 256, 1 );
     crash::install( userDir() + "crashes/", "" );
     m_newName = PresetNames[0];
@@ -193,12 +194,13 @@ void App::applySettings()
     m_audio.m_effectVolume = m_set.m_effects;
     ui::setTextSize( m_set.m_textSize * ( m_deck ? 1.12f : 1.0f ) );
     ui::setPalette( m_set.m_palette );
-    if ( !m_test ) SetTargetFPS( m_set.m_fps );
+    frameLimit();
     if ( m_racing && m_player2 >= 0 )
     {
         splitViews( true );
         m_view.setTrack( m_track, m_dayRuns );
         m_view2.setTrack( m_track, m_dayRuns );
+        sizeViews( true );
         return;
     }
     int   q = quality();
@@ -209,6 +211,25 @@ void App::applySettings()
     m_view.m_warp = m_view2.m_warp = m_set.m_punch > 0;
     if ( m_racing ) m_view.setTrack( m_track, m_dayRuns );
     else if ( m_atReady ) m_view.setTrack( m_atTrack );
+    sizeViews( true );
+}
+
+void App::sizeViews( bool fresh )
+{
+    if ( fresh ) m_size.reset( saving() ? 3 : 0 );
+    bool  split = m_racing && m_player2 >= 0;
+    float s = QualityScale[quality()] * PictureSize::share( m_size.level() );
+    int   w = std::max( 320, (int)( GetScreenWidth() * ( split ? 0.5f : 1.0f ) * s ) ), h = std::max( 200, (int)( GetScreenHeight() * s ) );
+    m_view.resize( w, h );
+    if ( split ) m_view2.resize( w, h );
+}
+
+void App::frameLimit()
+{
+    int fps = m_test || m_screen == ScreenE::BENCH ? 0 : m_set.m_fps;
+    if ( saving() && m_screen != ScreenE::RACE && m_screen != ScreenE::REPLAY && m_screen != ScreenE::BENCH ) fps = 30;
+    if ( fps != m_fpsNow ) SetTargetFPS( fps );
+    m_fpsNow = fps;
 }
 
 void App::splitViews( bool on )
@@ -245,7 +266,6 @@ void App::shutdown()
     rumble::stop();
     m_view.shutdown();
     m_view2.shutdown();
-    m_show.shutdown();
     if ( m_racePhoto.id ) UnloadTexture( m_racePhoto );
     m_podium.shutdown();
     for ( auto &p : m_photos )
@@ -283,6 +303,14 @@ void App::run()
             ExportImage( img, shot.c_str() );
             UnloadImage( img );
         }
+        if ( m_time > m_batteryAt + 5.0f && !m_test )
+        {
+            bool was = saving();
+            m_batteryAt = m_time;
+            m_battery = onBattery();
+            if ( saving() != was ) sizeViews( true );
+        }
+        frameLimit();
         m_in.update();
         m_audio.update( dt );
         frame( dt );
@@ -394,6 +422,17 @@ void App::testStep()
         if ( m_racing && m_player2 >= 0 ) m_world.m_cars[m_player2].m_setup.m_human = false;
         return;
     }
+    if ( w == "day" && m_testAt < m_testWords.size() )
+    {
+        m_testDay = (uint32_t)atoi( m_testWords[m_testAt++].c_str() );
+        return;
+    }
+    if ( w == "hearse" )
+    {
+        // The procession's hearse is wrecked: on to the break (or to the end).
+        if ( m_racing && m_world.m_truck >= 0 ) m_world.hurt( m_world.m_truck, 1e6f, m_world.m_cars[(size_t)m_world.m_truck].m_pos );
+        return;
+    }
     if ( w == "reset" )
     {
         // The player's car back on the track (the reset key's World::resetCar); a failure when the race refuses.
@@ -494,7 +533,9 @@ void App::sound( SfxE s ) { m_audio.play( s, 0, 0.7f ); }
 void App::frame( float dt )
 {
     // Behind the menus a race of computer drivers (not while a race of ours waits behind a story or the options).
-    if ( m_screen != ScreenE::RACE && m_screen != ScreenE::BENCH && m_screen != ScreenE::REPLAY && !m_racing ) attract( dt );
+    if ( home() ) workshop( dt );
+    else if ( m_screen != ScreenE::RACE && m_screen != ScreenE::BENCH && m_screen != ScreenE::REPLAY && !m_racing ) attract( dt );
+    m_atHome = home();
     BeginDrawing();
     ClearBackground( BLACK );
     switch ( m_screen )
@@ -611,7 +652,70 @@ void App::attract( float dt )
     Vector2    goal = add( lead.m_pos, mul( lead.m_vel, 0.5f ) );
     m_atCam.m_focus = add( m_atCam.m_focus, mul( sub( goal, m_atCam.m_focus ), std::min( 1.0f, dt * 2.0f ) ) );
     m_atCam.m_height = 62.0f;
-    m_view.render( m_atWorld, m_atCam );
+    if ( !testIdle() ) m_view.render( m_atWorld, m_atCam );
+}
+
+bool App::home() const
+{
+    if ( m_racing ) return false;
+    if ( m_screen == ScreenE::PAINT || m_screen == ScreenE::QUICK || m_screen == ScreenE::NEWGAME ) return true;
+    if ( !m_inCareer ) return false;
+    switch ( m_screen )
+    {
+    case ScreenE::HUB: case ScreenE::OFFERS: case ScreenE::GARAGE: case ScreenE::MARKET: case ScreenE::SHARK: case ScreenE::SPONSOR:
+    case ScreenE::CREW: case ScreenE::CHAPTER: case ScreenE::NEWS: case ScreenE::TABLE: return true;
+    default: return false;
+    }
+}
+
+void App::workshop( float dt )
+{
+    if ( !m_atHome )
+    {
+        m_home = Home();
+        m_view.shopOpen();
+    }
+    bool career = m_screen != ScreenE::PAINT && m_screen != ScreenE::QUICK && m_screen != ScreenE::NEWGAME;
+    if ( career && m_screen != ScreenE::GARAGE ) m_home = Home();   // (the garage and the paint shop say what they want to see)
+    if ( career && m_home.m_car.m_car.empty() ) m_home.m_car = m_career.playerSetup();
+    if ( m_home.m_car.m_car.empty() ) m_home.m_car.m_car = "rustbucket";   // (the first picture of a screen that has not said it yet)
+    m_home.m_car.m_gunner = 0;   // whoever stands behind the gun on the roof stands at the bench now
+    const CarSetup &c = m_home.m_car;
+    std::string     key = c.m_car + "/" + c.m_gun + TextFormat( "/%d%d%d%d%d%d/%.2f/%d", c.m_engine, c.m_tires, c.m_armor, c.m_gunLv, c.m_ram ? 1 : 0, c.m_plating ? 1 : 0,
+                                                            c.m_hpShare, c.m_rear[0] );
+    if ( key != m_homeKey || m_homeWorld.m_cars.empty() ) m_homeWorld.parade( c );
+    m_homeKey = key;
+    m_homeWorld.m_cars[0].m_setup.m_paint = c.m_paint;
+    if ( m_test )
+    {
+        // The app tests: only the pictures they keep, everybody where they belong.
+        if ( m_testShot.empty() ) return;
+        people().hurry();
+        m_view.shopOpen();
+    }
+    Renderer::Shop s;
+    s.m_who[0] = "crew_lazarus";
+    if ( career )
+        for ( int k = 0; k < (int)SeatE::COUNT; ++k )
+            if ( const CrewDef *who = m_career.hired( (SeatE)k ) ) s.m_who[1 + k] = "crew_" + who->m_key;
+    s.m_turn = m_home.m_turn;
+    s.m_yaw = m_home.m_yaw;
+    s.m_busy = m_home.m_busy;
+    s.m_health = c.m_hpShare;
+    m_view.workshop( m_homeWorld, s, dt );
+}
+
+void App::homeBackdrop()
+{
+    const Texture2D &t = m_view.texture();
+    int              w = GetScreenWidth(), h = GetScreenHeight();
+    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { 0, 0, (float)w, (float)h }, { 0, 0 }, 0, WHITE );
+    // The menu's side, the title's strip and the hints' stay dark enough to read.
+    int m = (int)( w * 0.34f );
+    DrawRectangle( 0, 0, m, h, { 0, 0, 0, 205 } );
+    DrawRectangleGradientH( m, 0, (int)( w * 0.24f ), h, { 0, 0, 0, 205 }, { 0, 0, 0, 0 } );
+    DrawRectangleGradientV( 0, 0, w, (int)( h * 0.17f ), { 0, 0, 0, 190 }, { 0, 0, 0, 0 } );
+    DrawRectangleGradientV( 0, (int)( h * 0.8f ), w, h - (int)( h * 0.8f ), { 0, 0, 0, 0 }, { 0, 0, 0, 170 } );
 }
 
 void App::backdrop()
@@ -1017,7 +1121,7 @@ void App::credits()
 
 void App::newGame()
 {
-    backdrop();
+    homeBackdrop();
     float k = ui::k();
     header( T( "Neue Karriere" ), T( "Unterschreib hier. Und hier. Und auf dem Organspendeausweis." ) );
     int &sel = m_sel[(int)ScreenE::NEWGAME];
@@ -1097,10 +1201,10 @@ void App::newGame()
         ui::text( l, info.x + 20 * k, y, 28, ui::Ink );
         y += 36 * k;
     }
-    m_show.showroom( g_data.car( "rustbucket" ) ? g_data.car( "rustbucket" )->m_model : "?", scheme( m_newColor ), m_time * 0.6f, 7.5f );
-    const Texture2D &t = m_show.texture();
-    float            sw = 640 * k, sh = 480 * k;
-    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { GetScreenWidth() - sw - 60 * k, 230 * k, sw, sh }, { 0, 0 }, 0, WHITE );
+    m_home = Home();
+    m_home.m_turn = true;
+    m_home.m_busy = false;
+    m_home.m_car.m_paint = scheme( m_newColor );
     hints( m_naming ? T( "Namen tippen, Eingabe fertig" )
                     : m_in.padUsed() ? T( "Links/Rechts ändern   ·   A wählen   ·   B zurück" )
                                      : T( "Links/Rechts ändern   ·   Eingabe beim Namen: tippen   ·   Esc zurück" ) );
@@ -1181,11 +1285,18 @@ void App::story()
 
 // ---------------------------------------------------------------------------------------------------- quick race
 
-uint32_t App::dailySeed()
+uint32_t App::dailySeed() const
 {
+    if ( m_testDay ) return m_testDay;
     std::time_t now = std::time( nullptr );
     std::tm     tm = *std::localtime( &now );
     return (uint32_t)( ( tm.tm_year + 1900 ) * 10000 + ( tm.tm_mon + 1 ) * 100 + tm.tm_mday );
+}
+
+const DailyRace &App::dayRace( uint32_t day )
+{
+    if ( m_dayRace.m_day != day ) m_dayRace = dailyRace( day );
+    return m_dayRace;
 }
 
 std::vector<CarSetup> App::quickField( const VenueDef *vd, const std::string &car, int opponents, int level )
@@ -1271,7 +1382,7 @@ void App::startTourRound()
 
 void App::quick()
 {
-    backdrop();
+    homeBackdrop();
     float k = ui::k();
     header( T( "Schnelles Rennen" ), T( "Ohne Karriere, ohne Schulden, ohne Beerdigung." ) );
     int &sel = m_sel[(int)ScreenE::QUICK];
@@ -1314,23 +1425,16 @@ void App::quick()
         if ( g_data.m_cars.at( c ).m_class < 6 || m_rec.m_careersWon > 0 ) cars.push_back( c );
     if ( cars.empty() ) cars.push_back( "?" );
     m_qCar = std::clamp( m_qCar, 0, (int)cars.size() - 1 );
-    // The daily challenge: today's venue, track and car, the same for everyone.
-    uint32_t    day = dailySeed();
-    std::string dailyVenue = venues[( day * 2654435761u >> 7 ) % venues.size()];
-    std::string dailyCar;
-    {
-        std::vector<std::string> plain;
-        for ( const std::string &c : g_data.m_carOrder )
-            if ( g_data.m_cars.at( c ).m_class < 6 ) plain.push_back( c );
-        dailyCar = plain.empty() ? cars[0] : plain[( day * 40503u >> 5 ) % plain.size()];
-    }
-    std::string trackName = daily ? randomTrack( dailyVenue, day ) : random ? randomTrack( venues[m_qVenue], m_qSeed )
+    // The race of the day: the date's place, track, car and rule (Daily.cpp).
+    uint32_t         day = daily ? dailySeed() : 0;
+    const DailyRace *dr = daily ? &dayRace( day ) : nullptr;
+    std::string trackName = dr ? dr->m_track : random ? randomTrack( venues[m_qVenue], m_qSeed )
                           : tracks.empty() || tour ? "" : tracks[m_qTrack];
     const TrackDef *td = trackName.empty() ? nullptr : g_data.track( trackName );
-    const VenueDef *vd = g_data.venue( daily ? dailyVenue : own && td ? td->m_venue : venues[m_qVenue] );
-    const CarDef   *cd = g_data.car( daily ? dailyCar : cars[m_qCar] );
-    static const char *modes[] = { "Rennen", "Derby", "Zeitfahren", "Endlos-Turnier", "Tagesherausforderung", "Der Letzte wird abgeholt",
-                                   "Überfall auf die Sterbekasse" };
+    const VenueDef *vd = g_data.venue( dr ? dr->m_venue : own && td ? td->m_venue : venues[m_qVenue] );
+    const CarDef   *cd = g_data.car( dr ? dr->m_car : cars[m_qCar] );
+    static const char *modes[] = { "Rennen", "Derby", "Zeitfahren", "Endlos-Turnier", "Rennen des Tages", "Der Letzte wird abgeholt",
+                                   "Überfall auf die Sterbekasse", "Trauerzug (drei gegen drei)" };
     std::string best;
     if ( td )
     {
@@ -1341,7 +1445,7 @@ void App::quick()
     bool alone = m_qMode == 2 || m_qMode == 4;   // against the clock
     bool twoModes = m_qMode == 0 || m_qMode == 1 || m_qMode >= 5, twoPads = IsGamepadAvailable( 0 ) || m_testSplit;
     std::string trackLabel = tour    ? std::string( T( "jede Runde eine neue Zufallsstrecke" ) )
-                           : daily   ? tf( T( "Tagesstrecke vom %02u.%02u." ), day % 100, day / 100 % 100 ) + best
+                           : daily   ? ( td ? td->m_title.get() : "-" ) + ( td && td->m_name.rfind( "rnd_", 0 ) == 0 ? tf( " %02u.%02u.", day % 100, day / 100 % 100 ) : "" )
                            : random  ? tf( T( "Zufallsstrecke %u  (Eingabe: neu würfeln)" ), m_qSeed )
                            : td      ? td->m_title.get() + best
                                      : std::string( T( "keine" ) );
@@ -1349,15 +1453,15 @@ void App::quick()
         std::string( T( "Art: " ) ) + T( modes[m_qMode] ),
         std::string( T( "Schauplatz: " ) ) + ( tour ? std::string( T( "überall" ) ) : !vd ? venues[m_qVenue] : own ? std::string( T( "Eigenbau" ) ) + "  (" + vd->m_title.get() + ")" : vd->m_title.get() ),
         std::string( T( "Strecke: " ) ) + trackLabel,
-        std::string( T( "Richtung: " ) ) + ( tour || daily ? std::string( "-" ) : m_qReverse ? T( "rückwärts" ) : T( "vorwärts" ) ),
+        std::string( T( "Richtung: " ) ) + ( tour ? std::string( "-" ) : ( dr ? dr->m_reverse : m_qReverse ) ? T( "rückwärts" ) : T( "vorwärts" ) ),
         std::string( T( "Auto: " ) ) + ( cd ? cd->m_title.get() : cars[m_qCar] ) + ( daily ? T( "  (heute für alle)" ) : "" ),
         std::string( T( "Lackierung: " ) ) + ( m_qColor == 10 ? T( "eigene  (Eingabe: Werkstatt)" ) : T( SchemeNames[m_qColor] ) ),
-        T( "Gegner: " ) + std::to_string( m_qMode == 2 || daily ? 0 : m_qCars - 1 ),
-        std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour || daily ? std::string( "-" ) : m_qMode == 5 ? std::to_string( m_qCars ) : std::to_string( m_qLaps ) ),
+        T( "Gegner: " ) + ( m_qMode == 7 ? std::string( T( "drei, und zwei fahren mit dir" ) ) : std::to_string( m_qMode == 2 || ( dr && dr->mode() == ModeE::TRIAL ) ? 0 : dr ? 5 : m_qCars - 1 ) ),
+        std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour ? std::string( "-" ) : dr ? std::to_string( dr->m_laps ) : m_qMode == 7 ? ( td ? tf( T( "%d je Halbzeit" ), processionLaps( *td ) ) : std::string( "-" ) ) : m_qMode == 5 ? std::to_string( m_qCars ) : std::to_string( m_qLaps ) ),
         std::string( T( "Licht: " ) ) + ( m_qMode == 2 || tour || daily ? std::string( "-" ) : !m_qDay ? std::string( T( "wie immer hier" ) )
                                               : vd && vd->dawns() ? std::string( T( "aus der Nacht in den Morgen" ) ) : std::string( T( "vom Abend in die Nacht" ) ) ),
         T( "Schwierigkeit: " ) + g_data.difficulty( m_qDiff ).m_title.get(),
-        std::string( T( "Spieler: " ) ) + ( m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
+        std::string( T( "Spieler: " ) ) + ( daily ? std::string( "1" ) : m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
                                            : m_qPlayers == 2 && !twoPads ? std::string( T( "2  (Spieler 2 braucht ein Pad)" ) )
                                            : m_qPlayers == 2             ? std::string( T( "2  (geteilter Bildschirm)" ) )
                                            : m_qPlayers == 3 && alone    ? std::string( T( "1  (zu zweit: nicht im Zeitfahren)" ) )
@@ -1372,7 +1476,7 @@ void App::quick()
         sound( SfxE::UI_MOVE );
         switch ( sel )
         {
-        case 0: m_qMode = ( m_qMode + dir + 7 ) % 7; m_qTrack = 0; break;
+        case 0: m_qMode = ( m_qMode + dir + 8 ) % 8; m_qTrack = 0; break;
         case 1: m_qVenue = ( m_qVenue + dir + (int)venues.size() ) % (int)venues.size(); m_qTrack = 0; break;
         case 2: if ( slots > 0 ) m_qTrack = ( m_qTrack + dir + slots ) % slots; break;
         case 3: m_qReverse = !m_qReverse; break;
@@ -1394,24 +1498,38 @@ void App::quick()
     }
     if ( td && m_qReverse && !td->m_reverse ) m_qReverse = false;
     // The car turning on the right.
-    m_show.showroom( cd ? cd->m_model : "?", m_qColor == 10 ? m_set.m_paint : scheme( m_qColor ), m_time * 0.6f, 7.5f );
-    const Texture2D &t = m_show.texture();
-    float            sw = 640 * k, sh = 480 * k;
-    Rectangle        pic = { GetScreenWidth() - sw - 60 * k, 200 * k, sw, sh };
-    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, pic, { 0, 0 }, 0, WHITE );
+    CarSetup tuned;
+    tuned.m_engine = tuned.m_tires = tuned.m_armor = 3;
+    m_home = Home();
+    m_home.m_turn = true;
+    m_home.m_busy = false;
+    m_home.m_car = tuned;
+    if ( cd ) m_home.m_car.m_car = cd->m_name;
+    m_home.m_car.m_paint = m_qColor == 10 ? m_set.m_paint : scheme( m_qColor );
+    float     sw = 640 * k;
+    Rectangle pic = { GetScreenWidth() - sw - 60 * k, 200 * k, sw, ( dr ? 510 : 545 ) * k };   // the car on the lift; the words go under it
     if ( cd )
     {
         float y = pic.y + pic.height + 10 * k;
         std::string desc = tour    ? std::string( T( "Jede Runde eine neue Strecke irgendwo im Grave Prix. Wer unter die ersten drei kommt, fährt weiter. Wer nicht, bekommt einen Kranz." ) )
                          : m_qMode == 5 ? std::string( T( modeRule( ModeE::LAST ) ) )
                          : m_qMode == 6 ? std::string( T( modeRule( ModeE::HEIST ) ) )
-                         : daily   ? std::string( T( "Heute für alle dieselbe Strecke und dasselbe Auto. Zeitfahren gegen deinen eigenen Geist." ) )
-                                   : cd->m_desc.get();
-        for ( const std::string &l : ui::wrap( desc, sw, 26 ) )
+                         : m_qMode == 7 ? std::string( T( modeRule( ModeE::CORTEGE ) ) )
+                         : dr ? std::string( T( twistRule( dr->m_twist ) ) )
+                              : cd->m_desc.get();
+        std::vector<std::string> lines = ui::wrap( desc, sw, 26 );
+        ui::panel( { pic.x - 20 * k, y - 12 * k, sw + 40 * k, dr ? GetScreenHeight() - 58 * k - y : 24 * k + 32 * k * lines.size() }, 0.7f );
+        if ( dr )
+        {
+            ui::text( T( twistName( dr->m_twist ) ), pic.x, y, 38, ui::Accent );
+            y += 48 * k;
+        }
+        for ( const std::string &l : lines )
         {
             ui::text( l, pic.x, y, 26, ui::Ink );
             y += 32 * k;
         }
+        if ( dr ) dailyList( { pic.x, y + 14 * k, sw, GetScreenHeight() - 70 * k - ( y + 14 * k ) }, day, -1 );
     }
     hints( m_in.padUsed() ? T( "Links/Rechts ändern   ·   A Start   ·   B zurück" ) : T( "Links/Rechts ändern   ·   Eingabe Start   ·   Esc zurück" ) );
     if ( m_in.back() )
@@ -1448,12 +1566,22 @@ void App::quick()
     }
     if ( !td ) return;
     m_tour = 0;
-    int  opponents = m_qMode == 2 || daily ? 0 : m_qCars - 1;
+    if ( dr )
+    {
+        CarSetup me = quickField( vd, dr->m_car, 0, 3 ).back();
+        auto     grid = dailyField( *dr, me );
+        m_inCareer = false;
+        m_player2 = -1;
+        m_dailyNext = day;
+        startRace( dr->m_track, dr->m_reverse, grid, dr->mode(), dr->m_laps, (int)grid.size() - 1 );
+        return;
+    }
+    int  opponents = m_qMode == 2 ? 0 : m_qMode == 7 ? ( m_qPlayers == 2 ? 4 : 5 ) : m_qCars - 1;
     auto field = quickField( vd, cd ? cd->m_name : cars[m_qCar], opponents, 3 );
     m_inCareer = false;
-    ModeE mode = m_qMode == 1 ? ModeE::DERBY : m_qMode == 2 || daily ? ModeE::TRIAL : m_qMode == 5 ? ModeE::LAST : m_qMode == 6 ? ModeE::HEIST : ModeE::RACE;
+    ModeE mode = m_qMode == 1 ? ModeE::DERBY : m_qMode == 2 ? ModeE::TRIAL : m_qMode == 5 ? ModeE::LAST : m_qMode == 6 ? ModeE::HEIST : m_qMode == 7 ? ModeE::CORTEGE : ModeE::RACE;
     m_player2 = -1;
-    if ( m_qPlayers == 2 && twoModes && !daily )
+    if ( m_qPlayers == 2 && twoModes )
     {
         if ( !twoPads )
         {
@@ -1473,8 +1601,14 @@ void App::quick()
         field.insert( field.begin(), moneyTruck() );
         if ( m_player2 >= 0 ) ++m_player2;
     }
-    startRace( td->m_name, m_qReverse && !daily, field, mode, m_qMode == 1 ? 1 : daily ? 3 : m_qLaps, (int)field.size() - 1,
-               m_qDay && !daily && mode != ModeE::TRIAL );
+    if ( mode == ModeE::CORTEGE )
+    {
+        int me = (int)field.size() - 1;
+        field = processionField( field, me, m_player2 );
+        if ( m_player2 >= 0 ) ++m_player2;
+    }
+    startRace( td->m_name, m_qReverse, field, mode, m_qMode == 1 ? 1 : mode == ModeE::CORTEGE ? processionLaps( *td ) : m_qLaps, (int)field.size() - 1,
+               m_qDay && mode != ModeE::TRIAL );
 }
 
 // ---------------------------------------------------------------------------------------------------- options
@@ -1535,6 +1669,11 @@ void App::options()
         rows.push_back( { std::string( T( "Grafik: " ) ) + T( qual[quality()] ) + ( m_set.m_quality < 0 ? T( " (automatisch)" ) : "" ),
                           [this]( int d ) { m_set.m_quality = ( quality() + d + 4 ) % 4; },
                           T( "Schnell rechnet das Bild kleiner, mit gröberen Schatten. Ultra zeichnet es größer: glatte Kanten, jedes Licht wirft Schatten. Für starke Grafikkarten." ), true } );
+        static const char *sizes[] = { "fest", "passt sich an", "spart Akku" };
+        rows.push_back( { std::string( T( "Auflösung: " ) ) + T( sizes[std::clamp( m_set.m_resolution, 0, 2 )] ),
+                          [this]( int d ) { m_set.m_resolution = ( m_set.m_resolution + d + 3 ) % 3; },
+                          T( "Passt sich an: In schweren Momenten rechnet das Spiel das Bild etwas kleiner, danach wieder voll. Spart Akku: Ohne Netzteil "
+                             "ist es immer kleiner, und die Menüs laufen mit 30 Bildern pro Sekunde." ), true } );
         rows.push_back( { std::string( T( "Bildrate: " ) ) + ( m_set.m_fps > 0 ? std::to_string( m_set.m_fps ) : std::string( T( "unbegrenzt" ) ) ),
                           [this]( int d ) {
                               int at = 0;

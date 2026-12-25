@@ -147,7 +147,7 @@ void main()
     float k = dot( sunColor, Lum ) * sh * 0.52;
     dir += k * vec2( dot( -sunDir, X ), dot( -sunDir, Y ) );
     lum += k;
-    for ( int i = 0; i < lightCount; ++i )
+    for ( int i = 0; i < COUNTED( lightCount ); ++i )
     {
         vec3  L = lightPos[i].xyz - p;
         float d2 = dot( L, L ), R = lightPos[i].w;
@@ -159,7 +159,7 @@ void main()
         lum += k;
         dir += k * vec2( dot( L, X ), dot( L, Y ) ) / max( d, 1.5 );    // inside the smoke the light has no side
     }
-    for ( int i = 0; i < spotCount; ++i )
+    for ( int i = 0; i < COUNTED( spotCount ); ++i )
     {
         vec3  L = spotPos[i].xyz - p;
         float d = length( L );

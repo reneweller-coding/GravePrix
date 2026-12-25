@@ -224,7 +224,7 @@ int toolCareerSim( const Options &opt )
         minMoney = std::min( minMoney, c.m_money );
         const CarDef *cd = g_data.car( c.m_car );
         std::string kind = duel ? "SHOWDOWN" : o.m_job != JobE::NONE ? std::string( "job_" ) + jobKey( o.m_job ) + ( r.m_jobDone ? "(done)" : "(failed)" )
-                         : o.m_mode == ModeE::DERBY ? "derby" : o.m_mode == ModeE::LAST ? "last" : o.m_mode == ModeE::HEIST ? "heist" : o.m_tier == 0 ? "small" : o.m_tier == 1 ? "main" : "big";
+                         : o.m_mode == ModeE::DERBY ? "derby" : o.m_mode == ModeE::LAST ? "last" : o.m_mode == ModeE::HEIST ? "heist" : o.m_mode == ModeE::CORTEGE ? "cortege" : o.m_tier == 0 ? "small" : o.m_tier == 1 ? "main" : "big";
         // How far behind the winner (a race the player finished and did not win): the balance's finer measure.
         const Car &me = world.m_cars[(size_t)player];
         float      gap = 0;

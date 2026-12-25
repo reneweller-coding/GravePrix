@@ -197,6 +197,45 @@ std::vector<std::pair<std::string, double>> GpuClock::result()
     return r;
 }
 
+void GpuTimer::begin()
+{
+    m_begun = false;
+    if ( !glad_glQueryCounter || !glad_glGenQueries || !glad_glGetQueryObjectui64v ) return;
+    m_at = ( m_at + 1 ) % Ring;
+    if ( m_open[m_at] )
+    {
+        // The oldest one: normally long there; if not, this picture goes unmeasured.
+        GLint there = 0;
+        glGetQueryObjectiv( m_query[m_at][1], GL_QUERY_RESULT_AVAILABLE, &there );
+        if ( !there ) return;
+        GLuint64 a = 0, b = 0;
+        glGetQueryObjectui64v( m_query[m_at][0], GL_QUERY_RESULT, &a );
+        glGetQueryObjectui64v( m_query[m_at][1], GL_QUERY_RESULT, &b );
+        if ( b > a ) m_ms = (float)( (double)( b - a ) * 1e-6 );
+        m_open[m_at] = false;
+    }
+    if ( !m_query[m_at][0] ) glGenQueries( 2, m_query[m_at] );
+    rlDrawRenderBatchActive();
+    glQueryCounter( m_query[m_at][0], GL_TIMESTAMP );
+    m_begun = true;
+}
+
+void GpuTimer::end()
+{
+    if ( !m_begun ) return;
+    rlDrawRenderBatchActive();
+    glQueryCounter( m_query[m_at][1], GL_TIMESTAMP );
+    m_open[m_at] = true;
+    m_begun = false;
+}
+
+void GpuTimer::clear()
+{
+    for ( auto &q : m_query )
+        if ( q[0] ) glDeleteQueries( 2, q );
+    *this = GpuTimer();
+}
+
 void streamBuffer( unsigned &vbo, const void *data, size_t bytes )
 {
     if ( !vbo ) glGenBuffers( 1, &vbo );

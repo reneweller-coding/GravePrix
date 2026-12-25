@@ -55,7 +55,11 @@ Burial Fund Heist   a cash van drives ahead: shoot money sacks off it and collec
              it and the rest bursts out; a wrecked rival drops theirs.
              Both also turn up among the career's offers.
 Endless tournament   a new random track every round; finish in the top three to race on
-Daily challenge      the same random track and car for everyone today, a time trial against your ghost
+Procession   three against three: your side protects the hearse of Graves & Sons, the others stop it, at half time
+             the other way round. Whose hearse gets further wins. No clock. Also among the career's offers, and for
+             two players
+Race of the day      the date picks the track, the car, five rivals and a house rule, the same for everyone. Your best
+             eight of today, the best of every day before, and your last attempt as a ghost. Needs no internet
 
 Difficulties
 ------------
@@ -78,6 +82,9 @@ above the cars, frame rate (30, 40, 60 or unlimited; 40 saves battery on the Dec
 screen shake, the announcer's lines. With a pad the hints and the controls screen show its buttons. With a colour
 vision setting the rivals race in colours that stay apart for red-green and blue-yellow eyes. On the Steam Deck the
 game starts in the fine graphics setting (full resolution); 40 frames save battery, and so does a coarser setting.
+Resolution (Options > Picture): "adapts" (the default) draws the picture a little smaller while the graphics card does
+not keep up, and in full again right after. "Saves the battery" also keeps it smaller while the machine runs without
+its charger, with 30 frames a second in the menus. "Fixed" never changes it.
 Graphics "Ultra" draws a larger picture and lets every light throw shadows: for strong graphics cards.
 Impact (Options > Picture): shock waves, shimmering heat, a blink of stillness on hard hits and slow motion for your
 kills. "Picture only" leaves time alone, "off" takes all of it away.
@@ -129,6 +136,11 @@ Two in one car
 Quick race, "Players: 2 in one car", or for a career Options > Driving, "Career for two". The second person aims the
 roof gun with a stick or the mouse and also throws the traps, the harpoon and the wreaths; the driver keeps the wheel,
 the nitro and the horn.
+
+The workshop
+------------
+Between two races your car stands on Lazarus' lift as the last race left it: what it lost is gone until you have it
+repaired. Whoever you hired works there. In the garage it turns to the part you are looking at and already wears it.
 
 The paint shop (garage, and before a quick race)
 ------------------------------------------------

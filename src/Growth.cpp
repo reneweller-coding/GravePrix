@@ -90,7 +90,7 @@ void main()
     float own = hash( w * 3.1 ), run = dot( w, breeze.xy );
     float gust = 0.5 + 0.5 * sin( run * 0.42 - breeze.w * 2.1 + 3.0 * noise( w * 0.06 ) );
     vec2  bend = breeze.xy * breeze.z * ( 0.15 + 0.75 * gust * gust ) + 0.10 * ( 0.3 + breeze.z ) * vec2( sin( breeze.w * ( 2.3 + own ) + own * 40.0 ), cos( breeze.w * ( 1.9 + own ) + own * 31.0 ) );
-    for ( int i = 0; i < pushCount; ++i )
+    for ( int i = 0; i < COUNTED( pushCount ); ++i )
     {
         vec2  d = w - pushAt[i].xy;
         float l = length( d );

@@ -1,0 +1,19 @@
+# The race of the day: a fixed date, its rule, two runs (the second against the first one's ghost), the list of bests.
+day 20261224
+expect title
+down accept
+expect quick
+right right right right wait 5 shot daily_menu
+up accept wait 5
+expect race
+wait 30 shot daily_rule
+drive wait 200 shot daily_race
+race wait 5
+expect results
+wait 60 shot daily_results
+accept wait 5
+expect quick
+wait 5 shot daily_menu2
+accept wait 5
+expect race
+drive wait 260 shot daily_ghost

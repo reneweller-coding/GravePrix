@@ -6,11 +6,13 @@
  */
 #pragma once
 
+#include "Daily.h"
 #include "Audio.h"
 #include "Blend.h"
 #include "Builder.h"
 #include "Career.h"
 #include "Input.h"
+#include "Pace.h"
 #include "Render.h"
 #include "Save.h"
 #include "Sim.h"
@@ -32,6 +34,7 @@ enum class ScreenE : int
 };
 
 /** @return a mode's rule in a sentence (the text's key) */
+Color sideColor( int team );   ///< a side's colour in the display (ModeE::CORTEGE)
 const char *modeRule( ModeE m );
 
 /** @brief The game. */
@@ -78,8 +81,33 @@ private:
     std::vector<std::pair<int, std::string>> m_creditLines;   ///< 0 the title, 1 a heading, 2 a line, 3 small, 4 a gap
     void attract( float dt );
     void backdrop();
+    /** @brief What the workshop behind the career's screens shows (docs/DESIGN.md "The workshop"). */
+    struct Home
+    {
+        CarSetup m_car;             ///< the car on the lift
+        bool     m_turn = false;    ///< it turns
+        float    m_yaw = HomeYaw;   ///< else its nose points there
+        bool     m_busy = true;     ///< somebody works at it
+    };
+    static constexpr float HomeYaw = -2.29f;   ///< the nose to the picture's lower left
+    Home        m_home;
+    World       m_homeWorld;        ///< that car
+    std::string m_homeKey;          ///< what it was made of
+    bool        m_atHome = false;   ///< the last picture behind the menus was the workshop
+    bool        home() const;       ///< whether the workshop belongs behind this screen (else the race)
+    void        workshop( float dt );
+    /** @brief The workshop full and bright, only the menu's side darker (backdrop() has it dim behind everything). */
+    void homeBackdrop();
     int  quality() const;
     void applySettings();
+    PictureSize m_size;             ///< how large the race's picture is drawn now
+    bool  m_battery = false;        ///< the machine ran from its battery when last asked
+    float m_batteryAt = -100.0f;    ///< when that was
+    int   m_fpsNow = -1;            ///< the frame limit as last set
+    /** @return whether to go easy on the battery (the option, and running from it) */
+    bool  saving() const { return m_set.m_resolution == 2 && m_battery; }
+    void  sizeViews( bool fresh );  ///< the renderers' size: quality, two players, m_size; fresh: starting over at its floor
+    void  frameLimit();             ///< the option's; 30 in the menus while saving; none in the benchmark
     void saveSettings();
     int  m_optTab = 0;            ///< the options' tab: 0 picture, 1 sound, 2 display, 3 driving
     /** @return whether the miniature look is on now (on, or automatic while the frame rate holds) */
@@ -148,6 +176,7 @@ private:
     int  m_jobCar = -1;                       ///< the debtor or the hearse
     float m_heat = 0.0f;       ///< what the race does to the music's drums (musicHeat), 0..1
     float m_heatHold = 0.0f;   ///< seconds a kill keeps them up
+    int   m_gearHeard[8] = {};   ///< the gear each car's engine sounds in (raceSound)
     void  musicHeat( float dt );
     bool  m_hot = false;
     float m_closeTime = 0.0f, m_lastQuip = -10.0f;
@@ -166,7 +195,9 @@ private:
     void tableScreen();
     void graveyard();
     void saveCareer();
-    void carCard( Rectangle r );
+    void processionHud( int player, Rectangle r, bool small );   ///< ModeE::CORTEGE: the task, the hearse's way and armour
+    void processionPanel();                                      ///< .. and who does what, on the grid and in the break
+    void carCard();   ///< the player's car in words and numbers, under the lift
 
     // AppAwards.cpp: the epitaphs, the crypt, the test drive.
     void award( const std::string &key );
@@ -341,6 +372,8 @@ private:
     std::vector<std::string> m_testWords;
     size_t                   m_testAt = 0;
     int                      m_testWait = 0;
+    /** @return whether an app test only waits: then the scene is drawn every tenth frame (each step still runs) */
+    bool testIdle() const { return m_test && ( m_testRace ? m_testFrames % 10 != 0 : m_testWait > 2 && m_testWait % 10 != 0 ); }
     int                      m_testFrames = 0;
     int                      m_testFails = 0;
     bool                     m_testRace = false;
@@ -352,7 +385,7 @@ private:
     Records  m_rec;
     Input    m_in;
     Audio    m_audio;
-    Renderer m_view, m_show;
+    Renderer m_view;
     Renderer m_podium;   ///< the results screen's podium
     bool     m_deck = false;
     bool     m_quit = false;
@@ -428,7 +461,19 @@ private:
     float       m_rumbleLow = 0.0f, m_rumbleHigh = 0.0f;
     std::vector<Vector3> m_ghostRec, m_ghost;   ///< x, z, heading per step: this lap, the best lap
     size_t               m_ghostAt = 0;
+    std::vector<float>   m_ghostWayRec, m_ghostWay;   ///< the race of the day: how far it had come, per step
+    uint32_t             m_daily = 0;            ///< the race of the day under way (YYYYMMDD, 0 none) ...
+    uint32_t             m_dailyNext = 0;        ///< ... or about to start
+    DailyRace            m_dayRace;              ///< .. and what that date stands for
+    int                  m_dayRank = -1;         ///< the last one's place among the day's best (-1 not kept)
+    uint32_t             m_testDay = 0;          ///< an app test's date
+    const DailyRace     &dayRace( uint32_t day );
+    /** @return seconds ahead of the ghost (below zero: behind it); the race of the day */
+    float                ghostGap() const;
+    void                 dailyPanel();                              ///< the rule, before the lights
+    void                 dailyList( Rectangle r, uint32_t day, int mark );   ///< the day's best and the days before
     float                m_ghostTime = 0.0f;
+    std::string ghostPath() const;
     void                 loadGhost();
     void                 saveGhost();
 
@@ -444,13 +489,13 @@ private:
     bool m_qReverse = false;
     bool m_qDay = false;      ///< quick race: the day passes
     bool m_dayRuns = false;   ///< it passes in this race (Renderer::passDay)
-    int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 daily challenge, 5 the last one goes, 6 the heist
+    int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 the race of the day, 5 the last one goes, 6 the heist, 7 the procession
     uint32_t m_qSeed = 1;           ///< the random track's number
     int      m_tour = 0;            ///< the endless tournament's round (0: none running)
     uint32_t m_tourSeed = 1;
     void     startTourRound();
     std::vector<CarSetup> quickField( const VenueDef *vd, const std::string &car, int opponents, int level );
-    static uint32_t dailySeed();
+    uint32_t dailySeed() const;
     std::string m_newName;
     int         m_newDiff = 2, m_newColor = 0;
     bool        m_naming = false;

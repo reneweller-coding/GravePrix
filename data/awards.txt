@@ -80,7 +80,7 @@ award tour_10
 
 award daily
   title "Täglich grüßt der Totengräber" title_en "Same Grave, Every Day"
-  desc "Fahre eine Tagesherausforderung." desc_en "Drive a daily challenge."
+  desc "Fahre ein Rennen des Tages." desc_en "Drive a race of the day."
 
 award all_venues
   title "Weltreise in Schwarz" title_en "World Tour in Black"

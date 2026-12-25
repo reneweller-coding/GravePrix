@@ -581,3 +581,45 @@ model pickup_wreath scale=1.4
   part blossom r=0.10563525979384293 n=9 emit=0.22 x=0.4429 y=0.2672 z=-0.2733 color=#e83040 col2=#501010
   part band pts="0.05,0.29,0.44;0.13,0.26,0.62;0.17,0.12,0.78;0.24,0.05,0.95" w=0.17 side="1,0,-0.2" emit=0.45 color=#e8d8a0
   part band pts="-0.05,0.29,0.44;-0.13,0.26,0.62;-0.17,0.12,0.78;-0.24,0.05,0.95" w=0.17 side="1,0,0.2" emit=0.45 color=#e8d8a0
+
+# what shows when a car lies on its roof: the floor (y = 0) and what hangs under it, for a car 1.8 x 4.4 m
+model _belly
+  part loft pts="-0.62,-2;0.62,-2;0.8,-1.7;0.8,1.75;0.66,2;-0.66,2;-0.8,1.75;-0.8,-1.7" prof="-0.03,-0.05;0,0;0.02,0.02" corner=0.08 color=#23211f roll=180   # the floor pan
+  part box w=0.13 h=0.05 d=2.5 color=#302d29 x=-0.62 y=-0.045 z=0.1
+  part box w=0.13 h=0.05 d=2.5 color=#302d29 x=0.62 y=-0.045 z=0.1
+  part box w=1.15 h=0.03 d=0.09 round=0 color=#2d2a27 y=-0.03 z=-0.65
+  part box w=1.15 h=0.03 d=0.09 round=0 color=#2d2a27 y=-0.03 z=-0.1
+  part box w=1.15 h=0.03 d=0.09 round=0 color=#2d2a27 y=-0.03 z=0.45
+  part box w=1.15 h=0.03 d=0.09 round=0 color=#2d2a27 y=-0.03 z=1
+  part loft pts="-0.23,-0.41;0.23,-0.41;0.23,0.41;-0.23,0.41" prof="0,0;0,0.1;0.05,0.15" corner=0.07 color=#3b3a38 mat=metal z=-1.35 roll=180
+  part box w=0.36 h=0.02 d=0.025 round=0 color=#4a4946 y=-0.16 z=-1.62
+  part box w=0.36 h=0.02 d=0.025 round=0 color=#4a4946 y=-0.16 z=-1.52
+  part box w=0.36 h=0.02 d=0.025 round=0 color=#4a4946 y=-0.16 z=-1.42
+  part box w=0.36 h=0.02 d=0.025 round=0 color=#4a4946 y=-0.16 z=-1.32
+  part box w=0.36 h=0.02 d=0.025 round=0 color=#4a4946 y=-0.16 z=-1.22
+  part box w=0.36 h=0.02 d=0.025 round=0 color=#4a4946 y=-0.16 z=-1.12
+  part disc r=0.022 h=0.02 seg=6 color=#8a8c90 mat=metal x=0.12 y=-0.17 z=-1.05
+  part lathe pts="0,0;0.2,0;0.18,0.12;0.12,0.34;0.1,0.5;0.055,0.52;0,0.52" seg=14 color=#55565a mat=metal y=-0.05 z=-0.95 pitch=90
+  part tube pts="0,-0.07,-0.45;0,-0.07,1.2" r=0.042 n=1 seg=8 color=#77787c mat=metal
+  part lathe pts="0,-0.19;0.06,-0.19;0.15,-0.09;0.18,0;0.15,0.09;0.05,0.16;0,0.16" seg=14 color=#48474a mat=metal y=-0.07 z=1.36 pitch=90
+  part tube pts="-0.78,-0.07,1.36;0.78,-0.07,1.36" r=0.05 n=1 seg=8 color=#3d3b3a mat=metal
+  part tube pts="-0.55,-0.1,0.86;-0.55,-0.14,1.36;-0.55,-0.1,1.86" r=0.013 n=3 seg=4 color=#5b5a57
+  part tube pts="-0.55,-0.118,0.98;-0.55,-0.158,1.36;-0.55,-0.118,1.74" r=0.013 n=3 seg=4 color=#5b5a57
+  part tube pts="-0.55,-0.136,1.1;-0.55,-0.176,1.36;-0.55,-0.136,1.62" r=0.013 n=3 seg=4 color=#5b5a57
+  part tube pts="-0.24,-0.05,-1.62;-0.72,-0.07,-1.36;-0.24,-0.05,-1.08" r=0.03 n=1 seg=6 color=#4b4a4c mat=metal
+  part lathe pts="0,-0.07;0.1,-0.07;0.11,0.05;0,0.05" seg=12 color=#6f6f73 mat=metal x=-0.72 y=-0.07 z=-1.36 roll=90
+  part tube pts="-0.34,-0.04,0.92;-0.68,-0.06,1.3" r=0.022 n=1 seg=6 color=#8c5a2a
+  part tube pts="0.55,-0.1,0.86;0.55,-0.14,1.36;0.55,-0.1,1.86" r=0.013 n=3 seg=4 color=#5b5a57
+  part tube pts="0.55,-0.118,0.98;0.55,-0.158,1.36;0.55,-0.118,1.74" r=0.013 n=3 seg=4 color=#5b5a57
+  part tube pts="0.55,-0.136,1.1;0.55,-0.176,1.36;0.55,-0.136,1.62" r=0.013 n=3 seg=4 color=#5b5a57
+  part tube pts="0.24,-0.05,-1.62;0.72,-0.07,-1.36;0.24,-0.05,-1.08" r=0.03 n=1 seg=6 color=#4b4a4c mat=metal
+  part lathe pts="0,-0.07;0.1,-0.07;0.11,0.05;0,0.05" seg=12 color=#6f6f73 mat=metal x=0.72 y=-0.07 z=-1.36 roll=90
+  part tube pts="0.34,-0.04,0.92;0.68,-0.06,1.3" r=0.022 n=1 seg=6 color=#8c5a2a
+  part tube pts="-0.66,-0.06,-1.52;0.66,-0.06,-1.52" r=0.017 n=1 seg=6 color=#7e7f82 mat=metal   # the steering's rod
+  part tube pts="0.2,-0.05,-1.2;0.34,-0.09,-0.9;0.36,-0.1,-0.2;0.36,-0.1,0.3" r=0.036 n=3 seg=8 color=#6b4430
+  part lathe pts="0,0;0.06,0;0.1,0.03;0.105,0.4;0.06,0.44;0,0.44" seg=12 sx=1.35 color=#84583c x=0.36 y=-0.12 z=0.28 pitch=90
+  part tube pts="0.36,-0.1,0.7;0.4,-0.13,1.1;0.36,-0.2,1.36;0.42,-0.1,1.7;0.44,-0.08,2.14" r=0.034 n=3 seg=8 color=#6b4430
+  part loft pts="-0.39,-0.17;0.39,-0.17;0.39,0.17;-0.39,0.17" prof="0.02,0;0,0.03;0,0.13;0.04,0.17" corner=0.07 color=#34383a x=-0.2 z=1.76 roll=180   # the tank
+  part box w=0.8 h=0.012 d=0.035 round=0 color=#7a7b7e x=-0.2 y=-0.18 z=1.68
+  part box w=0.8 h=0.012 d=0.035 round=0 color=#7a7b7e x=-0.2 y=-0.18 z=1.84
+  part loft pts="0.42,0;0.3217,0.3857;0.07293,0.5909;-0.21,0.5196;-0.3947,0.2052;-0.3947,-0.2052;-0.21,-0.5196;0.07293,-0.5909;0.3217,-0.3857" prof="0,0;0.02,0.006" corner=0.1 color=#17150f mat=paint x=0.05 y=-0.021 z=-1.3 roll=180   # it has always leaked

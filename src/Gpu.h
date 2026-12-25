@@ -59,6 +59,28 @@ private:
 /** @return the one clock */
 GpuClock &gpuClock();
 
+/** @brief How long the graphics card took for a whole picture, known a few pictures later; asking never waits. */
+class GpuTimer
+{
+public:
+    /** @brief The picture begins. */
+    void begin();
+    /** @brief The picture ends. */
+    void end();
+    /** @return milliseconds of the last picture known, below 0 while there is none (or the card has no clock) */
+    float ms() const { return m_ms; }
+    /** @brief Frees the queries. */
+    void clear();
+
+private:
+    static constexpr size_t Ring = 5;
+    unsigned m_query[Ring][2] = {};
+    bool     m_open[Ring] = {};
+    size_t   m_at = 0;
+    bool     m_begun = false;
+    float    m_ms = -1.0f;
+};
+
 /**
  * @brief What the pass being drawn can see: the sides of its picture. Whatever lies outside is left out before it
  *        costs the card a vertex. Without sides (off) everything counts as seen.

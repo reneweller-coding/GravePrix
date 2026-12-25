@@ -36,16 +36,13 @@ const char *TierNames[3] = { "Hinterhofrennen", "Hauptrennen", "Großer Preis" }
 
 void App::saveCareer() { m_career.save( careerFile( m_slot ) ); }
 
-void App::carCard( Rectangle r )
+void App::carCard()
 {
     float         k = ui::k();
     const CarDef *c = g_data.car( m_career.m_car );
+    Rectangle     r = { GetScreenWidth() - 760 * k, 748 * k, 700 * k, 224 * k };
     ui::panel( r );
-    m_show.showroom( c ? c->m_model : "?", m_career.m_paint, m_time * 0.5f, 7.5f );
-    const Texture2D &t = m_show.texture();
-    float            pw = r.width - 20 * k, ph = pw * 0.75f;
-    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { r.x + 10 * k, r.y + 10 * k, pw, ph }, { 0, 0 }, 0, WHITE );
-    float y = r.y + ph + 16 * k;
+    float y = r.y + 14 * k;
     ui::text( c ? c->m_title.get() : m_career.m_car, r.x + 24 * k, y, 40, ui::Ink );
     y += 52 * k;
     CarStats st = carStats( m_career.playerSetup() );
@@ -97,7 +94,7 @@ void App::hub()
         go( ScreenE::CHAPTER );
         return;
     }
-    backdrop();
+    homeBackdrop();
     float            k = ui::k();
     const LeagueDef *l = g_data.league( m_career.m_league );
     header( T( "Fahrerlager" ), ( l ? l->m_title.get() : T( "Finale" ) ) + "  ·  " + tf( "Platz %d", m_career.rank() ) + "  ·  " +
@@ -139,7 +136,7 @@ void App::hub()
         keys.push_back( r[1] );
     }
     int pick = menu( items, m_sel[(int)ScreenE::HUB], { 96 * k, 210 * k, 760 * k, 780 * k }, 41 );
-    carCard( { GetScreenWidth() - 760 * k, 200 * k, 700 * k, 760 * k } );
+    carCard();
     hints( m_in.padUsed() ? T( "A wählen   ·   B Hauptmenü" ) : T( "Eingabe wählen   ·   Esc Hauptmenü" ) );
     if ( m_in.back() )
     {
@@ -318,14 +315,14 @@ void App::offers()
         if ( i == sel ) ui::highlight( { r.x, r.y, r.width, 70 * k }, m_time );
         float y = r.y + 16 * k;
         ui::text( o.m_job != JobE::NONE ? T( "Auftrag von Graves" ) : o.m_mode == ModeE::DERBY ? T( "Derby" ) : o.m_mode == ModeE::LAST ? T( "Der Letzte geht" )
-                  : o.m_mode == ModeE::HEIST ? T( "Sterbekasse" ) : T( TierNames[o.m_tier] ), r.x + 24 * k, y, 40,
+                  : o.m_mode == ModeE::HEIST ? T( "Sterbekasse" ) : o.m_mode == ModeE::CORTEGE ? T( "Trauerzug" ) : T( TierNames[o.m_tier] ), r.x + 24 * k, y, 40,
                   i == sel ? ui::Ink : ui::Gold );
         y += 70 * k;
         ui::text( td ? td->m_title.get() : o.m_track, r.x + 24 * k, y, 34, ui::Ink );
         y += 44 * k;
         ui::text( ( vd ? vd->m_title.get() : "" ) + ( o.m_reverse ? T( "  ·  rückwärts" ) : "" ), r.x + 24 * k, y, 24, ui::Dim );
         y += 40 * k;
-        if ( o.m_mode != ModeE::DERBY ) ui::text( tf( "%d Runden", o.m_laps ), r.x + 24 * k, y, 28, ui::Ink );
+        if ( o.m_mode != ModeE::DERBY ) ui::text( o.m_mode == ModeE::CORTEGE ? tf( T( "zwei Halbzeiten zu %d Runden" ), o.m_laps ) : tf( "%d Runden", o.m_laps ), r.x + 24 * k, y, 28, ui::Ink );
         if ( vd && m_career.dayPasses( o ) )
             ui::text( vd->dawns() ? T( "in den Morgen hinein" ) : T( "in die Nacht hinein" ), r.x + r.width - 24 * k, y + 3 * k, 24, ui::Accent, ui::AlignE::RIGHT );
         y += 44 * k;
@@ -334,7 +331,7 @@ void App::offers()
         y += 38 * k;
         ui::text( T( "Startgeld: " ) + formatMoney( m_career.fee( o ) ), r.x + 24 * k, y, 28, m_career.fee( o ) > m_career.m_money ? ui::Warn : ui::Ink );
         y += 54 * k;
-        if ( o.m_mode == ModeE::LAST || o.m_mode == ModeE::HEIST )
+        if ( o.m_mode == ModeE::LAST || o.m_mode == ModeE::HEIST || o.m_mode == ModeE::CORTEGE )
         {
             for ( const std::string &l : ui::wrap( T( modeRule( o.m_mode ) ), r.width - 48 * k, 24 ) )
             {
@@ -398,7 +395,7 @@ void App::offers()
 
 void App::garage()
 {
-    backdrop();
+    homeBackdrop();
     float k = ui::k();
     static const char *tabs[] = { "Reparatur", "Tuning", "Autohaus", "Bordwaffen", "Lack" };
     counter( T( "Werkstatt" ), "mechanic" );
@@ -416,7 +413,9 @@ void App::garage()
     std::vector<std::string> items;
     std::vector<bool>        on;
     std::vector<std::string> keys;
-    std::string              showModel;
+    std::string              showCar;          // one of the car lot's instead of the player's
+    CarSetup                 next;             // the car with the upgrade the cursor is on
+    bool                     isNext = false;
     const CarDef            *cur = g_data.car( m_career.m_car );
     if ( m_tab == 0 )
     {
@@ -457,8 +456,8 @@ void App::garage()
         }
         sel = std::clamp( sel, 0, (int)items.size() - 1 );
         if ( sel == 0 && items.size() > 1 ) sel = 1;
-        if ( sel < (int)keys.size() && keys[sel] == "_used" ) showModel = g_data.m_cars.at( m_career.m_used ).m_model;
-        else if ( sel < (int)keys.size() && !keys[sel].empty() ) showModel = g_data.m_cars.at( keys[sel] ).m_model;
+        if ( sel < (int)keys.size() && keys[sel] == "_used" ) showCar = m_career.m_used;
+        else if ( sel < (int)keys.size() && !keys[sel].empty() ) showCar = keys[sel];
     }
     else if ( m_tab == 3 )
     {
@@ -502,21 +501,23 @@ void App::garage()
         // What the next level gives and takes, in the car's own numbers.
         if ( m_career.upgradeCost( (UpE)u ) >= 0 )
         {
-            CarSetup s = m_career.playerSetup(), n = s;
+            CarSetup s = m_career.playerSetup(), &n = next;
+            n = s;
+            isNext = true;
             ( u == 0 ? n.m_engine : u == 1 ? n.m_tires : u == 2 ? n.m_armor : n.m_gunLv ) += 1;
             CarStats a = carStats( s ), b = carStats( n );
             if ( u == 0 )
-                desc += "\n" + tf( T( "Nächste Stufe: Kraft %.1f → %.1f   Spitze %d → %d km/h   Heck unter Vollgas %d → %d %% weniger Grip" ),
+                desc += "\n" + tf( T( "Nächste Stufe: Kraft %.1f » %.1f · Spitze %d » %d km/h · Heck unter Vollgas %d » %d %% weniger Grip" ),
                                    a.m_power, b.m_power, (int)( a.m_top * 3.6f ), (int)( b.m_top * 3.6f ), (int)( a.m_slip * 100 ),
                                    (int)( b.m_slip * 100 ) );
             else if ( u == 1 )
-                desc += "\n" + tf( T( "Nächste Stufe: Grip %.2f → %.2f   Bremsen %.2f → %.2f   Spitze %d → %d km/h" ), a.m_grip, b.m_grip,
+                desc += "\n" + tf( T( "Nächste Stufe: Grip %.2f » %.2f · Bremsen %.2f » %.2f · Spitze %d » %d km/h" ), a.m_grip, b.m_grip,
                                    a.m_brake, b.m_brake, (int)( a.m_top * 3.6f ), (int)( b.m_top * 3.6f ) );
             else if ( u == 2 )
-                desc += "\n" + tf( T( "Nächste Stufe: Panzerung %d → %d   Gewicht %d → %d kg   Kraft %.1f → %.1f" ), (int)a.m_hp, (int)b.m_hp,
+                desc += "\n" + tf( T( "Nächste Stufe: Panzerung %d » %d · Gewicht %d » %d kg · Kraft %.1f » %.1f" ), (int)a.m_hp, (int)b.m_hp,
                                    (int)a.m_mass, (int)b.m_mass, a.m_power, b.m_power );
             else
-                desc += "\n" + tf( T( "Nächste Stufe: Schaden %.1f → %.1f   Kadenz %.1f → %.1f   Munition %d → %d" ), a.m_damage, b.m_damage,
+                desc += "\n" + tf( T( "Nächste Stufe: Schaden %.1f » %.1f · Kadenz %.1f » %.1f · Munition %d » %d" ), a.m_damage, b.m_damage,
                                    a.m_rate, b.m_rate, (int)a.m_ammo, (int)b.m_ammo );
         }
     }
@@ -529,17 +530,23 @@ void App::garage()
             y += 32 * k;
         }
     }
-    if ( showModel.empty() )
-        carCard( { GetScreenWidth() - 760 * k, 200 * k, 700 * k, 760 * k } );
-    else
+    // What the lift shows: the car as it is, with the upgrade or the gun the cursor is on, or the one for sale.
+    m_home = Home();
+    m_home.m_car = isNext ? next : m_career.playerSetup();
+    if ( !showCar.empty() && showCar != m_career.m_car )
     {
-        Paint p = m_career.m_paint;
-        m_show.showroom( showModel, p, m_time * 0.5f, 7.5f );
-        const Texture2D &t = m_show.texture();
-        Rectangle        r = { GetScreenWidth() - 760 * k, 200 * k, 700 * k, 525 * k };
-        ui::panel( r );
-        DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, r, { 0, 0 }, 0, WHITE );
+        m_home.m_car = CarSetup();
+        m_home.m_car.m_car = showCar;
+        m_home.m_car.m_paint = m_career.m_paint;
+        if ( keys[sel] == "_used" ) m_home.m_car.m_hpShare = 0.67f;
     }
+    if ( m_tab == 3 && sel < (int)keys.size() ) m_home.m_car.m_gun = keys[sel];
+    m_home.m_turn = m_tab == 2 || m_tab == 4;
+    m_home.m_busy = m_tab == 0;
+    // The nose for the engine and the guns, the side for the tyres, the back for the armour.
+    if ( m_tab == 1 ) m_home.m_yaw = sel == 1 ? -1.75f : sel == 2 ? -0.95f : HomeYaw - 0.2f;
+    if ( m_tab == 3 ) m_home.m_yaw = HomeYaw - 0.2f;
+    if ( showCar.empty() ) carCard();
     if ( m_tab == 4 ) hints( m_in.padUsed() ? T( "LB/RB Bereich   ·   Links/Rechts ändern   ·   B zurück" ) : T( "Q/E Bereich   ·   Links/Rechts ändern   ·   Esc zurück" ) );
     else hints( m_in.padUsed() ? T( "LB/RB Bereich   ·   A kaufen   ·   B zurück" ) : T( "Q/E Bereich   ·   Eingabe kaufen   ·   Esc zurück" ) );
     if ( m_in.back() )
@@ -577,6 +584,7 @@ void App::garage()
     if ( ok )
     {
         sound( SfxE::UI_CASH );
+        m_view.shopSpark();
         saveCareer();
     }
     else if ( m_tab != 4 )
@@ -674,19 +682,19 @@ bool App::paintShop( Paint &p, int &sel, Rectangle area )
 void App::paintScreen()
 {
     // The paint shop for the quick race's own car.
-    backdrop();
+    homeBackdrop();
     float k = ui::k();
     header( T( "Lackierwerkstatt" ) );
     paintShop( m_set.m_paint, m_sel[(int)ScreenE::PAINT], { 96 * k, 230 * k, 940 * k, 640 * k } );
     std::vector<std::string> cars;
     for ( const std::string &c : g_data.m_carOrder )
         if ( g_data.m_cars.at( c ).m_class < 6 ) cars.push_back( c );
-    const CarDef *cd = cars.empty() ? nullptr : g_data.car( cars[(size_t)std::clamp( m_qCar, 0, (int)cars.size() - 1 )] );
-    m_show.showroom( cd ? cd->m_model : "?", m_set.m_paint, m_time * 0.5f, 6.5f );
-    const Texture2D &t = m_show.texture();
-    Rectangle        r = { GetScreenWidth() - 860 * k, 200 * k, 800 * k, 600 * k };
-    ui::panel( r );
-    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, r, { 0, 0 }, 0, WHITE );
+    m_home = Home();
+    m_home.m_turn = true;
+    m_home.m_busy = false;
+    m_home.m_car.m_car = cars.empty() ? "rustbucket" : cars[(size_t)std::clamp( m_qCar, 0, (int)cars.size() - 1 )];
+    m_home.m_car.m_paint = m_set.m_paint;
+    m_home.m_car.m_engine = m_home.m_car.m_tires = m_home.m_car.m_armor = 3;   // tuned as it is there (quickField)
     hints( m_in.padUsed() ? T( "Links/Rechts ändern   ·   B zurück" ) : T( "Links/Rechts ändern   ·   Esc zurück" ) );
     if ( !m_in.back() ) return;
     saveSettings();
@@ -698,7 +706,7 @@ void App::paintScreen()
 
 void App::market()
 {
-    backdrop();
+    homeBackdrop();
     float k = ui::k();
     counter( T( "Schwarzmarkt" ), "dealer" );
     moneyBox();
@@ -744,7 +752,7 @@ void App::market()
         ui::text( l, 96 * k, y, 26, ui::Ink );
         y += 32 * k;
     }
-    carCard( { GetScreenWidth() - 760 * k, 200 * k, 700 * k, 760 * k } );
+    carCard();
     hints( m_in.padUsed() ? T( "A kaufen   ·   Links/Rechts: Sabotageziel   ·   B zurück" ) : T( "Eingabe kaufen   ·   Links/Rechts: Sabotageziel   ·   Esc zurück" ) );
     if ( m_in.back() )
     {

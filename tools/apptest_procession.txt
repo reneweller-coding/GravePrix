@@ -1,0 +1,15 @@
+# The team race: three against three round a hearse, both halves, the break, the result.
+expect title
+down accept
+expect quick
+left wait 5 shot procession_menu
+up accept wait 5
+expect race
+wait 60 shot procession_grid
+drive wait 200 shot procession_first
+hearse wait 120 shot procession_break
+wait 170 shot procession_second
+wait 160 shot procession_attack
+race wait 5
+expect results
+wait 90 shot procession_results

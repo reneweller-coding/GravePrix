@@ -36,6 +36,8 @@ constexpr float  TwoPi = 2.0f * Pi;            ///< two pi
 constexpr double TwoPiD = 6.283185307179586;   ///< two pi, double
 constexpr int    EngineSlots = 8;              ///< engine voices at once
 constexpr int    SoundVoices = 6;              ///< overlapping plays of one effect
+constexpr int    ShotVoices = 40;              ///< effects sounding at once
+constexpr int    RoomCount = (int)RoomE::COUNT;
 constexpr int    Chunk = 256;                  ///< the mixer works in pieces of this many frames
 constexpr int    SfxCount = (int)SfxE::COUNT;
 constexpr int    LoopCount = (int)LoopE::COUNT;
@@ -162,12 +164,12 @@ inline float hermite( float xm, float x0, float x1, float x2, float t )
     return ( ( a * t - b ) * t + c ) * t + x0;
 }
 
-/** @return x unchanged below 0.75, then bent smoothly towards 1 (the mixer never clips) */
+/** @return x unchanged below 0.9, then bent smoothly towards 1.25 (raylib takes a third off again: it never clips) */
 inline float softCeil( float x )
 {
     float a = std::fabs( x );
-    if ( a <= 0.75f ) return x;
-    float y = 0.75f + 0.25f * std::tanh( ( a - 0.75f ) * 4.0f );
+    if ( a <= 0.9f ) return x;
+    float y = 0.9f + 0.35f * std::tanh( ( a - 0.9f ) / 0.35f );
     return x < 0 ? -y : y;
 }
 
@@ -3328,7 +3330,8 @@ const float KGlide = coef( 0.012f );                           ///< the inverter
 const float KKnock = std::exp( -1.0f / ( 0.0025f * Rate ) );   ///< a diesel knock dying away
 const float KTick = std::exp( -1.0f / ( 0.0012f * Rate ) );    ///< a valve tick dying away
 
-constexpr int PipeLen = 1024;   ///< exhaust delay lines (up to 3.9 m)
+constexpr int   PipeLen = 1024;      ///< exhaust delay lines (up to 3.9 m)
+constexpr float ShiftGap = 0.075f;   ///< the ignition stays off so long while the gear goes in (s)
 
 /** @brief One engine voice: made sample by sample, its revs and throttle following the game smoothly. */
 class EngineVoice
@@ -3376,6 +3379,8 @@ public:
         m_bovT = m_popT = 1e9f;
         m_lastLoad = m_load;
         m_knock = m_tick = 0;
+        m_shift = 0;
+        m_bendS = m_bend;
         m_gearPh = 0;
         m_dcX = m_dcY = 0;
         m_ctl = 0;
@@ -3384,14 +3389,55 @@ public:
         for ( double &p : m_ph ) p = m_rng.unit();
     }
 
+    /** @brief A gear change begins: up (the ignition cut, a bang as it takes hold again) or down (a blip). */
+    void shift( bool up )
+    {
+        m_shift = up ? 1 : -1;
+        m_shiftT = 0;
+    }
+
+    /** @brief How far it is tuned (0..1) and the pitch of its coming and going (1: none). */
+    void set( float tune, float bend )
+    {
+        m_tune = tune;
+        m_bend = bend;
+    }
+
     /** @return the next sample, the revs (0 idle .. 1 limiter) and throttle (0..1) heading for these */
     float tick( float rpmGoal, float loadGoal )
     {
         if ( !m_s ) return 0.0f;
         rpmGoal = clampf( rpmGoal, 0.0f, 1.0f );
         loadGoal = clampf( loadGoal, 0.0f, 1.0f );
+        m_bendS += ( m_bend - m_bendS ) * KGlide * 0.25f;
+        if ( m_shift )
+        {
+            float t = m_shiftT / Rate;
+            m_shiftT += 1.0f;
+            if ( m_shift > 0 )
+            {
+                if ( t < ShiftGap ) loadGoal = 0.0f;
+                else
+                {
+                    if ( loadGoal > 0.6f && m_s->crackle + m_tune > 0.3f )
+                    {
+                        // the fuel that gathered in the gap goes off in the exhaust
+                        m_popT = 0;
+                        m_popA = ( 0.7f + 0.8f * m_tune ) * m_rng.range( 0.8f, 1.2f );
+                        m_popF = m_rng.range( 70, 130 );
+                    }
+                    m_shift = 0;
+                }
+            }
+            else
+            {
+                rpmGoal = std::min( 1.0f, rpmGoal + 0.16f );
+                loadGoal = std::max( loadGoal, 0.55f );
+                if ( t > 0.13f ) m_shift = 0;
+            }
+        }
         m_rpm += ( rpmGoal - m_rpm ) * KRpm;
-        m_load += ( loadGoal - m_load ) * KLoad;
+        m_load += ( loadGoal - m_load ) * ( m_shift > 0 ? KLoad * 5.0f : KLoad );
         float y = m_kind == EngineE::TURBINE    ? turbine()
                   : m_kind == EngineE::ELECTRIC ? electric()
                                                 : piston( loadGoal );
@@ -3415,14 +3461,14 @@ private:
         m_cut += ( ( limit && m_limPh < 0.45f ? 1.0f : 0.0f ) - m_cut ) * KCut;
         float rpm = clampf( m_rpm - 0.035f * m_cut, 0.0f, 1.0f );
 
-        float revs = ( s.idle + rpm * ( s.redline - s.idle ) ) * m_detune;
+        float revs = ( s.idle + rpm * ( s.redline - s.idle ) ) * m_detune * m_bendS;
         float cycHz = revs / ( 60.0f * s.cycleRevs );
         m_phase += cycHz / Rate;
         if ( m_phase >= 1.0 ) m_phase -= 1.0;
 
         // the exhaust pulses: one per firing, its front a fixed time, its body a share of the cycle
         float rise = clampf( s.riseMs * 0.001f * cycHz / s.width, 0.04f, 0.45f );
-        float fuel = ( 0.3f + 0.7f * m_load ) * ( 1.0f - 0.94f * m_cut );
+        float fuel = ( 0.3f + 0.7f * m_load ) * ( 1.0f - 0.94f * m_cut ) * ( m_shift > 0 ? 0.3f : 1.0f );
         float var = s.var * ( 1.0f - 0.5f * rpm ), jit = s.jitter * ( 1.0f - 0.75f * rpm );
         float ex[2] = { 0, 0 }, env = 0;
         int   fired = -1;
@@ -3459,7 +3505,7 @@ private:
         {
             // overrun: lifting off at high revs, unburnt fuel bangs in the hot exhaust (and at the limiter)
             float over = rpm > 0.3f && m_load < 0.2f ? ( rpm - 0.3f ) * ( 1.0f - 5.0f * m_load ) : 0.0f;
-            float chance = s.crackle * ( 0.09f * over + 0.12f * m_cut );
+            float chance = ( s.crackle + 0.6f * m_tune ) * ( 0.09f * over + 0.12f * m_cut );
             if ( m_popT > 0.06f * Rate && m_rng.unit() < chance )
             {
                 m_popT = 0;
@@ -3494,7 +3540,8 @@ private:
 
         if ( ( m_ctl++ & 15 ) == 0 )
         {
-            float open = clampf( 0.35f * rpm + 0.65f * m_load, 0.0f, 1.0f );
+            // (a freer exhaust lets more through, at idle as well)
+            float open = clampf( 0.35f * rpm + 0.65f * m_load + 0.22f * m_tune, 0.0f, 1.25f );
             m_muffler.set( s.lowCut * std::pow( s.highCut / s.lowCut, open ), 0.8f );
             m_intake.set( 300.0f + 1700.0f * rpm, 1.6f );
         }
@@ -3540,7 +3587,8 @@ private:
             m_tinB.run( exh );
             y += s.tin * 0.15f * ( m_tinA.bpn + 0.7f * m_tinB.bpn );
         }
-        if ( s.turbo > 0 ) y += s.turbo * turboSound( rpm, loadGoal );
+        float turbo = std::max( s.turbo, m_tune >= 0.5f ? 0.5f + 0.5f * m_tune : 0.0f );
+        if ( turbo > 0 ) y += turbo * turboSound( rpm, loadGoal );
         // a little more of it at idle than physics would give: the player must hear the car waiting
         return y * ( 1.0f + 0.6f * ( 1.0f - rpm ) * ( 1.0f - m_load ) );
     }
@@ -3576,7 +3624,7 @@ private:
     float turbine()
     {
         m_spool += ( m_rpm - m_spool ) * ( m_rpm > m_spool ? KSpoolT : KUnspoolT );
-        float        sp = m_spool, fc = ( 1900.0f + 5200.0f * sp ) * m_detune, ft = ( 70.0f + 310.0f * sp ) * m_detune;
+        float        sp = m_spool, fc = ( 1900.0f + 5200.0f * sp ) * m_detune * m_bendS, ft = ( 70.0f + 310.0f * sp ) * m_detune * m_bendS;
         const double inc[4] = { fc, fc * 1.006, fc * 0.5, ft };
         for ( int k = 0; k < 4; ++k )
         {
@@ -3609,7 +3657,7 @@ private:
     /** @brief An electric motor: whine, the inverter stepping up through a few notes, a soft hum at a standstill. */
     float electric()
     {
-        float m = m_rpm, fe = ( 12.0f + 520.0f * m ) * m_detune;
+        float m = m_rpm, fe = ( 12.0f + 520.0f * m ) * m_detune * m_bendS;
         float goal = m < 0.04f   ? 1047.0f
                      : m < 0.08f ? 1397.0f
                      : m < 0.12f ? 1760.0f
@@ -3656,6 +3704,8 @@ private:
     float m_popA = 0, m_popT = 1e9f, m_popF = 150;
     int   m_popBank = 0;
     float m_knock = 0, m_tick = 0;
+    int   m_shift = 0;                                             ///< a gear change under way: 1 up, -1 down
+    float m_shiftT = 0, m_tune = 0, m_bend = 1, m_bendS = 1;
     double   m_gearPh = 0;
     float    m_dcX = 0, m_dcY = 0;
     unsigned m_ctl = 0;
@@ -3724,13 +3774,59 @@ bool writeWav( const std::string &path, const std::vector<float> &data, int ch )
 struct EngineSlot
 {
     std::atomic<int>   kind{ 0 };
-    std::atomic<float> rpm{ 0 }, load{ 0 }, vol{ 0 }, pan{ 0 };
+    std::atomic<float> rpm{ 0 }, load{ 0 }, vol{ 0 }, pan{ 0 }, metres{ 0 }, bend{ 1 }, tune{ 0 };
+    std::atomic<int>   shift{ 0 };     ///< a gear change to begin (1 up, -1 down)
     int                stamp = -100;   ///< the frame of the last engine() call (game thread)
     EngineVoice        voice;
     bool               active = false;
     int                cur = -1;
-    float              gain = 0, panS = 0;
+    float              gain = 0, panS = 0, dull = 0;
 };
+
+/** @brief An effect on its way from the game to the audio thread. */
+struct Shot
+{
+    int   clip = 0;
+    float vol = 0, pan = 0, rate = 1;
+    float metres = 0;   ///< how far away it happens; below 0: in the menus, nothing of the place in it
+};
+
+/** @brief An effect sounding. */
+struct ShotVoice
+{
+    int      clip = -1;
+    double   pos = 0;
+    float    vol = 0, l = 0, r = 0, rate = 1, keep = 1, state = 0, send = 0;
+    int      wait = 0;   ///< samples until it arrives
+    unsigned born = 0;
+};
+
+/** @brief How a place answers: a few single echoes, then a wash. */
+struct Room
+{
+    float taps[4] = {};      ///< seconds until each echo (0: none), left and right in turn
+    float tapGain = 0;       ///< the first one's level; each further one is weaker
+    float tapHz = 3000;      ///< what the walls leave of the highs
+    float size = 1, decay = 0.5f, damp = 0.5f, wet = 0;
+};
+
+/** @return how a kind of place answers */
+Room roomSpec( RoomE r )
+{
+    switch ( r )
+    {
+    case RoomE::OPEN: return { { 0.31f, 0, 0, 0 }, 0.05f, 1500, 1, 0.1f, 0.8f, 0.0f };
+    case RoomE::WOOD: return { { 0.045f, 0.08f, 0.13f, 0 }, 0.10f, 1400, 0.8f, 0.10f, 0.85f, 0.16f };
+    case RoomE::YARD: return { { 0.052f, 0.087f, 0.139f, 0.21f }, 0.30f, 4200, 0.7f, 0.30f, 0.35f, 0.16f };
+    case RoomE::STREET: return { { 0.095f, 0.158f, 0.247f, 0.371f }, 0.40f, 3000, 1.1f, 0.45f, 0.5f, 0.20f };
+    case RoomE::HALL: return { { 0.034f, 0.061f, 0.103f, 0.167f }, 0.30f, 5200, 1.7f, 0.82f, 0.22f, 0.55f };
+    case RoomE::VALLEY: return { { 0.43f, 0.71f, 1.09f, 1.38f }, 0.32f, 1500, 1.8f, 0.6f, 0.75f, 0.10f };
+    default: return {};
+    }
+}
+
+constexpr int EchoLen = 1 << 16;   ///< the echoes' delay line (1.49 s)
+constexpr int ShotQueue = 64;      ///< effects waiting for the audio thread
 
 /** @brief A loop slot. */
 struct LoopSlot
@@ -3763,6 +3859,153 @@ struct Mixer
     float                   masterS = 0.8f;
     Rand                    rng;   ///< the audio thread's chances
     int                     frame = 0;
+    std::vector<float>      made[SfxCount];   ///< the effects' samples, there before the audio thread starts
+    Shot                    queue[ShotQueue];
+    std::atomic<unsigned>   queueIn{ 0 }, queueOut{ 0 };
+    ShotVoice               shots[ShotVoices];
+    unsigned                born = 0;
+    std::atomic<int>        room{ 0 };   ///< the place wanted (RoomE)
+    int                     roomStamp = -100, roomNow = 0;
+    float                   roomGain = 0, echoLp = 0;
+    Room                    specs[RoomCount];
+    std::vector<Reverb>     washes;
+    std::vector<float>      echo = std::vector<float>( EchoLen, 0.0f );
+    unsigned                echoI = 0;
+
+    Mixer()
+    {
+        for ( int r = 0; r < RoomCount; ++r )
+        {
+            specs[r] = roomSpec( (RoomE)r );
+            washes.emplace_back( specs[r].size, specs[r].decay, specs[r].damp );
+        }
+    }
+
+    /** @brief Sends an effect to the audio thread (the game's thread); if too many are waiting it is dropped. */
+    void send( const Shot &s )
+    {
+        unsigned in = queueIn.load( std::memory_order_relaxed );
+        if ( in - queueOut.load( std::memory_order_acquire ) >= ShotQueue ) return;
+        queue[in % ShotQueue] = s;
+        queueIn.store( in + 1, std::memory_order_release );
+    }
+
+    /** @return how much of each new sample passes the air over so many metres (1: all of it) */
+    static float air( float metres )
+    {
+        if ( metres < 10.0f ) return 1.0f;
+        float hz = std::max( 700.0f, 17000.0f * std::exp( -( metres - 10.0f ) / 38.0f ) );
+        return 1.0f - std::exp( -TwoPi * hz / Rate );
+    }
+
+    /** @brief Starts what the game has sent. */
+    void collect()
+    {
+        unsigned out = queueOut.load( std::memory_order_relaxed ), in = queueIn.load( std::memory_order_acquire );
+        for ( ; out != in; ++out )
+        {
+            const Shot &s = queue[out % ShotQueue];
+            if ( s.clip < 0 || s.clip >= SfxCount || made[s.clip].empty() ) continue;
+            // a free voice; no effect sounds more than so often at once: the oldest makes room
+            ShotVoice *v = nullptr, *mine = nullptr, *old = &shots[0];
+            int        same = 0;
+            for ( ShotVoice &q : shots )
+            {
+                if ( q.clip < 0 )
+                {
+                    if ( !v ) v = &q;
+                    continue;
+                }
+                if ( q.born < old->born || old->clip < 0 ) old = &q;
+                if ( q.clip != s.clip ) continue;
+                ++same;
+                if ( !mine || q.born < mine->born ) mine = &q;
+            }
+            if ( same >= SoundVoices ) v = mine;
+            if ( !v ) v = old;
+            *v = ShotVoice();
+            v->clip = s.clip;
+            v->vol = s.vol;
+            v->rate = s.rate;
+            panGains( s.pan, v->l, v->r );
+            float m = std::max( 0.0f, s.metres );
+            v->keep = air( m );
+            v->wait = (int)( std::max( 0.0f, m - 15.0f ) / 343.0f * Rate );
+            v->send = s.metres < 0 ? 0.0f : 0.75f + std::min( 1.0f, m / 70.0f );   // from afar more of the place, less of it itself
+            v->born = ++born;
+        }
+        queueOut.store( out, std::memory_order_release );
+    }
+
+    /** @brief The effects into the mix and what the place gets of them. */
+    void mixShots( float *out, float *bus, unsigned frames )
+    {
+        for ( ShotVoice &v : shots )
+        {
+            if ( v.clip < 0 ) continue;
+            const std::vector<float> &d = made[v.clip];
+            for ( unsigned i = 0; i < frames; ++i )
+            {
+                if ( v.wait > 0 )
+                {
+                    --v.wait;
+                    continue;
+                }
+                size_t k = (size_t)v.pos;
+                if ( k + 1 >= d.size() )
+                {
+                    v.clip = -1;
+                    break;
+                }
+                float t = (float)( v.pos - k ), x = ( d[k] + ( d[k + 1] - d[k] ) * t ) * v.vol;
+                v.state += ( x - v.state ) * v.keep;
+                out[2 * i] += v.state * v.l;
+                out[2 * i + 1] += v.state * v.r;
+                bus[i] += v.state * v.send;
+                v.pos += v.rate;
+            }
+        }
+    }
+
+    /** @brief The place's answer to what the bus carries. */
+    void answer( float *out, const float *bus, unsigned frames )
+    {
+        int         want = std::clamp( room.load( std::memory_order_relaxed ), 0, RoomCount - 1 );
+        const float k = coef( 0.12f );
+        const Room &s = specs[roomNow];
+        const float low = 1.0f - std::exp( -TwoPi * s.tapHz / Rate );
+        Reverb     &wash = washes[(size_t)roomNow];
+        for ( unsigned i = 0; i < frames; ++i )
+        {
+            roomGain += ( ( want == roomNow ? 1.0f : 0.0f ) - roomGain ) * k;
+            echoLp += ( bus[i] - echoLp ) * low;
+            echo[echoI & ( EchoLen - 1 )] = echoLp;
+            float l = 0, r = 0, g = s.tapGain;
+            for ( int t = 0; t < 4 && s.taps[t] > 0; ++t, g *= 0.68f )
+            {
+                float x = echo[( echoI - (unsigned)( s.taps[t] * Rate ) ) & ( EchoLen - 1 )] * g;
+                l += x * ( t & 1 ? 0.35f : 1.0f );
+                r += x * ( t & 1 ? 1.0f : 0.35f );
+            }
+            ++echoI;
+            if ( s.wet > 0 )
+            {
+                float wl, wr;
+                wash.run( bus[i], wl, wr );
+                l += wl * s.wet;
+                r += wr * s.wet;
+            }
+            out[2 * i] += l * roomGain;
+            out[2 * i + 1] += r * roomGain;
+        }
+        if ( want != roomNow && roomGain < 0.002f )
+        {
+            // another place: it starts silent
+            roomNow = want;
+            washes[(size_t)want] = Reverb( specs[want].size, specs[want].decay, specs[want].damp );
+            std::fill( echo.begin(), echo.end(), 0.0f );
+        }
+    }
 
     ~Mixer()
     {
@@ -3780,6 +4023,8 @@ struct Mixer
     {
         std::memset( out, 0, sizeof( float ) * 2 * frames );
         const float kGain = coef( 0.03f ), kPan = coef( 0.05f ), kPitch = coef( 0.03f );
+        float       bus[Chunk] = {};   // what the place gets to hear
+        collect();
 
         for ( int s = 0; s < EngineSlots; ++s )
         {
@@ -3797,11 +4042,17 @@ struct Mixer
                 e.panS = pan;
             }
             float goal = kind == e.cur ? vol : 0.0f;   // another kind: fade out, start afresh
+            float far = e.metres.load( std::memory_order_relaxed ), keep = air( far ), send = 0.45f + 0.5f * std::min( 1.0f, far / 60.0f );
+            e.voice.set( e.tune.load( std::memory_order_relaxed ), e.bend.load( std::memory_order_relaxed ) );
+            if ( int g = e.shift.exchange( 0, std::memory_order_relaxed ) ) e.voice.shift( g > 0 );
             for ( unsigned i = 0; i < frames; ++i )
             {
                 e.gain += ( goal - e.gain ) * kGain;
                 e.panS += ( pan - e.panS ) * kPan;
                 float v = e.voice.tick( rpm, load ) * e.gain, l, r;
+                e.dull += ( v - e.dull ) * keep;
+                v = e.dull;
+                bus[i] += v * send;
                 panGains( e.panS, l, r );
                 out[2 * i] += v * l;
                 out[2 * i + 1] += v * r;
@@ -3828,6 +4079,8 @@ struct Mixer
             }
             const size_t N = c->frames;
             const float *d = c->data.data();
+            // tyres, metal and flames sound in the place as well; rain and what is all around do not
+            const float  send = l == (int)LoopE::SKID || l == (int)LoopE::SCRAPE || l == (int)LoopE::FLAMER || l == (int)LoopE::CROWD ? 0.6f : 0.0f;
             for ( unsigned i = 0; i < frames; ++i )
             {
                 L.gain += ( vol - L.gain ) * kGain;
@@ -3840,11 +4093,15 @@ struct Mixer
                     float v = hermite( d[im], d[i0], d[i1], d[i2], t ) * L.gain;
                     out[2 * i] += v;
                     out[2 * i + 1] += v;
+                    bus[i] += v * send;
                 }
                 else
                     for ( int k = 0; k < 2; ++k )
-                        out[2 * i + k] +=
-                            hermite( d[2 * im + k], d[2 * i0 + k], d[2 * i1 + k], d[2 * i2 + k], t ) * L.gain;
+                    {
+                        float v = hermite( d[2 * im + k], d[2 * i0 + k], d[2 * i1 + k], d[2 * i2 + k], t ) * L.gain;
+                        out[2 * i + k] += v;
+                        bus[i] += v * send * 0.5f;
+                    }
                 L.pos += L.pit;
                 if ( L.pos >= N ) L.pos -= N;
             }
@@ -3891,6 +4148,9 @@ struct Mixer
             if ( vol <= 0.0f && L.gain < 0.0003f ) L.active = false;
         }
 
+        mixShots( out, bus, frames );
+        answer( out, bus, frames );
+
         // the effect volume, and a soft ceiling so that a pile-up never clips
         float goal = master.load( std::memory_order_relaxed );
         for ( unsigned i = 0; i < frames; ++i )
@@ -3908,10 +4168,7 @@ struct Mixer
 struct Audio::Impl : Mixer
 {
     std::string assets;
-    Sound       sounds[SfxCount][SoundVoices] = {};
-    int         next[SfxCount] = {};
     double      lastPlay[SfxCount] = {};
-    bool        soundsOk = false;
 
     AudioStream stream = {};
     bool        streamOn = false;
@@ -4017,14 +4274,13 @@ void Audio::init( bool on, const std::string &assets )
     for ( int k = 0; k < EngineCount; ++k ) specOf( (EngineE)k );
 
     // the effects and the short loops, made on a few threads (the ambiences when first wanted)
-    std::vector<std::vector<float>> made( SfxCount );
     std::vector<LoopClip *>         loops( FirstAmbience, nullptr );
     std::atomic<int>                job{ 0 };
     auto                            work = [&]
     {
         for ( int j; ( j = job++ ) < SfxCount + FirstAmbience; )
             if ( j < SfxCount )
-                made[j] = makeSfx( (SfxE)j );
+                m.made[j] = makeSfx( (SfxE)j );
             else
                 loops[j - SfxCount] = new LoopClip( makeLoop( (LoopE)( j - SfxCount ) ) );
     };
@@ -4034,21 +4290,6 @@ void Audio::init( bool on, const std::string &assets )
     work();
     for ( std::thread &t : workers ) t.join();
     for ( int l = 0; l < FirstAmbience; ++l ) m.clips[l].store( loops[l], std::memory_order_release );
-
-    // raylib takes float samples and converts them for the device
-    for ( int e = 0; e < SfxCount; ++e )
-    {
-        const std::vector<float> &s = made[e];
-        Wave                      w = {};
-        w.frameCount = (unsigned)s.size();
-        w.sampleRate = Rate;
-        w.sampleSize = 32;
-        w.channels = 1;
-        w.data = (void *)s.data();
-        m.sounds[e][0] = LoadSoundFromWave( w );
-        for ( int v = 1; v < SoundVoices; ++v ) m.sounds[e][v] = LoadSoundAlias( m.sounds[e][0] );
-    }
-    m.soundsOk = true;
 
     // the mixer: one float stereo stream fed from the audio thread
     m.stream = LoadAudioStream( Rate, 32, 2 );
@@ -4079,18 +4320,14 @@ void Audio::shutdown()
         m.hasVoice = false;
     }
     for ( int i = 0; i < 2; ++i ) m.letGo( i );
-    if ( m.soundsOk )
-        for ( int e = 0; e < SfxCount; ++e )
-        {
-            for ( int v = 1; v < SoundVoices; ++v ) UnloadSoundAlias( m.sounds[e][v] );
-            UnloadSound( m.sounds[e][0] );
-        }
     delete m_impl;
     m_impl = nullptr;
     m_on = false;
 }
 
-void Audio::play( SfxE s, float pan, float volume, float pitch )
+void Audio::play( SfxE s, float pan, float volume, float pitch ) { playAt( s, -1.0f, pan, volume, pitch ); }
+
+void Audio::playAt( SfxE s, float metres, float pan, float volume, float pitch )
 {
     if ( !m_on || !m_impl ) return;
     int e = (int)s;
@@ -4100,12 +4337,14 @@ void Audio::play( SfxE s, float pan, float volume, float pitch )
     // the same effect at most every 25 ms: a hail of hits only gets louder, not better
     if ( now - m.lastPlay[e] < 0.025 ) return;
     m.lastPlay[e] = now;
-    Sound &snd = m.sounds[e][m.next[e]];
-    m.next[e] = ( m.next[e] + 1 ) % SoundVoices;
-    SetSoundVolume( snd, clampf( volume * m_effectVolume, 0.0f, 1.0f ) );
-    SetSoundPan( snd, clampf( 0.5f - 0.5f * pan, 0.0f, 1.0f ) );   // raylib: 1 is the left
-    SetSoundPitch( snd, clampf( pitch, 0.1f, 4.0f ) );
-    PlaySound( snd );
+    m.send( { e, clampf( volume, 0.0f, 1.0f ), clampf( pan, -1.0f, 1.0f ), clampf( pitch, 0.1f, 4.0f ), metres } );
+}
+
+void Audio::room( RoomE r )
+{
+    if ( !m_on || !m_impl ) return;
+    m_impl->room.store( std::clamp( (int)r, 0, RoomCount - 1 ), std::memory_order_relaxed );
+    m_impl->roomStamp = m_impl->frame;
 }
 
 void Audio::loop( LoopE l, float volume, float pitch )
@@ -4120,7 +4359,13 @@ void Audio::loop( LoopE l, float volume, float pitch )
     L.wanted = true;
 }
 
-void Audio::engine( int slot, EngineE kind, float rpm, float load, float volume, float pan )
+void Audio::shift( int slot, bool up )
+{
+    if ( !m_on || !m_impl || slot < 0 || slot >= EngineSlots ) return;
+    m_impl->engines[slot].shift.store( up ? 1 : -1, std::memory_order_relaxed );
+}
+
+void Audio::engine( int slot, EngineE kind, float rpm, float load, float volume, float pan, float metres, float bend, float tune )
 {
     if ( !m_on || !m_impl || slot < 0 || slot >= EngineSlots ) return;
     EngineSlot &e = m_impl->engines[slot];
@@ -4129,6 +4374,9 @@ void Audio::engine( int slot, EngineE kind, float rpm, float load, float volume,
     e.load.store( clampf( load, 0.0f, 1.0f ), std::memory_order_relaxed );
     e.vol.store( clampf( volume, 0.0f, 1.0f ), std::memory_order_relaxed );
     e.pan.store( clampf( pan, -1.0f, 1.0f ), std::memory_order_relaxed );
+    e.metres.store( std::max( 0.0f, metres ), std::memory_order_relaxed );
+    e.bend.store( clampf( bend, 0.7f, 1.4f ), std::memory_order_relaxed );
+    e.tune.store( clampf( tune, 0.0f, 1.0f ), std::memory_order_relaxed );
     e.stamp = m_impl->frame;
 }
 
@@ -4226,6 +4474,7 @@ void Audio::update( float dt )
         if ( m.frame - e.stamp > 1 ) e.vol.store( 0.0f, std::memory_order_relaxed );
     for ( LoopSlot &L : m.loops )
         if ( m.frame - L.stamp > 1 ) L.vol.store( 0.0f, std::memory_order_relaxed );
+    if ( m.frame - m.roomStamp > 1 ) m.room.store( 0, std::memory_order_relaxed );
     ++m.frame;
 
     // an ambience is made (on its own thread) the first time it is wanted
@@ -4350,6 +4599,35 @@ void Audio::dump( const std::string &dir )
         made[3] += took( t0 );
         writeWav( dir + "/engine_" + EngineNames[k] + ".wav", s, 1 );
     }
+    // Every place: a car goes up through its gears and down again, a burst of shots, a blast near by and one 90 m away.
+    for ( int r = 1; r < RoomCount; ++r )
+    {
+        static const char *names[] = { "none", "open", "wood", "yard", "street", "hall", "valley" };
+        Mixer              m;
+        m.master = 1.0f;
+        for ( SfxE e : { SfxE::MG, SfxE::EXPLOSION_BIG, SfxE::METAL_CRUNCH } ) m.made[(int)e] = makeSfx( e );
+        m.room = r;
+        std::vector<float> out( 2 * 12 * Rate );
+        int                gear = 1;
+        for ( int f = 0; f < 12 * 60; ++f )
+        {
+            float t = f / 60.0f, share = t < 4.0f ? t / 4.4f : std::max( 0.0f, 0.91f - ( t - 4.0f ) / 3.0f ), in = share * 5.0f;
+            int   g = std::clamp( 1 + (int)in, 1, 5 );
+            EngineSlot &e = m.engines[0];
+            e.kind = (int)EngineE::V8;
+            e.rpm = g == 1 ? 0.15f + 0.8f * in : 0.45f + 0.5f * ( in - g + 1 );
+            e.load = t < 4.0f ? 1.0f : 0.0f;
+            e.vol = t < 7.0f ? 0.6f : 0.0f;
+            e.tune = 0.75f;
+            if ( g != gear ) e.shift = g > gear ? 1 : -1;
+            gear = g;
+            if ( f >= 420 && f < 480 && f % 6 == 0 ) m.send( { (int)SfxE::MG, 0.5f, 0.3f, 1, 8 } );
+            if ( f == 495 ) m.send( { (int)SfxE::EXPLOSION_BIG, 0.8f, -0.3f, 1, 10 } );
+            if ( f == 610 ) m.send( { (int)SfxE::EXPLOSION_BIG, 0.35f, 0.4f, 1, 90 } );
+            m.mix( out.data() + 2 * f * ( Rate / 60 ), Rate / 60 );
+        }
+        writeWav( dir + "/place_" + names[r] + ".wav", out, 2 );
+    }
     std::printf(
         "made in: effects %.2f s, short loops %.2f s (both at init), ambiences %.2f s (each when first wanted), "
         "engines %.2f s for %d x 6 s (%.1f%% of one core per voice)\n",
@@ -4368,6 +4646,18 @@ SfxE Audio::hornOf( const std::string &name )
     for ( int k = 0; k < 7; ++k )
         if ( name == HornNames[k] ) return (SfxE)( (int)SfxE::HORN_PLAIN + k );
     return SfxE::HORN_PLAIN;
+}
+
+RoomE Audio::roomOf( const std::string &venue )
+{
+    static const std::pair<const char *, RoomE> of[] = {
+        { "metro", RoomE::HALL }, { "downtown", RoomE::STREET }, { "docks", RoomE::YARD }, { "junkyard", RoomE::YARD }, { "refinery", RoomE::YARD },
+        { "pass", RoomE::VALLEY }, { "lake", RoomE::VALLEY }, { "swamp", RoomE::WOOD }, { "cemetery", RoomE::WOOD }, { "estate", RoomE::WOOD },
+        { "fairground", RoomE::WOOD }
+    };
+    for ( const auto &[key, r] : of )
+        if ( venue == key ) return r;
+    return RoomE::OPEN;
 }
 
 LoopE Audio::ambienceOf( const std::string &venue )

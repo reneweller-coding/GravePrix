@@ -7,6 +7,7 @@
  */
 #include "Gpu.h"
 #include "Career.h"
+#include "Pace.h"
 #include "People.h"
 #include "Render.h"
 #include "Tools.h"
@@ -56,6 +57,16 @@ bool gpuBusy( const Options &opt )
     return false;
 }
 
+/** @return --kit ENGINE,TYRES,ARMOUR[,RAM]: the upgrade levels to show */
+CarSetup kitOf( const Options &opt )
+{
+    CarSetup s;
+    int      ram = 0;
+    sscanf( opt.value( "--kit", "0,0,0,0" ).c_str(), "%d,%d,%d,%d", &s.m_engine, &s.m_tires, &s.m_armor, &ram );
+    s.m_ram = ram != 0;
+    return s;
+}
+
 std::vector<CarSetup> testField( const std::string &only )
 {
     std::vector<CarSetup>    field;
@@ -98,7 +109,8 @@ int toolDeckCheck( const Options &opt )
     static const float scale[] = { 0.67f, 0.85f, 1.0f, 1.5f };   // App.cpp's QualityScale
     int                frames = (int)opt.num( "--frames", 600 );
     hiddenWindow( opt, 1280, 800 );
-    SetTargetFPS( 0 );
+    SetTargetFPS( (int)opt.num( "--cap", 0 ) );   // (as the game does, for what it takes from the battery)
+    float share = opt.num( "--scale", 1.0f );
     printf( "track            quality  cpu ms (avg/p99)   frame ms (avg/p99)\n" );
     for ( const std::string &name : tracks )
     {
@@ -112,12 +124,31 @@ int toolDeckCheck( const Options &opt )
             Renderer r;
             r.init( (int)( 1280 * scale[q] ), (int)( 800 * scale[q] ), q );
             r.setTrack( t );
+            r.resize( (int)( 1280 * scale[q] * share ), (int)( 800 * scale[q] * share ) );
             r.m_miniature = opt.num( "--miniature", 1 ) != 0;
+            World home;
+            if ( opt.has( "--workshop" ) )
+            {
+                CarSetup own;
+                own.m_car = "rustbucket";
+                home.parade( own );
+            }
+            Renderer::Shop shop;
+            const char    *crew[] = { "crew_lazarus", "crew_gertie", "crew_walt", "crew_colin", "crew_ruth" };
+            for ( int k = 0; k < 5; ++k ) shop.m_who[k] = crew[k];
+            double gpu = 0;
+            // --adapt: the picture's size follows the load as in a race (Pace.h).
+            PictureSize size;
+            size.reset( 0 );
+            bool   adapt = opt.has( "--adapt" );
+            double shares = 0;
+            int    changes = 0, late = 0;
             World                 world;
             std::vector<CarSetup> field = testField( "" );
             world.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, 2, 11 );
             std::vector<CarInput> none( field.size() );
             std::vector<double>   cpu, frame;
+            std::vector<std::string> told;   // the events of each picture
             if ( opt.has( "--passes" ) ) gpuClock().enable( true );
             using Clock = std::chrono::steady_clock;
             for ( int f = 0; f < frames + 60; ++f )
@@ -128,15 +159,28 @@ int toolDeckCheck( const Options &opt )
                 r.update( world, Dt );
                 View v;
                 v.m_focus = world.m_cars[world.m_leader].m_pos;
-                r.render( world, v );
+                if ( home.m_cars.empty() ) r.render( world, v );
+                else r.workshop( home, shop, Dt );
+                gpu += f >= 60 ? r.gpuMs() : 0;
                 auto t1 = Clock::now();
                 BeginDrawing();
                 DrawTexturePro( r.texture(), { 0, 0, (float)r.m_w, -(float)r.m_h }, { 0, 0, 1280, 800 }, { 0, 0 }, 0, WHITE );
                 EndDrawing();
                 auto t2 = Clock::now();
+                float took = (float)std::chrono::duration<double>( t2 - t0 ).count(), beat = opt.num( "--cap", 60 );
+                if ( adapt && f >= 20 && size.frame( took, r.gpuMs(), beat ) )
+                {
+                    float s = scale[q] * share * PictureSize::share( size.level() );
+                    r.resize( (int)( 1280 * s ), (int)( 800 * s ) );
+                    ++changes;
+                }
+                if ( f >= 60 ) shares += PictureSize::share( size.level() ), late += took > 1.25f / beat;
                 if ( f < 60 ) continue;   // the first second: shaders and chunks being made
                 cpu.push_back( std::chrono::duration<double, std::milli>( t1 - t0 ).count() );
                 frame.push_back( std::chrono::duration<double, std::milli>( t2 - t0 ).count() );
+                std::string what;
+                for ( const Event &e : world.m_events ) what += " " + std::to_string( (int)e.m_type ) + "/" + std::to_string( e.m_kind );
+                told.push_back( what );
             }
             auto stat = []( std::vector<double> v ) {
                 std::sort( v.begin(), v.end() );
@@ -145,7 +189,15 @@ int toolDeckCheck( const Options &opt )
                 return std::pair<double, double>( sum / std::max<size_t>( 1, v.size() ), v.empty() ? 0.0 : v[v.size() * 99 / 100] );
             };
             auto c = stat( cpu ), fr = stat( frame );
-            printf( "%-16s %7d  %6.2f / %6.2f    %6.2f / %6.2f\n", name.c_str(), q, c.first, c.second, fr.first, fr.second );
+            printf( "%-16s %7d  %6.2f / %6.2f    %6.2f / %6.2f   card %6.2f\n", name.c_str(), q, c.first, c.second, fr.first, fr.second, gpu / frames );
+            // The five longest ones: number, whole time and the processor's share (a hitch is something made late).
+            std::vector<size_t> order( frame.size() );
+            for ( size_t k = 0; k < order.size(); ++k ) order[k] = k;
+            std::sort( order.begin(), order.end(), [&]( size_t a, size_t b ) { return frame[a] > frame[b]; } );
+            printf( "    longest:" );
+            for ( size_t k = 0; k < std::min<size_t>( 5, order.size() ); ++k ) printf( "  #%d %.1f (%.1f)%s", (int)order[k], frame[order[k]], cpu[order[k]], order[k] > 0 ? ( " [" + told[order[k] - 1] + " |" + told[order[k]] + " ]" ).c_str() : "" );
+            printf( "\n" );
+            if ( adapt ) printf( "    size %.2f on average, %d changes, %.1f %% late, now %.1f\n", shares / frames, changes, 100.0 * late / frames, PictureSize::share( size.level() ) );
             if ( opt.has( "--passes" ) )
             {
                 printf( "    gpu ms:" );
@@ -196,6 +248,12 @@ int toolShot( const Options &opt )
     World                 world;
     std::vector<CarSetup> field = testField( opt.value( "--car" ) );
     for ( CarSetup &s : field ) s.m_hpShare = opt.num( "--hurt", 1.0f );   // every car this damaged from the start
+    if ( opt.has( "--kit" ) )
+        for ( CarSetup &s : field )
+        {
+            CarSetup own = kitOf( opt );
+            s.m_engine = own.m_engine, s.m_tires = own.m_tires, s.m_armor = own.m_armor, s.m_ram = own.m_ram;
+        }
     if ( opt.has( "--gunner" ) )
         for ( CarSetup &s : field ) s.m_gunner = 2;   // somebody at a gun on every roof
     if ( std::string boss = opt.value( "--boss" ); !boss.empty() )
@@ -210,7 +268,13 @@ int toolShot( const Options &opt )
     }
     std::string mode = opt.value( "--mode" ), weapon = opt.value( "--weapon" );
     if ( mode == "heist" ) field.insert( field.begin(), moneyTruck() );
-    world.init( t, field, t.m_arena ? ModeE::DERBY : mode == "heist" ? ModeE::HEIST : mode == "last" ? ModeE::LAST : ModeE::RACE, 2, 11 );
+    if ( mode == "cortege" )
+    {
+        field.resize( 6 );
+        int me = 0;
+        field = processionField( field, me );
+    }
+    world.init( t, field, t.m_arena ? ModeE::DERBY : mode == "heist" ? ModeE::HEIST : mode == "cortege" ? ModeE::CORTEGE : mode == "last" ? ModeE::LAST : ModeE::RACE, 2, 11 );
     float seconds = opt.num( "--time", 6.0f );
     // --boss CAR [--stage N] [--fall SECONDS]: a champion's monster among them in its N-th stage, which it reaches that
     // long before the picture.
@@ -256,7 +320,7 @@ int toolShot( const Options &opt )
                                 add( c.m_pos, mul( headingDir( n * 0.785f + i ), 2.0f ) ) );
             }
         // --mode heist: the money truck hit hard, its sacks fly.
-        if ( world.m_truck >= 0 && k == (int)( ( seconds - 0.9f ) * 60 ) )
+        if ( world.m_mode == ModeE::HEIST && world.m_truck >= 0 && k == (int)( ( seconds - 0.9f ) * 60 ) )
             for ( int n = 0; n < 5; ++n ) world.hurt( world.m_truck, world.m_cars[(size_t)world.m_truck].m_maxHp * 0.08f, world.m_cars[(size_t)world.m_truck].m_pos );
         // --weapon harpoon|wreath|coffin: the leader and a car set behind it, the gear at work between them.
         if ( !weapon.empty() && k == (int)( ( seconds - ( weapon == "coffin" ? 0.12f : 0.7f ) ) * 60 ) && world.m_cars.size() > 1 )
@@ -303,6 +367,21 @@ int toolShot( const Options &opt )
         if ( opt.has( "--panels" ) )   // --panels BITS: without those (1 front, 2 rear bumper, 4 bonnet, 8 and 16 doors, 32 boot)
             for ( Car &c : world.m_cars ) c.m_panels = (int)opt.num( "--panels", 63 );
         // --blast SECONDS R: that long before the picture something blew up beside the first car, R metres wide.
+        if ( opt.has( "--tip" ) && k == (int)( ( seconds - opt.num( "--tip", 0.5f ) ) * 60 ) )
+        {
+            // The leader rolls over so many seconds before the picture; with a second number 1 as a wreck, 2 over its nose, 3 a wreck on its roof, 4 on its side.
+            int  how = (int)std::atof( opt.value2( "--tip", "0" ).c_str() );
+            Car &c = world.m_cars[(size_t)world.m_leader];
+            if ( how == 1 || how >= 3 )
+            {
+                c.m_wrecked = true;
+                c.m_hp = 0;
+            }
+            c.m_tip = 0;
+            c.m_tipAt = -100;
+            world.roll( world.m_leader, how == 2 ? c.fwd() : c.right(), how == 2 ? 7.0f : 5.4f );
+            if ( how >= 3 ) c.m_tipGoal = ( how == 3 ? 3.0f : 2.5f ) * 3.14159265f;   // on its roof, on its side
+        }
         if ( opt.has( "--blast" ) && k == (int)( ( seconds - opt.num( "--blast", 0.3f ) ) * 60 ) )
         {
             const Car &c = world.m_cars[(size_t)world.m_leader];
@@ -443,7 +522,8 @@ int toolShowroom( const Options &opt )
     Image all = GenImageColor( w * (int)yaws.size(), h, BLACK );
     for ( size_t k = 0; k < yaws.size(); ++k )
     {
-        r.showroom( name, paint, yaws[k], opt.num( "--dist", 7.5f ) );
+        CarSetup own = kitOf( opt );
+        r.showroom( name, paint, yaws[k], opt.num( "--dist", 7.5f ), &own );
         Image img = LoadImageFromTexture( r.texture() );
         ImageFlipVertical( &img );
         ImageDraw( &all, img, { 0, 0, (float)w, (float)h }, { (float)( w * k ), 0, (float)w, (float)h }, WHITE );
@@ -456,6 +536,84 @@ int toolShowroom( const Options &opt )
     r.shutdown();
     CloseWindow();
     printf( "%s -> %s\n", name.c_str(), file.c_str() );
+    return 0;
+}
+
+int toolWorkshop( const Options &opt )
+{
+    if ( gpuBusy( opt ) ) return 2;
+    std::string file = opt.value( "--workshop", "work/workshop.png" );
+    CarSetup    own = kitOf( opt );
+    own.m_car = opt.value( "--car", "rustbucket" );
+    own.m_paint = paintOf( (int)opt.num( "--paint", 0 ) );
+    own.m_paint.m_tally = (int)opt.num( "--tally", 3 );
+    own.m_hpShare = std::max( 0.05f, 1.0f - opt.num( "--damage", 0.0f ) );
+    World w;
+    w.parade( own );
+    Renderer::Shop s;
+    s.m_who[0] = "crew_lazarus";
+    std::string crew = opt.value( "--crew", "gertie,walt,colin,ruth" );
+    for ( int k = 1; k < 5 && !crew.empty(); ++k )
+    {
+        size_t      c = crew.find( ',' );
+        std::string who = crew.substr( 0, c );
+        if ( who != "-" ) s.m_who[k] = "crew_" + who;
+        crew = c == std::string::npos ? "" : crew.substr( c + 1 );
+    }
+    s.m_health = own.m_hpShare;
+    s.m_turn = opt.has( "--turn" );
+    if ( opt.has( "--yaw" ) ) s.m_yaw = opt.num( "--yaw", 0 ) * Deg;
+    int width = (int)opt.num( "--w", 1280 ), height = (int)opt.num( "--h", 720 );
+    hiddenWindow( opt, 320, 240 );
+    Renderer r;
+    r.init( width, height, (int)opt.num( "--quality", 2 ) );
+    // (A look is read a picture: the first ones until everybody is there; then half a second for the sparks.)
+    s.m_near = (int)opt.num( "--near", -1 );
+    r.shopClock( std::max( 0.0f, opt.num( "--time", 2.0f ) - 0.5f ) );
+    if ( opt.has( "--lineup" ) )
+    {
+        // Everyone who can be there, one after the other, side by side: --lineup ACT (a PersonAct's number).
+        static const char *all[] = { "lazarus", "gertie", "otto", "viola", "walt", "pia", "perpetua", "colin", "fizz", "stamps", "bart", "val", "ruth" };
+        const int          cols = 7;
+        Image              sheet = GenImageColor( width * cols, height * 2, BLACK );
+        for ( int k = 0; k < 13; ++k )
+        {
+            Renderer::Shop one;
+            one.m_who[0] = std::string( "crew_" ) + all[k];
+            one.m_near = 0;
+            one.m_act = (int)opt.num( "--lineup", (float)(int)PersonAct::HOLD );
+            r.shopOpen();
+            for ( int q = 0; q < 2; ++q ) r.workshop( w, one, 0.0f );
+            Image img = LoadImageFromTexture( r.texture() );
+            ImageFlipVertical( &img );
+            ImageDraw( &sheet, img, { 0, 0, (float)width, (float)height }, { (float)( k % cols * width ), (float)( k / cols * height ), (float)width, (float)height }, WHITE );
+            UnloadImage( img );
+        }
+        std::error_code ec;
+        fs::create_directories( fs::path( file ).parent_path(), ec );
+        ExportImage( sheet, file.c_str() );
+        UnloadImage( sheet );
+        r.shutdown();
+        CloseWindow();
+        return 0;
+    }
+    for ( int k = 0; k < 15; ++k ) r.workshop( w, s, k < 5 ? 0.0f : 0.05f );
+    // --after SECONDS: then the car shows its side (or turns) and they have walked that long out of its way.
+    if ( opt.has( "--after" ) )
+    {
+        s.m_busy = false;
+        s.m_yaw = -1.0f;
+        for ( float t = 0; t < opt.num( "--after", 0 ); t += 0.05f ) r.workshop( w, s, 0.05f );
+    }
+    Image img = LoadImageFromTexture( r.texture() );
+    ImageFlipVertical( &img );
+    std::error_code ec;
+    fs::create_directories( fs::path( file ).parent_path(), ec );
+    ExportImage( img, file.c_str() );
+    UnloadImage( img );
+    r.shutdown();
+    CloseWindow();
+    printf( "workshop -> %s\n", file.c_str() );
     return 0;
 }
 

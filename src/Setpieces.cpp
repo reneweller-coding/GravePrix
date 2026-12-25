@@ -329,6 +329,7 @@ void World::pieces()
                     m_source = 5;
                     event( EvE::CRASH, (int)i, c.m_pos, 24.0f );
                     damage( (int)i, 45.0f, -1, c.m_pos );
+                    tumble( (int)i, p.m_dir, 5.2f, -1 );
                 }
             }
             if ( was < fall && q.m_t >= fall )

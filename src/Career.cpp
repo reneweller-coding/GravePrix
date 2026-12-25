@@ -198,7 +198,8 @@ void Career::newDay()
     int derbyTier = !arenas.empty() && r.chance( 0.35f ) ? ( r.chance( 0.5f ) ? 0 : 2 ) : -1;
     // Now and then one of the other two is something else: the last one of every lap goes, or the money truck.
     int   specialTier = r.chance( 0.4f ) ? r.below( 3 ) : -1;
-    ModeE special = r.chance( 0.6f ) ? ModeE::LAST : ModeE::HEIST;
+    int   which = r.below( 100 );
+    ModeE special = which < 40 ? ModeE::LAST : which < 68 ? ModeE::CORTEGE : ModeE::HEIST;
     std::string lastTrack;
     for ( int tier = 0; tier < 3; ++tier )
     {
@@ -230,6 +231,8 @@ void Career::newDay()
         for ( const std::string &k : own )
             if ( f.size() < 5 && std::find( f.begin(), f.end(), k ) == f.end() ) f.push_back( k );
         o.m_rivals = f;
+        if ( o.m_mode == ModeE::CORTEGE && f.size() != 5 ) o.m_mode = ModeE::RACE;   // three against three
+        if ( o.m_mode == ModeE::CORTEGE ) o.m_laps = processionLaps( td );
         if ( o.m_mode == ModeE::LAST ) o.m_laps = (int)f.size() + 1;   // a lap to sort the field, then one less with each
         m_offers.push_back( o );
     }
@@ -371,6 +374,67 @@ CarSetup moneyTruck()
     return t;
 }
 
+const char *sideName( int team ) { return team == 1 ? "Graves & Sons" : "Prunk & Pomp"; }
+
+CarSetup processionHearse()
+{
+    CarSetup h;
+    h.m_car = "pallbearer";
+    h.m_driver = T( "Leichenwagen" );
+    h.m_escort = true;
+    h.m_team = 1;
+    h.m_paint = World::hearsePaint( 1 );
+    h.m_skill = 0.8f;
+    h.m_aggression = 0.0f;
+    h.m_weapons = 0.3f;
+    h.m_pace = 0.88f;
+    h.m_engine = 2;
+    h.m_tires = 3;
+    h.m_armor = 2;
+    h.m_rear[(int)RearE::OIL] = 2;
+    h.m_rear[(int)RearE::SMOKE] = 2;
+    return h;
+}
+
+int processionLaps( const TrackDef &t )
+{
+    float len = 0;
+    for ( const TrackPiece &p : t.m_pieces ) len += p.m_kind == TrackPiece::STRAIGHT ? p.m_len : p.m_r * p.m_deg * Deg;
+    return std::clamp( (int)std::lround( 2000.0f / std::max( 300.0f, len ) ), 1, 4 );
+}
+
+std::vector<CarSetup> processionField( std::vector<CarSetup> field, int &player, int second )
+{
+    // The player's side: the player, a second one if there is one, and of the rest those who make both sides weigh about
+    // the same (driver, armour, guns, speed).
+    const int half = (int)field.size() / 2, n = (int)field.size();
+    auto      weight = []( const CarSetup &s ) {
+        CarStats st = carStats( s );
+        return s.m_skill + 0.4f * s.m_weapons + st.m_hp / 700.0f + st.m_damage * st.m_rate / 160.0f + st.m_top / 60.0f;
+    };
+    float best = 1e9f;
+    int   sides = 0;
+    for ( int bits = 0; bits < ( 1 << n ); ++bits )
+    {
+        float d = 0;
+        int   many = 0;
+        for ( int i = 0; i < n; ++i )
+        {
+            bool own = ( bits >> i ) & 1;
+            many += own ? 1 : 0;
+            d += ( own ? 1.0f : -1.0f ) * weight( field[(size_t)i] );
+        }
+        if ( many != half || !( ( bits >> player ) & 1 ) || ( second >= 0 && !( ( bits >> second ) & 1 ) ) || std::fabs( d ) >= best ) continue;
+        best = std::fabs( d );
+        sides = bits;
+    }
+    for ( int i = 0; i < n; ++i ) field[(size_t)i].m_team = ( sides >> i ) & 1 ? 1 : 2;
+    for ( CarSetup &s : field ) s.m_grudge = s.m_team == 1 ? 0 : s.m_grudge;
+    field.insert( field.begin(), processionHearse() );
+    ++player;
+    return field;
+}
+
 std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
 {
     std::vector<std::string> rivals = o.m_rivals;
@@ -409,6 +473,7 @@ std::vector<CarSetup> Career::field( const Offer &o, int &player ) const
         out.insert( out.begin(), moneyTruck() );
         ++player;
     }
+    if ( o.m_mode == ModeE::CORTEGE ) out = processionField( out, player );
     if ( o.m_job == JobE::ESCORT )
     {
         // Graves' hearse beside the player: slow, unarmed, armoured, and the rivals' favourite target.
@@ -570,7 +635,25 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
         line.m_prize = counts && p < 6 ? (int)( o.m_purse * PrizeShare[p] * ( line.m_player ? dif.m_prize : 1.0f ) ) : 0;
         if ( w.m_mode == ModeE::HEIST )   // everyone keeps what they have caught
             line.m_prize = counts ? (int)( o.m_purse * SackShare * c.m_loot * ( line.m_player ? dif.m_prize : 1.0f ) ) : 0;
-        if ( l && counts && p < l->m_points.size() && !o.m_showdown && !o.m_final && o.m_job == JobE::NONE ) line.m_points = l->m_points[p];
+        const bool sides = w.m_mode == ModeE::CORTEGE;
+        if ( sides )
+        {
+            // A side shares its places, its prizes and its points.
+            size_t from = c.m_setup.m_team == w.m_teamWon ? 0 : 3;
+            line.m_team = c.m_setup.m_team;
+            line.m_place = (int)from + 1;
+            line.m_wrecked = false;
+            line.m_time = 0;
+            float share = 0, points = 0;
+            for ( size_t k = from; k < from + 3; ++k )
+            {
+                share += PrizeShare[k] / 3.0f;
+                if ( l && k < l->m_points.size() ) points += l->m_points[k] / 3.0f;
+            }
+            line.m_prize = counts ? (int)( o.m_purse * share * ( line.m_player ? dif.m_prize : 1.0f ) ) : 0;
+            if ( l && counts ) line.m_points = (int)std::lround( points );
+        }
+        if ( !sides && l && counts && p < l->m_points.size() && !o.m_showdown && !o.m_final && o.m_job == JobE::NONE ) line.m_points = l->m_points[p];
         rep.m_lines.push_back( line );
     }
     for ( ResultLine &line : rep.m_lines )
@@ -593,7 +676,7 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     }
     rep.m_wrecked = me.m_wrecked;
     float bountyMul = me.m_def ? me.m_def->m_bounty : 1.0f;
-    rep.m_bounty = (int)( me.m_wrecks * o.m_purse * 0.1f * bountyMul );
+    rep.m_bounty = (int)( me.m_wrecks * o.m_purse * ( w.m_mode == ModeE::CORTEGE ? 0.05f : 0.1f ) * bountyMul );   // (there wrecks come back)
     rep.m_cash = (int)( me.m_cash * o.m_purse * 0.04f );
     rep.m_lap = w.m_bestLapCar == player ? (int)( o.m_purse * 0.1f ) : 0;
     // The stands pay for the show, at most a quarter of the purse (a wreck has lost its pot already).
@@ -643,7 +726,7 @@ RaceReport Career::finish( const Offer &o, const World &w, int player )
     for ( size_t i = 0; i < w.m_cars.size(); ++i )
     {
         const Car &c = w.m_cars[i];
-        if ( !c.m_wrecked || c.m_setup.m_rival.empty() || (int)i == player ) continue;
+        if ( !c.m_wrecked || c.m_setup.m_rival.empty() || (int)i == player || w.m_mode == ModeE::CORTEGE ) continue;
         const RivalDef *d = g_data.rival( c.m_setup.m_rival );
         if ( !d || d->m_champion ) continue;   // champions have more lives than a cat
         if ( !dies( c.m_setup.m_rival, c.m_wreckedBy == player ) )

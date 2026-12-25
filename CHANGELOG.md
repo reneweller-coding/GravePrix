@@ -2,6 +2,31 @@
 
 ## [Unreleased]
 
+- **Sound as big as the picture:** engines cut out for a moment as the next gear goes in and bang as they take hold again,
+  a tuned one breathes more freely, pops on the overrun and from its third level on whistles through a turbo. The
+  underground rings, the houses downtown throw every shot back, the pass and the frozen lake answer late and softly.
+  What is far away sounds dull and arrives later, and a car going by drops in pitch.
+- **Cars roll over:** a mine right under the sill, a ram into the side, a train, a jump landed across: over it goes, sparks
+  and glass at every touch, and one sees axles, shaft and a rusty exhaust. Who still races comes down on its wheels and
+  drives on (the stands love it); wrecks stay on their roof or their side until the airship fetches them.
+- **Race of the day:** the daily challenge is a real race now. The date picks the track, the car, five rivals and one of
+  eleven house rules (rams only, full crates, half the gravity, soft soap ...). It keeps your best eight of today and the
+  best of every day before, and your last attempt drives along as a ghost.
+- **Procession, three against three:** a new kind of race. Your side protects the hearse of Graves & Sons, the others stop
+  it; at half time it is the other way round. Whose hearse gets further wins, there is no clock, and who is wrecked comes
+  back from the airship behind the procession. In the career and in the quick race, also for two players.
+- **Upgrades you can see:** the engine brings pipes along the sills, scoops on the bonnet and stubs out of the wings (vans
+  get stacks), the tyres grow wide under flared arches, armour comes as riveted plates, slats over the windows, a bull bar
+  and skirts, the ram plate as a plough. On your car and on every rival's, in the race and in the garage, where the next
+  level shows before you pay. A door shot off takes its plates with it.
+- **A real workshop:** the paddock and the garage are a room now. Your car stands on Lazarus' lift as the last race left it,
+  with every panel it lost, and whoever you hired is there: Gertie welds at the rear wheel, Walt is on the telephone, Colin
+  sells from the crate, Ruth cleans her rifle beside the dog. The car turns to the part you are about to buy.
+- **No more hitches on the Steam Deck:** two to four times a race the picture stood still for up to a quarter of a second,
+  mostly at the first shot or explosion. Everything is now made ready while the track loads.
+- **The picture keeps up:** in heavy moments the game draws it a little smaller and goes back to full size right after.
+  "Saves the battery" (Options > Picture) keeps it smaller while the Steam Deck runs without its charger and lets the menus
+  run at 30 frames a second. In our measurements the Deck's chip then draws about 1 watt less in a race.
 - **Roads you can feel:** tar with stones in it, cobbles, gravel, sand ripples, mud and snow, each lit from the side by sun
   and headlights; cracks closed with tar, holes, manholes, drains, kerbs, and what drifts onto the road from its edge.
 - **Fire and explosions with a body:** balls of fire that swell, tear open and turn to soot, smoke lit by everything near it,

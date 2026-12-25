@@ -52,11 +52,11 @@ int main( int argc, char **argv )
     SetTraceLogLevel( LOG_WARNING );
     // An option nobody knows (or --help) prints the list; it never opens the game with its window and its sound.
     static const char *known[] = {
-        "--aim", "--apptest", "--assist", "--at", "--bake-crowd", "--blast", "--boss", "--bust", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck", "--fall", "--stage",
-        "--crew", "--cuts", "--difficulty", "--dist", "--fight", "--final", "--trace", "--find", "--flatout", "--force", "--forge-cars", "--duels", "--free", "--from", "--frames", "--fullscreen", "--gallery", "--gunner", "--h",
-        "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--laps", "--level", "--lib", "--lineup", "--miniature", "--mirror", "--mode",
+        "--adapt", "--after", "--aim", "--apptest", "--assist", "--at", "--bake-crowd", "--blast", "--boss", "--bust", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck", "--fall", "--stage",
+        "--crew", "--cuts", "--daily", "--difficulty", "--dist", "--fight", "--final", "--trace", "--find", "--flatout", "--force", "--forge-cars", "--duels", "--free", "--from", "--frames", "--fullscreen", "--gallery", "--gunner", "--h",
+        "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--kit", "--laps", "--level", "--lib", "--lineup", "--miniature", "--mirror", "--mode",
         "--mute", "--near", "--novice", "--oldpeople", "--paint", "--panels", "--on", "--day", "--wheel", "--passes", "--piece", "--peaceful", "--podium", "--quality", "--resets", "--reverse", "--seed",
-        "--shot", "--showroom", "--sim", "--simall", "--skill", "--sky", "--smash", "--spot", "--tally", "--tell", "--time", "--tow", "--tracks", "--trackshot", "--trackshots",
+        "--shot", "--showroom", "--cap", "--scale", "--workshop", "--damage", "--turn", "--sim", "--simall", "--skill", "--sky", "--smash", "--spot", "--tally", "--tell", "--time", "--tip", "--tow", "--tracks", "--trackshot", "--trackshots",
         "--validate", "--w", "--wall", "--weapon", "--window", "--without", "--yaw", "--yaws" };
     for ( const std::string &a : args )
     {
@@ -88,6 +88,7 @@ int main( int argc, char **argv )
     if ( opt.has( "--trackshot" ) ) return toolTrackshot( opt );
     if ( opt.has( "--trackshots" ) ) return toolTrackshots( opt );
     if ( opt.has( "--sim" ) || opt.has( "--simall" ) ) return toolSim( opt );
+    if ( opt.has( "--daily" ) ) return toolDaily( opt );
     if ( opt.has( "--handling" ) ) return toolHandling( opt );
     if ( opt.has( "--aim" ) ) return toolAim( opt );
     if ( opt.has( "--resets" ) ) return toolResets( opt );
@@ -95,6 +96,7 @@ int main( int argc, char **argv )
     if ( opt.has( "--gallery" ) ) return toolGallery( opt );
     if ( opt.has( "--shot" ) ) return toolShot( opt );
     if ( opt.has( "--showroom" ) ) return toolShowroom( opt );
+    if ( opt.has( "--workshop" ) && !opt.has( "--deckcheck" ) ) return toolWorkshop( opt );
     if ( opt.has( "--podium" ) ) return toolPodium( opt );
     if ( opt.has( "--deckcheck" ) ) return toolDeckCheck( opt );
     return runGame( opt );

@@ -804,6 +804,16 @@ measured in turn with it, 3.5-5.9 on the same six tracks. At first the new model
   go up once into fresh storage, and each mesh draws its share. The passers-by's skinned vertices the same way.
 - A spectator's shadow follows one bone a vertex instead of four.
 
+**Single pictures that hang** (25.12.2026). The average said nothing about them: on the Deck two to four pictures of every race
+took 100-270 ms. `--deckcheck` now also lists the five longest ones with what happened in them. Afterwards the longest of 1500
+pictures took 17.0 ms on five tracks at 60 a second. What it was:
+
+- Mesa builds a *vertex* shader anew for every new value of a uniform that ends a loop: the plants' shader (all its light is
+  summed at the corners) for each new number of lamps, headlights and shock waves. `COUNTED( n )` (Render.cpp, `VertexHead`)
+  makes the number look like something else in the vertex shaders. New loops there over a uniform need it too.
+- What is made at first sight is made while the track loads (the end of `Renderer::setTrack`, `m_fieldBuilt`): the
+  passers-by's bodies, the plants' shader, the models of all cars of the field.
+
 ## Seeing the road, and getting back on it
 
 The user (13.11.2026): "Die Kurvensteuerung ist immer noch unterirdisch." One reason was that the bends came into
@@ -1092,6 +1102,61 @@ the wheel nearest to it; guns never do. What is left: 84 % of the grip, 90 % of 
 towards that side. A wrench or a full repair puts a new one on. `--without wheels` in the simulations, `--wheel CORNER`
 for a picture.
 
+## Rolling over (`src/Tumble.cpp`)
+
+`World::tumble( car, push, up, by )` throws a car over its side (`Car::m_tip` 1) or, hit hard from the front or the rear,
+over its nose or tail (2). How it ends is settled at once: a car still racing turns whole turns and lands on its wheels
+(`StyleE::ROLLED`, 150 points), a wreck turns a half or a quarter more by chance and lies there. The hops (each 0.46 of the
+one before) only decide when it touches the ground (`EvE::TUMBLE`: 0 begins, 1 touches, 2 ends), each touch costing speed
+and a little armour. Nobody steers or shoots meanwhile, and no car does it twice within nine seconds. **Causes**: an
+explosion close by (`TipBlast`, 17 %), a ram into the side above 15 m/s (`TipRam`, 65 %), a landing across at more than
+16 m/s (`TripSpeed`, `TripAcross`), trains, falling set pieces, and a wreck at speed. Champions' monsters and the money
+truck never do. Measured with `--simall`: about four a race and one wreck in two, the pace and the number of wrecks as
+without (`--without tumble`). The renderer lifts the car so that its lowest corner touches the ground and shows `_belly`
+(data/models/gear.txt) at the height of the car's own floor. `--trackshot ... --tip SECONDS [1 wreck, 2 over its nose, 3 on
+its roof, 4 on its side]` shows it.
+
+## Procession, three against three (`src/Cortege.cpp`)
+
+`ModeE::CORTEGE`: `processionField()` splits an ordinary field of six into two sides (`CarSetup::m_team`, 1 Graves & Sons
+with the player, 2 Prunk & Pomp) so that both weigh about the same, and puts `processionHearse()` in front. The side
+`World::m_guard` guards the hearse (`World::m_truck`), the other stops it, for `processionLaps()` laps (some two
+kilometres). A half ends when the hearse arrives or is wrecked; after a break of 4.5 s `secondHalf()` swaps the sides and
+puts everybody on the grid again within the same World. The hearse that gets further wins (`m_share`), if both arrive the
+one with more armour left (`m_left`); in the second half it is over as soon as the first one's mark is passed. There is no
+clock. Wrecks are lifted off after a second and dropped behind the hearse again (`comeBack()`), whole, with the gear they
+had left. Weapons, mines and rams do nothing to one's own side (`World::mates`).
+
+The guards keep 9, 20 and 31 m behind the hearse and steer into the way of the nearest attacker, the attackers 8 to 18 m,
+on its lane. Its armour is `World::s_hearse` (0.36) times the mean of the field, so it holds as long in every league.
+Measured over 72 tracks and four fields: it gets some 85 % of the way, arrives in six halves of ten, a race takes a good
+two minutes (`--simall --mode cortege [--level SHARE]`). In the career one offer in nine is a procession; a side shares its
+places (1-3 or 4-6), prizes and points, wrecks bring half the bounty and nobody dies.
+
+## Race of the day (`src/Daily.cpp`)
+
+`dailyRace( YYYYMMDD )` turns the date into a place, a track (every third day one from the dice), a direction, a car, five
+rivals and one of eleven house rules (`TwistE`), so everybody gets the same without a net. The rules come round within
+eleven days and never twice in a row; a rule looks for a place it suits (rain where it is dry, half the gravity where
+there are ramps). What a rule changes for all cars stands in `World::m_rules` (`HouseRules`: grip, fall, damage, bumps,
+nitro, unarmed), the rest in the grid (`dailyField`) and the track's weather (`dailyWeather`).
+
+`records.txt` keeps today's best eight (`Records::addDay`) and the best of every older day, with place and difficulty; a
+slowed-down game does not count. The ghost is the whole last attempt that reached the finish, not a best lap
+(`ghosts/day.txt`: per step the place, the heading and the way covered); `ghostGap()` compares when both were at the same
+point. `--daily YYYYMMDD [--days N]` drives the coming days with a computer at the wheel and says what each one is.
+
+## Upgrades on the car (`src/Kits.cpp`)
+
+`kitLook()` turns a `CarSetup` into three stages each for engine, tyres and armour (levels 1-2, 3-4, 5-6; plating counts
+as a stage of armour) and the ram plate. `kitModel()` writes the parts as model lines and lets the Forge build them. Where
+they go is measured: `Probe` sends rays against the car's own body from above, the side, front and rear, so a plate lies
+on the door whichever of the cars it is; scoops only go where the bonnet is flat beside the gun, all others get stacks.
+Six groups (`KitE`) go with the panel they sit on (`kitPanel`, `Car::m_panels`). `kitWheel` widens the wheels outwards by
+7.5 % a level; the physics knows nothing of it. `Renderer::drawKit` keeps the meshes by car, stage and paint. The garage
+passes the player's setup to `Renderer::showroom`, and on the tuning page the setup with the next level.
+`--showroom CAR FILE --kit ENGINE,TYRES,ARMOUR[,RAM]` and `--kit` with `--trackshot` show any level.
+
 ## The underground, the lake, the airport (`src/Places.cpp`, `src/RenderPlaces.cpp`)
 
 Each of the three has something no other place has. Their tracks are written by `work/tracks/venues3.py`, which solves
@@ -1231,6 +1296,31 @@ A hired gunner (`CarSetup::m_gunner` 2) picks targets alone; the driver's trigge
 (`Car::m_gunOrder`), so nobody loses their own shot. If a second person sits at the gun, the hired one has the day off.
 Balance: `--careersim --crew KEY,KEY...|all [--tell]`; over careers of 30 days a crew about pays for itself.
 The portraits are painted by `tools/make_portraits.py` from the `portrait` lines of crew.txt and characters.txt.
+
+## The workshop (`src/RenderWorkshop.cpp`, `tools/props_workshop.py`)
+
+Behind every screen of the career between two races (`App::home`) lies Lazarus' workshop instead of a race, and the player's
+car stands there on the lift as the last race left it: panels gone, bonnet smoking from about half the damage on, the kit of
+its upgrades, its paint. The paddock, the garage, the black market and the paint shop show it bright (`homeBackdrop`), the
+other screens dim (`backdrop`). It is drawn into the race's renderer (`Renderer::workshop`), which gets everything back as it
+was: the quality, the picture's size and the shaders are the same, and no second set of targets lies in the card's memory.
+The camera never moves; only the car turns.
+
+- **The car** is a `World` of its own with one car (`World::parade`: prepared as for a race, without a track). The garage
+  says what stands there (`App::Home`): the next upgrade or the gun the cursor is on, a car of the lot (it turns), the nose to
+  the front for the engine and the guns, the side for the tyres, the tail for the armour.
+- **The people** are Lazarus and whoever is hired (`crew_KEY` in `src/People.cpp`, after their portraits; `make_people_mpfb.py`
+  builds the bodies, hats, glasses, beards and tools are models of `props_workshop.txt`: origin at the crown, the tip of the
+  nose, the fist). The mechanic kneels at the rear wheel (Gertie welds: sparks, a blue light), the informer telephones, the
+  fence stands behind the crates, the gunner at the bench, Ruth with her dog. While the car turns or shows a part nobody works
+  at it: they walk out of its way and watch. Lazarus bends over the engine and folds his arms in turn.
+- **The room** is built in world coordinates (the lift's middle is the origin); furniture stands in `Things`. Lamps with a cone
+  each, the neon sign, the evening in the window, the desk lamp. Buying or mending something throws sparks (`shopSpark`).
+- The crew's bodies are read when somebody first needs them, one a picture (`Outfit::m_late`), so opening it never stops.
+
+`--workshop FILE.png [--car NAME] [--damage 0..1] [--kit E,T,A,R] [--crew MECHANIC,INFORMER,FENCE,GUNNER] [--turn] [--yaw DEG]
+[--near 0..4] [--after SECONDS]` takes a picture of it (`-` for nobody), `--lineup ACT` puts all thirteen side by side doing something (the number
+of a `PersonAct`).
 
 ## Showers and the drying line (`World::wetAt`)
 
@@ -1463,7 +1553,19 @@ The engine synthesises every sound at start (no sample files): effects (`SfxE`),
 scraping, gravel, flamer, fire, rain, wind, the helicopter's rotor and the airship's engines overhead, and one
 ambience per venue) and engine voices (up to 8 cars at once, `EngineE` kinds as in the car list, pitch and timbre
 following rpm and load). Music is streamed from
-`assets/music/<name>.ogg`. `GraveSfx <dir>` writes every effect, loop and engine sample as WAV.
+`assets/music/<name>.ogg`. `GraveSfx <dir>` writes every effect, loop and engine sample as WAV, and for every kind of
+place (`place_<room>.wav`) a V8 going up and down its gears, a burst of shots, a blast near by and one 90 m away.
+
+**One mixer** (`Mixer` in Audio.cpp, on the audio thread) plays engines, loops and effects; the game hands it effects
+through a queue (`Shot`), so nothing is mixed by raylib but the music and the announcer. `playAt` gives an effect its
+distance: air takes the highs (`Mixer::air`), sound needs its time from 15 m on, and more of the place answers.
+**Places** (`RoomE`, `roomSpec`, `Audio::roomOf`): four echoes, left and right in turn, and a wash (`Reverb`) per kind:
+HALL the underground, STREET downtown, YARD docks, junkyard and refinery, VALLEY pass and lake, WOOD swamp, cemetery,
+estate and fairground, OPEN the rest. The menus are dry. **Gears** (`Audio::shift`): the ignition stays off for 75 ms going
+up, then what gathered in the exhaust goes off; going down the throttle blips. `raceSound` finds the changes in `Car::m_gear`,
+down only once the revs have fallen (no hunting at the edge). **Tuning** (engine level / 6): a freer muffler, more pops,
+from a half on a turbo even where the maker built none. **Going by**: `bend` is the Doppler shift of a rival, 1.4 times
+the real one.
 
 **Music that follows** (`App::musicHeat`, `Audio::drive`). The race pieces come in two layers, `<name>.ogg` without
 its drums and `<name>.drums.ogg`, made by `tools/split_music.py` (Demucs, on the processor); both together are the
@@ -1478,6 +1580,35 @@ clones every line into assets/voice/<lang>/ricky_<event>_<n>.ogg. The tabloid's 
 by the news event (assets/news/<kind>_<n>.jpg, `tools/make_news_photos.py`, FLUX.2 locally in WSL). The final lap
 switches to the venue's hot take (`tools/music_hot.json`). All three run on the GPU: start them through
 `tools/gpu_queue.py`.
+
+## The picture's size follows the load (`src/Pace.cpp`)
+
+The option "Resolution" (`Settings::m_resolution`): fixed; adapts (the default); saves the battery. While it adapts, a race
+whose frames come late is drawn at 90, 80, 70 or at least 60 % of its width and height, and in full again as soon as they come
+in time. `PictureSize` decides: three late frames of twenty (a quarter later than the frame limit, at most 60 a second) and a
+card that was busy for more than 60 % of them, and it goes a step down; after four seconds without one it tries a step up,
+and when that was too much it waits twice as long before the next try (up to two minutes). The card's own clock
+(`GpuTimer`, read a few pictures later, never waiting) only confirms that it was the card; it cannot tell how much is left,
+because a card that slows down to save power needs nearly the whole frame for anything (the Deck: 15.6 of 16.7 ms for a picture
+it draws in 10 at full speed). `Renderer::resize` changes the size at once: the targets of the sizes it had are kept. The
+automatic miniature look only goes when the smallest size was not enough. The benchmark always measures the full size.
+
+What the chip of the Steam Deck draws (`--deckcheck cem_overcoat --quality 2 --cap 60`, `power1_average`, 25.12.2026):
+
+| picture | width and height | frames a second | watts |
+|---|---|---|---|
+| race | 100 % | 60 | 7.4 |
+| race | 85 % | 60 | 7.0 |
+| race | 70 % | 60 | 6.4 |
+| race | 50 % | 60 | 6.1 |
+| race | 100 % | 30 | 5.6 |
+| race | 100 % | no limit (110) | 14.4 |
+| workshop | 100 % | 60 | 6.2 |
+| workshop | 100 % | 30 | 4.9 |
+
+So "saves the battery" draws the race at 70 % and runs the menus at 30 frames a second, but only while the machine really runs
+from its battery (`onBattery`, asked every five seconds); on the charger it is the same as "adapts". `--deckcheck` has `--cap
+FPS`, `--scale SHARE`, `--adapt` and `--workshop` for all this.
 
 ## Programs and tests
 

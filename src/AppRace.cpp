@@ -32,7 +32,7 @@ const char *const FrontNames[(int)FrontE::COUNT] = { "Raketen", "Harpunen", "Tra
 /** @return how many are still in it: the elimination race's cars less the ones who are out, a heist's without the truck */
 int stillIn( const World &w, int n )
 {
-    if ( w.m_mode == ModeE::HEIST ) return n - 1;
+    if ( w.m_mode == ModeE::HEIST || w.m_mode == ModeE::CORTEGE ) return n - 1;
     if ( w.m_mode != ModeE::LAST ) return n;
     int in = 0;
     for ( const Car &c : w.m_cars ) in += c.m_wrecked || c.m_collected ? 0 : 1;
@@ -52,6 +52,7 @@ std::string announcerLine( const std::string &event, const std::string &name, ui
     const CharacterDef *c = g_data.character( "announcer" );
     if ( !c ) return "";
     std::string s = c->line( event, pick );
+    for ( const char *who = "{player}"; s.find( who ) != std::string::npos; ) s.replace( s.find( who ), 8, name );
     for ( size_t p = s.find( "{name}" ); p != std::string::npos; p = s.find( "{name}" ) ) s.replace( p, 6, name );
     return s;
 }
@@ -120,12 +121,15 @@ void drawBend( Rectangle box, float head, float turn, Color c, float thick )
 
 }   // namespace
 
+Color sideColor( int team ) { return team == 1 ? Color{ 214, 172, 74, 255 } : Color{ 164, 104, 222, 255 }; }
+
 const char *modeRule( ModeE m )
 {
     switch ( m )
     {
     case ModeE::LAST: return "Ab der zweiten Runde holt Graves' Luftschiff jeden ab, der als Letzter über die Linie fährt. Wer übrig bleibt, gewinnt.";
     case ModeE::HEIST: return "Der Geldtransport der Sterbekasse fährt vorneweg. Jeder Treffer kostet ihn Geldsäcke. Wer die meisten einsammelt, gewinnt.";
+    case ModeE::CORTEGE: return "Drei gegen drei. Eine Seite beschützt ihren Leichenwagen, die andere hält ihn auf, zur Halbzeit wird getauscht. Wessen Leichenwagen weiter kommt, gewinnt. Wracks setzt das Luftschiff wieder ab.";
     case ModeE::DERBY: return "Der Letzte, der fährt, gewinnt";
     default: return "";
     }
@@ -140,6 +144,13 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     std::vector<std::string> e, w;
     if ( !m_track.build( *def, g_data.venue( def->m_venue ), reverse, false, e, w ) ) return;
     if ( mode != ModeE::DERBY ) m_track.m_laps = std::max( 1, laps );
+    // The race of the day: its rule on the road and in the sky (driven once more it stays what it was).
+    if ( !m_again ) m_daily = m_dailyNext;
+    m_dailyNext = 0;
+    m_dayRank = -1;
+    const DailyRace *dr = m_daily ? &dayRace( m_daily ) : nullptr;
+    m_world.m_rules = dr ? dailyRules( dr->m_twist ) : HouseRules();
+    if ( dr ) dailyWeather( dr->m_twist, m_track );
     m_trackName = track;
     m_saidTrain = m_saidBridge = m_saidOpen = false;
     m_trackReverse = reverse;
@@ -148,7 +159,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     for ( CarSetup &s : m_field )
         if ( s.m_human ) s.m_assist = m_set.m_assist;
     // Two in one car: the player drives, somebody else has the gun on the roof (not against the clock, not at school).
-    bool two = m_player2 < 0 && !m_schoolOn && !m_tutorialOn && mode != ModeE::TRIAL && ( m_inCareer ? m_set.m_gunner : m_qPlayers == 3 );
+    bool two = m_player2 < 0 && !m_schoolOn && !m_tutorialOn && !m_daily && mode != ModeE::TRIAL && ( m_inCareer ? m_set.m_gunner : m_qPlayers == 3 );
     if ( player >= 0 && player < (int)m_field.size() && m_field[(size_t)player].m_human ) m_field[(size_t)player].m_gunner = two ? 1 : m_field[(size_t)player].m_gunner;
     m_in.setGunner( two );
     // Colour vision: the rivals in the Okabe-Ito colours, which stay apart for red-green and blue-yellow eyes.
@@ -168,7 +179,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_mode = mode;
     m_player = player;
     int difficulty = m_inCareer ? m_career.m_difficulty : m_qDiff;
-    m_world.init( m_track, m_field, mode, difficulty, (uint32_t)( GetTime() * 1000 ) + 13 );
+    m_world.init( m_track, m_field, mode, difficulty, dr ? dr->m_seed : (uint32_t)( GetTime() * 1000 ) + 13 );
     m_world.m_noPieces = m_schoolOn || m_tutorialOn;
     m_hot = false;
     m_heat = m_heatHold = 0.0f;
@@ -187,6 +198,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_lastQuip = -10.0f;
     m_racing = true;   // before the views: applySettings (a window resized) keeps them split
     m_view.setTrack( m_track, m_dayRuns );
+    sizeViews( true );
     if ( m_player2 >= 0 )
     {
         m_view2.setTrack( m_track, m_dayRuns );
@@ -286,7 +298,9 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_ghost.clear();
     m_ghostAt = 0;
     m_view.m_ghost.m_on = false;
-    if ( mode == ModeE::TRIAL && !m_tutorialOn ) loadGhost();
+    m_ghostWayRec.clear();
+    m_ghostWay.clear();
+    if ( ( mode == ModeE::TRIAL || m_daily ) && !m_tutorialOn ) loadGhost();
     const Car &me = m_world.m_cars[player];
     m_cam.m_focus = m_camCar = m_camAnchor = me.m_pos;
     m_camLead = { 0, 0 };
@@ -517,8 +531,8 @@ void App::race( float dt )
     {
         // Two players: side by side, a dark seam between them.
         float W = (float)GetScreenWidth(), H = (float)GetScreenHeight();
-        m_view.render( m_world, m_cam );
-        m_view2.render( m_world, m_cam2 );
+        if ( !testIdle() ) m_view.render( m_world, m_cam );
+        if ( !testIdle() ) m_view2.render( m_world, m_cam2 );
         const Texture2D &a = m_view.texture(), &b = m_view2.texture();
         DrawTexturePro( a, { 0, 0, (float)a.width, (float)-a.height }, { 0, 0, W * 0.5f, H }, { 0, 0 }, 0, WHITE );
         DrawTexturePro( b, { 0, 0, (float)b.width, (float)-b.height }, { W * 0.5f, 0, W * 0.5f, H }, { 0, 0 }, 0, WHITE );
@@ -532,7 +546,7 @@ void App::race( float dt )
         photoMode( dt );
         return;
     }
-    m_view.render( m_world, m_cam );
+    if ( !testIdle() ) m_view.render( m_world, m_cam );
     const Texture2D &t = m_view.texture();
     DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, { 0, 0 }, 0, WHITE );
     raceHud();
@@ -670,7 +684,26 @@ void App::raceStep()
             m_feed.push_back( { tf( T( "Graves & Sons holen %s ab" ), c.m_setup.m_driver.c_str() ), 4.0f } );
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
         }
-    if ( m_mode == ModeE::TRIAL && m_world.m_phase != World::PhaseE::COUNTDOWN && !m_tutorialOn )
+    if ( m_daily && m_world.m_phase != World::PhaseE::COUNTDOWN )
+    {
+        // The race of the day: the whole last attempt drives along, from the lights to its end.
+        const Car &c = m_world.m_cars[m_player];
+        if ( c.racing() )
+        {
+            m_ghostRec.push_back( { c.m_pos.x, c.m_pos.y, c.m_head } );
+            m_ghostWayRec.push_back( c.m_dist );
+        }
+        m_view.m_ghost.m_on = m_ghostAt < m_ghost.size();
+        if ( m_view.m_ghost.m_on )
+        {
+            const Vector3 &g = m_ghost[m_ghostAt++];
+            m_view.m_ghost.m_pos = { g.x, g.y };
+            m_view.m_ghost.m_head = g.z;
+            m_view.m_ghost.m_model = c.m_def->m_model;
+            m_view.m_ghost.m_paint = c.m_setup.m_paint;
+        }
+    }
+    else if ( m_mode == ModeE::TRIAL && m_world.m_phase != World::PhaseE::COUNTDOWN && !m_tutorialOn )
     {
         // The ghost: this lap recorded, the best one played back from the lap's start.
         const Car &c = m_world.m_cars[m_player];
@@ -733,6 +766,7 @@ void App::raceStep()
             close = alive <= 3;
         }
         else if ( m_mode == ModeE::HEIST ) close = m_world.m_crackTime >= 0;
+        else if ( m_mode == ModeE::CORTEGE ) close = m_world.m_half == 1 && m_world.m_share[1] > 0.5f * m_world.m_share[0];
         else if ( m_mode == ModeE::RACE && me.m_place <= 3 && me.m_lap >= 1 )
             for ( const Car &c : m_world.m_cars )
                 if ( &c != &me && !c.m_wrecked && std::fabs( c.m_dist - me.m_dist ) < 22.0f ) close = true;
@@ -777,7 +811,7 @@ void App::raceEvents()
     auto play = [&]( SfxE s, Vector2 p, float v = 1.0f, float pitch = 1.0f ) {
         float vol, pan;
         heard( p, vol, pan );
-        m_audio.play( s, pan, vol * v, pitch );
+        m_audio.playAt( s, len( sub( p, m_cam.m_focus ) ), pan, vol * v, pitch );
     };
     for ( const Event &e : m_world.m_events )
     {
@@ -883,14 +917,14 @@ void App::raceEvents()
             const Car  &victim = m_world.m_cars[e.m_car];
             std::string killer = e.m_other >= 0 ? m_world.m_cars[e.m_other].m_setup.m_driver : std::string( "" );
             m_feed.push_back( { killer.empty() ? victim.m_setup.m_driver + T( " ist verschrottet" )
-                                               : killer + "  →  " + victim.m_setup.m_driver,
+                                               : killer + "  »  " + victim.m_setup.m_driver,
                                 5.0f } );
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             if ( e.m_car == m_player )
             {
                 announce( "player_wrecked", victim.m_setup.m_driver );
                 m_center = T( "VERSCHROTTET" );
-                m_centerTime = 3.5f;
+                m_centerTime = m_mode == ModeE::CORTEGE ? 2.0f : 3.5f;
                 m_rumbleLow = 1.2f;
                 if ( e.m_other >= 0 )
                     if ( const RivalDef *d = g_data.rival( m_world.m_cars[e.m_other].m_setup.m_rival ) )
@@ -900,7 +934,7 @@ void App::raceEvents()
             {
                 announce( "wreck", victim.m_setup.m_driver );
                 // In the career a rival may not climb out: the band plays, the last words are said.
-                if ( m_inCareer && !victim.m_setup.m_rival.empty() && m_career.dies( victim.m_setup.m_rival, e.m_other == m_player ) )
+                if ( m_inCareer && m_mode != ModeE::CORTEGE && !victim.m_setup.m_rival.empty() && m_career.dies( victim.m_setup.m_rival, e.m_other == m_player ) )
                 {
                     m_audio.play( SfxE::FUNERAL_MARCH, 0, 0.8f );
                     m_audio.duck( 5.5f, 0.75f );
@@ -1197,7 +1231,7 @@ void App::raceEvents()
             if ( mine )
             {
                 m_audio.play( SfxE::FINISH, 0, 0.9f );
-                m_center = e.m_kind == 1 ? T( "SIEG!" ) : tf( "ZIEL  ·  Platz %d", e.m_kind );
+                m_center = e.m_kind == 1 ? T( "SIEG!" ) : m_mode == ModeE::CORTEGE ? T( "VERLOREN" ) : tf( "ZIEL  ·  Platz %d", e.m_kind );
                 m_centerTime = 4.0f;
                 bool said = false;
                 if ( e.m_kind == 1 && m_mode == ModeE::RACE )
@@ -1235,6 +1269,37 @@ void App::raceEvents()
             }
             break;
         }
+        case EvE::HALF:
+            if ( e.m_kind == 2 )
+            {
+                // The second grid: the cameras go there at once.
+                const Car &c = m_world.m_cars[m_player];
+                m_cam.m_focus = m_camCar = m_camAnchor = c.m_pos;
+                m_camLead = { 0, 0 };
+                if ( m_player2 >= 0 )
+                {
+                    m_cam2.m_focus = m_camCar2 = m_camAnchor2 = m_world.m_cars[m_player2].m_pos;
+                    m_camLead2 = { 0, 0 };
+                }
+                m_centerTime = 0.0f;
+                break;
+            }
+            m_audio.play( SfxE::BELL, 0, 0.9f );
+            announce( e.m_kind == 1 ? "hearse_safe" : "hearse_stopped", "" );
+            if ( m_world.m_teamWon )
+            {
+                m_center = m_world.m_teamWon == me.m_setup.m_team ? T( "SIEG!" ) : T( "VERLOREN" );   // (also for whoever hangs on the hook just now)
+                m_centerTime = 4.0f;
+            }
+            break;
+        case EvE::BACK:
+            play( SfxE::CREAK, e.m_pos, 0.9f );
+            if ( mine )
+            {
+                m_center = T( "ZURÜCK IM ZUG" );
+                m_centerTime = 1.4f;
+            }
+            break;
         case EvE::LOOT:
             if ( e.m_kind == 0 )
             {
@@ -1266,6 +1331,24 @@ void App::raceEvents()
             }
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             break;
+        case EvE::TUMBLE:
+            if ( e.m_kind == 0 )
+            {
+                play( SfxE::METAL_CRUNCH, e.m_pos, 0.9f, 0.85f );
+                crowdGasp( e.m_pos );
+            }
+            else
+            {
+                float hard = clampf( e.m_power / 7.0f, 0.2f, 1.0f );
+                play( e.m_power > 3.0f ? SfxE::CRASH_HEAVY : SfxE::CRASH_LIGHT, e.m_pos, 0.45f + 0.45f * hard, 0.8f + 0.02f * GetRandomValue( 0, 14 ) );
+                if ( e.m_kind == 1 && e.m_power > 3.0f ) play( SfxE::GLASS, e.m_pos, 0.5f );
+            }
+            if ( mine )
+            {
+                m_shake += 0.18f + 0.03f * e.m_power;
+                m_rumbleLow += 0.35f + 0.05f * e.m_power;
+            }
+            break;
         case EvE::JUMP:
             if ( e.m_kind == 1 )
             {
@@ -1282,7 +1365,7 @@ void App::raceEvents()
             {
                 static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
                                                "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch", "Mit dem Kopf durch die Wand",
-                                               "Monster zerlegt" };
+                                               "Monster zerlegt", "Überschlag und weiter" };
                 StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
                 Trick  tr;
                 tr.m_time = 2.2f;
@@ -1425,7 +1508,9 @@ void App::raceSound( float dt )
     musicHeat( dt );
     if ( m_paused ) return;
     const VenueDef *v = m_track.m_venue;
-    float skid = 0, skidLoose = 0, fire = 0;
+    m_audio.room( v ? Audio::roomOf( v->m_name ) : RoomE::OPEN );
+    float   skid = 0, skidLoose = 0, fire = 0;
+    Vector2 ear = m_world.m_cars[m_player].m_vel;
     for ( size_t i = 0; i < m_world.m_cars.size() && i < 8; ++i )
     {
         const Car &c = m_world.m_cars[i];
@@ -1434,7 +1519,29 @@ void App::raceSound( float dt )
         float      vol = me ? 0.85f : 0.75f / ( 1.0f + d / 22.0f );
         if ( c.m_wrecked ) vol = 0;
         float pan = clampf( ( c.m_pos.x - m_cam.m_focus.x ) / 45.0f, -1, 1 );
-        m_audio.engine( (int)i, Audio::engineKind( c.m_def->m_engine ), c.m_rpm, c.m_load, vol, pan );
+        // One going by drops in pitch: how fast it closes in, felt more strongly the further it is from the ear itself.
+        float bend = 1.0f;
+        if ( !me && d > 0.5f )
+        {
+            Vector2 n = mul( sub( m_cam.m_focus, c.m_pos ), 1.0f / d );
+            float   close = ( c.m_vel.x - ear.x ) * n.x + ( c.m_vel.y - ear.y ) * n.y;
+            bend = 343.0f / ( 343.0f - clampf( close * 1.4f, -90, 90 ) * d / ( d + 5.0f ) );
+        }
+        m_audio.engine( (int)i, Audio::engineKind( c.m_def->m_engine ), c.m_rpm, c.m_load, vol, pan, me ? 0.0f : d, bend,
+                        clampf( c.m_setup.m_engine / 6.0f, 0, 1 ) );
+        // The gears: the sound changes up at once and down only once the revs are clearly below (no hunting at the edge).
+        int &g = m_gearHeard[i];
+        if ( c.m_wrecked || c.m_gear > 5 || c.m_gear < 1 ) g = 1;
+        else if ( c.m_gear > g )
+        {
+            if ( g > 0 && vol > 0.05f && c.m_load > 0.3f ) m_audio.shift( (int)i, true );
+            g = c.m_gear;
+        }
+        else if ( c.m_gear < g && c.m_rpm < 0.88f )
+        {
+            if ( vol > 0.05f && len( c.m_vel ) > 6.0f ) m_audio.shift( (int)i, false );
+            g = c.m_gear;
+        }
         float near = 1.0f / ( 1.0f + d / 20.0f );
         if ( surfaceLoose( c.m_surface ) )
             skidLoose = std::max( skidLoose, c.m_skid * near );
@@ -1553,10 +1660,10 @@ void App::raceHud()
             Vector2 p = m_view.project( { c.m_pos.x, 2.6f, c.m_pos.y } );
             p = { p.x * sx, p.y * sy };
             if ( p.x < 0 || p.y < 0 || p.x > GetScreenWidth() || p.y > GetScreenHeight() ) continue;
-            std::string tag = m_mode == ModeE::DERBY ? c.m_setup.m_driver : std::to_string( c.m_place ) + "  " + c.m_setup.m_driver;
+            std::string tag = m_mode == ModeE::DERBY || m_mode == ModeE::CORTEGE ? c.m_setup.m_driver : std::to_string( c.m_place ) + "  " + c.m_setup.m_driver;
             float       w = ui::width( tag, 20 ) + 14 * ui::k();
-            DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), w, 26 * ui::k() }, { 0, 0, 0, 150 } );
-            DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), 4 * ui::k(), 26 * ui::k() }, c.m_setup.m_paint.m_c[0] );
+            DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), w, 26 * ui::k() }, m_mode == ModeE::CORTEGE ? Fade( mixColor( sideColor( c.m_setup.m_team ), BLACK, 0.55f ), 0.78f ) : Color{ 0, 0, 0, 150 } );
+            DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), ( m_mode == ModeE::CORTEGE ? 6 : 4 ) * ui::k(), 26 * ui::k() }, m_mode == ModeE::CORTEGE ? sideColor( c.m_setup.m_team ) : c.m_setup.m_paint.m_c[0] );
             ui::text( tag, p.x, p.y - 29 * ui::k(), 20, ui::Ink, ui::AlignE::CENTER );
         }
     }
@@ -1592,9 +1699,9 @@ void App::raceHud()
         const Car &c = m_world.m_cars[m_jobCar];
         Vector2    p = m_view.project( { c.m_pos.x, 3.0f, c.m_pos.y } );
         p = { p.x * sx, p.y * sy };
-        std::string tag = m_mode == ModeE::HEIST ? T( "STERBEKASSE" ) : m_offer.m_job == JobE::DEBTOR ? T( "SCHULDNER" ) : T( "LEICHENWAGEN" );
+        std::string tag = m_mode == ModeE::CORTEGE ? T( "LEICHENWAGEN" ) : m_mode == ModeE::HEIST ? T( "STERBEKASSE" ) : m_offer.m_job == JobE::DEBTOR ? T( "SCHULDNER" ) : T( "LEICHENWAGEN" );
         float       w = ui::width( tag, 22 ) + 16 * ui::k();
-        DrawRectangleRec( { p.x - w * 0.5f, p.y - 34 * ui::k(), w, 28 * ui::k() }, { 120, 20, 16, 200 } );
+        DrawRectangleRec( { p.x - w * 0.5f, p.y - 34 * ui::k(), w, 28 * ui::k() }, m_mode == ModeE::CORTEGE ? Fade( mixColor( sideColor( m_world.m_guard ), BLACK, 0.4f ), 0.85f ) : Color{ 120, 20, 16, 200 } );
         ui::text( tag, p.x, p.y - 33 * ui::k(), 22, ui::Ink, ui::AlignE::CENTER );
     }
     if ( m_player2 >= 0 )
@@ -1607,6 +1714,7 @@ void App::raceHud()
         // Shared: the map at the top in the middle, the countdown, the announcer.
         float size = 210 * k;
         miniMap( { W * 0.5f - size * 0.5f, 14 * k, size, size } );
+        if ( m_mode == ModeE::CORTEGE ) processionPanel();
         if ( m_centerTime > 0 && !m_center.empty() )
         {
             float a = std::min( 1.0f, m_centerTime * 2.0f );
@@ -1624,7 +1732,64 @@ void App::raceHud()
     }
     ui::setScale( m_set.m_hud );
     raceHudPanels();
+    if ( m_mode == ModeE::CORTEGE ) processionPanel();
+    if ( m_daily ) dailyPanel();
     ui::setScale( 1.0f );
+}
+
+void App::processionHud( int player, Rectangle r, bool small )
+{
+    // What this side has to do now, how far the hearse is, the mark of the first half on its way, its armour.
+    float        k = ui::k(), s = small ? 0.8f : 1.0f;
+    const World &w = m_world;
+    if ( w.m_truck < 0 ) return;
+    const Car &me = w.m_cars[(size_t)player], &h = w.m_cars[(size_t)w.m_truck];
+    bool       guard = me.m_setup.m_team == w.m_guard;
+    ui::text( guard ? T( "BESCHÜTZEN" ) : T( "AUFHALTEN" ), r.x + 18 * k, r.y + 8 * k, 38 * s, guard ? ui::Good : ui::Warn );
+    ui::text( tf( "Halbzeit %d/2", w.m_half + 1 ), r.x + r.width - 18 * k, r.y + 14 * k, 24 * s, ui::Gold, ui::AlignE::RIGHT );
+    float     share = w.m_share[w.m_half], y = r.y + 62 * k * s, x = r.x + 18 * k, wide = r.width - 36 * k;
+    Rectangle bar = { x, y, wide, 20 * k * s };
+    ui::bar( bar, share, sideColor( w.m_guard ) );
+    if ( w.m_half == 1 && w.m_share[0] < 1.0f )
+    {
+        float at = bar.x + bar.width * w.m_share[0];
+        DrawRectangleRec( { at - 2 * k, bar.y - 6 * k, 4 * k, bar.height + 12 * k }, ui::Ink );
+    }
+    ui::text( tf( "%d %%", (int)( share * 100 ) ), bar.x + bar.width * 0.5f, bar.y - 3 * k, 20 * s, ui::Ink, ui::AlignE::CENTER );
+    y += 32 * k * s;
+    float gap = h.m_dist - me.m_dist;
+    std::string where = me.m_gone || std::fabs( gap ) < 45.0f ? std::string( T( "Panzerung" ) ) : gap > 0 ? tf( "%d m voraus", (int)gap ) : tf( "%d m hinter dir", (int)-gap );
+    ui::text( where, x, y, 22 * s, std::fabs( gap ) < 45.0f ? ui::Dim : ui::Gold );
+    float left = h.m_maxHp > 0 ? h.m_hp / h.m_maxHp : 0;
+    ui::bar( { x + 190 * k * s, y + 5 * k, wide - 190 * k * s, 16 * k * s }, left, left < 0.3f ? ui::Warn : ui::Ink );
+}
+
+void App::processionPanel()
+{
+    // On the grid and in the break: who does what now.
+    const World &w = m_world;
+    bool         start = w.m_phase == World::PhaseE::COUNTDOWN, pause = w.m_breakTime >= 0 && !w.m_teamWon;
+    if ( ( !start && !pause ) || m_flight >= 0 ) return;
+    float       k = ui::k(), W = (float)GetScreenWidth(), wide = 900 * k;
+    int         mine = m_world.m_cars[(size_t)m_player].m_setup.m_team, next = pause ? 3 - w.m_guard : w.m_guard;
+    std::string head = w.m_half == 1 || pause ? T( "HALBZEIT" ) : T( "TRAUERZUG" ), first;
+    if ( w.m_half == 1 || pause )
+        first = w.m_share[0] >= 1.0f ? tf( T( "Der Leichenwagen von %s ist angekommen, mit %d %% Panzerung." ), sideName( 1 ), (int)std::lround( w.m_left[0] * 100 ) )
+                                     : tf( T( "Der Leichenwagen von %s kam %d %% weit." ), sideName( 1 ), (int)( w.m_share[0] * 100 ) );
+    std::string now = next == mine ? tf( T( "Beschützt den Leichenwagen von %s!" ), sideName( next ) )
+                                   : tf( T( "Haltet den Leichenwagen von %s auf!" ), sideName( next ) );
+    float     high = ( first.empty() ? 132 : 172 ) * k;
+    Rectangle r = { ( W - wide ) * 0.5f, GetScreenHeight() * 0.13f, wide, high };
+    ui::panel( r, 0.78f, sideColor( next ) );
+    float y = r.y + 12 * k;
+    ui::text( head, W * 0.5f, y, 48, sideColor( next ), ui::AlignE::CENTER );
+    y += 62 * k;
+    if ( !first.empty() )
+    {
+        ui::text( first, W * 0.5f, y, 27, ui::Ink, ui::AlignE::CENTER );
+        y += 40 * k;
+    }
+    ui::text( now, W * 0.5f, y, 32, next == mine ? ui::Good : ui::Warn, ui::AlignE::CENTER );
 }
 
 void App::splitHud( int player, Rectangle area )
@@ -1644,6 +1809,7 @@ void App::splitHud( int player, Rectangle area )
         for ( const Car &c : m_world.m_cars ) alive += c.m_wrecked ? 0 : 1;
         ui::text( tf( "Noch %d", alive ), top.x + 16 * k, top.y + 38 * k, 56, ui::Ink );
     }
+    else if ( m_mode == ModeE::CORTEGE ) processionHud( player, { top.x, top.y + 28 * k, top.width, top.height - 28 * k }, true );
     else
     {
         ui::text( m_mode == ModeE::HEIST ? tf( "Säcke: %d", me.m_loot ) : tf( "%d/%d", me.m_place, stillIn( m_world, n ) ), top.x + 16 * k, top.y + 34 * k,
@@ -1768,6 +1934,7 @@ void App::raceHudPanels()
         ui::text( tf( "Noch %d", alive ), top.x + 20 * k, top.y + 10 * k, 64, ui::Ink );
         ui::text( T( "Der Letzte, der fährt, gewinnt" ), top.x + 20 * k, top.y + 90 * k, 24, ui::Dim );
     }
+    else if ( m_mode == ModeE::CORTEGE ) processionHud( m_player, top, false );
     else
     {
         ui::text( m_tutorialOn ? T( "Probefahrt" ) : m_mode == ModeE::TRIAL ? T( "Zeitfahren" )
@@ -1794,6 +1961,12 @@ void App::raceHudPanels()
             ui::text( last ? T( "LETZTER! Überhole jemanden bis zur Linie" ) : T( "Der Letzte wird abgeholt" ), top.x + 20 * k, top.y + 104 * k, 22,
                       last ? Fade( ui::Warn, 0.65f + 0.35f * std::sin( m_time * 9.0f ) ) : ui::Dim );
         }
+        else if ( m_daily )
+        {
+            float gap = ghostGap();
+            if ( m_ghost.empty() || m_ghostWayRec.empty() ) ui::text( T( twistName( dayRace( m_daily ).m_twist ) ), top.x + 20 * k, top.y + 104 * k, 26, ui::Dim );
+            else ui::text( tf( gap >= 0 ? T( "Geist: %.1f s hinter dir" ) : T( "Geist: %.1f s voraus" ), std::fabs( gap ) ), top.x + 20 * k, top.y + 104 * k, 26, gap >= 0 ? ui::Good : ui::Warn );
+        }
         else
             ui::text( T( "Beste " ) + clock( me.m_bestLap ), top.x + 20 * k, top.y + 104 * k, 26, ui::Dim );
     }
@@ -1806,8 +1979,8 @@ void App::raceHudPanels()
         bool       isMe = order[p] == m_player;
         if ( order[p] == m_world.m_truck ) continue;
         Color      col = c.m_wrecked || c.m_collected ? Color{ 110, 90, 90, 255 } : isMe ? ui::Gold : ui::Ink;
-        DrawRectangle( (int)( 24 * k ), (int)y, (int)( 8 * k ), (int)( 26 * k ), c.m_setup.m_paint.m_c[0] );
-        std::string name = std::to_string( p + 1 ) + "  " + c.m_setup.m_driver + ( c.m_wrecked ? "  †" : c.m_collected ? "  \xE2\x86\x91" : m_mode == ModeE::HEIST ? "  ·  " + std::to_string( c.m_loot ) : std::string() );
+        DrawRectangle( (int)( 24 * k ), (int)y, (int)( 8 * k ), (int)( 26 * k ), m_mode == ModeE::CORTEGE ? sideColor( c.m_setup.m_team ) : c.m_setup.m_paint.m_c[0] );
+        std::string name = ( m_mode == ModeE::CORTEGE ? std::string() : std::to_string( p + 1 ) + "  " ) + c.m_setup.m_driver + ( c.m_wrecked ? "  †" : c.m_collected ? "  \xE2\x86\x91" : m_mode == ModeE::HEIST ? "  ·  " + std::to_string( c.m_loot ) : std::string() );
         ui::text( name, 40 * k, y, 24, col );
         y += 30 * k;
     }
@@ -2293,15 +2466,30 @@ void App::racePause()
 
 // ---------------------------------------------------------------------------------------------------- the ghost
 
+std::string App::ghostPath() const
+{
+    return userDir() + "ghosts/" + ( m_daily ? std::string( "day" ) : m_trackName + ( m_trackReverse ? "_r" : "" ) ) + ".txt";
+}
+
 void App::loadGhost()
 {
-    std::string path = userDir() + "ghosts/" + m_trackName + ( m_trackReverse ? "_r" : "" ) + ".txt";
-    FILE       *f = fopen( path.c_str(), "r" );
+    FILE *f = fopen( ghostPath().c_str(), "r" );
     if ( !f ) return;
-    float t = 0;
-    if ( fscanf( f, "%f", &t ) == 1 ) m_ghostTime = t;
-    Vector3 v;
-    while ( fscanf( f, "%f %f %f", &v.x, &v.y, &v.z ) == 3 ) m_ghost.push_back( v );
+    float    t = 0;
+    unsigned day = 0;
+    bool     ok = fscanf( f, "%f", &t ) == 1;
+    if ( ok && m_daily ) ok = fscanf( f, "%u", &day ) == 1 && day == m_daily;   // yesterday's ghost drives on another track
+    if ( ok )
+    {
+        m_ghostTime = t;
+        Vector3 v;
+        float   way = 0;
+        while ( fscanf( f, "%f %f %f", &v.x, &v.y, &v.z ) == 3 && ( !m_daily || fscanf( f, "%f", &way ) == 1 ) )
+        {
+            m_ghost.push_back( v );
+            if ( m_daily ) m_ghostWay.push_back( way );
+        }
+    }
     fclose( f );
 }
 
@@ -2309,12 +2497,89 @@ void App::saveGhost()
 {
     std::error_code ec;
     std::filesystem::create_directories( userDir() + "ghosts", ec );
-    std::string path = userDir() + "ghosts/" + m_trackName + ( m_trackReverse ? "_r" : "" ) + ".txt";
+    std::string path = ghostPath();
     FILE       *f = beginWrite( path );
     if ( !f ) return;
     fprintf( f, "%.3f\n", m_ghostTime );
-    for ( const Vector3 &v : m_ghost ) fprintf( f, "%.2f %.2f %.4f\n", v.x, v.y, v.z );
+    if ( m_daily ) fprintf( f, "%u\n", m_daily );
+    for ( size_t i = 0; i < m_ghost.size(); ++i )
+    {
+        const Vector3 &v = m_ghost[i];
+        fprintf( f, "%.2f %.2f %.4f", v.x, v.y, v.z );
+        if ( m_daily ) fprintf( f, " %.1f", i < m_ghostWay.size() ? m_ghostWay[i] : 0.0f );
+        fputc( '\n', f );
+    }
     endWrite( f, path );
+}
+
+float App::ghostGap() const
+{
+    // When the ghost was here, against now.
+    if ( m_ghostWay.empty() || m_ghostWayRec.empty() ) return 0.0f;
+    float  way = m_ghostWayRec.back();
+    size_t now = m_ghostWayRec.size(), at = std::min( now, m_ghostWay.size() ) - 1;
+    if ( m_ghostWay[at] < way )
+        while ( at + 1 < m_ghostWay.size() && m_ghostWay[at] < way ) ++at;
+    else
+        while ( at > 0 && m_ghostWay[at - 1] >= way ) --at;
+    return ( (float)at - (float)( now - 1 ) ) * Dt;
+}
+
+void App::dailyPanel()
+{
+    if ( m_world.m_phase != World::PhaseE::COUNTDOWN || m_flight >= 0 ) return;
+    const DailyRace &d = dayRace( m_daily );
+    float            k = ui::k(), W = (float)GetScreenWidth(), wide = 960 * k;
+    auto             lines = ui::wrap( T( twistRule( d.m_twist ) ), wide - 60 * k, 28 );
+    Rectangle        r = { ( W - wide ) * 0.5f, GetScreenHeight() * 0.13f, wide, ( 116 + 34 * (float)lines.size() ) * k };
+    ui::panel( r, 0.78f );
+    ui::text( tf( T( "Rennen des Tages  ·  %02u.%02u." ), m_daily % 100, m_daily / 100 % 100 ), W * 0.5f, r.y + 12 * k, 24, ui::Dim, ui::AlignE::CENTER );
+    ui::text( T( twistName( d.m_twist ) ), W * 0.5f, r.y + 42 * k, 46, ui::Accent, ui::AlignE::CENTER );
+    float y = r.y + 100 * k;
+    for ( const std::string &l : lines )
+    {
+        ui::text( l, W * 0.5f, y, 28, ui::Ink, ui::AlignE::CENTER );
+        y += 34 * k;
+    }
+}
+
+void App::dailyList( Rectangle r, uint32_t day, int mark )
+{
+    float k = ui::k(), y = r.y;
+    int   n = 0;
+    auto  row = [&]( const std::string &left, const DayRun &d, Color c ) {
+        ui::text( left, r.x, y, 26, c );
+        ui::text( clock( d.m_time ), r.x + r.width * 0.34f, y, 26, c );
+        ui::text( tf( "Platz %d", d.m_place ), r.x + r.width * 0.56f, y, 26, c );
+        ui::text( g_data.difficulty( d.m_difficulty ).m_title.get(), r.x + r.width, y, 22, Fade( c, 0.75f ), ui::AlignE::RIGHT );
+        y += 34 * k;
+    };
+    ui::text( T( "Deine Bestenliste von heute" ), r.x, y, 26, ui::Gold );
+    y += 38 * k;
+    for ( const DayRun &d : m_rec.m_days )
+        if ( d.m_day == day && y + 30 * k < r.y + r.height )
+        {
+            row( tf( "%d.", n + 1 ), d, n == mark ? ui::Accent : ui::Ink );
+            ++n;
+        }
+    if ( n == 0 )
+    {
+        ui::text( T( "Noch nichts gefahren. Der Leichenschmaus wartet." ), r.x, y, 26, ui::Dim );
+        y += 34 * k;
+    }
+    y += 12 * k;
+    bool head = false;
+    for ( const DayRun &d : m_rec.m_days )
+        if ( d.m_day != day && y + ( head ? 30 : 68 ) * k < r.y + r.height )
+        {
+            if ( !head )
+            {
+                ui::text( T( "Frühere Tage" ), r.x, y, 26, ui::Gold );
+                y += 38 * k;
+                head = true;
+            }
+            row( tf( "%02u.%02u.%04u", d.m_day % 100, d.m_day / 100 % 100, d.m_day / 10000 ), d, ui::Dim );
+        }
 }
 
 // ---------------------------------------------------------------------------------------------------- the end
@@ -2336,6 +2601,19 @@ void App::endRace()
          ( m_rec.m_bestLap[key] <= 0 || me.m_bestLap < m_rec.m_bestLap[key] ) )
         m_rec.m_bestLap[key] = me.m_bestLap;
     awardsRace();
+    if ( m_daily && !m_ghostRec.empty() )
+    {
+        if ( me.m_finished && !me.m_wrecked && m_set.m_speed >= 0.999f )
+            m_dayRank = m_rec.addDay( { m_daily, me.m_finishTime, me.m_place, me.m_wrecks, m_qDiff } );
+        // The last attempt drives along in the next one (one given up only while there is no better).
+        if ( ( me.m_finished || m_ghost.empty() ) && m_set.m_speed >= 0.999f )
+        {
+            m_ghost = m_ghostRec;
+            m_ghostWay = m_ghostWayRec;
+            m_ghostTime = me.m_finished ? me.m_finishTime : 0.0f;
+            saveGhost();
+        }
+    }
     if ( m_inCareer && !m_tutorialOn )
     {
         m_report = m_career.finish( m_offer, m_world, m_player );
@@ -2361,6 +2639,14 @@ void App::endRace()
             l.m_player = o[p] == m_player || o[p] == p2;
             l.m_time = c.m_finished ? c.m_finishTime : 0.0f;
             l.m_wrecks = c.m_wrecks;
+            if ( m_mode == ModeE::CORTEGE )
+            {
+                // The sides share their places (given up: the others' win).
+                l.m_team = c.m_setup.m_team;
+                l.m_place = l.m_team == ( m_world.m_teamWon ? m_world.m_teamWon : 2 ) ? 1 : 4;
+                l.m_wrecked = false;
+                l.m_time = 0;
+            }
             if ( l.m_player ) m_report.m_place = l.m_place;
             m_report.m_lines.push_back( l );
         }
@@ -2538,13 +2824,17 @@ void App::results()
         schoolResults();
         return;
     }
+    auto hearseGot = [&]( int h ) {
+        return m_world.m_share[h] >= 1.0f ? tf( T( "am Ziel (%d %% Panzerung)" ), (int)std::lround( m_world.m_left[h] * 100 ) ) : tf( "%d m", (int)std::ceil( m_world.m_share[h] * m_track.m_length * m_world.m_laps ) );
+    };
     if ( m_tutorialOn )
         header( m_tutStep >= 8 ? T( "Probefahrt bestanden" ) : T( "Probefahrt abgebrochen" ),
                 m_tutStep >= 8 ? T( "Graves & Sons stellen dir einen Führerschein aus. Auf Probe, versteht sich." )
                                : T( "Kein Führerschein heute. Der Hof bleibt offen." ) );
     else
-        header( m_report.m_place == 1 ? T( "Sieg!" ) : m_mode == ModeE::LAST && !m_report.m_wrecked ? tf( "Abgeholt  ·  Platz %d", m_report.m_place ) : m_report.m_wrecked ? T( "Verschrottet" ) : tf( "Platz %d", m_report.m_place ),
-                g_data.track( m_trackName ) ? g_data.track( m_trackName )->m_title.get() : m_trackName );
+        header( m_mode == ModeE::CORTEGE ? ( m_report.m_place == 1 ? T( "Sieg für Graves & Sons!" ) : T( "Prunk & Pomp gewinnt" ) ) : m_report.m_place == 1 ? T( "Sieg!" ) : m_mode == ModeE::LAST && !m_report.m_wrecked ? tf( "Abgeholt  ·  Platz %d", m_report.m_place ) : m_report.m_wrecked ? T( "Verschrottet" ) : tf( "Platz %d", m_report.m_place ),
+                ( g_data.track( m_trackName ) ? g_data.track( m_trackName )->m_title.get() : m_trackName ) +
+                    ( m_mode == ModeE::CORTEGE ? "  ·  " + tf( T( "Leichenwagen: %s gegen %s" ), hearseGot( 0 ).c_str(), hearseGot( 1 ).c_str() ) : std::string() ) );
     moneyBox();
     Rectangle r = { 70 * k, 200 * k, 1100 * k, 620 * k };
     ui::panel( r );
@@ -2552,7 +2842,7 @@ void App::results()
     ui::text( T( "Platz" ), r.x + 20 * k, y, 24, ui::Dim );
     ui::text( T( "Fahrer" ), r.x + 120 * k, y, 24, ui::Dim );
     ui::text( T( "Wagen" ), r.x + 500 * k, y, 24, ui::Dim );
-    ui::text( T( "Zeit" ), r.x + 760 * k, y, 24, ui::Dim );
+    ui::text( m_mode == ModeE::CORTEGE ? T( "Seite" ) : T( "Zeit" ), r.x + 760 * k, y, 24, ui::Dim );
     if ( m_inCareer && !m_tutorialOn ) ui::text( T( "Preis / Punkte" ), r.x + r.width - 20 * k, y, 24, ui::Dim, ui::AlignE::RIGHT );
     y += 44 * k;
     for ( const ResultLine &l : m_report.m_lines )
@@ -2562,7 +2852,8 @@ void App::results()
         ui::text( l.m_name + ( l.m_died ? T( "  † verstorben" ) : "" ), r.x + 120 * k, y, 32, l.m_died ? ui::Warn : c );
         ui::text( l.m_car, r.x + 500 * k, y, 28, c );
         ui::text( l.m_wrecked ? std::string( T( "Wrack" ) ) : l.m_collected ? std::string( T( "Abgeholt" ) )
-                  : m_mode == ModeE::HEIST ? tf( l.m_loot == 1 ? "%d Sack" : "%d Säcke", l.m_loot ) : std::string( clock( l.m_time ) ), r.x + 760 * k, y, 28, c );
+                  : m_mode == ModeE::HEIST ? tf( l.m_loot == 1 ? "%d Sack" : "%d Säcke", l.m_loot ) : l.m_team ? std::string( sideName( l.m_team ) ) : std::string( clock( l.m_time ) ), r.x + 760 * k, y, 28,
+                  l.m_team ? sideColor( l.m_team ) : c );
         if ( m_inCareer && !m_tutorialOn ) ui::text( formatMoney( l.m_prize ) + ( l.m_points ? tf( "  ·  %d P", l.m_points ) : "" ), r.x + r.width - 20 * k, y, 28, c, ui::AlignE::RIGHT );
         y += 48 * k;
     }
@@ -2656,6 +2947,15 @@ void App::results()
                 ui::text( l, m.x, cy, 23, n.m_bad ? ui::Warn : ui::Ink );
                 cy += 28 * k;
             }
+    }
+    if ( m_daily )
+    {
+        const DailyRace &d = dayRace( m_daily );
+        Rectangle        m = { r.x + r.width + 30 * k, r.y, GetScreenWidth() - r.x - r.width - 100 * k, 620 * k };
+        ui::panel( m );
+        ui::text( tf( T( "Rennen des Tages  ·  %02u.%02u." ), m_daily % 100, m_daily / 100 % 100 ), m.x + 24 * k, m.y + 18 * k, 26, ui::Dim );
+        ui::text( T( twistName( d.m_twist ) ), m.x + 24 * k, m.y + 50 * k, 38, ui::Accent );
+        dailyList( { m.x + 24 * k, m.y + 112 * k, m.width - 48 * k, m.height - 130 * k }, m_daily, m_dayRank );
     }
     hints( m_in.padUsed() ? T( "A weiter" ) : T( "Eingabe weiter" ) );
     if ( m_in.accept() || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )

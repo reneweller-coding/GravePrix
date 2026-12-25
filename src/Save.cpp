@@ -7,6 +7,7 @@
 
 #include "Files.h"
 
+#include <algorithm>
 #include <fstream>
 #include <sstream>
 
@@ -58,10 +59,12 @@ void Settings::load( const std::string &path )
         else if ( k == "lookdropped" ) ss >> m_lookDropped;
         else if ( k == "replay" ) ss >> m_replay;
         else if ( k == "punch" ) ss >> m_punch;
+        else if ( k == "resolution" ) ss >> m_resolution;
     }
     m_assist = m_assist < 0 ? 0 : m_assist > 2 ? 2 : m_assist;
     m_miniature = m_miniature < 0 ? 0 : m_miniature > 2 ? 2 : m_miniature;
     m_punch = m_punch < 0 ? 0 : m_punch > 2 ? 2 : m_punch;
+    m_resolution = m_resolution < 0 ? 0 : m_resolution > 2 ? 2 : m_resolution;
     m_speed = m_speed < 0.7f ? 0.7f : m_speed > 1.0f ? 1.0f : m_speed;
 }
 
@@ -79,7 +82,7 @@ bool Settings::save( const std::string &path ) const
     for ( const std::string &b : m_binds ) fprintf( f, "%s\n", b.c_str() );
     fprintf( f, "pacenotes %d\nflight %d\nstickaims %d\ngunner %d\npaint %s\n", m_paceNotes ? 1 : 0, m_flight, m_stickAims ? 1 : 0, m_gunner ? 1 : 0, paintText( m_paint ).c_str() );
     fprintf( f, "racingline %d\ngripwarn %d\nspeed %.2f\n", m_racingLine ? 1 : 0, m_gripWarn ? 1 : 0, m_speed );
-    fprintf( f, "lookdropped %d\nreplay %d\npunch %d\n", m_lookDropped ? 1 : 0, m_replay ? 1 : 0, m_punch );
+    fprintf( f, "lookdropped %d\nreplay %d\npunch %d\nresolution %d\n", m_lookDropped ? 1 : 0, m_replay ? 1 : 0, m_punch, m_resolution );
     return endWrite( f, path );
 }
 
@@ -117,8 +120,32 @@ void Records::load( const std::string &path )
             std::string a;
             if ( ss >> a ) m_seen.insert( a );
         }
+        else if ( k == "day" )
+        {
+            DayRun d;
+            if ( ss >> d.m_day >> d.m_time >> d.m_place >> d.m_wrecks >> d.m_difficulty && d.m_time > 0 ) m_days.push_back( d );
+        }
         else if ( k == "tutorial" ) ss >> m_tutorial;
     }
+}
+
+int Records::addDay( const DayRun &r )
+{
+    m_days.push_back( r );
+    std::stable_sort( m_days.begin(), m_days.end(), []( const DayRun &a, const DayRun &b ) { return a.m_day != b.m_day ? a.m_day > b.m_day : a.m_time < b.m_time; } );
+    int                 rank = -1, at = 0;
+    std::vector<DayRun> kept;
+    for ( size_t i = 0; i < m_days.size(); ++i )
+    {
+        const DayRun &d = m_days[i];
+        at = i > 0 && m_days[i - 1].m_day == d.m_day ? at + 1 : 0;
+        if ( at >= (int)( d.m_day == r.m_day ? DayRuns : 1 ) ) continue;
+        if ( rank < 0 && d.m_day == r.m_day && d.m_time == r.m_time && d.m_place == r.m_place && d.m_wrecks == r.m_wrecks ) rank = at;
+        kept.push_back( d );
+    }
+    if ( kept.size() > 400 ) kept.resize( 400 );
+    m_days = kept;
+    return rank;
 }
 
 bool Records::save( const std::string &path ) const
@@ -127,6 +154,7 @@ bool Records::save( const std::string &path ) const
     if ( !f ) return false;
     fprintf( f, "wins %d %d %d\ntour %d\n", m_quickWins, m_derbyWins, m_careersWon, m_tourBest );
     for ( const auto &[t, s] : m_bestLap ) fprintf( f, "lap %s %.3f\n", t.c_str(), s );
+    for ( const DayRun &d : m_days ) fprintf( f, "day %u %.3f %d %d %d\n", d.m_day, d.m_time, d.m_place, d.m_wrecks, d.m_difficulty );
     fprintf( f, "tutorial %d\n", m_tutorial ? 1 : 0 );
     for ( const std::string &a : m_awards ) fprintf( f, "award %s\n", a.c_str() );
     for ( const auto &[a, n] : m_count ) fprintf( f, "count %s %d\n", a.c_str(), n );

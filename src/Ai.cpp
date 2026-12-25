@@ -277,8 +277,32 @@ CarInput World::ai( int i )
                 goal = pp.m_lat - here.m_line;
             }
         }
+        if ( m_mode == ModeE::CORTEGE && !calm && i != m_truck && m_truck >= 0 && m_cars[m_truck].racing() )
+        {
+            // The attackers fall in behind the hearse, the guns on it; its guards sit in the way of whoever comes from
+            // behind, or line up behind whoever got past them.
+            const Car &h = m_cars[m_truck];
+            if ( c.m_setup.m_team != m_guard )
+            {
+                float ds = T.delta( c.m_s, h.m_s );
+                if ( ds > 4.0f && ds < 50.0f ) goal = T.locate( h.m_pos, h.m_hint ).m_lat - here.m_line;
+            }
+            else
+            {
+                float near = 38.0f;
+                for ( const Car &o : m_cars )
+                {
+                    if ( o.m_wrecked || o.m_gone || o.m_setup.m_team == m_guard ) continue;
+                    float ds = T.delta( c.m_s, o.m_s );
+                    if ( ds > 30.0f || std::fabs( ds ) > near ) continue;
+                    near = std::fabs( ds );
+                    goal = T.locate( o.m_pos, o.m_hint ).m_lat - here.m_line;
+                }
+            }
+        }
         for ( const Hazard &h : m_hazards )
         {
+            if ( mates( h.m_owner, i ) ) continue;
             if ( h.m_kind == Hazard::SMOKE || ( h.m_owner == i && h.m_age < 3 ) ) continue;
             TrackPos hp = T.locate( h.m_pos, -1 < c.m_hint ? c.m_hint : -1 );
             float    ds = T.delta( c.m_s, hp.m_s );
@@ -344,17 +368,17 @@ CarInput World::ai( int i )
             }
             if ( !near ) a.m_rampFor = -1;
         }
-        if ( a.m_ram <= 0 && !calm && !c.m_setup.m_escort && m_rng.chance( temper * 0.05f ) )
+        if ( a.m_ram <= 0 && !calm && !c.m_setup.m_escort && m_rng.chance( temper * ( m_rules.m_unarmed ? 0.22f : 0.05f ) ) )
         {
             for ( size_t k = 0; k < m_cars.size(); ++k )
             {
                 const Car &o = m_cars[k];
-                if ( (int)k == i || o.m_wrecked || o.m_collected ) continue;
+                if ( (int)k == i || o.m_wrecked || o.m_collected || mates( i, (int)k ) ) continue;
                 float ds = T.delta( c.m_s, o.m_s );
                 if ( ds < -4 || ds > 16 ) continue;
                 // A feud rams only the player; Graves' hearse is everyone's favourite.
-                if ( !o.m_setup.m_player && !o.m_setup.m_escort && ( c.m_setup.m_grudge > 0 || m_rng.chance( 0.6f ) ) ) continue;
-                a.m_ram = 1.5f;
+                if ( !o.m_setup.m_player && !o.m_setup.m_escort && ( c.m_setup.m_grudge > 0 || m_rng.chance( m_rules.m_unarmed ? 0.15f : 0.6f ) ) ) continue;
+                a.m_ram = m_rules.m_unarmed ? 2.5f : 1.5f;   // (nothing else to do them harm with)
                 a.m_target = (int)k;
                 break;
             }
@@ -495,7 +519,7 @@ CarInput World::ai( int i )
     if ( c.m_stage >= 0 && c.m_hunt < 1.0f && !calm ) want *= 1.0f - ( 1.0f - c.m_hunt ) * 1.6f;
     // The field waits for the human a little, and chases them a little.
     for ( const Car &h : m_cars )
-        if ( h.m_setup.m_player && h.racing() && !calm && m_mode != ModeE::HEIST && c.m_stage < 0 )
+        if ( h.m_setup.m_player && h.racing() && !calm && m_mode != ModeE::HEIST && m_mode != ModeE::CORTEGE && c.m_stage < 0 )
         {
             float gap = c.m_dist - h.m_dist;
             want *= 1.0f - dif.m_rubber * clampf( gap / 160.0f, -1, 1 ) * 0.14f;
@@ -507,6 +531,15 @@ CarInput World::ai( int i )
         const Car &t = m_cars[m_truck];
         float      gap = t.m_dist - c.m_dist, keep = 10.0f + 5.0f * ( i % 4 );
         if ( gap < keep ) want = std::min( want, std::max( 5.0f, t.speed() - ( keep - gap ) * 0.4f ) );
+    }
+    if ( m_mode == ModeE::CORTEGE && m_truck >= 0 && i != m_truck && m_cars[m_truck].racing() && !( a.m_ram > 0 && a.m_target == m_truck ) )
+    {
+        // Each at its own distance behind the hearse: one guard close to it, the others behind the attackers.
+        const Car &h = m_cars[m_truck];
+        int        mates = 0;
+        for ( int k = 0; k < i; ++k ) mates += k != m_truck && m_cars[(size_t)k].m_setup.m_team == c.m_setup.m_team ? 1 : 0;
+        float gap = h.m_dist - c.m_dist, keep = c.m_setup.m_team == m_guard ? 9.0f + 11.0f * ( mates % 3 ) : 8.0f + 5.0f * ( mates % 3 );
+        if ( gap < keep ) want = std::min( want, std::max( 5.0f, h.speed() - ( keep - gap ) * 0.4f ) );
     }
     if ( calm ) want *= 0.65f;
     if ( a.m_mistake > 0 ) want *= 1.15f;
@@ -547,7 +580,7 @@ CarInput World::ai( int i )
     for ( size_t k = 0; k < m_cars.size(); ++k )
     {
         const Car &o = m_cars[k];
-        if ( (int)k == i || o.m_wrecked ) continue;
+        if ( (int)k == i || o.m_wrecked || mates( i, (int)k ) ) continue;
         Vector2 dd = sub( o.m_pos, c.m_pos );
         float   dl = len( dd );
         float   oa = std::fabs( wrapRad( headingOf( dd ) - c.m_head ) );
