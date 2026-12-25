@@ -1077,9 +1077,12 @@ void main()
         {
             vec4  cr = relief( 1, w, swap );
             float where = noise( w * 0.055 + 4.0 );
-            float longs = smoothstep( 0.76, 0.94, cr.w ) * smoothstep( 0.72 - 0.4 * worn, 0.80 - 0.4 * worn, where );
+            // A crack finer than a pixel would break into specks that flicker as the road runs by: the coarser the picture,
+            // the softer its edge and the paler its middle, so that the line holds together.
+            float soft = clamp( 6.0 * max( length( dFdx( w ) ), length( dFdy( w ) ) ), 0.0, 0.45 );
+            float longs = ( 1.0 - soft ) * smoothstep( 0.76 - 1.3 * soft, 0.94, cr.w ) * smoothstep( 0.72 - 0.4 * worn, 0.80 - 0.4 * worn, where );
             // Some were closed with tar: a wide black band, shining, where the crew had been.
-            float seal = smoothstep( 0.58, 0.70, cr.w - 0.10 * noise( w * 5.0 ) ) * smoothstep( 0.60, 0.66, noise( w * 0.36 + 70.0 ) )
+            float seal = ( 1.0 - 0.8 * soft ) * smoothstep( 0.58 - 1.1 * soft, 0.70, cr.w - 0.10 * noise( w * 5.0 ) ) * smoothstep( 0.60, 0.66, noise( w * 0.36 + 70.0 ) )
                          * smoothstep( 0.80 - 0.4 * drains.z, 0.84 - 0.4 * drains.z, noise( w * 0.045 + 70.0 ) );
             float tired = smoothstep( 0.80 - 0.25 * worn, 0.90 - 0.25 * worn, noise( w * 0.10 + 40.0 ) + 0.16 * smoothstep( 1.5, 0.2, e ) );
             if ( kind == 1 ) tired *= 0.5;
@@ -1980,6 +1983,8 @@ void Renderer::init( int w, int h, int quality )
     m_w = std::max( 64, w );
     m_h = std::max( 64, h );
     m_hdr = hdrTarget( m_w, m_h, true );
+    static const int samples[] = { 2, 4, 4, 2 };   // ultra shrinks a larger picture as well
+    if ( !softwareCard() ) m_smooth = smoothTarget( m_w, m_h, samples[m_quality] );
     m_out = LoadRenderTexture( m_w, m_h );
     SetTextureFilter( m_out.texture, TEXTURE_FILTER_BILINEAR );
     m_shadowSize = m_quality == 0 ? 1024 : m_quality == 1 ? 2048 : m_quality == 2 ? 3072 : 4096;
@@ -2032,6 +2037,7 @@ void Renderer::shutdown()
         rlUnloadTexture( t->depth.id );
         *t = {};
     }
+    dropSmooth( m_smooth );
     rlUnloadFramebuffer( m_hdr.id );
     rlUnloadTexture( m_hdr.texture.id );
     if ( m_hdr.depth.id ) rlUnloadTexture( m_hdr.depth.id );
@@ -3264,6 +3270,7 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
     m_cam.up = { 0, 1, 0 };
     m_cam.fovy = 19.0f;
     BeginTextureMode( m_hdr );
+    smoothBegin( m_smooth );
     ClearBackground( { 10, 10, 18, 255 } );
     rlSetClipPlanes( 0.5, 300.0 );
     BeginMode3D( m_cam );
@@ -3386,6 +3393,7 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
     rlEnableBackfaceCulling();
     EndMode3D();
     rlSetClipPlanes( RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR );
+    smoothEnd( m_smooth, m_hdr.id );
     EndTextureMode();
     m_venue = keep;
     post();
@@ -4850,7 +4858,7 @@ void Renderer::update( const World &w, float dt )
                 p.m_vel = { m_rng.range( 1.0f, 3.0f ), 0.1f, m_rng.range( -0.5f, 0.5f ) };
                 p.m_size0 = 6.0f;
                 p.m_size1 = 9.0f;
-                Color fc = mixColor( m_venue->m_fog, WHITE, 0.6f );   // the lamps light it (SmokeVs)
+                Color fc = mixColor( m_venue->m_fog, WHITE, 0.6f );   // the lamps light it (Fire.cpp)
                 p.m_c0 = { fc.r, fc.g, fc.b, 0 };
                 p.m_c1 = { fc.r, fc.g, fc.b, 0 };
                 p.m_c0.a = 60;
@@ -5726,6 +5734,8 @@ void Renderer::drawGrowth( const World &w )
     float   strength = clampf( m_windBase + m_rainRace * 0.35f, 0.0f, 1.0f );
     Vector4 breeze = { 0.447f, 0.894f, strength, std::fmod( m_time, 600.0f ) };
     setVec4( g.m_plants, "breeze", breeze );
+    float pixel = 2.0f * std::tan( m_cam.fovy * 0.5f * DEG2RAD ) / m_h;
+    SetShaderValue( g.m_plants, uniformAt( g.m_plants, "pixel" ), &pixel, SHADER_UNIFORM_FLOAT );
     m_growth.draw( g.m_plants, push );
 }
 
@@ -5960,6 +5970,7 @@ void Renderer::drawScene( const World &w, bool shadow )
                 drawMesh( m_spills[k], g.m_surfMat, MatrixMultiply( MatrixScale( s, 1, s ), MatrixTranslate( p.m_land.x, 0.05f, p.m_land.y ) ) );
             }
         drawGrowth( w );
+        gpuClock().mark( "ground" );
         wakes( w );
         drawMesh( m_road, g.m_surfMat, MatrixIdentity() );
         drawMesh( m_ground, g.m_surfMat, MatrixIdentity() );
@@ -6347,6 +6358,7 @@ void Renderer::render( const World &w, const View &v )
     for ( float &on : m_lampOn ) on = 0.0f;
     if ( m_track && m_dark ) lampShadows( w );
     BeginTextureMode( m_hdr );
+    smoothBegin( m_smooth );
     gpuClock().mark( "things" );
     Color fog = m_venue ? m_venue->m_fog : Color{ 30, 30, 36, 255 };
     auto lit = [&]( unsigned char c, float add ) { return (unsigned char)std::min( 255.0f, c + add * m_flash ); };
@@ -6380,6 +6392,7 @@ void Renderer::render( const World &w, const View &v )
     rlEnableBackfaceCulling();
     EndMode3D();
     rlSetClipPlanes( RL_CULL_DISTANCE_NEAR, RL_CULL_DISTANCE_FAR );
+    smoothEnd( m_smooth, m_hdr.id );
     EndTextureMode();
     gpuClock().mark( "bloom" );
     gatherWarp( w );
@@ -6417,6 +6430,7 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     m_cam.position = { dist * 0.55f, dist * 0.55f, dist * 0.8f };
     m_cam.fovy = 35.0f;
     BeginTextureMode( m_hdr );
+    smoothBegin( m_smooth );
     ClearBackground( { 12, 12, 16, 255 } );
     rlSetClipPlanes( 0.3, 200.0 );
     BeginMode3D( m_cam );
@@ -6475,6 +6489,7 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     EndBlendMode();
     rlEnableBackfaceCulling();
     EndMode3D();
+    smoothEnd( m_smooth, m_hdr.id );
     EndTextureMode();
     m_venue = keep;
     // The garage's floor: no miniature's blur, the plain film grade.

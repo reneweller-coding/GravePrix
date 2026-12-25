@@ -222,13 +222,13 @@ void Renderer::drawBodies( Shader s, Texture2D book, Vector3 right, Vector3 up, 
         q.m_rot = p.m_rot;
         q.m_boost = p.m_boost;
         if ( p.m_tex == T_BLAST )
-            q.m_picture = FIRE_BLAST + 31.0f * t;
+            q.m_picture = (float)FIRE_BLAST + 31.0f * t;
         else if ( p.m_tex == T_FLAME )
-            q.m_picture = FIRE_FLAME + std::fmod( std::fabs( p.m_rot ) * 7.0f + p.m_age * 26.0f, 16.0f );
+            q.m_picture = (float)FIRE_FLAME + std::fmod( std::fabs( p.m_rot ) * 7.0f + p.m_age * 26.0f, 16.0f );
         else
         {
             // Small puffs do not live long enough to turn: they begin a little later in the book.
-            q.m_picture = FIRE_SMOKE + 15.0f * ( 0.06f + 0.82f * t );
+            q.m_picture = (float)FIRE_SMOKE + 15.0f * ( 0.06f + 0.82f * t );
             q.m_right = Vector3Scale( q.m_right, 1.15f );
             q.m_up = Vector3Scale( q.m_up, 1.15f );
         }

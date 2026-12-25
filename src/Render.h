@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Forge.h"
+#include "Gpu.h"
 #include "Growth.h"
 #include "Sim.h"
 #include "Track.h"
@@ -276,6 +277,7 @@ private:
     const Track            *m_track = nullptr;
     const VenueDef         *m_venue = nullptr;
     RenderTexture2D         m_hdr = {}, m_out = {}, m_shadow = {};
+    SmoothTarget            m_smooth;   ///< the scene is drawn here, several samples a pixel, then averaged into m_hdr
     std::vector<RenderTexture2D> m_bloom;
     int                     m_quality = 1;
     int                     m_shadowSize = 2048;

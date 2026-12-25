@@ -16,6 +16,8 @@
   cars and stay flat where somebody drove over them.
 - **Water:** harbour basins with boats that rock, pools in the swamp, fountains and flooded roads, with waves, foam, rings
   of rain, and the lights of the night in them.
+- **Smooth edges:** cars, rails, people and blades of grass are drawn with several samples a pixel at every quality, not only
+  on Ultra. Fine cracks and thin blades no longer flicker as the road runs by.
 - **A flight before the race:** the camera crosses the venue to your car. Any key skips it, the options turn it off.
 - **All sixteen cars modelled once more, much finer:** real shut lines, lamps with housings and lenses behind clear
   covers, grilles with depth, see-through panes with seats, dashboard and steering wheel behind them, five kinds of

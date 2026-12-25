@@ -1020,6 +1020,19 @@ light spilled on the street fits. The pane's code rides in the vertex colour's a
 red and green. `mat=chase` are running bulbs, `mat=neon` a tube that flickers. The houses of the inner city are written
 by `tools/props_city.py`; as the race looks down on them, most of the work went into their roofs.
 
+## Smooth edges (`SmoothTarget`, Gpu.h)
+
+The scene is drawn into a target with four samples a pixel (two at quality 0, and at 3, which also draws the picture 1.5
+times as large and shrinks it) and averaged into `m_hdr` before the bloom;
+the scene's depth is never read afterwards, so nothing else had to change. A software renderer draws one sample. What the
+samples cannot help is softened by the size of a pixel on the ground: cracks (`soft` in the surface shader) get paler and
+wider instead of breaking into specks, blades of grass (`pixel` in Growth.cpp) are never thinner than a pixel and that much
+paler. `work/ten/flick.sh` and `flick.py` measured it: the same place, the camera 2 cm further each time, the pictures laid
+over each other, what is left over (quality 1, of 255): grass 6.8 before and 2.9 after, cracks 4.4 and 2.0.
+
+On the Deck (quality 1) the four samples cost 1.1-1.8 ms, two 0.5-0.9 ms, but the grass flickers a third more with two. All
+of 1.2.0's looks together: swamp 4.7 to 8.8 ms, the Final 4.5 to 7.5, downtown 4.2 to 6.5, fairground 5.0 to 8.1, of 16.7.
+
 ## What grows (`Growth.cpp`)
 
 Grass, flowers, reeds, ferns and dry scrub stand beside the road, some tens of thousands of tufts on a track:

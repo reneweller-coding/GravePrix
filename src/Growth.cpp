@@ -41,6 +41,7 @@ uniform vec3 rootCol;
 uniform vec3 tipCol;
 uniform vec3 bloomCol;
 uniform float shore;          // 1: it stands where the water begins
+uniform float pixel;          // how wide a pixel is, a metre from the eye
 out vec3 lit;
 float hash( vec2 p )
 {
@@ -100,9 +101,22 @@ void main()
         down = max( down, pushWay[i].z * smoothstep( 0.45, 0.75, k ) );
     }
     float t = blade.x, c = cos( plant.z ), s = sin( plant.z );
+    // A blade thinner than a pixel would come and go as the picture moves: it is drawn a pixel wide and that much paler.
+    float px = pixel * ( viewProj * vec4( w.x, 0.0, w.y, 1.0 ) ).w, full = 1.0;
+    vec2  aside = vec2( -look.y, look.x );
+    float half2 = dot( corner.xz, aside );
+    vec3  from = corner;
+    if ( blade.y > 1.5 ) full = min( 1.0, 0.20 * h / px );
+    else if ( abs( half2 ) > 1e-4 && t < 0.99 )
+    {
+        float want = max( abs( half2 ), 0.55 * px / h );
+        from.xz += aside * sign( half2 ) * ( want - abs( half2 ) );
+        full = abs( half2 ) / want;
+    }
+    else full = min( 1.0, 0.07 * h / px );
     float much = length( bend );
     if ( much > 1.3 ) bend *= 1.3 / much;
-    vec3 p = vec3( corner.x * c - corner.z * s, corner.y, corner.x * s + corner.z * c );
+    vec3 p = vec3( from.x * c - from.z * s, from.y, from.x * s + from.z * c );
     p.xz = p.xz * ( 1.0 + 0.35 * down ) + bend * t * t * ( 1.0 - 0.7 * down );
     p.y *= ( 1.0 - 0.86 * down ) / ( 1.0 + 0.55 * dot( bend, bend ) * t );
     p *= h;
@@ -112,6 +126,7 @@ void main()
     vec3  col = blade.y > 1.5 ? bloomCol * ( 0.75 + 0.5 * hash( w * 5.0 + 2.0 ) ) : blade.y > 0.5 ? vec3( 0.13, 0.07, 0.035 ) : mix( rootCol, tipCol, t * ( 0.6 + 0.7 * lush ) );
     if ( blade.y > 1.5 && own > 0.6 ) col = col.zyx;
     col *= blade.z * ( 0.82 + 0.36 * own ) * ( blade.y > 0.5 ? 1.0 : mix( 0.55, 1.0, t ) ) * ( 1.0 - 0.25 * down );
+    col = mix( mix( rootCol, tipCol, 0.35 ) * 0.85, col, max( full, 0.25 ) );
     lit = fogged( lighting( at, n, col, 0.0, 20.0 ), at );
     gl_Position = viewProj * vec4( at, 1.0 );
 }
