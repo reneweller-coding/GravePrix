@@ -216,6 +216,9 @@ void rock( const Skin &s, const Line &p, Color col )
         for ( int k = 0; k < 3; ++k ) on[(size_t)idx[f * 3 + (size_t)k]].push_back( (int)f );
     }
     bool  topped = p.has( "top" );
+    float strata = p.num( "strata", 0.0f );   // bands of col2 a metre
+    Color band = p.color( "col2", shaded( col, 1.3f ) );
+    band.a = col.a;
     Color top = p.color( "top", WHITE );
     top.a = col.a;
     float cover = p.num( "cover", 0.62f ), low = p.num( "sink", 0.0f ), foot = 1e9f;
@@ -235,6 +238,12 @@ void rock( const Skin &s, const Line &p, Color col )
                 if ( Vector3DotProduct( Vector3Normalize( face[(size_t)g] ), fn ) > 0.79f ) n = Vector3Add( n, face[(size_t)g] );
             n = Vector3Normalize( n );
             Color c = shaded( col, blotch * ( 0.80f + 0.26f * clampf( ( pos[(size_t)v].y - foot ) / ( half.y * 1.2f ), 0, 1 ) ) );
+            if ( strata > 0 )
+            {
+                // Sediment: bands of a second colour, a little wavy.
+                float y = ( pos[(size_t)v].y + p.num( "lift", 0.0f ) ) * strata + 0.9f * noise3( Vector3Scale( pos[(size_t)v], 0.5f ), seed + 13 );
+                c = mixed( c, shaded( band, blotch ), clampf( ( std::sin( y * 2 * Pi ) - 0.15f ) * 2.2f, 0, 1 ) );
+            }
             if ( topped )
             {
                 float at = noise3( Vector3Scale( pos[(size_t)v], 5.0f / std::max( 0.2f, r ) ), seed + 9 );
@@ -422,33 +431,38 @@ void leaves( const Skin &s, const Line &p, Color col )
             for ( int i = 0; i < 14; ++i )
                 for ( int j = 0; j < 5; ++j ) s.quad( P( i, j ), P( i + 1, j ), P( i + 1, j + 1 ), P( i, j + 1 ) );
         }
-        else if ( box )
-        {
-            Vector3 q = Vector3Scale( h, 0.90f );
-            for ( int a = 0; a < 3; ++a )
-                for ( float d : { -1.0f, 1.0f } )
-                {
-                    Vector3 m = a == 0 ? Vector3{ d, 0, 0 } : a == 1 ? Vector3{ 0, d, 0 } : Vector3{ 0, 0, d };
-                    Vector3 u = a == 0 ? Vector3{ 0, q.y, 0 } : Vector3{ q.x, 0, 0 }, w = a == 2 ? Vector3{ 0, q.y, 0 } : Vector3{ 0, 0, q.z };
-                    Vector3 c = { m.x * q.x, m.y * q.y, m.z * q.z };
-                    s.quad( s.at( Vector3Subtract( Vector3Subtract( c, u ), w ), m, dark ), s.at( Vector3Subtract( Vector3Add( c, u ), w ), m, dark ),
-                            s.at( Vector3Add( Vector3Add( c, u ), w ), m, dark ), s.at( Vector3Add( Vector3Subtract( c, u ), w ), m, dark ) );
-                }
-        }
         else
         {
-            std::vector<Vector3> pos;
-            std::vector<int>     idx;
-            icoSphere( 1, pos, idx );
-            for ( size_t f = 0; f < idx.size(); f += 3 )
+            // The dark inside is a lump itself, light and dark in turn: between the leaves it reads as more of them.
+            auto skin = [&]( Vector3 v, Vector3 m ) {
+                Vector3 q = { v.x * h.x, v.y * h.y, v.z * h.z }, at = Vector3Add( Vector3Scale( q, 1.1f / std::max( 0.05f, size ) ), { 5, 9, 2 } );
+                float   a = noise3( at, seed + 21 ), b = noise3( Vector3Scale( at, 0.35f ), seed + 22 );
+                float   sink = std::min( { size * 0.8f, h.x * 0.3f, h.y * 0.3f, h.z * 0.3f } );
+                q = Vector3Subtract( q, Vector3Scale( m, sink * ( 0.25f + 0.9f * b ) ) );
+                return s.at( q, m, shaded( col, ( 0.30f + 0.65f * a ) * ( 0.72f + 0.3f * clampf( v.y * 0.5f + 0.5f, 0, 1 ) ) ) );
+            };
+            if ( box )
             {
-                Pt q[3];
-                for ( int k = 0; k < 3; ++k )
-                {
-                    Vector3 v = pos[(size_t)idx[f + (size_t)k]];
-                    q[k] = s.at( { v.x * h.x * 0.86f, v.y * h.y * 0.86f, v.z * h.z * 0.86f }, v, dark );
-                }
-                s.tri( q[0], q[1], q[2] );
+                for ( int a = 0; a < 3; ++a )
+                    for ( float d : { -1.0f, 1.0f } )
+                    {
+                        Vector3 m = a == 0 ? Vector3{ d, 0, 0 } : a == 1 ? Vector3{ 0, d, 0 } : Vector3{ 0, 0, d };
+                        if ( a == 1 && d < 0 ) continue;
+                        Vector3 u = a == 0 ? Vector3{ 0, 1, 0 } : Vector3{ 1, 0, 0 }, w = a == 2 ? Vector3{ 0, 1, 0 } : Vector3{ 0, 0, 1 };
+                        float   lu = a == 0 ? h.y : h.x, lw = a == 2 ? h.y : h.z;
+                        int     nu = std::clamp( (int)std::lround( 2 * lu / ( size * 1.7f ) ), 1, 14 ), nw = std::clamp( (int)std::lround( 2 * lw / ( size * 1.7f ) ), 1, 14 );
+                        auto    P = [&]( int i, int j ) { return skin( Vector3Add( m, Vector3Add( Vector3Scale( u, -1 + 2.0f * i / nu ), Vector3Scale( w, -1 + 2.0f * j / nw ) ) ), m ); };
+                        for ( int i = 0; i < nu; ++i )
+                            for ( int j = 0; j < nw; ++j ) s.quad( P( i, j ), P( i + 1, j ), P( i + 1, j + 1 ), P( i, j + 1 ) );
+                    }
+            }
+            else
+            {
+                std::vector<Vector3> pos;
+                std::vector<int>     idx;
+                icoSphere( std::max( { h.x, h.y, h.z } ) > size * 2.2f ? 2 : 1, pos, idx );
+                for ( size_t f = 0; f < idx.size(); f += 3 )
+                    s.tri( skin( pos[(size_t)idx[f]], pos[(size_t)idx[f]] ), skin( pos[(size_t)idx[f + 1]], pos[(size_t)idx[f + 1]] ), skin( pos[(size_t)idx[f + 2]], pos[(size_t)idx[f + 2]] ) );
             }
         }
     }
@@ -767,6 +781,8 @@ int roundSegs( const Line &p, float r, float scale )
     int   n = ( (int)std::ceil( Pi / a ) + 1 ) / 2 * 2;
     return std::clamp( n, 8, 36 );
 }
+
+float smoothNoise( Vector3 p, uint32_t seed ) { return noise3( p, seed ); }
 
 bool buildShape( MeshBuilder &mb, const Line &p, const Xf &xf, Color col, float scale, bool bevel )
 {

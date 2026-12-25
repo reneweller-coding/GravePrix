@@ -1292,7 +1292,7 @@ def shade(obs, spec, rays=40, reach=0.55):
         n0 = len(verts)
         verts += [v.co[:] for v in me.vertices]
         polys += [[n0 + i for i in p.vertices] for p in me.polygons if p.material_index not in clear]
-    for x in (-1, 1):   # the wheels
+    for x in (() if spec.get("standing") else (-1, 1)):   # the wheels (a vehicle by the road has its own)
         w = spec["wheels"]
         for z in w["z"]:
             n0, seg = len(verts), 16

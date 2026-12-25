@@ -140,88 +140,244 @@ model plane_light
 
 # kerosene, please do not smoke
 model fuel_truck
-  part box w=2.3 h=0.4 d=6.4 y=0.7 color=#26282c
-  part box w=2.3 h=1.5 d=1.7 y=1.45 z=-2.4 color=#e0d8c0
-  part box w=2.1 h=0.6 d=0.1 y=1.7 z=-3.24 color=#12181e
-  part box w=2.34 h=0.5 d=0.8 y=1.7 z=-2.5 color=#12181e
-  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=-2.3 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=1 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=2.3 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=-2.3 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=1 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=2.3 roll=90 color=#1a1a1c seg=10
-  part box w=0.8 h=0.12 d=0.3 y=2.26 z=-2.4 color=#ff9a20 emit=0.9
-  part gun r=1.05 len=4.2 y=1.75 z=0.9 color=#c0c4c8 seg=12
-  part box w=2.2 h=0.3 d=4 y=1.7 z=0.9 color=#c0302a
-  part box w=0.6 h=0.1 d=3.4 y=2.81 z=0.9 color=#6a6e72
+  part shell of=shell_truck color=#e0d8c0 z=-2.6
+  part lathe pts="0.09,0;0.09,0.05;0.075,0.06;0.075,0.15;0.05,0.2;0,0.21" x=-0.4 y=2.9 z=-2.6 color=#ff9a20 emit=0.9
+  part lathe pts="0.09,0;0.09,0.05;0.075,0.06;0.075,0.15;0.05,0.2;0,0.21" x=0.4 y=2.9 z=-2.6 color=#ff9a20 emit=0.9
+  part lathe pts="0,-2.55;0.5,-2.53;0.85,-2.42;1.0,-2.2;1.0,2.2;0.85,2.42;0.5,2.53;0,2.55" pitch=90 sx=1.18 seg=28 y=2.05 z=1.55 color=#c8ccd0 mat=metal
+  part lathe pts="1.0,-0.05;1.022,-0.045;1.022,0.045;1.0,0.05" pitch=90 sx=1.18 seg=28 y=2.05 z=-0.6 color=#8a8e92 mat=metal
+  part box w=1.5 h=0.35 d=0.12 y=1.12 z=-0.6 color=#26282c
+  part lathe pts="1.0,-0.05;1.022,-0.045;1.022,0.045;1.0,0.05" pitch=90 sx=1.18 seg=28 y=2.05 z=0.75 color=#8a8e92 mat=metal
+  part box w=1.5 h=0.35 d=0.12 y=1.12 z=0.75 color=#26282c
+  part lathe pts="1.0,-0.05;1.022,-0.045;1.022,0.045;1.0,0.05" pitch=90 sx=1.18 seg=28 y=2.05 z=2.1 color=#8a8e92 mat=metal
+  part box w=1.5 h=0.35 d=0.12 y=1.12 z=2.1 color=#26282c
+  part lathe pts="1.0,-0.05;1.022,-0.045;1.022,0.045;1.0,0.05" pitch=90 sx=1.18 seg=28 y=2.05 z=3.45 color=#8a8e92 mat=metal
+  part box w=1.5 h=0.35 d=0.12 y=1.12 z=3.45 color=#26282c
+  part loft pts="-0.180,-2.000;0.180,-2.000;0.180,2.000;-0.180,2.000" corner=0.02 prof="-0.008,-0.01;0,-0.004;0,0.004;-0.008,0.01" roll=90 mat=paint mirror=1 x=1.185 y=1.9 z=1.45 color=#b02a22
+  part loft pts="-0.150,-0.500;0.150,-0.500;0.150,0.500;-0.150,0.500" corner=0.02 prof="-0.008,-0.01;0,-0.004;0,0.004;-0.008,0.01" roll=90 mat=paint mirror=1 x=1.13 y=2.45 z=1.45 color=#e8b020
+  part box w=0.62 h=0.03 d=4.2 y=3.07 z=1.55 color=#6a6e72
+  part tube pts="0.36,3.08,-0.5;0.36,3.42,-0.5;0.36,3.42,3.6;0.36,3.08,3.6" r=0.018 color=#a8acb0 mat=metal
+  part tube pts="-0.36,3.08,-0.5;-0.36,3.42,-0.5;-0.36,3.42,3.6;-0.36,3.08,3.6" r=0.018 color=#a8acb0 mat=metal
+  part lathe pts="0.24,0;0.24,0.06;0.2,0.1;0.1,0.12;0,0.12" y=3.07 z=0.2 color=#8a8e92 mat=metal
+  part lathe pts="0.24,0;0.24,0.06;0.2,0.1;0.1,0.12;0,0.12" y=3.07 z=1.55 color=#8a8e92 mat=metal
+  part lathe pts="0.24,0;0.24,0.06;0.2,0.1;0.1,0.12;0,0.12" y=3.07 z=2.9 color=#8a8e92 mat=metal
+  part box w=0.5 h=0.6 d=1.0 round=0.03 x=-1 y=1.05 z=0.5 color=#7a7e82 mat=metal
+  part ring r=0.2 thick=0.03 roll=90 x=-1.3 y=1.05 z=0.2 color=#1c1c1e
+  part ring r=0.2 thick=0.03 roll=90 x=-1.28 y=1.05 z=0.4 color=#1c1c1e
+  part ring r=0.2 thick=0.03 roll=90 x=-1.26 y=1.05 z=0.6 color=#1c1c1e
+  part ring r=0.2 thick=0.03 roll=90 x=-1.24 y=1.05 z=0.8 color=#1c1c1e
+  part gun r=0.014 len=0.4 rot=90 x=0.75 y=1.2 z=4.12 color=#a8acb0 mat=metal
+  part gun r=0.014 len=0.4 rot=90 x=0.75 y=1.5 z=4.12 color=#a8acb0 mat=metal
+  part gun r=0.014 len=0.4 rot=90 x=0.75 y=1.8 z=4.12 color=#a8acb0 mat=metal
+  part gun r=0.014 len=0.4 rot=90 x=0.75 y=2.1 z=4.12 color=#a8acb0 mat=metal
+  part gun r=0.014 len=0.4 rot=90 x=0.75 y=2.4 z=4.12 color=#a8acb0 mat=metal
+  part gun r=0.014 len=0.4 rot=90 x=0.75 y=2.7 z=4.12 color=#a8acb0 mat=metal
+  part tube pts="0.55,1.0,4.12;0.55,3.0,4.12" r=0.016 color=#a8acb0 mat=metal
+  part tube pts="0.95,1.0,4.12;0.95,3.0,4.12" r=0.016 color=#a8acb0 mat=metal
 
 # stairs to the plane
 model stairs_truck
-  part box w=2.3 h=0.4 d=6.4 y=0.7 color=#26282c
-  part box w=2.3 h=1.5 d=1.7 y=1.45 z=-2.4 color=#e8b020
-  part box w=2.1 h=0.6 d=0.1 y=1.7 z=-3.24 color=#12181e
-  part box w=2.34 h=0.5 d=0.8 y=1.7 z=-2.5 color=#12181e
-  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=-2.3 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=1 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=-1.02 y=0.46 z=2.3 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=-2.3 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=1 roll=90 color=#1a1a1c seg=10
-  part disc r=0.46 h=0.34 x=1.02 y=0.46 z=2.3 roll=90 color=#1a1a1c seg=10
-  part box w=0.8 h=0.12 d=0.3 y=2.26 z=-2.4 color=#ff9a20 emit=0.9
-  part box w=1.7 h=0.12 d=0.45 y=1.01 z=2.9 color=#a8acb0
-  part box w=1.7 h=0.12 d=0.45 y=1.33 z=2.38 color=#a8acb0
-  part box w=1.7 h=0.12 d=0.45 y=1.65 z=1.86 color=#a8acb0
-  part box w=1.7 h=0.12 d=0.45 y=1.97 z=1.34 color=#a8acb0
-  part box w=1.7 h=0.12 d=0.45 y=2.29 z=0.82 color=#a8acb0
-  part box w=1.7 h=0.12 d=0.45 y=2.61 z=0.3 color=#a8acb0
-  part box w=1.7 h=0.12 d=0.45 y=2.93 z=-0.22 color=#a8acb0
-  part box w=1.7 h=0.12 d=0.45 y=3.25 z=-0.74 color=#a8acb0
-  part box w=1.7 h=0.12 d=0.45 y=3.57 z=-1.26 color=#a8acb0
-  part box w=0.08 h=0.08 d=5.215 x=-0.9 y=3 z=0.8 pitch=32.47 color=#d8d8d8
-  part box w=0.12 h=0.3 d=5.162 x=-0.9 y=2.25 z=0.8 pitch=31.53 color=#7a7e82
-  part box w=0.08 h=0.08 d=5.215 x=0.9 y=3 z=0.8 pitch=32.47 color=#d8d8d8
-  part box w=0.12 h=0.3 d=5.162 x=0.9 y=2.25 z=0.8 pitch=31.53 color=#7a7e82
+  part shell of=shell_lorry color=#e8b020 z=-2.5
+  part lathe pts="0.09,0;0.09,0.05;0.075,0.06;0.075,0.15;0.05,0.2;0,0.21" x=-0.6 y=2.9 z=-2.5 color=#ff9a20 emit=0.9
+  part lathe pts="0.09,0;0.09,0.05;0.075,0.06;0.075,0.15;0.05,0.2;0,0.21" x=0.6 y=2.9 z=-2.5 color=#ff9a20 emit=0.9
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=1.05 z=3.05 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=1.05 z=3.22 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=1.318 z=2.627 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=1.318 z=2.797 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=1.586 z=2.205 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=1.586 z=2.375 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=1.855 z=1.782 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=1.855 z=1.952 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=2.123 z=1.359 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=2.123 z=1.529 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=2.391 z=0.9364 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=2.391 z=1.106 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=2.659 z=0.5136 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=2.659 z=0.6836 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=2.927 z=0.09091 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=2.927 z=0.2609 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=3.195 z=-0.3318 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=3.195 z=-0.1618 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=3.464 z=-0.7545 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=3.464 z=-0.5845 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=3.732 z=-1.177 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=3.732 z=-1.007 color=#e8c020
+  part box w=1.6 h=0.04 d=0.34 round=0.01 y=4 z=-1.6 color=#a8acb0 mat=metal
+  part box w=1.6 h=0.05 d=0.03 round=0 y=4 z=-1.43 color=#e8c020
+  part box w=1.8 h=0.06 d=1.3 round=0.015 y=4.06 z=-2.3 color=#8a8e92 mat=metal
+  part tube pts="-0.88,1.0,3.25;-0.88,3.94,-1.5;-0.88,4.03,-2.95" r=0.07 color=#7a7e82
+  part tube pts="-0.88,2.0,3.2;-0.88,4.98,-1.7;-0.88,5.0,-2.9" r=0.024 color=#d8d8d8 mat=metal
+  part tube pts="-0.88,1.55,3.2;-0.88,4.52,-1.7;-0.88,4.52,-2.9" r=0.016 color=#d8d8d8 mat=metal
+  part tube pts="-0.88,1.03,3.15;-0.88,2.0,3.15" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="-0.88,1.62,2.1799999999999997;-0.88,2.59,2.1799999999999997" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="-0.88,2.2100000000000004,1.21;-0.88,3.1800000000000006,1.21" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="-0.88,2.8000000000000003,0.2400000000000002;-0.88,3.7700000000000005,0.2400000000000002" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="-0.88,3.39,-0.73;-0.88,4.36,-0.73" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="-0.88,3.98,-1.6999999999999997;-0.88,4.95,-1.6999999999999997" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="-0.88,4.03,-2.9;-0.88,5.0,-2.9" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="-0.7040000000000001,0.95,1.7;-0.792,1.9,1.7" r=0.045 color=#5a5e62
+  part tube pts="-0.7040000000000001,0.95,0.0;-0.792,2.9,0.0" r=0.045 color=#5a5e62
+  part tube pts="-0.7040000000000001,0.95,-0.9;-0.792,3.5,-0.9" r=0.045 color=#5a5e62
+  part tube pts="-0.7040000000000001,0.95,1.7;-0.792,2.9,0" r=0.03 color=#5a5e62
+  part tube pts="0.88,1.0,3.25;0.88,3.94,-1.5;0.88,4.03,-2.95" r=0.07 color=#7a7e82
+  part tube pts="0.88,2.0,3.2;0.88,4.98,-1.7;0.88,5.0,-2.9" r=0.024 color=#d8d8d8 mat=metal
+  part tube pts="0.88,1.55,3.2;0.88,4.52,-1.7;0.88,4.52,-2.9" r=0.016 color=#d8d8d8 mat=metal
+  part tube pts="0.88,1.03,3.15;0.88,2.0,3.15" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="0.88,1.62,2.1799999999999997;0.88,2.59,2.1799999999999997" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="0.88,2.2100000000000004,1.21;0.88,3.1800000000000006,1.21" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="0.88,2.8000000000000003,0.2400000000000002;0.88,3.7700000000000005,0.2400000000000002" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="0.88,3.39,-0.73;0.88,4.36,-0.73" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="0.88,3.98,-1.6999999999999997;0.88,4.95,-1.6999999999999997" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="0.88,4.03,-2.9;0.88,5.0,-2.9" r=0.018 color=#d8d8d8 mat=metal
+  part tube pts="0.7040000000000001,0.95,1.7;0.792,1.9,1.7" r=0.045 color=#5a5e62
+  part tube pts="0.7040000000000001,0.95,0.0;0.792,2.9,0.0" r=0.045 color=#5a5e62
+  part tube pts="0.7040000000000001,0.95,-0.9;0.792,3.5,-0.9" r=0.045 color=#5a5e62
+  part tube pts="0.7040000000000001,0.95,1.7;0.792,2.9,0" r=0.03 color=#5a5e62
 
 # a tug and two carts of luggage, one passenger among it
 model baggage_cart
-  part box w=1.4 h=0.7 d=2.2 y=0.65 z=-3.6 color=#e8b020
-  part box w=1 h=0.1 d=0.8 y=1.05 z=-3.3 color=#26282c
-  part box w=0.4 h=0.14 d=0.2 y=1.07 z=-4.4 color=#ff9a20 emit=0.9
-  part box w=1.6 h=0.14 d=2.6 y=0.55 z=-0.6 color=#7a7e82
-  part box w=0.64 h=0.32 d=0.45 x=-0.215 y=0.78 z=-0.292 color=#8a3a2a rot=12
-  part box w=0.732 h=0.32 d=0.45 x=0.345 y=1.1 z=-1.15 color=#8a3a2a rot=2
-  part box w=0.477 h=0.32 d=0.45 x=-0.354 y=1.42 z=-0.798 color=#3a3a3c rot=4
-  part box w=0.572 h=0.32 d=0.45 x=-0.338 y=0.78 z=-1.028 color=#b04a80 rot=-2
-  part box w=0.519 h=0.32 d=0.45 x=0.304 y=1.1 z=-0.317 color=#3a7a5a rot=17
-  part box w=0.688 h=0.32 d=0.45 x=0.362 y=1.42 z=-0.293 color=#b04a80 rot=-14
-  part box w=0.688 h=0.32 d=0.45 x=-0.178 y=0.78 z=0.027 color=#3a7a5a rot=-22
-  part box w=0.614 h=0.32 d=0.45 x=-0.331 y=1.1 z=-1.036 color=#6a5a3a rot=15
-  part box w=0.662 h=0.32 d=0.45 x=-0.017 y=1.42 z=-0.957 color=#6a5a3a rot=9
-  part box w=0.08 h=0.08 d=0.6 y=0.4 z=-2.2 color=#3a3a3c
-  part box w=1.6 h=0.14 d=2.6 y=0.55 z=2.6 color=#7a7e82
-  part box w=0.585 h=0.32 d=0.45 x=-0.093 y=0.78 z=2.474 color=#8a3a2a rot=4
-  part box w=0.561 h=0.32 d=0.45 x=-0.302 y=1.1 z=2.596 color=#b04a80 rot=-7
-  part box w=0.737 h=0.32 d=0.45 x=0.196 y=1.42 z=2.362 color=#3a3a3c rot=5
-  part box w=0.672 h=0.32 d=0.45 x=-0.217 y=0.78 z=3.019 color=#8a3a2a rot=-23
-  part box w=0.74 h=0.32 d=0.45 x=0.046 y=1.1 z=2.983 color=#8a3a2a rot=13
-  part box w=0.577 h=0.32 d=0.45 x=-0.327 y=1.42 z=2.188 color=#3a7a5a rot=22
-  part box w=0.745 h=0.32 d=0.45 x=-0.218 y=0.78 z=2.582 color=#2a4a7a rot=24
-  part box w=0.541 h=0.32 d=0.45 x=-0.212 y=1.1 z=2.97 color=#3a7a5a rot=-18
-  part box w=0.55 h=0.32 d=0.45 x=0.076 y=1.42 z=2.595 color=#6a5a3a rot=0
-  part box w=0.08 h=0.08 d=0.6 y=0.4 z=1 color=#3a3a3c
-  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=-4.3 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=-4.3 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=-2.9 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=-2.9 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=-1.4 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=-1.4 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=0.2 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=0.2 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=1.8 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=1.8 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=-0.7 y=0.24 z=3.4 roll=90 color=#1a1a1c seg=8
-  part disc r=0.24 h=0.18 x=0.7 y=0.24 z=3.4 roll=90 color=#1a1a1c seg=8
-  part plate pts="-0.3,-0.95;0.3,-0.95;0.42,-0.4;0.28,0.95;-0.28,0.95;-0.42,-0.4" thick=0.45 y=1.75 z=2.6 rot=12 color=#6a4426
+  part loft pts="-0.68,-1.1;0.68,-1.1;0.7,1.05;-0.7,1.05" corner=0.12 prof="-0.04,0;0,0.05;0,0.3;-0.03,0.34" y=0.32 z=-3.6 color=#e8b020 mat=paint
+  part loft pts="-0.6,-1.05;0.6,-1.05;0.64,-0.05;-0.64,-0.05" corner=0.14 prof="0,0;0,0.26;-0.06,0.34" y=0.64 z=-3.6 color=#e8b020 mat=paint
+  part box w=1.0 h=0.1 d=0.46 round=0.04 y=0.76 z=-3.2 color=#26282c
+  part box w=1.0 h=0.42 d=0.09 round=0.035 pitch=10 y=1 z=-2.9 color=#26282c
+  part ring r=0.17 thick=0.018 pitch=55 x=-0.25 y=1.12 z=-3.55 color=#1a1a1c
+  part gun r=0.02 len=0.36 pitch=-38 x=-0.25 y=1 z=-3.68 color=#1a1a1c
+  part disc r=0.09 h=0.05 pitch=90 x=-0.42 y=0.78 z=-4.68 color=#f0ead0 mat=glass
+  part disc r=0.09 h=0.05 pitch=90 x=0.42 y=0.78 z=-4.68 color=#f0ead0 mat=glass
+  part box w=1.42 h=0.16 d=0.12 round=0.03 y=0.42 z=-4.74 color=#26282c
+  part lathe pts="0.09,0;0.09,0.05;0.075,0.06;0.075,0.15;0.05,0.2;0,0.21" x=0.4 y=0.98 z=-4.35 color=#ff9a20 emit=0.9
+  part lathe pts="0.167,-0.060;0.178,-0.090;0.248,-0.090;0.270,-0.050;0.270,0.050;0.248,0.090;0.162,0.090" roll=90 rot=0 seg=16 mirror=1 x=0.6 y=0.27 z=-4.3 color=#19191b
+  part lathe pts="0.000,-0.100;0.043,-0.095;0.070,-0.040;0.140,-0.020;0.162,-0.090;0.176,-0.080" roll=90 rot=0 seg=16 mirror=1 x=0.6 y=0.27 z=-4.3 color=#c8ccd0 mat=metal
+  part lathe pts="0.186,-0.070;0.198,-0.100;0.276,-0.100;0.300,-0.060;0.300,0.060;0.276,0.100;0.180,0.100" roll=90 rot=0 seg=16 mirror=1 x=0.6 y=0.3 z=-2.95 color=#19191b
+  part lathe pts="0.000,-0.110;0.048,-0.105;0.078,-0.050;0.156,-0.030;0.180,-0.100;0.195,-0.090" roll=90 rot=0 seg=16 mirror=1 x=0.6 y=0.3 z=-2.95 color=#c8ccd0 mat=metal
+  part loft pts="-0.8,-1.3;0.8,-1.3;0.8,1.3;-0.8,1.3" corner=0.08 prof="-0.02,0;0,0.02;0,0.09;-0.02,0.11" y=0.5 z=-0.6 color=#7a7e82 mat=metal
+  part lathe pts="0.1,-0.07;0.2,-0.07;0.23,-0.05;0.23,0.05;0.2,0.07;0.1,0.07" roll=90 seg=14 x=-0.62 y=0.23 z=-1.45 color=#1a1a1c
+  part lathe pts="0.1,-0.07;0.2,-0.07;0.23,-0.05;0.23,0.05;0.2,0.07;0.1,0.07" roll=90 seg=14 x=-0.62 y=0.23 z=0.25 color=#1a1a1c
+  part lathe pts="0.143,-0.040;0.152,-0.070;0.212,-0.070;0.230,-0.030;0.230,0.030;0.212,0.070;0.138,0.070" roll=90 rot=0 seg=14 x=0.62 y=0.23 z=-1.45 color=#19191b
+  part lathe pts="0.000,-0.080;0.037,-0.075;0.060,-0.020;0.120,0.000;0.138,-0.070;0.150,-0.060" roll=90 rot=0 seg=14 x=0.62 y=0.23 z=-1.45 color=#8a8e92 mat=metal
+  part lathe pts="0.143,-0.040;0.152,-0.070;0.212,-0.070;0.230,-0.030;0.230,0.030;0.212,0.070;0.138,0.070" roll=90 rot=0 seg=14 x=0.62 y=0.23 z=0.25 color=#19191b
+  part lathe pts="0.000,-0.080;0.037,-0.075;0.060,-0.020;0.120,0.000;0.138,-0.070;0.150,-0.060" roll=90 rot=0 seg=14 x=0.62 y=0.23 z=0.25 color=#8a8e92 mat=metal
+  part tube pts="-0.74,0.6,-1.8399999999999999;-0.74,1.35,-1.8399999999999999;0.74,1.35,-1.8399999999999999;0.74,0.6,-1.8399999999999999" r=0.022 color=#9aa0a4 mat=metal
+  part tube pts="0,0.5,-1.9;0,0.42,-2.55" r=0.03 color=#3a3a3c
+  part loft pts="-0.8,-1.3;0.8,-1.3;0.8,1.3;-0.8,1.3" corner=0.08 prof="-0.02,0;0,0.02;0,0.09;-0.02,0.11" y=0.5 z=2.6 color=#7a7e82 mat=metal
+  part lathe pts="0.1,-0.07;0.2,-0.07;0.23,-0.05;0.23,0.05;0.2,0.07;0.1,0.07" roll=90 seg=14 x=-0.62 y=0.23 z=1.75 color=#1a1a1c
+  part lathe pts="0.1,-0.07;0.2,-0.07;0.23,-0.05;0.23,0.05;0.2,0.07;0.1,0.07" roll=90 seg=14 x=-0.62 y=0.23 z=3.45 color=#1a1a1c
+  part lathe pts="0.143,-0.040;0.152,-0.070;0.212,-0.070;0.230,-0.030;0.230,0.030;0.212,0.070;0.138,0.070" roll=90 rot=0 seg=14 x=0.62 y=0.23 z=1.75 color=#19191b
+  part lathe pts="0.000,-0.080;0.037,-0.075;0.060,-0.020;0.120,0.000;0.138,-0.070;0.150,-0.060" roll=90 rot=0 seg=14 x=0.62 y=0.23 z=1.75 color=#8a8e92 mat=metal
+  part lathe pts="0.143,-0.040;0.152,-0.070;0.212,-0.070;0.230,-0.030;0.230,0.030;0.212,0.070;0.138,0.070" roll=90 rot=0 seg=14 x=0.62 y=0.23 z=3.45 color=#19191b
+  part lathe pts="0.000,-0.080;0.037,-0.075;0.060,-0.020;0.120,0.000;0.138,-0.070;0.150,-0.060" roll=90 rot=0 seg=14 x=0.62 y=0.23 z=3.45 color=#8a8e92 mat=metal
+  part tube pts="-0.74,0.6,1.36;-0.74,1.35,1.36;0.74,1.35,1.36;0.74,0.6,1.36" r=0.022 color=#9aa0a4 mat=metal
+  part tube pts="0,0.5,1.3;0,0.42,0.6500000000000001" r=0.03 color=#3a3a3c
+  part box w=0.660 h=0.300 d=0.516 round=0.035 rot=-13.5 x=-0.3727 y=0.76 z=-1.35 color=#b04a80 mat=paint
+  part box w=0.045 h=0.306 d=0.522 round=0 rot=-13.5 x=-0.5461 y=0.76 z=-1.308 color=#612946
+  part box w=0.045 h=0.306 d=0.522 round=0 rot=-13.5 x=-0.1994 y=0.76 z=-1.392 color=#612946
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-13.5 x=-0.4357 y=0.796 z=-1.613 color=#1c1c1e
+  part box w=0.648 h=0.300 d=0.506 round=0.035 rot=10.3 x=0.3592 y=0.76 z=-1.3 color=#2a4a7a mat=none
+  part box w=0.045 h=0.306 d=0.512 round=0 rot=10.3 x=0.1871 y=0.76 z=-1.331 color=#172943
+  part box w=0.045 h=0.306 d=0.512 round=0 rot=10.3 x=0.5312 y=0.76 z=-1.269 color=#172943
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=10.3 x=0.4068 y=0.796 z=-1.561 color=#1c1c1e
+  part box w=0.579 h=0.300 d=0.464 round=0.035 rot=-10.2 x=-0.3924 y=0.76 z=-0.7 color=#3a7a5a mat=none
+  part box w=0.045 h=0.306 d=0.470 round=0 rot=-10.2 x=-0.5462 y=0.76 z=-0.6724 color=#204332
+  part box w=0.045 h=0.306 d=0.470 round=0 rot=-10.2 x=-0.2386 y=0.76 z=-0.7276 color=#204332
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-10.2 x=-0.4356 y=0.796 z=-0.9404 color=#1c1c1e
+  part box w=0.636 h=0.300 d=0.456 round=0.035 rot=-1.27 x=0.3795 y=0.76 z=-0.65 color=#b04a80 mat=none
+  part box w=0.045 h=0.306 d=0.462 round=0 rot=-1.27 x=0.2079 y=0.76 z=-0.6462 color=#612946
+  part box w=0.045 h=0.306 d=0.462 round=0 rot=-1.27 x=0.5512 y=0.76 z=-0.6538 color=#612946
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-1.27 x=0.3742 y=0.796 z=-0.8901 color=#1c1c1e
+  part box w=0.594 h=0.300 d=0.430 round=0.035 rot=13.5 x=-0.4082 y=0.76 z=0 color=#3a7a5a mat=none
+  part box w=0.045 h=0.306 d=0.436 round=0 rot=13.5 x=-0.5641 y=0.76 z=-0.03738 color=#204332
+  part box w=0.045 h=0.306 d=0.436 round=0 rot=13.5 x=-0.2524 y=0.76 z=0.03738 color=#204332
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=13.5 x=-0.3553 y=0.796 z=-0.2206 color=#1c1c1e
+  part box w=0.559 h=0.300 d=0.494 round=0.035 rot=2.67 x=0.3368 y=0.76 z=0.02 color=#3a3a3c mat=none
+  part box w=0.045 h=0.306 d=0.500 round=0 rot=2.67 x=0.186 y=0.76 z=0.01295 color=#202021
+  part box w=0.045 h=0.306 d=0.500 round=0 rot=2.67 x=0.4877 y=0.76 z=0.02705 color=#202021
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=2.67 x=0.3489 y=0.796 z=-0.2386 color=#1c1c1e
+  part box w=0.637 h=0.300 d=0.452 round=0.035 rot=-13 x=-0.3972 y=1.07 z=-1.35 color=#7a6a52 mat=none
+  part box w=0.045 h=0.306 d=0.458 round=0 rot=-13 x=-0.5649 y=1.07 z=-1.311 color=#433a2d
+  part box w=0.045 h=0.306 d=0.458 round=0 rot=-13 x=-0.2295 y=1.07 z=-1.389 color=#433a2d
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-13 x=-0.4508 y=1.106 z=-1.582 color=#1c1c1e
+  part box w=0.611 h=0.300 d=0.519 round=0.035 rot=-0.623 x=0.3964 y=1.07 z=-1.3 color=#3a3a3c mat=paint
+  part box w=0.045 h=0.306 d=0.525 round=0 rot=-0.623 x=0.2314 y=1.07 z=-1.298 color=#202021
+  part box w=0.045 h=0.306 d=0.525 round=0 rot=-0.623 x=0.5615 y=1.07 z=-1.302 color=#202021
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-0.623 x=0.3935 y=1.106 z=-1.571 color=#1c1c1e
+  part box w=0.583 h=0.300 d=0.464 round=0.035 rot=4.13 x=-0.3805 y=1.07 z=-0.7 color=#3a7a5a mat=none
+  part box w=0.045 h=0.306 d=0.470 round=0 rot=4.13 x=-0.5374 y=1.07 z=-0.7113 color=#204332
+  part box w=0.045 h=0.306 d=0.470 round=0 rot=4.13 x=-0.2235 y=1.07 z=-0.6887 color=#204332
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=4.13 x=-0.3629 y=1.106 z=-0.9435 color=#1c1c1e
+  part box w=0.555 h=0.300 d=0.445 round=0.035 rot=-7.21 x=0.3999 y=1.07 z=-0.65 color=#3a3a3c mat=none
+  part box w=0.045 h=0.306 d=0.451 round=0 rot=-7.21 x=0.2513 y=1.07 z=-0.6312 color=#202021
+  part box w=0.045 h=0.306 d=0.451 round=0 rot=-7.21 x=0.5485 y=1.07 z=-0.6688 color=#202021
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-7.21 x=0.3704 y=1.106 z=-0.8829 color=#1c1c1e
+  part box w=0.589 h=0.300 d=0.453 round=0.035 rot=10.9 x=-0.405 y=1.07 z=0 color=#b04a80 mat=none
+  part box w=0.045 h=0.306 d=0.459 round=0 rot=10.9 x=-0.5612 y=1.07 z=-0.03022 color=#612946
+  part box w=0.045 h=0.306 d=0.459 round=0 rot=10.9 x=-0.2488 y=1.07 z=0.03022 color=#612946
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=10.9 x=-0.3597 y=1.106 z=-0.2339 color=#1c1c1e
+  part box w=0.610 h=0.300 d=0.510 round=0.035 rot=4.31 x=0.3894 y=1.07 z=0.02 color=#7a6a52 mat=none
+  part box w=0.045 h=0.306 d=0.516 round=0 rot=4.31 x=0.2251 y=1.07 z=0.00761 color=#433a2d
+  part box w=0.045 h=0.306 d=0.516 round=0 rot=4.31 x=0.5538 y=1.07 z=0.03239 color=#433a2d
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=4.31 x=0.4095 y=1.106 z=-0.2463 color=#1c1c1e
+  part box w=0.608 h=0.300 d=0.463 round=0.035 rot=12 x=-0.4276 y=1.38 z=-1.35 color=#6a5a3a mat=none
+  part box w=0.045 h=0.306 d=0.469 round=0 rot=12 x=-0.5882 y=1.38 z=-1.384 color=#3a3220
+  part box w=0.045 h=0.306 d=0.469 round=0 rot=12 x=-0.267 y=1.38 z=-1.316 color=#3a3220
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=12 x=-0.3768 y=1.416 z=-1.588 color=#1c1c1e
+  part box w=0.600 h=0.300 d=0.486 round=0.035 rot=8.39 x=-0.3545 y=1.38 z=-0.7 color=#2a4a7a mat=paint
+  part box w=0.045 h=0.306 d=0.492 round=0 rot=8.39 x=-0.5149 y=1.38 z=-0.7236 color=#172943
+  part box w=0.045 h=0.306 d=0.492 round=0 rot=8.39 x=-0.1941 y=1.38 z=-0.6764 color=#172943
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=8.39 x=-0.3174 y=1.416 z=-0.9521 color=#1c1c1e
+  part box w=0.582 h=0.300 d=0.500 round=0.035 rot=8.43 x=0.3952 y=1.38 z=-0.65 color=#b04a80 mat=none
+  part box w=0.045 h=0.306 d=0.506 round=0 rot=8.43 x=0.2397 y=1.38 z=-0.6731 color=#612946
+  part box w=0.045 h=0.306 d=0.506 round=0 rot=8.43 x=0.5507 y=1.38 z=-0.6269 color=#612946
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=8.43 x=0.4336 y=1.416 z=-0.9092 color=#1c1c1e
+  part box w=0.561 h=0.300 d=0.517 round=0.035 rot=12.9 x=-0.3726 y=0.76 z=1.85 color=#2a4a7a mat=paint
+  part box w=0.045 h=0.306 d=0.523 round=0 rot=12.9 x=-0.5203 y=0.76 z=1.816 color=#172943
+  part box w=0.045 h=0.306 d=0.523 round=0 rot=12.9 x=-0.225 y=0.76 z=1.884 color=#172943
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=12.9 x=-0.3121 y=0.796 z=1.586 color=#1c1c1e
+  part box w=0.643 h=0.300 d=0.497 round=0.035 rot=-6.46 x=0.3737 y=0.76 z=1.9 color=#7a6a52 mat=paint
+  part box w=0.045 h=0.306 d=0.503 round=0 rot=-6.46 x=0.2012 y=0.76 z=1.92 color=#433a2d
+  part box w=0.045 h=0.306 d=0.503 round=0 rot=-6.46 x=0.5462 y=0.76 z=1.88 color=#433a2d
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-6.46 x=0.3444 y=0.796 z=1.641 color=#1c1c1e
+  part box w=0.645 h=0.300 d=0.477 round=0.035 rot=6.9 x=-0.4 y=0.76 z=2.5 color=#3a7a5a mat=paint
+  part box w=0.045 h=0.306 d=0.483 round=0 rot=6.9 x=-0.5729 y=0.76 z=2.479 color=#204332
+  part box w=0.045 h=0.306 d=0.483 round=0 rot=6.9 x=-0.227 y=0.76 z=2.521 color=#204332
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=6.9 x=-0.3699 y=0.796 z=2.251 color=#1c1c1e
+  part box w=0.688 h=0.300 d=0.421 round=0.035 rot=10.5 x=0.3702 y=0.76 z=2.55 color=#8a3a2a mat=paint
+  part box w=0.045 h=0.306 d=0.427 round=0 rot=10.5 x=0.1875 y=0.76 z=2.516 color=#4c2017
+  part box w=0.045 h=0.306 d=0.427 round=0 rot=10.5 x=0.5529 y=0.76 z=2.584 color=#4c2017
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=10.5 x=0.4109 y=0.796 z=2.331 color=#1c1c1e
+  part box w=0.607 h=0.300 d=0.442 round=0.035 rot=-12.5 x=-0.3838 y=0.76 z=3.2 color=#3a3a3c mat=paint
+  part box w=0.045 h=0.306 d=0.448 round=0 rot=-12.5 x=-0.5439 y=0.76 z=3.235 color=#202021
+  part box w=0.045 h=0.306 d=0.448 round=0 rot=-12.5 x=-0.2238 y=0.76 z=3.165 color=#202021
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-12.5 x=-0.4343 y=0.796 z=2.972 color=#1c1c1e
+  part box w=0.673 h=0.300 d=0.476 round=0.035 rot=7.96 x=0.3665 y=0.76 z=3.22 color=#6a5a3a mat=paint
+  part box w=0.045 h=0.306 d=0.482 round=0 rot=7.96 x=0.1866 y=0.76 z=3.195 color=#3a3220
+  part box w=0.045 h=0.306 d=0.482 round=0 rot=7.96 x=0.5464 y=0.76 z=3.245 color=#3a3220
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=7.96 x=0.4011 y=0.796 z=2.972 color=#1c1c1e
+  part box w=0.654 h=0.300 d=0.431 round=0.035 rot=1.7 x=-0.4253 y=1.07 z=1.85 color=#b04a80 mat=none
+  part box w=0.045 h=0.306 d=0.437 round=0 rot=1.7 x=-0.6018 y=1.07 z=1.845 color=#612946
+  part box w=0.045 h=0.306 d=0.437 round=0 rot=1.7 x=-0.2487 y=1.07 z=1.855 color=#612946
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=1.7 x=-0.4185 y=1.106 z=1.622 color=#1c1c1e
+  part box w=0.604 h=0.300 d=0.497 round=0.035 rot=0.644 x=0.3583 y=1.07 z=1.9 color=#8a3a2a mat=paint
+  part box w=0.045 h=0.306 d=0.503 round=0 rot=0.644 x=0.1952 y=1.07 z=1.898 color=#4c2017
+  part box w=0.045 h=0.306 d=0.503 round=0 rot=0.644 x=0.5215 y=1.07 z=1.902 color=#4c2017
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=0.644 x=0.3613 y=1.106 z=1.64 color=#1c1c1e
+  part box w=0.561 h=0.300 d=0.516 round=0.035 rot=-1.29 x=-0.3892 y=1.07 z=2.5 color=#3a3a3c mat=none
+  part box w=0.045 h=0.306 d=0.522 round=0 rot=-1.29 x=-0.5407 y=1.07 z=2.503 color=#202021
+  part box w=0.045 h=0.306 d=0.522 round=0 rot=-1.29 x=-0.2377 y=1.07 z=2.497 color=#202021
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-1.29 x=-0.3953 y=1.106 z=2.23 color=#1c1c1e
+  part box w=0.585 h=0.300 d=0.469 round=0.035 rot=13.1 x=0.3887 y=1.07 z=2.55 color=#8a3a2a mat=paint
+  part box w=0.045 h=0.306 d=0.475 round=0 rot=13.1 x=0.2348 y=1.07 z=2.514 color=#4c2017
+  part box w=0.045 h=0.306 d=0.475 round=0 rot=13.1 x=0.5426 y=1.07 z=2.586 color=#4c2017
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=13.1 x=0.4443 y=1.106 z=2.31 color=#1c1c1e
+  part box w=0.670 h=0.300 d=0.457 round=0.035 rot=14 x=-0.3751 y=1.07 z=3.2 color=#3a7a5a mat=none
+  part box w=0.045 h=0.306 d=0.463 round=0 rot=14 x=-0.5505 y=1.07 z=3.156 color=#204332
+  part box w=0.045 h=0.306 d=0.463 round=0 rot=14 x=-0.1996 y=1.07 z=3.244 color=#204332
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=14 x=-0.317 y=1.106 z=2.967 color=#1c1c1e
+  part box w=0.560 h=0.300 d=0.508 round=0.035 rot=-8.52 x=0.3766 y=1.07 z=3.22 color=#b04a80 mat=none
+  part box w=0.045 h=0.306 d=0.514 round=0 rot=-8.52 x=0.2271 y=1.07 z=3.242 color=#612946
+  part box w=0.045 h=0.306 d=0.514 round=0 rot=-8.52 x=0.5261 y=1.07 z=3.198 color=#612946
+  part box w=0.16 h=0.03 d=0.03 round=0 rot=-8.52 x=0.3372 y=1.106 z=2.957 color=#1c1c1e
+  part loft pts="-0.3,-0.95;0.3,-0.95;0.42,-0.4;0.28,0.95;-0.28,0.95;-0.42,-0.4" prof="0,0;0,0.3;0.03,0.31;0.03,0.36;-0.05,0.42;-0.12,0.44" y=1.24 z=2.6 rot=12 color=#6a4426 mat=paint
+  part box w=0.05 h=0.02 d=0.7 round=0.005 y=1.69 z=2.5 rot=12 color=#d8a94a mat=metal
+  part box w=0.3 h=0.02 d=0.05 round=0.005 y=1.69 z=2.35 rot=12 color=#d8a94a mat=metal
 
 # air freight: this side up, please
 model coffin_pallet

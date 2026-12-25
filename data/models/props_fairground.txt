@@ -173,29 +173,21 @@ model carousel lamp=1
   part gun r=0.04 len=1.3 y=7.95 pitch=90 seg=4 color=#3a3a3a group=spin
   part plate pts="0,0;0.9,0.25;0,0.5" thick=0.03 pitch=-90 y=8 color=#c82a2a group=spin
   part gun r=0.05 len=4.05 y=2.675 z=-4 pitch=90 seg=5 color=#d8b040 group=spin
-  part box w=0.35 h=0.5 d=1.2 y=1.3 z=-4 color=#efe8d8 rot=90 group=spin
-  part box w=0.25 h=0.5 d=0.35 x=0.6 y=1.7 z=-4 color=#efe8d8 rot=90 pitch=30 group=spin
+  part shell of=horse_carousel color=#efe8d8 col2=#c02a2a col3=#3a2a1e sx=1.12 sy=1.12 sz=1.12 x=0 y=1.3 z=-4 rot=90 group=spin
   part gun r=0.05 len=4.05 x=2.828 y=2.675 z=-2.828 pitch=90 seg=5 color=#d8b040 group=spin
-  part box w=0.35 h=0.5 d=1.2 x=2.828 y=1.65 z=-2.828 color=#3a2a24 rot=135 group=spin
-  part box w=0.25 h=0.5 d=0.35 x=3.253 y=2.05 z=-2.404 color=#3a2a24 rot=135 pitch=30 group=spin
+  part shell of=horse_carousel color=#3a2a24 col2=#2a5aa8 col3=#e0d4c0 sx=1.12 sy=1.12 sz=1.12 x=2.828 y=1.65 z=-2.828 rot=135 group=spin
   part gun r=0.05 len=4.05 x=4 y=2.675 z=0 pitch=90 seg=5 color=#d8b040 group=spin
-  part box w=0.35 h=0.5 d=1.2 x=4 y=1.3 z=0 color=#c8a070 rot=180 group=spin
-  part box w=0.25 h=0.5 d=0.35 x=4 y=1.7 z=0.6 color=#c8a070 rot=180 pitch=30 group=spin
+  part shell of=horse_carousel color=#c8a070 col2=#2a8a4a col3=#3a2a1e sx=1.12 sy=1.12 sz=1.12 x=4 y=1.3 z=0 rot=180 group=spin
   part gun r=0.05 len=4.05 x=2.828 y=2.675 z=2.828 pitch=90 seg=5 color=#d8b040 group=spin
-  part box w=0.35 h=0.5 d=1.2 x=2.828 y=1.65 z=2.828 color=#efe8d8 rot=225 group=spin
-  part box w=0.25 h=0.5 d=0.35 x=2.404 y=2.05 z=3.253 color=#efe8d8 rot=225 pitch=30 group=spin
+  part shell of=horse_carousel color=#efe8d8 col2=#c89a20 col3=#3a2a1e sx=1.12 sy=1.12 sz=1.12 x=2.828 y=1.65 z=2.828 rot=225 group=spin
   part gun r=0.05 len=4.05 x=0 y=2.675 z=4 pitch=90 seg=5 color=#d8b040 group=spin
-  part box w=0.35 h=0.5 d=1.2 x=0 y=1.3 z=4 color=#efe8d8 rot=270 group=spin
-  part box w=0.25 h=0.5 d=0.35 x=-0.6 y=1.7 z=4 color=#efe8d8 rot=270 pitch=30 group=spin
+  part shell of=horse_carousel color=#efe8d8 col2=#c02a2a col3=#3a2a1e sx=1.12 sy=1.12 sz=1.12 x=0 y=1.3 z=4 rot=270 group=spin
   part gun r=0.05 len=4.05 x=-2.828 y=2.675 z=2.828 pitch=90 seg=5 color=#d8b040 group=spin
-  part box w=0.35 h=0.5 d=1.2 x=-2.828 y=1.65 z=2.828 color=#3a2a24 rot=315 group=spin
-  part box w=0.25 h=0.5 d=0.35 x=-3.253 y=2.05 z=2.404 color=#3a2a24 rot=315 pitch=30 group=spin
+  part shell of=horse_carousel color=#3a2a24 col2=#2a5aa8 col3=#e0d4c0 sx=1.12 sy=1.12 sz=1.12 x=-2.828 y=1.65 z=2.828 rot=315 group=spin
   part gun r=0.05 len=4.05 x=-4 y=2.675 z=0 pitch=90 seg=5 color=#d8b040 group=spin
-  part box w=0.35 h=0.5 d=1.2 x=-4 y=1.3 z=0 color=#c8a070 rot=360 group=spin
-  part box w=0.25 h=0.5 d=0.35 x=-4 y=1.7 z=-0.6 color=#c8a070 rot=360 pitch=30 group=spin
+  part shell of=horse_carousel color=#c8a070 col2=#2a8a4a col3=#3a2a1e sx=1.12 sy=1.12 sz=1.12 x=-4 y=1.3 z=0 rot=360 group=spin
   part gun r=0.05 len=4.05 x=-2.828 y=2.675 z=-2.828 pitch=90 seg=5 color=#d8b040 group=spin
-  part box w=0.35 h=0.5 d=1.2 x=-2.828 y=1.65 z=-2.828 color=#efe8d8 rot=405 group=spin
-  part box w=0.25 h=0.5 d=0.35 x=-2.404 y=2.05 z=-3.253 color=#efe8d8 rot=405 pitch=30 group=spin
+  part shell of=horse_carousel color=#efe8d8 col2=#c89a20 col3=#3a2a1e sx=1.12 sy=1.12 sz=1.12 x=-2.828 y=1.65 z=-2.828 rot=405 group=spin
   part light r=0.05 y=3.5 z=-1 color=#ffd090
 
 # 40 m of roller-coaster track along z (-z ahead) over a hump; both ends at 3 m so segments join
@@ -312,36 +304,25 @@ model coaster_segment
 
 # a giant peeling clown head facing -z, one eye glowing red
 model clown_head
-  part ring r=1.45 thick=0.28 y=0.3 color=#efe8d8 seg=12
-  part ring r=1.3 thick=0.28 y=0.62 color=#d02828 seg=12
-  part ring r=1.15 thick=0.28 y=0.94 color=#efe8d8 seg=12
-  part sphere r=1.7 y=2.3 color=#ece6da ry=1.9 seg=12
-  part sphere r=0.45 y=2.05 z=-1.935 color=#e81818 emit=0.5 seg=8   # the nose
-  part sphere r=0.42 x=-0.95 y=1.75 z=-1.271 color=#e88a9a rz=0.2 seg=7
-  part sphere r=0.34 x=-0.6 y=2.85 z=-1.463 color=#ffffff rz=0.15 seg=8
-  part sphere r=0.15 x=-0.6 y=2.8 z=-1.646 color=#141414 seg=6
-  part box w=0.12 h=0.14 d=0.86 x=-0.625 y=3.45 z=-1.171 pitch=13.45 rot=-129 color=#2a4ac8
-  part sphere r=0.5 x=-1.55 y=2.5 z=0.2 color=#ff7a18 seg=6   # hair
-  part sphere r=0.5 x=-1.65 y=2.95 color=#40c040 seg=6
-  part sphere r=0.5 x=-1.75 y=3.4 z=-0.2 color=#ff7a18 seg=6
-  part sphere r=0.42 x=0.95 y=1.75 z=-1.271 color=#e88a9a rz=0.2 seg=7
-  part sphere r=0.34 x=0.6 y=2.85 z=-1.463 color=#ffffff rz=0.15 seg=8
-  part sphere r=0.15 x=0.6 y=2.8 z=-1.646 color=#ff2010 emit=1 seg=6
-  part box w=0.12 h=0.14 d=0.86 x=0.625 y=3.45 z=-1.171 pitch=13.45 rot=129 color=#2a4ac8
-  part sphere r=0.5 x=1.55 y=2.5 z=0.2 color=#ff7a18 seg=6
-  part sphere r=0.5 x=1.65 y=2.95 color=#40c040 seg=6
-  part sphere r=0.5 x=1.75 y=3.4 z=-0.2 color=#ff7a18 seg=6
-  part box w=0.16 h=0.2 d=0.391 x=-0.725 y=1.4 z=-1.377 pitch=-50.03 rot=96.14 color=#c81818   # the grin
-  part box w=0.16 h=0.2 d=0.345 x=-0.45 y=1.165 z=-1.356 pitch=-29.51 rot=92.91 color=#c81818
-  part box w=0.16 h=0.2 d=0.304 x=-0.15 y=1.055 z=-1.346 pitch=-9.46 rot=90.73 color=#c81818
-  part box w=0.16 h=0.2 d=0.304 x=0.15 y=1.055 z=-1.346 pitch=9.46 rot=89.27 color=#c81818
-  part box w=0.16 h=0.2 d=0.345 x=0.45 y=1.165 z=-1.356 pitch=29.51 rot=87.09 color=#c81818
-  part box w=0.16 h=0.2 d=0.391 x=0.725 y=1.4 z=-1.377 pitch=50.03 rot=83.86 color=#c81818
-  part disc r=0.65 r2=0.05 h=1.3 y=4.55 seg=8 color=#3a6ac8 rot=0
-  part sphere r=0.2 y=5.25 color=#ffd030 seg=6
-  part box w=0.5 h=0.4 d=0.05 x=0.9 y=1.4 z=-1.196 color=#8a8478   # peeling
-  part box w=0.6 h=0.3 d=0.05 x=-0.5 y=3.75 z=-0.978 color=#8a8478
-  part box w=0.3 h=0.5 d=0.05 x=1.2 y=3.15 z=-0.934 color=#8a8478
+  part lathe pts="0.90,0.0;1.62,0.05;1.74,0.16;1.53,0.3;0.90,0.34" ribs=22 rib=0.10 seg=66 crease=90 y=0 color=#efe8d8
+  part lathe pts="0.82,0.0;1.47,0.05;1.58,0.16;1.39,0.3;0.82,0.34" ribs=22 rib=0.10 seg=66 crease=90 y=0.32 color=#c82626
+  part lathe pts="0.72,0.0;1.30,0.05;1.39,0.16;1.22,0.3;0.72,0.34" ribs=22 rib=0.10 seg=66 crease=90 y=0.62 color=#efe8d8
+  part shell of=head_clown y=0.45
+  part sphere r=0.44 seg=18 emit=0.45 y=2.42 z=-1.72 color=#e81818
+  part sphere r=0.13 rz=0.06 seg=12 x=-0.58 y=2.72 z=-1.385 color=#101010 mat=glass
+  part sphere r=0.14 rz=0.07 seg=12 emit=1 x=0.58 y=2.72 z=-1.385 color=#ff2010
+  part leaves n=70 r=0.55 size=0.42 slim=0.5 flat=0.35 seed=0 x=-1.45 y=2.7 z=0.25 color=#ff7a18 col2=#ffb050
+  part leaves n=70 r=0.58 size=0.42 slim=0.5 flat=0.35 seed=1 x=-1.62 y=3.25 z=0.05 color=#ff7a18 col2=#ffb050
+  part leaves n=70 r=0.5 size=0.42 slim=0.5 flat=0.35 seed=2 x=-1.4 y=3.75 z=-0.1 color=#ff8a28 col2=#ffb050
+  part leaves n=70 r=0.42 size=0.42 slim=0.5 flat=0.35 seed=3 x=-1.75 y=2.95 z=-0.35 color=#e86a10 col2=#ffb050
+  part leaves n=70 r=0.5 size=0.42 slim=0.5 flat=0.35 seed=4 x=-1.55 y=3.4 z=0.55 color=#f07012 col2=#ffb050
+  part leaves n=70 r=0.55 size=0.42 slim=0.5 flat=0.35 seed=3 x=1.45 y=2.7 z=0.25 color=#ff7a18 col2=#ffb050
+  part leaves n=70 r=0.58 size=0.42 slim=0.5 flat=0.35 seed=4 x=1.62 y=3.25 z=0.05 color=#ff7a18 col2=#ffb050
+  part leaves n=70 r=0.5 size=0.42 slim=0.5 flat=0.35 seed=5 x=1.4 y=3.75 z=-0.1 color=#ff8a28 col2=#ffb050
+  part leaves n=70 r=0.42 size=0.42 slim=0.5 flat=0.35 seed=6 x=1.75 y=2.95 z=-0.35 color=#e86a10 col2=#ffb050
+  part leaves n=70 r=0.5 size=0.42 slim=0.5 flat=0.35 seed=7 x=1.55 y=3.4 z=0.55 color=#f07012 col2=#ffb050
+  part lathe pts="0.62,0;0.66,0.04;0.62,0.07;0.42,0.1;0.36,0.7;0.4,0.74;0,0.78" seg=20 roll=16 x=0.55 y=4.15 z=-0.1 color=#28408a
+  part lathe pts="0.425,0.12;0.43,0.2;0.41,0.28" seg=20 roll=16 x=0.55 y=4.15 z=-0.1 color=#e0b020
 
 # a striped ticket booth with a lit window and a little dome
 model ticket_booth
@@ -577,9 +558,16 @@ model high_striker
 
 # extra: an abandoned bumper car, its pole bent
 model bumper_car
-  part ring r=1 thick=0.16 y=0.28 color=#1a1a1a seg=14
-  part hull len=2 wid=1.5 hgt=0.7 shape=blob seg=10 y=0.45 color=#2aa8a0
-  part box w=0.8 h=0.5 d=0.6 y=0.85 z=0.35 color=#1a1a1a
-  part gun r=0.04 len=2.052 x=0.15 y=1.6 z=1.025 pitch=77.02 rot=139.4 seg=4 color=#8a8a8e
-  part box w=0.5 h=0.08 d=0.06 x=0.3 y=2.64 z=1.2 color=#d8b040
-  part ring r=0.22 thick=0.04 y=0.95 z=-0.25 color=#1a1a1a pitch=50 seg=8
+  part loft pts="0.720,0.000;0.692,0.414;0.608,0.671;0.471,0.853;0.281,0.963;0.000,1.000;-0.281,0.963;-0.471,0.853;-0.608,0.671;-0.692,0.414;-0.720,0.000;-0.692,-0.431;-0.608,-0.698;-0.471,-0.887;-0.281,-1.002;-0.000,-1.040;0.281,-1.002;0.471,-0.887;0.608,-0.698;0.692,-0.431" prof="0.02,0.12;0.1,0.16;0.13,0.24;0.1,0.32;0.02,0.36" crease=60 color=#1c1c1e
+  part loft pts="0.698,0.000;0.671,0.402;0.589,0.651;0.457,0.827;0.273,0.934;0.000,0.970;-0.273,0.934;-0.457,0.827;-0.589,0.651;-0.671,0.402;-0.698,0.000;-0.671,-0.418;-0.589,-0.677;-0.457,-0.861;-0.273,-0.972;-0.000,-1.009;0.273,-0.972;0.457,-0.861;0.589,-0.677;0.671,-0.418" prof="0,0.3;0.02,0.4;0,0.58;-0.06,0.68;-0.12,0.7;-0.15,0.66;-0.17,0.36" crease=40 color=#2aa8a0 mat=paint
+  part loft pts="-0.4,-0.95;0.4,-0.95;0.5,-0.35;-0.5,-0.35" corner=0.15 prof="0,0;0,0.1;-0.1,0.17" y=0.62 color=#2aa8a0 mat=paint
+  part box w=0.9 h=0.12 d=0.44 round=0.05 y=0.46 z=0.36 color=#7a1c1c
+  part box w=0.9 h=0.44 d=0.13 round=0.06 pitch=12 y=0.74 z=0.62 color=#7a1c1c
+  part ring r=0.17 thick=0.02 pitch=50 y=0.92 z=-0.22 color=#1a1a1a
+  part gun r=0.022 len=0.3 pitch=-40 y=0.82 z=-0.32 color=#5a5a5e
+  part lathe pts="0,-0.05;0.06,-0.04;0.085,0;0.06,0.05;0,0.06" pitch=90 x=-0.28 y=0.62 z=-0.98 color=#f0e8c0 mat=glass
+  part lathe pts="0,-0.05;0.06,-0.04;0.085,0;0.06,0.05;0,0.06" pitch=90 x=0.28 y=0.62 z=-0.98 color=#f0e8c0 mat=glass
+  part loft pts="-0.040,-0.600;0.040,-0.600;0.040,0.600;-0.040,0.600" corner=0.03 prof="-0.008,-0.01;0,-0.004;0,0.004;-0.008,0.01" roll=90 mat=paint x=-0.725 y=0.5 z=0.05 color=#f0d040
+  part loft pts="-0.040,-0.600;0.040,-0.600;0.040,0.600;-0.040,0.600" corner=0.03 prof="-0.008,-0.01;0,-0.004;0,0.004;-0.008,0.01" roll=90 mat=paint x=0.725 y=0.5 z=0.05 color=#f0d040
+  part tube pts="0,0.6,0.86;0.02,1.3,0.9;0.1,1.9,1.0;0.28,2.4,1.12;0.3,2.62,1.18" r=0.022 n=4 color=#9a9a9e mat=metal
+  part band pts="0.12,2.66,1.1;0.3,2.66,1.18;0.48,2.62,1.24" w=0.06 n=4 color=#d8b040

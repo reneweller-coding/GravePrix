@@ -42,13 +42,11 @@ model chair_plastic scale=1.2
 
 # a garden gnome, a big one, with a red cap and a lantern
 model gnome scale=1.5
-  part disc r=0.17 r2=0.19 h=0.08 y=0.04 seg=10 color=#4a3a2a
-  part disc r=0.16 r2=0.12 h=0.32 y=0.24 seg=10 color=#2a4a9a
-  part box w=0.3 h=0.05 d=0.24 y=0.36 color=#3a2a1a
-  part sphere r=0.12 y=0.5 seg=8 color=#ecc0a0
-  part disc r=0.11 r2=0.06 h=0.16 y=0.42 z=-0.08 pitch=20 seg=8 color=#f0ece4
-  part disc r=0.13 r2=0.005 h=0.34 y=0.74 z=0.02 pitch=-8 seg=10 color=#d01a1a
-  part sphere r=0.05 x=0.2 y=0.3 z=-0.06 seg=6 color=#ffc040 emit=0.7
+  part lathe pts="0.19,0;0.2,0.02;0.19,0.045;0.1,0.055" seg=14 color=#5a4a34
+  part shell of=gnome_lantern color=#2a4a9a col2=#d01a1a col3=#5a4630 y=0.03
+  part lathe pts="0.035,-0.05;0.045,-0.04;0.045,0.04;0.03,0.055;0.008,0.075" seg=8 x=0.21 y=0.3 z=-0.185 color=#ffc040 emit=0.8
+  part lathe pts="0.05,0.045;0.03,0.07;0,0.085" seg=8 x=0.21 y=0.3 z=-0.185 color=#2a2a2c mat=metal
+  part disc r=0.05 h=0.012 seg=8 x=0.21 y=0.25 z=-0.185 color=#2a2a2c mat=metal
 
 # a wooden grave cross with a wreath, freshly dug
 model wood_cross

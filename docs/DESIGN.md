@@ -70,8 +70,9 @@ car rustbucket                   <- a block: its type and its name, at the start
 
 ## Models (`data/models/*.txt`)
 
-Cars, props, pickups and wrecks are built in code from parts (the Forge). Flat-shaded facets with a little
-brightness noise; a colour's `emit` says how much it glows.
+Cars, props, pickups and wrecks are built in code from parts (the Forge): round parts with smooth normals and worked
+edges (`ForgeShapes.cpp`), and shells modelled in Blender or grown from distance fields. A little brightness noise; a
+colour's `emit` says how much it glows.
 
 Model space: x right, y up, **-z is the nose / front**. One unit is one metre. The origin is the middle of the
 footprint on the ground (y = 0 is the ground the wheels stand on).
@@ -109,10 +110,24 @@ engines and guns with x ≠ 0 mirror by default).
 | `light` | `r` — a small glowing ball |
 | `ring` | `r thick seg` — a torus about the up axis |
 | `crystal` | `r len seg` — a double pyramid along z |
-| `plate` | `pts="x,z;x,z;..." thick` — a flat outline |
+| `plate` | `pts="x,z;x,z;..." thick round` — a flat outline with worked edges |
+| `lathe` | `pts="r,y;r,y;..." seg crease=40 sx=1 ribs rib=0.1` — a profile turned about the up axis: bottles, drums, urns, wheels; `ribs` flutes it like a column |
+| `tube` | `pts="x,y,z;..." r r2 n=4 seg` — a bent tube through points (`n` steps between two), thinner towards `r2` |
+| `loft` | `pts="x,z;..." prof="inset,y;..." crease=30 corner=0` — an outline through levels: a coffin's lid, a kerb, a car body; `corner` rounds the outline |
+| `band` | `pts="x,y,z;..." w side="x,y,z" n=5` — a flat strap or cloth along points |
+| `tyre` | `r w hole=0.58 wear=0.3` — a tyre with its tread, lying |
+| `rock` | `r rx ry rz rough=0.16 cuts seed split freq=2.3 top=colour cover=0.62 sink strata lift col2` — a boulder: flat cuts, moss or snow (`top`) where it faces up, `strata` bands of `col2` a metre (the desert) |
+| `leaves` | `r / rx ry rz` or `w h d` or `ring`, `size=0.18 slim=0.42 flat=0.55 col2 core=1` — a clump of leaves round a rough dark core (egg, block for hedges, wreath) |
+| `fir` | `h r snow sag` — tiers of drooping branches |
+| `blossom`, `bag` | a flower (`r cup`), a filled sack (`w h d full creases`) |
+| `shell` | `of=NAME color col2 col3 sx sy sz dent freq rust rustcol soot glass lights seed` — `assets/props/NAME.glb` (or `assets/cars`) as a part: parked cars, wrecks, statues, animals (see "Shells") |
 | `greeble` | `n w d size seed` — random small boxes on an area |
 | `crowd` | `n w d seated fill mourners umbrella flags team="#c,#c,.." seed` — a row of spectators along x over `w` metres, facing -z, standing on y = 0 (the seated ones on a bench 0.42 m high just behind): `n` seats, `fill` of them taken, `seated` of the people sitting, `mourners` of them in black (top hats, veils, black umbrellas), `umbrella` and `flags` the shares holding one, fans in the `team` colours (shirts, scarves, caps) or casual clothes; about 75 triangles a person, every vertex marked for the shader's crowd (see "Life on the stands, wind"). Not pitched or rolled |
 | `banner` | `w h ad=sponsor\|slogan` — a board the renderer prints on, lying in the x-z plane (pitch it onto a roof), the text's top towards -z: the player's sponsor (Graves & Sons when there is none; every other stand Graves & Sons' slogan) or the slogan. No facets of its own |
+
+`mat=paint|glass|metal` on any part (without `emit`) makes it shine like varnish, glass or metal; `round=` sets the width of
+its worked edge. Outlines stand up with `pitch=-90` (z becomes up). What the engine draws itself (guns, gear, pickups, hats)
+lies in `data/models/gear.txt`.
 
 Car colours: `paint` (main), `paint2` (second), `paint3` (trim) are replaced by the driver's colours (the player
 picks theirs; rivals have their own). A car model should use `paint` on most of the body, `paint2` on stripes,
@@ -174,6 +189,20 @@ mirror nothing (vertex alpha 6); the door's card goes with the door. The wheels:
 `GravePrix --showroom rustbucket work/show.png [--yaws 240,60]` draws a car on the garage turntable (one view per
 yaw side by side); `--gallery` (no graphics card needed) shows the modelled cars too; `--forge-cars` ignores them
 (for before/after pictures).
+
+### Shells (`assets/props/*.glb`, `tools/cars3d/props.py`, `tools/props3d/`)
+
+`part shell of=NAME` puts a GLB into a model, in its own colours and as rusty, dented or burnt as the line says.
+
+- **Vehicles by the road** (`tools/cars3d/props.py`, descriptions in `specs/props.json`): built like the cars, but 6,000 to
+  8,000 triangles, with their soft shadows baked. `paint0..2` take `color`, `col2`, `col3`; `glass=0` leaves the panes out,
+  `lights=0` puts the lamps out. Wrecks and stacks are the same shells, dented.
+- **Figures** (`tools/props3d/figures.py [PREFIX]`, seconds each, no Blender): statues, gnomes, skulls, the clown's head,
+  the crash dummy, dogs, penguins, birds, rats, alligators, carousel horses. `sdf.py` grows them from capsules, eggs, blocks,
+  turned robes and rings (`Figure`), joins them smoothly, bakes colours and the shade in the folds into the corners and writes
+  a GLB whose material `bake` tells the Forge that the corners hold the colours (alpha: matte, a shine, or a paint slot).
+  A `_far` figure is the coarse one for crowds of them.
+- Still props go into the scene's chunks **welded** (`MeshBuilder::welded`): corners shared, about a third of the vertices.
 
 ## Cars (`data/cars/*.txt`)
 
@@ -334,7 +363,8 @@ gravel 0.72, water 0.7 (and drag), snow 0.6, sand 0.65 (drag), mud 0.55 (drag), 
 Wall styles: `concrete` (jersey barriers), `tires` (stacked tyres), `rail` (steel guardrail), `stone` (old stone
 wall), `iron` (wrought-iron fence on a plinth), `fence` (chain-link), `wood` (planks), `containers`, `sandbags`,
 `snowbank`, `pipes`, `hedge`, `scrap` (piled wrecks), `neon` (city barriers with light strips), `none` (no wall:
-only for crossings; the edge is still solid).
+only for crossings; the edge is still solid). Drawn from the parts above (`Renderer`): tyres with treads, hedges of leaves,
+snow banks with lumps, plastic barriers with fork slots, and for `scrap` pressed car bodies, crumpled and rusty.
 
 ## Tracks (`data/tracks/<venue>.txt`)
 
@@ -1024,7 +1054,10 @@ wrecked the lap the player is on becomes the last.
 Measured with `--careersim --duels` (18 duels each, normal difficulty; `--fight` drives like somebody who wants to shoot
 it): before, the champion lost 0-17 % of its armour and the player won 91-100 %. Now a driver who only races wins 37-83 %
 and one who fights 88-100 %, in 60-100 % of the duels its last stage is reached (Petra's tanker 40 %). Pictures:
-`--shot ... --boss CAR --stage N [--fall SECONDS]`. The models come from `tools/cars3d/bosses.py`.
+`--shot ... --boss CAR --stage N [--fall SECONDS]`. The models come from `tools/cars3d/bosses.py [PREFIX]`: it writes
+`specs/bosses.json` and `data/models/bosses.txt` (never edit those) and builds the GLBs. Their bodies have the player cars'
+finer work (lamps behind covers, grilles, shut lines, a cabin behind the panes) with `"whole": true` in `detail`: nothing
+comes off them but their stages, so they need no bays and no `.panels`.
 
 ## Two in one car (`World::gunner`, `Input::gunner`)
 

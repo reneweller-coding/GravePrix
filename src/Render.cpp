@@ -2087,21 +2087,61 @@ void Renderer::buildWalls()
             }
             else if ( style == "barrier" )
             {
-                // Plastic barriers, red and white in turn, filled with water.
+                // Plastic barriers, red and white in turn, filled with water: a broad foot, a groove along the side, a lug at the end.
+                static const Line body = parseLine( "plate pts=-0.30,0;-0.30,0.14;-0.27,0.24;-0.18,0.40;-0.16,0.50;-0.13,0.53;-0.13,0.66;-0.16,0.69;-0.155,0.88;-0.11,0.95;0.11,0.95;0.155,0.88;0.16,0.69;0.13,0.66;0.13,0.53;0.16,0.50;0.18,0.40;0.27,0.24;0.30,0.14;0.30,0 thick=1.94 round=0.03 pitch=-90" );
+                static const Line lug = parseLine( "disc r=0.05 h=0.78 seg=8" );
                 int k = 0;
                 along( 2.06f, [&]( Vector2 at, Vector2, float hd ) {
-                    Color c = ( k++ % 2 ) == 0 ? Color{ 196, 44, 34, 0 } : Color{ 220, 220, 214, 0 };
-                    mb.box( { at.x, 0.16f, at.y }, { 0.30f, 0.16f, 0.98f }, hd, c, 0.03f );
-                    mb.box( { at.x, 0.62f, at.y }, { 0.17f, 0.32f, 0.96f }, hd, c, 0.03f );
-                    mb.box( { at.x, 0.66f, at.y }, { 0.19f, 0.06f, 0.6f }, hd, scaleColor( c, 0.8f ) );
+                    Color   c = ( k++ % 2 ) == 0 ? Color{ 196, 44, 34, 0 } : Color{ 220, 220, 214, 0 };
+                    Vector2 d = headingDir( hd );
+                    Xf      xf;
+                    xf.m_yaw = hd / Deg;
+                    xf.m_at = { at.x, 0, at.y };
+                    buildShape( mb, body, xf, scaleColor( c, rng.range( 0.9f, 1.06f ) ), 1.0f, true );
+                    for ( float z : { -0.45f, 0.45f } )
+                    {
+                        xf.m_at = { at.x + d.x * z, 0.055f, at.y + d.y * z };
+                        mb.box( xf.m_at, { 0.303f, 0.055f, 0.13f }, hd, { 26, 26, 28, 0 } );
+                    }
+                    xf.m_at = { at.x + d.x * 1.02f, 0.5f, at.y + d.y * 1.02f };
+                    buildShape( mb, lug, xf, scaleColor( c, 0.7f ), 1.0f, false );
                 } );
             }
             else if ( style == "stone" )
                 extrude( { { -0.35f, 0 }, { -0.35f, 1.3f }, { -0.42f, 1.36f }, { 0.42f, 1.36f }, { 0.35f, 1.3f }, { 0.35f, 0 } }, { 112, 108, 98, 0 }, 0.12f );
             else if ( style == "hedge" )
-                extrude( { { -0.6f, 0 }, { -0.7f, 1.2f }, { -0.5f, 1.9f }, { 0.5f, 1.9f }, { 0.7f, 1.2f }, { 0.6f, 0 } }, { 46, 76, 36, 0 }, 0.18f );
+            {
+                // A clipped hedge: a dark core, leaves on the side to the road and on top.
+                extrude( { { -0.55f, 0 }, { -0.62f, 1.2f }, { -0.5f, 1.8f }, { 0.5f, 1.8f }, { 0.62f, 1.2f }, { 0.6f, 0 } }, { 26, 42, 22, 0 }, 0.10f );
+                Line leaf;
+                leaf.m_key = "leaves";
+                leaf.m_kv = { { "w", "1.3" }, { "h", "1.86" }, { "d", "2.06" }, { "n", "210" }, { "size", "0.2" }, { "core", "0" }, { "flat", "0.7" }, { "col2", "#5c8a3e" } };
+                along( 2.0f, [&]( Vector2 at, Vector2, float hd ) {
+                    Xf xf;
+                    xf.m_at = { at.x, 0.95f, at.y };
+                    xf.m_yaw = hd / Deg;
+                    leaf.m_kv["seed"] = std::to_string( rng.below( 900 ) );
+                    buildShape( mb, leaf, xf, { 46, 76, 36, 0 }, 1.0f, false );
+                } );
+            }
             else if ( style == "snowbank" )
-                extrude( { { -1.1f, 0 }, { -0.8f, 0.6f }, { -0.3f, 1.1f }, { 0.4f, 1.25f }, { 1.2f, 0.7f }, { 1.8f, 0 } }, { 226, 232, 240, 0 }, 0.04f );
+            {
+                // What the plough threw up: a bank of lumps grown together, grey grit on the side to the road.
+                extrude( { { -1.0f, 0 }, { -0.7f, 0.45f }, { -0.2f, 0.85f }, { 0.4f, 0.95f }, { 1.1f, 0.6f }, { 1.7f, 0 } }, { 208, 215, 226, 0 }, 0.04f );
+                Line lump;
+                lump.m_key = "rock";
+                along( 1.5f, [&]( Vector2 at, Vector2 out, float hd ) {
+                    float   h = rng.range( 0.95f, 1.45f );
+                    Vector2 q = add( at, mul( out, rng.range( 0.1f, 0.5f ) ) );
+                    Xf      xf;
+                    xf.m_at = { q.x, 0.05f, q.y };
+                    xf.m_yaw = hd / Deg + rng.range( -25.0f, 25.0f );
+                    auto num = []( float v ) { char b[16]; snprintf( b, sizeof b, "%.2f", v ); return std::string( b ); };
+                    lump.m_kv = { { "rx", num( rng.range( 0.85f, 1.35f ) ) }, { "ry", num( h ) }, { "rz", num( rng.range( 1.1f, 1.7f ) ) }, { "rough", "0.2" }, { "cuts", "5" },
+                                  { "split", "2" }, { "sink", num( h * 0.95f ) }, { "top", "#eef3fa" }, { "cover", "0.25" }, { "seed", std::to_string( rng.below( 900 ) ) } };
+                    buildShape( mb, lump, xf, { 176, 182, 192, 0 }, 1.0f, false );
+                } );
+            }
             else if ( style == "wood" )
             {
                 extrude( { { -0.04f, 0 }, { -0.04f, 1.2f }, { 0.04f, 1.2f }, { 0.04f, 0 } }, { 104, 74, 46, 0 }, 0.2f );
@@ -2211,22 +2251,54 @@ void Renderer::buildWalls()
             {
                 static const Color cols[] = { { 132, 46, 38, 0 },  { 46, 76, 120, 0 }, { 176, 170, 156, 0 }, { 60, 92, 62, 0 },
                                               { 150, 120, 60, 0 }, { 40, 40, 44, 0 }, { 120, 70, 40, 0 },  { 96, 96, 104, 0 } };
+                // A car under the press: its lower body, the roof pushed down onto it, what is left of the windows.
+                static const Line low = parseLine( "loft pts=-0.80,-2.0;-0.45,-2.12;0.45,-2.12;0.80,-2.0;0.88,-1.2;0.90,0.2;0.87,1.4;0.78,1.98;0.4,2.06;-0.4,2.06;-0.78,1.98;-0.87,1.4;-0.90,0.2;-0.88,-1.2 prof=-0.10,0.02;-0.02,0.07;0,0.16;-0.02,0.24;-0.07,0.29" ),
+                                  roof = parseLine( "loft pts=-0.62,-0.85;0,-0.95;0.62,-0.85;0.70,0.2;0.62,1.15;0,1.22;-0.62,1.15;-0.70,0.2 prof=0.10,0.27;0.02,0.37;-0.06,0.43;-0.26,0.45" ),
+                                  gaps = parseLine( "loft pts=-0.66,-0.98;0,-1.12;0.66,-0.98;0.75,0.2;0.66,1.28;0,1.38;-0.66,1.28;-0.75,0.2 prof=0.06,0.27;0,0.36" ),
+                                  bump = parseLine( "loft pts=-0.86,-1.98;-0.5,-2.17;0.5,-2.17;0.86,-1.98;0.86,2.0;0.5,2.12;-0.5,2.12;-0.86,2.0 prof=0,0.05;0.02,0.09;0,0.13" ), tyre = parseLine( "tyre r=0.34 w=0.2 tread=0 under=0 seg=12 roll=78" );
                 along( 4.3f, [&]( Vector2 at, Vector2 out, float hd ) {
                     int pile = 2 + rng.below( 3 );
                     for ( int h = 0; h < pile; ++h )
                     {
                         Vector2 q = add( at, mul( out, 1.0f + rng.range( -0.15f, 0.25f ) ) );
-                        float   y = 0.26f + h * 0.5f, yaw = hd + rng.range( -0.12f, 0.12f );
-                        Color   c = cols[rng.below( 8 )];
-                        mb.box( { q.x, y, q.y }, { 0.88f, 0.23f, 2.0f }, yaw, c, 0.04f );                    // the body
-                        mb.box( { q.x, y + 0.05f, q.y }, { 0.9f, 0.08f, 1.15f }, yaw, { 26, 30, 36, 0 } );   // its windows
-                        mb.box( { q.x, y - 0.14f, q.y }, { 0.86f, 0.05f, 2.04f }, yaw, { 150, 150, 150, 0 } ); // bumpers, trim
+                        Xf      xf;
+                        xf.m_at = { q.x, 0.02f + h * 0.46f, q.y };
+                        xf.m_yaw = ( hd + rng.range( -0.12f, 0.12f ) ) / Deg + ( rng.chance( 0.5f ) ? 180.0f : 0.0f );
+                        xf.m_pitch = rng.range( -1.6f, 1.6f );
+                        xf.m_roll = rng.range( -2.5f, 2.5f );
+                        Color c = scaleColor( cols[rng.below( 8 )], rng.range( 0.85f, 1.1f ) );
+                        Color rust = { 104, 62, 38, 0 };
+                        size_t from = mb.m_pos.size();
+                        buildShape( mb, low, xf, c, 1.0f, false );
+                        buildShape( mb, gaps, xf, { 20, 23, 28, 0 }, 1.0f, false );
+                        buildShape( mb, roof, xf, rng.chance( 0.4f ) ? rust : scaleColor( c, 0.92f ), 1.0f, false );
+                        buildShape( mb, bump, xf, rng.chance( 0.5f ) ? Color{ 150, 150, 150, 0 } : Color{ 40, 40, 42, 0 }, 1.0f, false );
+                        // Lamps at both ends, then the whole of it crumpled and rusted by one noise that runs through all its parts.
+                        for ( int e = 0; e < 4; ++e )
+                        {
+                            bool    rear = e > 1;
+                            Vector3 l = xf( { ( e % 2 ) ? 0.62f : -0.62f, 0.17f, rear ? 2.04f : -2.06f } );
+                            mb.box( l, { 0.13f, 0.05f, 0.05f }, xf.m_yaw * Deg, rear ? Color{ 150, 24, 20, 0 } : Color{ 168, 170, 166, 0 } );
+                        }
+                        float    shift = rng.range( 0.0f, 90.0f );
+                        uint32_t seed = 40 + rng.below( 900 );
+                        for ( size_t i = from; i + 2 < mb.m_pos.size(); i += 3 )
+                        {
+                            Vector3 p = { mb.m_pos[i] + shift, mb.m_pos[i + 1], mb.m_pos[i + 2] };
+                            for ( int k = 0; k < 3; ++k ) mb.m_pos[i + k] += ( smoothNoise( Vector3Scale( p, 1.5f ), seed + k ) - 0.5f ) * ( k == 1 ? 0.20f : 0.26f );
+                            float r = clampf( ( smoothNoise( Vector3Scale( p, 1.9f ), seed + 7 ) - 0.52f ) * 6.0f, 0, 1 ) * 0.85f;
+                            unsigned char *q = &mb.m_col[i / 3 * 4];
+                            q[0] = (unsigned char)( q[0] + ( 96 - q[0] ) * r ), q[1] = (unsigned char)( q[1] + ( 54 - q[1] ) * r ), q[2] = (unsigned char)( q[2] + ( 32 - q[2] ) * r );
+                        }
                     }
                     // Now and then a tyre leaning against the stack.
                     if ( rng.chance( 0.35f ) )
                     {
-                        Vector2 q = add( add( at, mul( out, -0.05f ) ), mul( perp( out ), rng.range( -1.2f, 1.2f ) ) );
-                        mb.box( { q.x, 0.34f, q.y }, { 0.12f, 0.34f, 0.34f }, hd, { 22, 22, 24, 0 } );
+                        Vector2 q = add( add( at, mul( out, -0.02f ) ), mul( perp( out ), rng.range( -1.2f, 1.2f ) ) );
+                        Xf      xf;
+                        xf.m_at = { q.x, 0.33f, q.y };
+                        xf.m_yaw = hd / Deg;
+                        buildShape( mb, tyre, xf, { 26, 26, 28, 0 }, 1.0f, false );
                     }
                 } );
             }
@@ -3205,8 +3277,6 @@ void Renderer::buildProps()
         Paint       paint;
         if ( p.m_car )
         {
-            const CarDef *cd = g_data.car( p.m_model );
-            if ( !cd ) continue;
             static const Color parked[] = { { 150, 40, 36, 255 }, { 40, 70, 120, 255 }, { 200, 196, 184, 255 }, { 30, 32, 36, 255 },
                                             { 60, 96, 60, 255 },  { 170, 140, 70, 255 }, { 110, 110, 116, 255 }, { 120, 60, 110, 255 } };
             static const Color rust[] = { { 112, 58, 34, 255 }, { 92, 70, 52, 255 }, { 70, 60, 54, 255 }, { 128, 82, 44, 255 },
@@ -3215,21 +3285,27 @@ void Renderer::buildProps()
             if ( p.m_car == 1 )
             {
                 paint.m_c[0] = parked[r % 8];
-                paint.m_c[1] = parked[( r / 8 ) % 8];
             }
             else
             {
                 paint.m_c[0] = rust[r % 6];
-                paint.m_c[1] = rust[( r / 6 ) % 6];
-                paint.m_c[2] = { 60, 54, 50, 255 };
             }
-            meshKey = cd->m_model + "#" + std::to_string( p.m_car ) + "_" + std::to_string( r % 48 );
+            // Everyday cars, not the racers' own: a body picked by the spot, in that paint (a wreck rusted and dented).
+            static const char *bodies[] = { "shell_sedan", "shell_hatch", "shell_wagon", "shell_sedan", "shell_van" };
+            meshKey = "#" + std::to_string( p.m_car ) + "_" + std::to_string( r % 240 );
             if ( !cpu.count( meshKey ) )
             {
-                const ModelDef *d = g_data.model( cd->m_model );
-                ModelMesh       m;
-                if ( d ) m = Forge::build( *d, false, paint );
-                cpu.emplace( meshKey, m );
+                auto hex = []( Color c ) { char h[8]; snprintf( h, sizeof h, "#%02x%02x%02x", c.r, c.g, c.b ); return std::string( h ); };
+                Line body;
+                body.m_key = "shell";
+                body.m_kv = { { "of", bodies[r % 5] }, { "color", hex( paint.m_c[0] ) } };
+                if ( p.m_car == 2 )
+                    for ( const auto &[k, v] : { std::pair{ "rust", "0.55" }, { "dent", "0.09" }, { "glass", "0" } } ) body.m_kv[k] = v;
+                body.m_kv["seed"] = std::to_string( r % 97 );
+                ModelDef d;
+                d.m_name = meshKey;
+                d.m_parts.push_back( body );
+                cpu.emplace( meshKey, Forge::build( d, false ) );
             }
         }
         auto it = cpu.find( meshKey );
@@ -3272,13 +3348,6 @@ void Renderer::buildProps()
         for ( const Mesh *mesh : { &m.m_base, &m.m_head, &m.m_spin, &m.m_panes } )
             if ( mesh->vertexCount && !( mesh == &m.m_spin && !p.m_car ) ) mb.append( *mesh, xf );
         if ( m.m_hasSpin && !p.m_car ) m_turning.push_back( { p.m_model, xf } );   // drawn turning every frame
-        // A parked car's tyres (a wreck sits on its rims, mostly out of sight).
-        if ( p.m_car == 1 )
-            for ( const WheelSpot &ws : m.m_wheels )
-            {
-                Vector3 c = Vector3Transform( ws.m_pos, xf );
-                mb.box( c, { ws.m_w * 0.5f, ws.m_r, ws.m_r * 0.9f }, p.m_rot * Deg, { 22, 22, 24, 0 } );
-            }
         if ( m.m_lamp && !p.m_car )
             for ( const LightSpot &l : m.m_lights )
             {
@@ -3292,9 +3361,12 @@ void Renderer::buildProps()
         Chunk c;
         c.m_anim = mb.marked();
         mb.m_withUv = c.m_anim;
-        c.m_mesh = mb.mesh( true );
         c.m_box = { key.first * cell - 20, key.second * cell - 20, cell + 40, cell + 40 };
-        m_chunks.push_back( c );
+        for ( const Mesh &piece : mb.welded() )
+        {
+            c.m_mesh = piece;
+            m_chunks.push_back( c );
+        }
     }
     for ( auto &[n, m] : cpu )
         for ( Mesh *mesh : { &m.m_base, &m.m_head, &m.m_spin } )

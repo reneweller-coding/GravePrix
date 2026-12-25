@@ -13,6 +13,13 @@
   jackets, checked shirts, shorts, caps and sun hats, ear defenders, drivers' numbers on their backs. They sit and chat,
   jump up when the field comes past, clap, cheer, film, wave flags and foam fingers, hold up banners, and now and then a
   wave runs along the stand. The mourners come in black, with top hats, veils and umbrellas, and stay calm.
+- **Everything by the road rebuilt:** parked cars, vans, tankers, buses and wrecks with real bodies; tyres with treads, dented
+  drums, planked crates; dead trees with twigs, firs with drooping branches, ribbed cacti, layered desert rock, hedges of
+  leaves, snow with lumps in it; statues, gravestones with carved letters, gnomes, skulls, penguins, dogs, alligators and
+  carousel horses in the round.
+- **Weapons and pickups** with worked edges: guns with cooling jackets, rocket pods, mines, the coffin, spanners, crates.
+- **The champions' monsters modelled once more:** lamps behind covers, grilles, cabins with seats behind the glass, chains,
+  hoses, tracks made of links.
 - **Fixed:** wrecks were milky white instead of burnt black (the flash of the last hit never faded).
 
 Eight more ideas:

@@ -2,16 +2,16 @@
 # assets/cars/<model>.glb; here only the wheels, and a stand-in for each piece.
 
 model boss_crusher
-  part wheel r=0.44 w=0.32 x=0.93 z=-1.5 front=1 hub=paint3
-  part wheel r=0.44 w=0.32 x=0.93 z=1.5 hub=paint3
+  part wheel r=0.44 w=0.32 x=0.93 z=-1.5 front=1 style=truck hub=paint3
+  part wheel r=0.44 w=0.32 x=0.93 z=1.5 style=truck hub=paint3
 
 model boss_crusher_2
-  part wheel r=0.44 w=0.32 x=0.93 z=-1.5 front=1 hub=paint3
-  part wheel r=0.44 w=0.32 x=0.93 z=1.5 hub=paint3
+  part wheel r=0.44 w=0.32 x=0.93 z=-1.5 front=1 style=truck hub=paint3
+  part wheel r=0.44 w=0.32 x=0.93 z=1.5 style=truck hub=paint3
 
 model boss_crusher_3
-  part wheel r=0.44 w=0.32 x=0.93 z=-1.5 front=1 hub=paint3
-  part wheel r=0.44 w=0.32 x=0.93 z=1.5 hub=paint3
+  part wheel r=0.44 w=0.32 x=0.93 z=-1.5 front=1 style=truck hub=paint3
+  part wheel r=0.44 w=0.32 x=0.93 z=1.5 style=truck hub=paint3
 
 model shed_press
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
@@ -26,19 +26,19 @@ model haz_scrap
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
 
 model boss_jackknife
-  part wheel r=0.5 w=0.34 x=1.0 z=-1.95 front=1 hub=#c8ccd4
-  part wheel r=0.5 w=0.34 x=1.0 z=0.95 hub=#c8ccd4
-  part wheel r=0.5 w=0.34 x=1.0 z=2.1 hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=-1.95 front=1 style=truck hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=0.95 style=truck hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=2.1 style=truck hub=#c8ccd4
 
 model boss_jackknife_2
-  part wheel r=0.5 w=0.34 x=1.0 z=-1.95 front=1 hub=#c8ccd4
-  part wheel r=0.5 w=0.34 x=1.0 z=0.95 hub=#c8ccd4
-  part wheel r=0.5 w=0.34 x=1.0 z=2.1 hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=-1.95 front=1 style=truck hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=0.95 style=truck hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=2.1 style=truck hub=#c8ccd4
 
 model boss_jackknife_3
-  part wheel r=0.5 w=0.34 x=1.0 z=-1.95 front=1 hub=#c8ccd4
-  part wheel r=0.5 w=0.34 x=1.0 z=0.95 hub=#c8ccd4
-  part wheel r=0.5 w=0.34 x=1.0 z=2.1 hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=-1.95 front=1 style=truck hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=0.95 style=truck hub=#c8ccd4
+  part wheel r=0.5 w=0.34 x=1.0 z=2.1 style=truck hub=#c8ccd4
 
 model shed_scythe
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
@@ -50,21 +50,22 @@ model shed_knife
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
 
 model haz_tyre
-  part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
+  part tyre r=0.46 w=0.28 wear=0.15 roll=90 y=0.46
+  part lathe pts="0,-0.06;0.12,-0.06;0.2,-0.02;0.26,-0.1;0.28,-0.1;0.28,0.1;0.26,0.1;0.2,0.03;0,0.03" seg=20 roll=90 y=0.46 color=#7a7d82 mat=metal
 
 model boss_inferno
-  part wheel r=0.48 w=0.32 x=0.98 z=-2.1 front=1 hub=paint3
-  part wheel r=0.48 w=0.32 x=0.98 z=1.05 hub=paint3
-  part wheel r=0.48 w=0.32 x=0.98 z=2.2 hub=paint3
+  part wheel r=0.48 w=0.32 x=0.98 z=-2.1 front=1 style=truck hub=paint3
+  part wheel r=0.48 w=0.32 x=0.98 z=1.05 style=truck hub=paint3
+  part wheel r=0.48 w=0.32 x=0.98 z=2.2 style=truck hub=paint3
 
 model boss_inferno_2
-  part wheel r=0.48 w=0.32 x=0.98 z=-2.1 front=1 hub=paint3
-  part wheel r=0.48 w=0.32 x=0.98 z=1.05 hub=paint3
-  part wheel r=0.48 w=0.32 x=0.98 z=2.2 hub=paint3
+  part wheel r=0.48 w=0.32 x=0.98 z=-2.1 front=1 style=truck hub=paint3
+  part wheel r=0.48 w=0.32 x=0.98 z=1.05 style=truck hub=paint3
+  part wheel r=0.48 w=0.32 x=0.98 z=2.2 style=truck hub=paint3
 
 model boss_inferno_3
-  part wheel r=0.48 w=0.32 x=0.98 z=-1.0 front=1 hub=paint3
-  part wheel r=0.48 w=0.32 x=0.98 z=1.2 hub=paint3
+  part wheel r=0.48 w=0.32 x=0.98 z=-1.0 front=1 style=truck hub=paint3
+  part wheel r=0.48 w=0.32 x=0.98 z=1.2 style=truck hub=paint3
 
 model shed_nozzle
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
@@ -73,16 +74,16 @@ model shed_tank
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
 
 model boss_sictransit
-  part wheel r=0.38 w=0.26 x=0.87 z=-2.25 front=1 hub=#d4af37
-  part wheel r=0.38 w=0.26 x=0.87 z=2.25 hub=#d4af37
+  part wheel r=0.38 w=0.26 x=0.87 z=-2.25 front=1 style=truck hub=#d4af37
+  part wheel r=0.38 w=0.26 x=0.87 z=2.25 style=truck hub=#d4af37
 
 model boss_sictransit_2
-  part wheel r=0.38 w=0.26 x=0.87 z=-2.25 front=1 hub=#d4af37
-  part wheel r=0.38 w=0.26 x=0.87 z=2.25 hub=#d4af37
+  part wheel r=0.38 w=0.26 x=0.87 z=-2.25 front=1 style=truck hub=#d4af37
+  part wheel r=0.38 w=0.26 x=0.87 z=2.25 style=truck hub=#d4af37
 
 model boss_sictransit_3
-  part wheel r=0.38 w=0.26 x=0.87 z=-0.95 front=1 hub=#d4af37
-  part wheel r=0.38 w=0.26 x=0.87 z=1.35 hub=#d4af37
+  part wheel r=0.38 w=0.26 x=0.87 z=-0.95 front=1 style=truck hub=#d4af37
+  part wheel r=0.38 w=0.26 x=0.87 z=1.35 style=truck hub=#d4af37
 
 model shed_crate
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
@@ -100,13 +101,13 @@ model roof_gunner
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
 
 model boss_triage
-  part wheel r=0.46 w=0.32 x=0.98 z=-1.95 front=1 hub=paint3
+  part wheel r=0.46 w=0.32 x=0.98 z=-1.95 front=1 style=truck hub=paint3
 
 model boss_triage_2
-  part wheel r=0.46 w=0.32 x=0.98 z=-1.95 front=1 hub=paint3
+  part wheel r=0.46 w=0.32 x=0.98 z=-1.95 front=1 style=truck hub=paint3
 
 model boss_triage_3
-  part wheel r=0.46 w=0.32 x=0.98 z=-1.95 front=1 hub=paint3
+  part wheel r=0.46 w=0.32 x=0.98 z=-1.95 front=1 style=truck hub=paint3
 
 model boss_turret
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
@@ -118,12 +119,12 @@ model haz_stretcher
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60
 
 model boss_undertaker_2
-  part wheel r=0.42 w=0.28 x=0.98 z=-2.0 front=1 hub=#b8962e
-  part wheel r=0.42 w=0.28 x=0.98 z=1.95 hub=#b8962e
+  part wheel r=0.42 w=0.28 x=0.98 z=-2.0 front=1 style=cap hub=#b8962e
+  part wheel r=0.42 w=0.28 x=0.98 z=1.95 style=cap hub=#b8962e
 
 model boss_undertaker_3
-  part wheel r=0.42 w=0.28 x=0.98 z=-2.0 front=1 hub=#b8962e
-  part wheel r=0.42 w=0.28 x=0.98 z=1.95 hub=#b8962e
+  part wheel r=0.42 w=0.28 x=0.98 z=-2.0 front=1 style=cap hub=#b8962e
+  part wheel r=0.42 w=0.28 x=0.98 z=1.95 style=cap hub=#b8962e
 
 model shed_gilt
   part box w=0.4 h=0.3 d=0.4 y=0.15 color=#5a5c60

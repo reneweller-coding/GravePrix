@@ -2,65 +2,84 @@
 
 # a 5 m saguaro with two arms
 model cactus scale=1.4
-  part dome r=0.7 ry=0.25 color=#c8a870 seg=8
-  part disc r=0.32 h=3.1 y=1.55 seg=8 color=#4a6e3a
-  part dome r=0.32 ry=0.28 y=3.1 color=#4a6e3a seg=8
-  part gun r=0.19 r2=0.2 len=0.559 x=0.425 y=1.55 pitch=10.3 rot=90 seg=7 color=#4a6e3a
-  part disc r=0.19 h=1.2 x=0.7 y=2.02 seg=7 color=#4a6e3a
-  part dome r=0.19 ry=0.16 x=0.7 y=2.62 color=#4a6e3a seg=7
-  part gun r=0.171 r2=0.18 len=0.461 x=-0.375 y=1.15 pitch=12.53 rot=-90 seg=7 color=#4a6e3a
-  part disc r=0.171 h=0.8 x=-0.6 y=1.428 seg=7 color=#4a6e3a
-  part dome r=0.171 ry=0.144 x=-0.6 y=1.828 color=#4a6e3a seg=7
-  part sphere r=0.07 y=3.38 color=#e05a8a seg=5
-  part sphere r=0.06 x=0.15 y=3.3 color=#f0d040 seg=5
+  part rock r=0.74 ry=0.25 rough=0.1 sink=0.25 split=2 seed=4 color=#c8a870
+  part lathe pts="0.267,0.000;0.310,0.680;0.310,2.550;0.288,3.060;0.223,3.276;0.112,3.390;0.000,3.420" ribs=11 rib=0.09 seg=33 crease=80 x=0 y=0 z=0 color=#4c7040
+  part tube pts="0.000,1.450,0.000;0.499,1.470,0.000;0.696,1.610,0.000;0.730,1.970,0.000" r=0.180 r2=0.180 n=3 seg=10 ribs=8 rib=0.09 round=0 color=#486a3d
+  part lathe pts="0.180,0.000;0.180,0.210;0.180,0.788;0.167,0.945;0.130,0.978;0.065,1.040;0.000,1.070" ribs=11 rib=0.09 seg=33 crease=80 x=0.73 y=1.9 z=0 color=#4c7040
+  part tube pts="0.000,1.050,0.000;-0.444,1.070,-0.161;-0.603,1.210,-0.219;-0.630,1.570,-0.229" r=0.165 r2=0.165 n=3 seg=10 ribs=8 rib=0.09 round=0 color=#486a3d
+  part lathe pts="0.165,0.000;0.165,0.144;0.165,0.540;0.153,0.648;0.119,0.654;0.059,0.710;0.000,0.740" ribs=11 rib=0.09 seg=33 crease=80 x=-0.6296 y=1.5 z=-0.2292 color=#4c7040
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=24 pitch=-0 x=0.0001234 y=3.38 z=0.155 color=#f4ead0
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=7 pitch=-23 x=-0.1475 y=3.38 z=0.04752 color=#e8648e
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=-20 pitch=-14 x=-0.09036 y=3.38 z=-0.1259 color=#f4ead0
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=-19 pitch=14 x=0.09227 y=3.38 z=-0.1245 color=#e8648e
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=8 pitch=23 x=0.1468 y=3.38 z=0.04976 color=#f4ead0
 
 # an 8.5 m saguaro with four arms
 model cactus_tall scale=1.3
-  part dome r=1 ry=0.3 color=#c8a870 seg=8
-  part disc r=0.45 h=5.9 y=2.95 seg=9 color=#46683a
-  part dome r=0.45 ry=0.4 y=5.9 color=#46683a seg=9
-  part gun r=0.266 r2=0.28 len=0.747 x=0.58 y=2.45 pitch=7.7 rot=90 seg=7 color=#4a6e3a
-  part disc r=0.266 h=2.1 x=0.95 y=3.338 seg=7 color=#4a6e3a
-  part dome r=0.266 ry=0.224 x=0.95 y=4.388 color=#4a6e3a seg=7
-  part gun r=0.247 r2=0.26 len=0.648 x=-0.53 y=3.35 pitch=8.88 rot=-90 seg=7 color=#4a6e3a
-  part disc r=0.247 h=1.8 x=-0.85 y=4.096 seg=7 color=#4a6e3a
-  part dome r=0.247 ry=0.208 x=-0.85 y=4.996 color=#4a6e3a seg=7
-  part gun r=0.24 len=0.9 rot=0 x=0 y=2 z=0.7 color=#4a6e3a seg=7
-  part disc r=0.24 h=1.6 y=2.7 z=1.1 seg=7 color=#4a6e3a
-  part dome r=0.24 ry=0.2 y=3.5 z=1.1 color=#4a6e3a seg=7
+  part rock r=1.03 ry=0.34 rough=0.1 sink=0.34 split=2 seed=4 color=#c8a870
+  part lathe pts="0.370,0.000;0.430,1.260;0.430,4.725;0.400,5.670;0.310,6.128;0.155,6.290;0.000,6.320" ribs=11 rib=0.09 seg=33 crease=80 x=0 y=0 z=0 color=#4c7040
+  part tube pts="0.000,2.400,0.000;0.677,2.420,0.000;0.936,2.560,0.000;0.980,2.920,0.000" r=0.260 r2=0.260 n=3 seg=10 ribs=8 rib=0.09 round=0 color=#486a3d
+  part lathe pts="0.260,0.000;0.260,0.400;0.260,1.500;0.242,1.800;0.187,1.896;0.094,1.990;0.000,2.020" ribs=11 rib=0.09 seg=33 crease=80 x=0.98 y=2.85 z=0 color=#4c7040
+  part tube pts="0.000,3.200,0.000;-0.633,3.220,0.000;-0.844,3.360,0.000;-0.880,3.720,0.000" r=0.240 r2=0.240 n=3 seg=10 ribs=8 rib=0.09 round=0 color=#486a3d
+  part lathe pts="0.240,0.000;0.240,0.320;0.240,1.200;0.223,1.440;0.173,1.504;0.086,1.590;0.000,1.620" ribs=11 rib=0.09 seg=33 crease=80 x=-0.88 y=3.65 z=1.078e-16 color=#4c7040
+  part tube pts="0.000,1.900,0.000;0.193,1.920,0.720;0.278,2.060,1.037;0.292,2.420,1.091" r=0.230 r2=0.230 n=3 seg=10 ribs=8 rib=0.09 round=0 color=#486a3d
+  part lathe pts="0.230,0.000;0.230,0.290;0.230,1.087;0.214,1.305;0.166,1.358;0.083,1.440;0.000,1.470" ribs=11 rib=0.09 seg=33 crease=80 x=0.2925 y=2.35 z=1.091 color=#4c7040
+  part tube pts="0.000,2.600,0.000;-0.170,2.620,-0.633;-0.230,2.760,-0.860;-0.241,3.120,-0.898" r=0.220 r2=0.220 n=3 seg=10 ribs=8 rib=0.09 round=0 color=#486a3d
+  part lathe pts="0.220,0.000;0.220,0.220;0.220,0.825;0.205,0.990;0.158,1.012;0.079,1.090;0.000,1.120" ribs=11 rib=0.09 seg=33 crease=80 x=-0.2407 y=3.05 z=-0.8983 color=#4c7040
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=24 pitch=-0 x=0.0001712 y=6.28 z=0.215 color=#f4ead0
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=7 pitch=-23 x=-0.2046 y=6.28 z=0.06591 color=#e8648e
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=-20 pitch=-14 x=-0.1253 y=6.28 z=-0.1747 color=#f4ead0
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=-19 pitch=14 x=0.128 y=6.28 z=-0.1728 color=#e8648e
+  part blossom r=0.075 n=7 cup=0.7 col2=#f0d040 roll=8 pitch=23 x=0.2036 y=6.28 z=0.06902 color=#f4ead0
 
 # red sandstone: a hoodoo spire with a cap rock and weathered boulders, ~6 m
 model rock_red
-  part sphere r=2.6 rx=2.469 ry=1.6 rz=2.618 x=0 y=0.72 z=0 rot=57.15 color=#9a4a2a seg=6 noise=0.12   # boulders
-  part sphere r=1.7 rx=1.774 ry=1.2 rz=1.47 x=2.4 y=0.54 z=1 rot=71.337 color=#b0603a seg=6 noise=0.12
-  part sphere r=1.5 rx=1.714 ry=1 rz=1.431 x=-2.2 y=0.45 z=1.2 rot=45.458 color=#a45232 seg=6 noise=0.12
-  part sphere r=1.3 rx=1.262 ry=0.9 rz=1.041 x=1 y=0.405 z=-2 rot=33.394 color=#b86a42 seg=6 noise=0.12
-  part sphere r=1 rx=1.076 ry=0.8 rz=0.821 x=-1.4 y=0.36 z=-1.6 rot=71.438 color=#8e4426 seg=6 noise=0.12
-  part sphere r=1.25 ry=0.806 x=0 y=1.65 z=0 rot=0 color=#b0603a seg=6 noise=0.1   # the hoodoo
-  part ring r=1.188 thick=0.07 y=1.195 color=#d8a070 seg=7
-  part sphere r=1 ry=0.682 x=0.2 y=2.785 z=-0.1 rot=25 color=#a45232 seg=6 noise=0.1
-  part ring r=0.95 thick=0.07 x=0.2 y=2.4 z=-0.1 color=#d8a070 seg=7
-  part sphere r=1.15 ry=0.62 x=0 y=3.78 z=-0.2 rot=50 color=#b86a42 seg=6 noise=0.1
-  part ring r=1.092 thick=0.07 y=3.43 z=-0.2 color=#d8a070 seg=7
-  part sphere r=0.8 ry=0.744 x=0.2 y=4.83 z=-0.3 rot=75 color=#8e4426 seg=6 noise=0.1
-  part ring r=0.76 thick=0.07 x=0.2 y=4.41 z=-0.3 color=#d8a070 seg=7
-  part sphere r=1.7 rx=1.9 ry=0.45 rz=1.5 x=0.3 y=5.62 rot=30 color=#7e3a20 seg=6 noise=0.1   # the cap rock
+  part rock r=2.6 ry=1.7 rz=2.5 rough=0.3 strata=1.3 split=3 sink=1.27 seed=3 col2=#c98a5c x=0 y=0.425 z=0 color=#9a4a2a
+  part rock r=1.7 ry=1.25 rz=1.5 rough=0.3 strata=1.3 split=2 sink=0.94 seed=5 col2=#c98a5c x=2.5 y=0.3125 z=1 color=#b0603a
+  part rock r=1.6 ry=1.05 rz=1.4 rough=0.3 strata=1.3 split=2 sink=0.79 seed=7 col2=#c98a5c x=-2.3 y=0.2625 z=1.3 color=#a45232
+  part rock r=1.3 ry=0.95 rz=1.1 rough=0.3 strata=1.3 split=2 sink=0.71 seed=9 col2=#c98a5c x=1.1 y=0.2375 z=-2.1 color=#b86a42
+  part rock r=1.0 ry=0.8 rz=0.85 rough=0.3 strata=1.3 split=2 sink=0.60 seed=11 col2=#c98a5c x=-1.5 y=0.2 z=-1.7 color=#8e4426
+  part rock r=1.2 ry=0.95 rough=0.3 strata=1.7 split=2 cuts=6 seed=21 lift=1.9 col2=#d8a070 x=0 y=1.9 z=0 color=#b0603a
+  part rock r=0.92 ry=0.85 rough=0.3 strata=1.7 split=2 cuts=6 seed=23 lift=2.95 col2=#d8a070 x=0.18 y=2.95 z=-0.08 color=#a45232
+  part rock r=1.05 ry=0.78 rough=0.3 strata=1.7 split=2 cuts=6 seed=25 lift=3.95 col2=#d8a070 x=0.02 y=3.95 z=-0.16 color=#b86a42
+  part rock r=0.72 ry=0.72 rough=0.3 strata=1.7 split=2 cuts=6 seed=27 lift=4.85 col2=#d8a070 x=0.2 y=4.85 z=-0.25 color=#8e4426
+  part rock r=1.9 ry=0.5 rz=1.5 rough=0.3 split=2 cuts=7 seed=33 rot=30 x=0.3 y=5.55 color=#7e3a20
+  part rock r=0.16 split=1 seed=0 x=3.6 y=0.05 z=0 color=#9a4a2a
+  part rock r=0.21 split=1 seed=1 x=2.753 y=0.05 z=2.126 color=#b0603a
+  part rock r=0.26 split=1 seed=2 x=0.6119 y=0.05 z=3.252 color=#a45232
+  part rock r=0.16 split=1 seed=3 x=-1.817 y=0.05 z=2.849 color=#b86a42
+  part rock r=0.21 split=1 seed=4 x=-3.392 y=0.05 z=1.105 color=#8e4426
+  part rock r=0.26 split=1 seed=5 x=-3.371 y=0.05 z=-1.158 color=#9a4a2a
+  part rock r=0.16 split=1 seed=6 x=-1.765 y=0.05 z=-2.876 color=#b0603a
+  part rock r=0.21 split=1 seed=7 x=0.6714 y=0.05 z=-3.242 color=#a45232
+  part rock r=0.26 split=1 seed=8 x=2.792 y=0.05 z=-2.083 color=#b86a42
 
 # a bleached cow skull and a few ribs on the sand (scaled up to read from above)
 model skull_cow scale=1.6
-  part sphere r=0.24 y=0.17 z=0.05 color=#e6dcc4 rx=0.26 rz=0.28 seg=8
-  part box w=0.24 h=0.16 d=0.42 y=0.1 z=-0.32 color=#e6dcc4 taper=0.25
-  part sphere r=0.06 x=-0.12 y=0.24 z=-0.08 color=#1a140e seg=6
-  part gun r=0.05 r2=0.07 len=0.362 x=-0.375 y=0.275 z=0.04 pitch=7.93 rot=-77.12 seg=5 color=#d8ccb0
-  part gun r=0.015 r2=0.05 len=0.303 x=-0.635 y=0.41 z=-0.06 pitch=46.59 rot=-54.78 seg=5 color=#d8ccb0
-  part sphere r=0.06 x=0.12 y=0.24 z=-0.08 color=#1a140e seg=6
-  part gun r=0.05 r2=0.07 len=0.362 x=0.375 y=0.275 z=0.04 pitch=7.93 rot=77.12 seg=5 color=#d8ccb0
-  part gun r=0.015 r2=0.05 len=0.303 x=0.635 y=0.41 z=-0.06 pitch=46.59 rot=54.78 seg=5 color=#d8ccb0
-  part gun r=0.035 len=0.912 x=0.05 y=0.04 z=0.775 rot=99.46 seg=4 color=#e6dcc4
-  part gun r=0.035 len=0.912 x=0.05 y=0.04 z=0.995 rot=99.46 seg=4 color=#e6dcc4
-  part gun r=0.035 len=0.912 x=0.05 y=0.04 z=1.215 rot=99.46 seg=4 color=#e6dcc4
-  part gun r=0.035 len=0.912 x=0.05 y=0.04 z=1.435 rot=99.46 seg=4 color=#e6dcc4
-  part gun r=0.05 len=0.728 x=0.55 y=0.04 z=1.5 rot=74.05 seg=5 color=#e6dcc4
+  part shell of=skull_horned y=-0.02
+  part lathe pts="0.000,-0.779;0.048,-0.763;0.054,-0.731;0.029,-0.680;0.024,0.000;0.029,0.680;0.054,0.731;0.048,0.763;0.000,0.779" sx=0.8 pitch=90 rot=2 seg=9 x=0.1 y=0.05 z=1.15 color=#dfd5bc
+  part lathe pts="0,-0.035;0.05,-0.03;0.055,0.03;0,0.035" pitch=90 seg=8 x=0.1 y=0.08 z=0.55 color=#e6dcc4
+  part lathe pts="0,-0.035;0.05,-0.03;0.055,0.03;0,0.035" pitch=90 seg=8 x=0.1 y=0.08 z=0.73 color=#e6dcc4
+  part lathe pts="0,-0.035;0.05,-0.03;0.055,0.03;0,0.035" pitch=90 seg=8 x=0.1 y=0.08 z=0.91 color=#e6dcc4
+  part lathe pts="0,-0.035;0.05,-0.03;0.055,0.03;0,0.035" pitch=90 seg=8 x=0.1 y=0.08 z=1.09 color=#e6dcc4
+  part lathe pts="0,-0.035;0.05,-0.03;0.055,0.03;0,0.035" pitch=90 seg=8 x=0.1 y=0.08 z=1.27 color=#e6dcc4
+  part lathe pts="0,-0.035;0.05,-0.03;0.055,0.03;0,0.035" pitch=90 seg=8 x=0.1 y=0.08 z=1.45 color=#e6dcc4
+  part lathe pts="0,-0.035;0.05,-0.03;0.055,0.03;0,0.035" pitch=90 seg=8 x=0.1 y=0.08 z=1.63 color=#e6dcc4
+  part tube pts="0.05,0.07,0.62;-0.170,0.25,0.66;-0.314,0.16,0.70;-0.260,-0.02,0.72" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#cac2ac
+  part tube pts="0.15000000000000002,0.07,0.62;0.370,0.3,0.66;0.514,0.16,0.70;0.460,-0.02,0.72" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#cac2ac
+  part tube pts="0.05,0.07,0.80;-0.192,0.25,0.84;-0.348,0.16,0.88;-0.290,-0.02,0.90" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#d1c8b2
+  part tube pts="0.15000000000000002,0.07,0.80;0.392,0.3,0.84;0.548,0.16,0.88;0.490,-0.02,0.90" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#d1c8b2
+  part tube pts="0.05,0.07,0.98;-0.215,0.25,1.02;-0.383,0.16,1.06;-0.320,-0.02,1.08" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#d8cfb8
+  part tube pts="0.15000000000000002,0.07,0.98;0.415,0.3,1.02;0.583,0.16,1.06;0.520,-0.02,1.08" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#d8cfb8
+  part tube pts="0.05,0.07,1.16;-0.192,0.25,1.20;-0.348,0.16,1.24;-0.290,-0.02,1.26" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#dfd5be
+  part tube pts="0.15000000000000002,0.07,1.16;0.392,0.3,1.20;0.548,0.16,1.24;0.490,-0.02,1.26" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#dfd5be
+  part tube pts="0.05,0.07,1.34;-0.170,0.25,1.38;-0.314,0.16,1.42;-0.260,-0.02,1.44" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#e6dcc4
+  part tube pts="0.15000000000000002,0.07,1.34;0.370,0.3,1.38;0.514,0.16,1.42;0.460,-0.02,1.44" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#e6dcc4
+  part tube pts="0.05,0.07,1.52;-0.147,0.25,1.56;-0.279,0.16,1.60;-0.230,-0.02,1.62" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#ede3ca
+  part tube pts="0.15000000000000002,0.07,1.52;0.347,0.3,1.56;0.479,0.16,1.60;0.430,-0.02,1.62" r=0.026 r2=0.014 n=3 seg=6 round=0 color=#ede3ca
+  part lathe pts="0.000,-0.436;0.060,-0.416;0.068,-0.376;0.036,-0.312;0.030,0.000;0.036,0.312;0.068,0.376;0.060,0.416;0.000,0.436" sx=0.8 pitch=90 rot=74 seg=9 x=0.75 y=0.05 z=1.35 color=#dcd2ba
+  part lathe pts="0.000,-0.342;0.053,-0.324;0.060,-0.289;0.032,-0.233;0.026,0.000;0.032,0.233;0.060,0.289;0.053,0.324;0.000,0.342" sx=0.8 pitch=90 rot=-20 seg=9 x=-0.62 y=0.05 z=1.75 color=#dcd2ba
+  part rock r=1 rx=1.1 ry=0.12 rz=1.6 rough=0.15 cuts=0 sink=0.1 split=2 seed=4 x=0.1 z=0.7 color=#c8a870
 
 # the 'Last Stop' motel: eight rooms under a walkway, an office, a cracked parking lot
 model motel
@@ -187,19 +206,41 @@ model gas_pump
 
 # a 1.1 m tumbleweed
 model tumbleweed
-  part sphere r=0.5 y=0.5 color=#8a6e44 seg=6 noise=0.2
-  part ring r=0.5 thick=0.025 y=0.5 color=#a8885a pitch=90 roll=0 seg=10
-  part ring r=0.5 thick=0.025 y=0.5 color=#a8885a pitch=0 roll=90 seg=10
-  part ring r=0.5 thick=0.025 y=0.5 color=#a8885a pitch=45 roll=45 seg=10
-  part ring r=0.5 thick=0.025 y=0.5 color=#a8885a pitch=60 roll=-30 seg=10
-  part ring r=0.5 thick=0.025 y=0.5 color=#a8885a pitch=20 roll=70 seg=10
-  part gun r=0.02 len=0.38 x=0.477 y=0.605 z=-0.037 pitch=12.4 rot=85.62 seg=3 color=#9a7a4a
-  part gun r=0.02 len=0.38 x=0.341 y=0.648 z=0.319 pitch=17.53 rot=133.12 seg=3 color=#9a7a4a
-  part gun r=0.02 len=0.38 x=-0.305 y=0.264 z=0.303 pitch=-28.75 rot=-134.85 seg=3 color=#9a7a4a
-  part gun r=0.02 len=0.38 x=0.032 y=0.799 z=-0.387 pitch=37.6 rot=4.74 seg=3 color=#9a7a4a
-  part gun r=0.02 len=0.38 x=0.474 y=0.379 z=0.028 pitch=-14.24 rot=93.32 seg=3 color=#9a7a4a
-  part gun r=0.02 len=0.38 x=-0.015 y=0.552 z=-0.487 pitch=6.04 rot=-1.75 seg=3 color=#9a7a4a
-  part gun r=0.02 len=0.38 x=-0.417 y=0.556 z=-0.251 pitch=6.56 rot=-59.03 seg=3 color=#9a7a4a
+  part tube pts="0.169,0.866,-0.049;-0.061,0.867,0.064;-0.224,0.710,0.126;-0.248,0.500,0.116" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="-0.003,0.307,0.282;0.078,0.543,0.326;0.107,0.739,0.205;0.080,0.802,0.007" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="-0.389,0.486,-0.110;-0.249,0.261,-0.013;-0.011,0.209,0.075;0.188,0.326,0.110" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="0.426,0.445,-0.281;0.124,0.275,-0.375;-0.188,0.262,-0.272;-0.352,0.385,-0.056" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#a8885a
+  part tube pts="-0.132,0.194,0.259;0.157,0.184,0.140;0.322,0.347,-0.027;0.301,0.574,-0.150" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#b8986a
+  part tube pts="0.127,0.819,-0.424;0.322,0.873,-0.123;0.328,0.756,0.187;0.175,0.557,0.350" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#b8986a
+  part tube pts="0.212,0.820,0.340;-0.072,0.935,0.197;-0.274,0.840,-0.017;-0.306,0.617,-0.184" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#b8986a
+  part tube pts="-0.297,0.843,-0.001;-0.016,0.927,-0.019;0.225,0.810,-0.025;0.313,0.584,-0.017" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#b8986a
+  part tube pts="-0.327,0.281,0.028;-0.102,0.232,0.205;0.134,0.341,0.252;0.263,0.526,0.169" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="0.059,0.520,-0.410;0.212,0.713,-0.263;0.237,0.790,-0.013;0.143,0.732,0.197" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#b8986a
+  part tube pts="-0.131,0.248,0.320;0.134,0.185,0.165;0.290,0.304,-0.043;0.277,0.515,-0.193" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="-0.034,0.867,-0.218;0.187,0.711,-0.258;0.280,0.498,-0.166;0.221,0.344,-0.011" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="-0.399,0.763,-0.258;-0.215,0.499,-0.428;0.043,0.300,-0.362;0.232,0.253,-0.133" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#a8885a
+  part tube pts="0.241,0.086,-0.090;0.252,0.336,-0.351;0.139,0.643,-0.398;-0.020,0.844,-0.244" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#a8885a
+  part tube pts="-0.134,0.092,-0.253;-0.296,0.405,-0.363;-0.287,0.730,-0.278;-0.141,0.904,-0.074" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="0.171,0.966,0.177;0.266,0.680,0.336;0.216,0.374,0.306;0.071,0.204,0.133" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#a8885a
+  part tube pts="0.108,0.162,0.152;0.226,0.244,-0.103;0.214,0.456,-0.265;0.102,0.670,-0.269" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="-0.410,0.336,0.030;-0.176,0.175,-0.113;0.104,0.218,-0.176;0.283,0.408,-0.143" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#b8986a
+  part tube pts="0.254,0.751,-0.299;-0.052,0.788,-0.319;-0.281,0.700,-0.181;-0.332,0.550,0.019" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#8a6e44
+  part tube pts="0.404,0.879,0.062;0.073,1.020,-0.014;-0.237,0.906,-0.070;-0.376,0.635,-0.082" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="0.113,0.903,0.144;0.168,0.847,-0.127;0.133,0.652,-0.290;0.039,0.438,-0.284" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#a8885a
+  part tube pts="-0.153,0.326,-0.279;-0.288,0.541,-0.201;-0.261,0.720,-0.039;-0.113,0.779,0.112" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#8a6e44
+  part tube pts="0.352,0.276,-0.013;0.156,0.238,0.217;-0.083,0.353,0.303;-0.238,0.537,0.228" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="-0.018,0.456,0.447;-0.214,0.295,0.260;-0.273,0.279,-0.021;-0.190,0.392,-0.241" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#8a6e44
+  part tube pts="-0.207,0.224,-0.015;-0.295,0.433,-0.147;-0.225,0.659,-0.185;-0.059,0.786,-0.127" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#8a6e44
+  part tube pts="-0.411,0.505,-0.053;-0.292,0.359,0.165;-0.051,0.325,0.266;0.170,0.401,0.220" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#a8885a
+  part tube pts="-0.060,0.468,-0.442;0.022,0.223,-0.266;0.079,0.173,0.010;0.088,0.309,0.230" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#a8885a
+  part tube pts="0.362,0.710,-0.198;0.086,0.827,-0.278;-0.184,0.785,-0.210;-0.317,0.632,-0.053" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="-0.042,0.932,0.165;-0.220,0.858,-0.059;-0.262,0.642,-0.217;-0.170,0.417,-0.241" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="0.128,0.852,0.381;0.277,0.533,0.374;0.267,0.271,0.188;0.130,0.187,-0.055" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#b8986a
+  part tube pts="0.095,0.619,0.352;-0.117,0.475,0.315;-0.236,0.386,0.131;-0.220,0.388,-0.082" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#8a6e44
+  part tube pts="0.074,0.531,0.374;-0.007,0.760,0.270;-0.071,0.844,0.054;-0.089,0.766,-0.149" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part tube pts="-0.186,0.239,0.144;-0.304,0.475,0.160;-0.256,0.703,0.095;-0.093,0.810,-0.003" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#a8885a
+  part tube pts="-0.071,0.105,-0.187;0.225,0.247,-0.236;0.362,0.507,-0.163;0.299,0.735,-0.025" r=0.012 r2=0.004 n=2 seg=3 round=0 color=#78603a
+  part leaves n=90 r=0.34 size=0.2 slim=0.14 flat=0.6 core=0 y=0.54 color=#8a6e44 col2=#b8986a
 
 # a 13 m water tower, sun-bleached, the valley's name on the tank
 model water_tower
@@ -246,67 +287,148 @@ model water_tower
 
 # a rusted 50s car half buried in a sand drift
 model wreck_rust
-  part body len=5 wid=2.045 hgt=0.705 y=0.475 round=5 nose=0.22 tail=0.14 drop=0.35 roll=-6 pitch=3 color=#8a4a24
-  part cabin len=2.33 wid=1.818 hgt=0.568 y=1.1 z=0.284 front=0.4 back=0.25 top=0.86 roll=-6 pitch=3 color=#8a4a24 glass=#2a1a10
-  part fin h=0.35 root=0.9 tip=0.2 sweep=0.6 thick=0.08 x=-0.7 y=0.8 z=1.9 color=#7a3e1e
-  part fin h=0.35 root=0.9 tip=0.2 sweep=0.6 thick=0.08 x=0.7 y=0.8 z=1.9 color=#7a3e1e
-  part dome r=1.8 rx=1.6 rz=2.6 ry=0.75 x=-1.2 z=0.2 color=#c8a870 seg=10   # the drift
-  part dome r=1 ry=0.4 x=1.4 z=-1.6 color=#c0a068 seg=8
-  part box w=0.6 h=0.03 d=0.9 x=0.4 y=0.965 z=-1.3 color=#5a2a14
-  part box w=0.4 h=0.03 d=0.5 x=-0.2 y=0.915 z=1.5 color=#a86030
+  part shell of=shell_sedan color=#8a4a24 rust=0.75 dent=0.06 glass=0 seed=9 sx=1.1 sz=1.1 sy=1.05 y=-0.12 roll=-6 pitch=3 rustcol=#9a5228
+  part fin h=0.3 root=1.0 tip=0.25 sweep=0.6 thick=0.06 x=-0.76 y=0.93 z=1.75 color=#7a3e1e
+  part fin h=0.3 root=1.0 tip=0.25 sweep=0.6 thick=0.06 x=0.76 y=1.03 z=1.75 color=#7a3e1e
+  part rock r=1.7 rx=1.7 rz=2.7 ry=0.8 rough=0.1 sink=0.5 seed=3 split=3 x=-1.35 z=0.2 color=#c8a870
+  part rock r=1 rx=1.1 rz=0.9 ry=0.42 rough=0.1 sink=0.5 seed=5 split=3 x=1.4 z=-1.7 color=#c0a068
+  part rock r=0.7 rx=1.3 ry=0.2 rz=0.6 rough=0.1 sink=0.4 seed=7 x=0.1 y=0.85 z=-1.5 color=#c8a870
 
 # extra: a flat-topped red rock outcrop ~18 m across, 7 m high, banded strata, scree
 model mesa_rock
-  part box w=18 h=2.2 d=13 y=1.1 color=#8e4426 rot=0 taper=0.1
-  part box w=16.362 h=0.18 d=11.817 y=2.11 color=#d8a070 rot=0   # strata
-  part box w=15.5 h=2 d=11 y=3.15 color=#a8583a rot=8 taper=0.08
-  part box w=14.403 h=0.18 d=10.221 y=4.06 color=#d8a070 rot=8
-  part box w=13.5 h=1.8 d=9.5 y=5 color=#9a4a2c rot=-6 taper=0.08
-  part box w=12.544 h=0.18 d=8.827 y=5.81 color=#d8a070 rot=-6
-  part box w=12 h=1.4 d=8.4 y=6.55 color=#b46a44 rot=4 taper=0.12
-  part box w=10.666 h=0.18 d=7.466 y=7.16 color=#d8a070 rot=4
-  part box w=11 h=0.06 d=7.6 y=7.23 color=#a87048 rot=4   # the flat top
-  part greeble n=8 w=9 d=6 size=0.6 y=7.2 color=#9a5a36 seed=4
-  part sphere r=1.132 x=6.717 y=0.566 z=-6.588 ry=0.793 color=#a45232 seg=5   # scree
-  part sphere r=0.73 x=10.873 y=0.365 z=1.05 ry=0.511 color=#8e4426 seg=5
-  part sphere r=1.116 x=9.731 y=0.558 z=2.661 ry=0.781 color=#b86a42 seg=5
-  part sphere r=0.701 x=7.651 y=0.35 z=-5.548 ry=0.491 color=#a45232 seg=5
-  part sphere r=1.224 x=10.741 y=0.612 z=0.466 ry=0.857 color=#8e4426 seg=5
-  part sphere r=1.098 x=-3.099 y=0.549 z=7.571 ry=0.768 color=#b86a42 seg=5
-  part sphere r=0.803 x=6.747 y=0.402 z=-5.232 ry=0.562 color=#a45232 seg=5
-  part sphere r=0.863 x=-1.617 y=0.432 z=-7.582 ry=0.604 color=#8e4426 seg=5
-  part sphere r=1.285 x=-6.784 y=0.643 z=5.601 ry=0.9 color=#b86a42 seg=5
-  part dome r=3 rx=4 ry=1.2 x=-8.5 z=3 color=#b08850 seg=8
+  part loft pts="7.857,0.000;8.872,1.848;7.390,3.368;6.605,5.407;3.658,5.682;1.214,5.990;-1.095,5.403;-4.098,6.365;-5.777,4.729;-7.976,3.636;-8.567,1.784;-8.870,0.000;-8.404,-1.750;-8.207,-3.741;-6.064,-4.964;-3.784,-5.877;-1.187,-5.857;1.333,-6.576;3.611,-5.609;6.709,-5.492;7.677,-3.500;8.381,-1.745" prof="0.700,0.000;0.280,0.506;0.300,0.552;0.050,1.196;0.160,1.265;0.120,1.449;-0.100,1.518;-0.200,2.139;-0.450,2.300" crease=25 y=0 color=#8e4426
+  part loft pts="7.951,0.000;8.979,1.870;7.478,3.409;6.684,5.471;3.702,5.750;1.229,6.061;-1.108,5.468;-4.147,6.441;-5.846,4.785;-8.071,3.679;-8.670,1.806;-8.977,0.000;-8.505,-1.771;-8.305,-3.786;-6.137,-5.023;-3.829,-5.947;-1.202,-5.928;1.349,-6.655;3.655,-5.676;6.789,-5.558;7.769,-3.542;8.482,-1.766" prof="0.120,1.254;0.170,1.288;0.130,1.426;-0.100,1.472" y=0 color=#d8a070
+  part loft pts="6.759,0.000;7.246,1.495;6.380,2.881;5.391,4.372;2.928,4.505;1.088,5.315;-1.058,5.170;-3.511,5.403;-5.300,4.298;-6.853,3.095;-6.967,1.438;-7.461,0.000;-6.647,-1.371;-6.758,-3.052;-4.941,-4.007;-3.561,-5.480;-1.046,-5.114;1.139,-5.568;3.216,-4.949;5.416,-4.392;6.309,-2.849;7.707,-1.590" prof="0.700,0.000;0.280,0.440;0.300,0.480;0.050,1.040;0.160,1.100;0.120,1.260;-0.100,1.320;-0.200,1.860;-0.450,2.000" crease=25 y=2.2 color=#a8583a
+  part loft pts="6.840,0.000;7.333,1.513;6.456,2.916;5.456,4.424;2.963,4.559;1.101,5.379;-1.070,5.232;-3.554,5.468;-5.364,4.350;-6.935,3.132;-7.051,1.455;-7.550,0.000;-6.726,-1.388;-6.839,-3.088;-5.001,-4.055;-3.604,-5.546;-1.059,-5.176;1.153,-5.635;3.255,-5.008;5.481,-4.445;6.385,-2.883;7.800,-1.609" prof="0.120,1.090;0.170,1.120;0.130,1.240;-0.100,1.280" y=2.2 color=#d8a070
+  part loft pts="6.142,0.000;6.753,1.363;5.801,2.563;5.106,4.051;2.761,4.157;0.998,4.772;-0.817,3.905;-2.923,4.400;-4.684,3.716;-6.230,2.753;-6.303,1.272;-6.327,0.000;-5.974,-1.206;-5.944,-2.626;-4.459,-3.538;-2.960,-4.456;-0.815,-3.897;0.920,-4.400;2.604,-3.921;5.091,-4.039;5.780,-2.554;6.310,-1.274" prof="0.700,0.000;0.280,0.396;0.300,0.432;0.050,0.936;0.160,0.990;0.120,1.134;-0.100,1.188;-0.200,1.674;-0.450,1.800" crease=25 y=4.1 color=#9a4a2c
+  part loft pts="6.216,0.000;6.834,1.380;5.871,2.594;5.167,4.100;2.794,4.207;1.010,4.830;-0.827,3.952;-2.958,4.453;-4.740,3.761;-6.305,2.786;-6.379,1.288;-6.403,0.000;-6.046,-1.220;-6.015,-2.658;-4.513,-3.580;-2.995,-4.509;-0.825,-3.944;0.931,-4.453;2.636,-3.968;5.152,-4.088;5.850,-2.585;6.385,-1.289" prof="0.120,0.981;0.170,1.008;0.130,1.116;-0.100,1.152" y=4.1 color=#d8a070
+  part loft pts="5.489,0.000;5.962,1.188;4.883,2.130;4.132,3.236;2.196,3.263;0.848,4.003;-0.757,3.574;-2.645,3.930;-3.818,2.990;-5.526,2.410;-5.097,1.015;-5.999,0.000;-5.401,-1.076;-5.305,-2.314;-3.899,-3.053;-2.622,-3.896;-0.730,-3.448;0.838,-3.954;2.435,-3.619;4.134,-3.237;5.081,-2.216;5.872,-1.170" prof="0.700,0.000;0.280,0.319;0.300,0.348;0.050,0.754;0.160,0.797;0.120,0.913;-0.100,0.957;-0.200,1.349;-0.450,1.450" crease=25 y=5.8 color=#b46a44
+  part loft pts="5.555,0.000;6.034,1.202;4.942,2.155;4.182,3.275;2.222,3.302;0.858,4.051;-0.766,3.617;-2.677,3.978;-3.863,3.025;-5.593,2.439;-5.158,1.028;-6.071,0.000;-5.466,-1.089;-5.369,-2.341;-3.946,-3.090;-2.654,-3.943;-0.739,-3.489;0.848,-4.001;2.465,-3.662;4.184,-3.276;5.142,-2.242;5.942,-1.184" prof="0.120,0.790;0.170,0.812;0.130,0.899;-0.100,0.928" y=5.8 color=#d8a070
+  part rock r=0.61 rough=0.3 split=1 seed=0 sink=0.30 x=0.8083 y=0.1092 z=7.628 color=#8e4426
+  part rock r=0.79 rough=0.3 split=2 seed=1 sink=0.40 x=-10.54 y=0.1425 z=1.264 color=#b86a42
+  part rock r=1.14 rough=0.3 split=2 seed=2 sink=0.57 x=-0.5698 y=0.2058 z=7.094 color=#b86a42
+  part rock r=0.63 rough=0.3 split=1 seed=3 sink=0.31 x=-10.26 y=0.113 z=-1.937 color=#b0603a
+  part rock r=1.09 rough=0.3 split=2 seed=4 sink=0.55 x=1.1 y=0.197 z=6.916 color=#b86a42
+  part rock r=0.36 rough=0.3 split=1 seed=5 sink=0.18 x=-0.6246 y=0.06428 z=-7.86 color=#8e4426
+  part rock r=0.94 rough=0.3 split=2 seed=6 sink=0.47 x=10.76 y=0.1701 z=2.141 color=#a45232
+  part rock r=0.99 rough=0.3 split=2 seed=7 sink=0.50 x=-10.85 y=0.179 z=1.367 color=#b86a42
+  part rock r=0.65 rough=0.3 split=1 seed=8 sink=0.32 x=-8.852 y=0.1166 z=4.974 color=#b0603a
+  part rock r=0.44 rough=0.3 split=1 seed=9 sink=0.22 x=6.865 y=0.0791 z=-4.75 color=#b0603a
+  part rock r=0.92 rough=0.3 split=2 seed=10 sink=0.46 x=-0.5376 y=0.1657 z=7.865 color=#a45232
+  part rock r=0.75 rough=0.3 split=2 seed=11 sink=0.37 x=-9.93 y=0.1343 z=3.888 color=#8e4426
+  part rock r=1.03 rough=0.3 split=2 seed=12 sink=0.51 x=-9.209 y=0.1852 z=-3.921 color=#9a4a2a
+  part rock r=0.81 rough=0.3 split=2 seed=13 sink=0.40 x=7.213 y=0.1453 z=-6.633 color=#b0603a
+  part rock r=0.76 rough=0.3 split=2 seed=14 sink=0.38 x=-3.214 y=0.137 z=-6.887 color=#8e4426
+  part rock r=0.47 rough=0.3 split=1 seed=15 sink=0.24 x=-9.992 y=0.08476 z=-3.331 color=#8e4426
+  part rock r=0.73 rough=0.3 split=2 seed=16 sink=0.36 x=-1.018 y=0.1309 z=6.874 color=#b86a42
+  part rock r=0.62 rough=0.3 split=1 seed=17 sink=0.31 x=9.527 y=0.1119 z=4.274 color=#b0603a
+  part rock r=0.65 rough=0.3 split=1 seed=18 sink=0.33 x=10.23 y=0.1171 z=0.9384 color=#9a4a2a
+  part rock r=0.34 rough=0.3 split=1 seed=19 sink=0.17 x=10.35 y=0.06195 z=2.13 color=#8e4426
+  part rock r=1.06 rough=0.3 split=2 seed=20 sink=0.53 x=-5.546 y=0.19 z=7.202 color=#8e4426
+  part rock r=0.33 rough=0.3 split=1 seed=21 sink=0.17 x=0.8319 y=0.06007 z=6.731 color=#9a4a2a
+  part rock r=0.49 rough=0.3 split=1 seed=22 sink=0.25 x=-7.58 y=0.08895 z=-3.949 color=#b86a42
+  part rock r=0.89 rough=0.3 split=2 seed=23 sink=0.44 x=-2.553 y=0.1598 z=6.916 color=#a45232
+  part rock r=0.98 rough=0.3 split=2 seed=24 sink=0.49 x=-4.518 y=0.1768 z=7.716 color=#b86a42
+  part rock r=0.60 rough=0.3 split=1 seed=25 sink=0.30 x=-8.128 y=0.1076 z=5.756 color=#8e4426
+  part rock r=0.49 split=1 seed=40 x=-3.179 y=7.25 z=2.27 color=#9a5a36
+  part rock r=0.53 split=1 seed=41 x=-1.83 y=7.25 z=0.6446 color=#9a5a36
+  part rock r=0.50 split=1 seed=42 x=3.491 y=7.25 z=-0.3003 color=#9a5a36
+  part rock r=0.34 split=1 seed=43 x=-1.576 y=7.25 z=-0.7732 color=#9a5a36
+  part rock r=0.53 split=1 seed=44 x=3.9 y=7.25 z=-0.8886 color=#9a5a36
+  part rock r=0.38 split=1 seed=45 x=0.7136 y=7.25 z=-1.76 color=#9a5a36
+  part rock r=0.47 split=1 seed=46 x=-1.34 y=7.25 z=-0.706 color=#9a5a36
+  part rock r=0.57 split=1 seed=47 x=0.8709 y=7.25 z=-1.061 color=#9a5a36
+  part rock r=3 rx=4.2 ry=1.2 rz=3 rough=0.1 cuts=0 sink=1.1 split=2 seed=5 x=-8.6 z=3 color=#b08850
 
 # extra: a bleached ribcage arching out of the sand, the skull beside it
 model ribcage
-  part gun r=0.09 len=3.501 y=0.9 z=0.15 pitch=-1.64 rot=180 seg=5 color=#e6dcc4
-  part ring r=0.367 thick=0.06 y=0.583 z=-1.4 color=#e6dcc4 pitch=90 seg=12
-  part ring r=0.632 thick=0.06 y=0.318 z=-0.98 color=#e6dcc4 pitch=90 seg=12
-  part ring r=0.828 thick=0.06 y=0.122 z=-0.56 color=#e6dcc4 pitch=90 seg=12
-  part ring r=0.934 thick=0.06 y=0.016 z=-0.14 color=#e6dcc4 pitch=90 seg=12
-  part ring r=0.94 thick=0.06 y=0.01 z=0.28 color=#e6dcc4 pitch=90 seg=12
-  part ring r=0.843 thick=0.06 y=0.107 z=0.7 color=#e6dcc4 pitch=90 seg=12
-  part ring r=0.655 thick=0.06 y=0.295 z=1.12 color=#e6dcc4 pitch=90 seg=12
-  part ring r=0.396 thick=0.06 y=0.554 z=1.54 color=#e6dcc4 pitch=90 seg=12
-  part gun r=0.04 r2=0.07 len=1.365 x=0.15 y=0.475 z=2.45 pitch=-33.34 rot=164.74 seg=5 color=#e6dcc4
-  part sphere r=0.24 x=0.625 y=0.17 z=-2.557 color=#e6dcc4 rx=0.26 rz=0.28 seg=8
-  part box w=0.24 h=0.16 d=0.42 x=0.44 y=0.1 z=-2.877 color=#e6dcc4 rot=-30 taper=0.25
-  part sphere r=0.06 x=0.456 y=0.24 z=-2.609 color=#1a140e seg=6
-  part gun r=0.05 r2=0.07 len=0.362 x=0.295 y=0.275 z=-2.378 pitch=7.93 rot=-107.12 seg=5 color=#d8ccb0
-  part gun r=0.015 r2=0.05 len=0.303 x=0.02 y=0.41 z=-2.334 pitch=46.59 rot=-84.78 seg=5 color=#d8ccb0
-  part sphere r=0.06 x=0.664 y=0.24 z=-2.729 color=#1a140e seg=6
-  part gun r=0.05 r2=0.07 len=0.362 x=0.945 y=0.275 z=-2.753 pitch=7.93 rot=47.12 seg=5 color=#d8ccb0
-  part gun r=0.015 r2=0.05 len=0.303 x=1.12 y=0.41 z=-2.969 pitch=46.59 rot=24.78 seg=5 color=#d8ccb0
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0 y=0.9132 z=-1.75 color=#cfc6b0
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0 y=0.9532 z=-1.75 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.01683 y=0.9268 z=-1.55 color=#dbd1ba
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.01683 y=0.9668 z=-1.55 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.01819 y=0.9389 z=-1.35 color=#e6dcc4
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.01819 y=0.9789 z=-1.35 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.002822 y=0.9495 z=-1.15 color=#cfc6b0
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.002822 y=0.9895 z=-1.15 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.01514 y=0.9585 z=-0.95 color=#dbd1ba
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.01514 y=0.9985 z=-0.95 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.01918 y=0.9659 z=-0.75 color=#e6dcc4
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.01918 y=1.006 z=-0.75 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.005588 y=0.9717 z=-0.55 color=#cfc6b0
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.005588 y=1.012 z=-0.55 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.01314 y=0.976 z=-0.35 color=#dbd1ba
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.01314 y=1.016 z=-0.35 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.01979 y=0.9788 z=-0.15 color=#e6dcc4
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.01979 y=1.019 z=-0.15 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.008242 y=0.98 z=0.05 color=#cfc6b0
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.008242 y=1.02 z=0.05 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.01088 y=0.9796 z=0.25 color=#dbd1ba
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.01088 y=1.02 z=0.25 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.02 y=0.9776 z=0.45 color=#e6dcc4
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.02 y=1.018 z=0.45 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.01073 y=0.9741 z=0.65 color=#cfc6b0
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.01073 y=1.014 z=0.65 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.008403 y=0.969 z=0.85 color=#dbd1ba
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.008403 y=1.009 z=0.85 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.01981 y=0.9624 z=1.05 color=#e6dcc4
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.01981 y=1.002 z=1.05 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=0.01301 y=0.9542 z=1.25 color=#cfc6b0
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=0.01301 y=0.9942 z=1.25 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.005758 y=0.9198 z=1.45 color=#dbd1ba
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.005758 y=0.9598 z=1.45 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.01923 y=0.8526 z=1.65 color=#e6dcc4
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.01923 y=0.8926 z=1.65 color=#dad1ba
+  part lathe pts="0,-0.075;0.07,-0.07;0.055,0;0.07,0.07;0,0.075" pitch=90 seg=7 x=-0.01502 y=0.7686 z=1.85 color=#cfc6b0
+  part lathe pts="0.035,0;0.025,0.1;0.012,0.18;0,0.19" pitch=20 seg=5 x=-0.01502 y=0.8086 z=1.85 color=#dad1ba
+  part tube pts="0.000,0.882,-1.450;-0.364,0.902,-1.400;-0.628,0.578,-1.330;-0.661,0.286,-1.290;-0.476,-0.040,-1.330" r=0.058 r2=0.032 n=4 seg=7 color=#cac1ac
+  part tube pts="0.000,0.882,-1.450;0.364,0.902,-1.400;0.628,0.578,-1.330;0.661,0.286,-1.290;0.476,-0.040,-1.330" r=0.058 r2=0.032 n=4 seg=7 color=#ccc3ae
+  part tube pts="0.000,0.898,-1.090;-0.442,0.918,-1.040;-0.763,0.545,-0.970;-0.804,0.195,-0.930" r=0.058 r2=0.032 n=4 seg=7 color=#d6cdb7
+  part tube pts="0.000,0.898,-1.090;0.442,0.918,-1.040;0.763,0.545,-0.970;0.804,0.195,-0.930;0.579,-0.040,-0.970" r=0.058 r2=0.032 n=4 seg=7 color=#e7ddc5
+  part tube pts="0.000,0.909,-0.730;-0.490,0.929,-0.680;-0.846,0.527,-0.610;-0.890,0.141,-0.570;-0.641,-0.040,-0.610" r=0.058 r2=0.032 n=4 seg=7 color=#cfc6b0
+  part tube pts="0.000,0.909,-0.730;0.490,0.929,-0.680;0.846,0.527,-0.610;0.890,0.141,-0.570;0.641,-0.040,-0.610" r=0.058 r2=0.032 n=4 seg=7 color=#d1c8b2
+  part tube pts="0.000,0.917,-0.370;-0.515,0.937,-0.320;-0.890,0.518,-0.250;-0.937,0.114,-0.210;-0.675,-0.040,-0.250" r=0.058 r2=0.032 n=4 seg=7 color=#cac1ac
+  part tube pts="0.000,0.917,-0.370;0.515,0.937,-0.320;0.890,0.518,-0.250;0.937,0.114,-0.210;0.675,-0.040,-0.250" r=0.058 r2=0.032 n=4 seg=7 color=#ece2c9
+  part tube pts="0.000,0.920,-0.010;-0.522,0.940,0.040;-0.902,0.517,0.110;-0.950,0.107,0.150;-0.684,-0.040,0.110" r=0.058 r2=0.032 n=4 seg=7 color=#e7ddc5
+  part tube pts="0.000,0.920,-0.010;0.522,0.940,0.040;0.902,0.517,0.110;0.950,0.107,0.150;0.684,-0.040,0.110" r=0.058 r2=0.032 n=4 seg=7 color=#cec5af
+  part tube pts="0.000,0.919,0.350;-0.511,0.939,0.400;-0.883,0.523,0.470;-0.930,0.122,0.510;-0.669,-0.040,0.470" r=0.058 r2=0.032 n=4 seg=7 color=#e0d6bf
+  part tube pts="0.000,0.919,0.350;0.511,0.939,0.400;0.883,0.523,0.470;0.930,0.122,0.510;0.669,-0.040,0.470" r=0.058 r2=0.032 n=4 seg=7 color=#e9dfc7
+  part tube pts="0.000,0.914,0.710;-0.481,0.934,0.760;-0.831,0.537,0.830;-0.875,0.158,0.870;-0.630,-0.040,0.830" r=0.058 r2=0.032 n=4 seg=7 color=#c9c1ac
+  part tube pts="0.000,0.914,0.710;0.481,0.934,0.760;0.831,0.537,0.830;0.875,0.158,0.870;0.630,-0.040,0.830" r=0.058 r2=0.032 n=4 seg=7 color=#e2d8c0
+  part tube pts="0.000,0.905,1.070;-0.428,0.925,1.120;-0.739,0.561,1.190;-0.778,0.222,1.230;-0.560,-0.040,1.190" r=0.058 r2=0.032 n=4 seg=7 color=#cdc4af
+  part tube pts="0.000,0.905,1.070;0.428,0.925,1.120;0.739,0.561,1.190;0.778,0.222,1.230;0.560,-0.040,1.190" r=0.058 r2=0.032 n=4 seg=7 color=#c9c1ac
+  part tube pts="0.000,0.892,1.430;-0.340,0.912,1.480;-0.588,0.602,1.550;-0.619,0.328,1.590;-0.445,-0.040,1.550" r=0.058 r2=0.032 n=4 seg=7 color=#eadfc7
+  part tube pts="0.000,0.892,1.430;0.340,0.912,1.480;0.588,0.602,1.550;0.619,0.328,1.590;0.445,-0.040,1.550" r=0.058 r2=0.032 n=4 seg=7 color=#d2c9b3
+  part shell of=skull_horned sx=1.5 sy=1.5 sz=1.5 rot=-30 roll=9 x=0.55 y=-0.05 z=-2.6
+  part lathe pts="0.000,-0.520;0.075,-0.495;0.085,-0.445;0.045,-0.365;0.038,0.000;0.045,0.365;0.085,0.445;0.075,0.495;0.000,0.520" sx=0.8 pitch=90 rot=55 seg=9 x=-1.2 y=0.06 z=-1.9 color=#dcd2ba
+  part lathe pts="0.000,-0.441;0.068,-0.418;0.076,-0.373;0.041,-0.301;0.034,0.000;0.041,0.301;0.076,0.373;0.068,0.418;0.000,0.441" sx=0.8 pitch=90 rot=-20 seg=9 x=1.5 y=0.05 z=1.7 color=#d6ccb4
+  part rock r=1 rx=1.5 ry=0.16 rz=2.4 rough=0.2 cuts=0 sink=0.13 split=3 seed=9 z=0.1 color=#c8a870
 
 # extra: a vulture waiting on a fence post
 model vulture_post
-  part box w=0.22 h=2.4 d=0.22 y=1.2 color=#6a5440
-  part box w=1.2 h=0.12 d=0.12 y=2 color=#6a5440
-  part sphere r=0.35 y=2.7 color=#2a2420 rz=0.45 ry=0.38 seg=8
-  part fin h=0.55 root=0.75 tip=0.3 sweep=0.4 thick=0.06 x=0.3 y=2.45 z=0.05 rot=-8 roll=-25 color=#1e1a16 mirror=1
-  part ring r=0.13 thick=0.06 y=2.95 z=-0.22 color=#e8e0d0 seg=8
-  part gun r=0.05 r2=0.07 len=0.335 y=3.1 z=-0.325 pitch=63.43 seg=5 color=#b86a6a
-  part sphere r=0.1 y=3.3 z=-0.45 color=#c86a5a seg=6
-  part cone r=0.04 len=0.161 y=3.24 z=-0.59 pitch=-29.74 seg=4 color=#e8d8a0
-  part box w=0.25 h=0.04 d=0.1 x=0.05 y=2.42 z=-0.1 color=#d8c890
+  part loft pts="-0.11,-0.1;0.1,-0.11;0.11,0.1;-0.1,0.11" prof="0.02,-0.1;0,0.4;-0.01,1.6;-0.02,2.36;-0.05,2.42" corner=0.02 color=#6e5a46
+  part tube pts="-0.62,2.02,-0.02;0,1.98,-0.03;0.6,2.05,-0.02" r=0.055 seg=8 color=#64503e
+  part tube pts="-0.9,0.6,0.3;0,0.7,-0.12;0.9,0.5599999999999999,0.2" r=0.006 seg=3 n=3 round=0 color=#7a5a40
+  part tube pts="-0.9,1.25,0.3;0,1.35,-0.12;0.9,1.21,0.2" r=0.006 seg=3 n=3 round=0 color=#7a5a40
+  part ring r=0.12 thick=0.012 seg=10 y=1.98 color=#8a7a5a
+  part shell of=vulture_body sx=1.15 sy=1.15 sz=1.15 y=2.42
+  part box w=0.42 h=0.2 d=0.03 round=0.008 roll=-7 x=0.1 y=1.62 z=-0.14 color=#7a6a52
+  part box w=0.0493 h=0.0145 d=0.012 round=0 x=0.2243 y=1.651 z=-0.162 roll=-167.9 color=#2a1e14
+  part box w=0.0358 h=0.0145 d=0.012 round=0 x=0.2488 y=1.642 z=-0.162 roll=109.8 color=#2a1e14
+  part box w=0.0660 h=0.0145 d=0.012 round=0 x=0.2289 y=1.615 z=-0.162 roll=31.3 color=#2a1e14
+  part box w=0.0382 h=0.0145 d=0.012 round=0 x=0.209 y=1.586 z=-0.162 roll=108.1 color=#2a1e14
+  part box w=0.0520 h=0.0145 d=0.012 round=0 x=0.235 y=1.575 z=-0.162 roll=-171 color=#2a1e14
+  part box w=0.0597 h=0.0145 d=0.012 round=0 x=0.1782 y=1.613 z=-0.162 roll=-90 color=#2a1e14
+  part box w=0.0410 h=0.0145 d=0.012 round=0 x=0.1644 y=1.647 z=-0.162 roll=-31.7 color=#2a1e14
+  part box w=0.0410 h=0.0145 d=0.012 round=0 x=0.1369 y=1.647 z=-0.162 roll=31.7 color=#2a1e14
+  part box w=0.0597 h=0.0145 d=0.012 round=0 x=0.1231 y=1.613 z=-0.162 roll=90 color=#2a1e14
+  part box w=0.0410 h=0.0145 d=0.012 round=0 x=0.1369 y=1.579 z=-0.162 roll=148.3 color=#2a1e14
+  part box w=0.0410 h=0.0145 d=0.012 round=0 x=0.1644 y=1.579 z=-0.162 roll=-148.3 color=#2a1e14
+  part box w=0.0597 h=0.0145 d=0.012 round=0 x=0.1 y=1.613 z=-0.162 roll=-90 color=#2a1e14
+  part box w=0.0410 h=0.0145 d=0.012 round=0 x=0.08623 y=1.647 z=-0.162 roll=-31.7 color=#2a1e14
+  part box w=0.0410 h=0.0145 d=0.012 round=0 x=0.05869 y=1.647 z=-0.162 roll=31.7 color=#2a1e14
+  part box w=0.0597 h=0.0145 d=0.012 round=0 x=0.04492 y=1.613 z=-0.162 roll=90 color=#2a1e14
+  part box w=0.0410 h=0.0145 d=0.012 round=0 x=0.05869 y=1.579 z=-0.162 roll=148.3 color=#2a1e14
+  part box w=0.0410 h=0.0145 d=0.012 round=0 x=0.08623 y=1.579 z=-0.162 roll=-148.3 color=#2a1e14
+  part box w=0.0937 h=0.0145 d=0.012 round=0 x=0.0218 y=1.613 z=-0.162 roll=-90 color=#2a1e14
+  part box w=0.1100 h=0.0145 d=0.012 round=0 x=-0.00574 y=1.613 z=-0.162 roll=57.1 color=#2a1e14
+  part box w=0.0937 h=0.0145 d=0.012 round=0 x=-0.03328 y=1.613 z=-0.162 roll=-90 color=#2a1e14

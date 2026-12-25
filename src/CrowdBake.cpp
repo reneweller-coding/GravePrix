@@ -15,6 +15,7 @@
 #include <raymath.h>
 
 #include <algorithm>
+#include <array>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -346,6 +347,16 @@ struct CrowdBaker
         carry[3] = MatrixMultiply( frame( sk.ref( m_bone[4] ).translation, right, up, k, k, k ), mats[m_bone[3]] );
     }
 
+    /// How far a point lies below the hem of what is worn over it (0 at the hem).
+    static float hemDrop( const std::vector<Vector3> &pos, const CrowdBodyFile &out, int cover, Vector3 p )
+    {
+        float drop = 1.0f;
+        for ( size_t j = 0; j < pos.size(); ++j )
+            if ( out.m_v[j].m_col[3] == cover && pos[j].y >= p.y && std::hypot( pos[j].x - p.x, pos[j].z - p.z ) < 0.15f )
+                drop = std::min( drop, pos[j].y - p.y );
+        return drop;
+    }
+
     void mesh( CrowdBodyFile &out ) const
     {
         const People::Body &b = m_b;
@@ -363,7 +374,8 @@ struct CrowdBaker
             sum[r][3] += 1;
         }
         static const unsigned char role[6] = { CROWD_KEEP, CROWD_TOP, CROWD_LEGS, CROWD_HAIR, CROWD_SKIN, CROWD_LEGS };
-        std::vector<Vector3> pos( n );
+        std::vector<Vector3>               pos( n );
+        std::vector<std::array<float, 20>> weight( n );
         out.m_v.resize( n );
         for ( size_t i = 0; i < n; ++i )
         {
@@ -388,7 +400,8 @@ struct CrowdBaker
             }
             v.m_col[3] = role[r];
             // The weights on the crowd's bones, a hand's fingers added up.
-            float w[20] = {};
+            std::array<float, 20> &w = weight[i];
+            w.fill( 0.0f );
             for ( int j = 0; j < 4; ++j ) w[m_to[b.m_ids[i * 4 + j]]] += b.m_wts[i * 4 + j];
             if ( role[r] == CROWD_TOP )
                 for ( int j = 14; j < 16; ++j )   // a shirt's hem hangs from the hips, not from the thighs
@@ -396,7 +409,35 @@ struct CrowdBaker
                     w[0] += w[j] * 0.75f;
                     w[j] *= 0.25f;
                 }
-            int left = 255;
+        }
+        // What lies under the shirt (waistband, shoulders) and in the trouser legs (socks) goes in and moves with the
+        // cloth over it, so that it never shows through whatever the pose; just past the hem it goes over to its own.
+        const std::vector<std::array<float, 20>> cloth = weight;
+        for ( size_t i = 0; i < n; ++i )
+        {
+            const int what = out.m_v[i].m_col[3], cover = what == CROWD_KEEP ? CROWD_LEGS : CROWD_TOP;
+            if ( what != CROWD_LEGS && what != CROWD_SKIN && what != CROWD_KEEP ) continue;
+            float  above = 0.0f, below = 0.0f, best = 1e9f;
+            size_t near = n;
+            for ( size_t j = 0; j < n; ++j )
+            {
+                float dy = pos[j].y - pos[i].y, flat = std::hypot( pos[j].x - pos[i].x, pos[j].z - pos[i].z );
+                if ( out.m_v[j].m_col[3] != cover || std::fabs( dy ) > 0.14f || flat > ( cover == CROWD_TOP && what == CROWD_LEGS ? 0.15f : 0.09f ) ) continue;
+                above = std::max( above, dy );
+                below = std::max( below, -dy );
+                if ( float d = Vector3DistanceSqr( pos[i], pos[j] ); d < best ) best = d, near = j;
+            }
+            if ( near == n || above <= 0.0f ) continue;
+            const float in = below > 0.004f ? 1.0f : what == CROWD_LEGS ? clampf( 1.0f - hemDrop( pos, out, cover, pos[i] ) / 0.07f, 0, 1 ) : 0.0f;
+            for ( int q = 0; q < 20; ++q ) weight[i][q] += ( cloth[near][q] - weight[i][q] ) * in;
+            if ( below <= 0.004f ) continue;
+            for ( int c = 0; c < 3; ++c ) out.m_v[i].m_pos[c] -= ( what == CROWD_LEGS ? 0.03f : 0.018f ) * b.m_nrm[i * 3 + c];
+        }
+        for ( size_t i = 0; i < n; ++i )
+        {
+            CrowdVertex           &v = out.m_v[i];
+            std::array<float, 20> &w = weight[i];
+            int                    left = 255;
             for ( int j = 0; j < 4; ++j )
             {
                 int best = 0;
@@ -409,22 +450,6 @@ struct CrowdBaker
                 w[best] = -1;
             }
             v.m_wts[0] = (unsigned char)( v.m_wts[0] + left );
-        }
-        // What lies under the shirt (waistband, shoulders) goes in, so that it never shows through whatever the pose.
-        for ( size_t i = 0; i < n; ++i )
-        {
-            const int what = out.m_v[i].m_col[3];
-            if ( what != CROWD_LEGS && what != CROWD_SKIN ) continue;
-            bool above = false, below = false;
-            for ( size_t j = 0; j < n && !( above && below ); ++j )
-            {
-                float dy = pos[j].y - pos[i].y;
-                if ( out.m_v[j].m_col[3] != CROWD_TOP || std::fabs( dy ) > 0.09f || std::hypot( pos[j].x - pos[i].x, pos[j].z - pos[i].z ) > 0.07f ) continue;
-                if ( dy > 0.0f ) above = true;
-                if ( dy < -0.004f ) below = true;
-            }
-            if ( !above || !below ) continue;
-            for ( int c = 0; c < 3; ++c ) out.m_v[i].m_pos[c] -= ( what == CROWD_LEGS ? 0.03f : 0.018f ) * b.m_nrm[i * 3 + c];
         }
         std::vector<unsigned> all( b.m_idx.begin(), b.m_idx.end() );
         const size_t target[CrowdLevels] = { all.size(), 900, 320 };

@@ -2,39 +2,22 @@
 
 # an 11 m fir
 model fir_tree sway=0.3
-  part gun r=0.275 r2=0.385 len=3.3 y=1.65 pitch=90 seg=6 color=#3a2a1e
-  part disc r=2.64 r2=0.317 h=3.3 y=3.19 seg=8 color=#1e3a28 rot=0
-  part disc r=2.26 r2=0.271 h=3.069 y=4.79 seg=8 color=#1e3a28 rot=17
-  part disc r=1.88 r2=0.226 h=2.838 y=6.391 seg=8 color=#1e3a28 rot=34
-  part disc r=1.5 r2=0.18 h=2.607 y=7.991 seg=8 color=#1e3a28 rot=51
-  part disc r=1.119 r2=0.134 h=2.376 y=9.592 seg=8 color=#1e3a28 rot=68
-  part cone r=0.475 len=1.32 y=10.56 pitch=90 seg=8 color=#1e3a28
+  part tube pts="0,-0.1,0;0,1.4,0;0,3.4,0" r=0.3 r2=0.2 n=1 seg=8 round=0 color=#4a3626
+  part fir h=9.6 r=2.55 tiers=11 boughs=14 sag=0.34 seed=4 y=1.35 color=#24452f
 
 # a 10 m fir with snow on every tier
 model fir_snow sway=0.25
-  part gun r=0.25 r2=0.35 len=3 y=1.5 pitch=90 seg=6 color=#3a2a1e
-  part disc r=2.4 r2=0.288 h=3 y=2.9 seg=8 color=#24402c rot=0
-  part disc r=1.872 r2=0.24 h=1.26 y=3.83 seg=8 color=#e8eef8 rot=0
-  part disc r=2.054 r2=0.247 h=2.79 y=4.355 seg=8 color=#24402c rot=17
-  part disc r=1.602 r2=0.205 h=1.172 y=5.22 seg=8 color=#e8eef8 rot=17
-  part disc r=1.709 r2=0.205 h=2.58 y=5.81 seg=8 color=#24402c rot=34
-  part disc r=1.333 r2=0.171 h=1.084 y=6.61 seg=8 color=#e8eef8 rot=34
-  part disc r=1.363 r2=0.164 h=2.37 y=7.265 seg=8 color=#24402c rot=51
-  part disc r=1.063 r2=0.136 h=0.995 y=8 seg=8 color=#e8eef8 rot=51
-  part disc r=1.018 r2=0.122 h=2.16 y=8.72 seg=8 color=#24402c rot=68
-  part disc r=0.794 r2=0.102 h=0.907 y=9.39 seg=8 color=#e8eef8 rot=68
-  part cone r=0.432 len=1.2 y=9.6 pitch=90 seg=8 color=#e8eef8
+  part tube pts="0,-0.1,0;0,1.3,0;0,3.2,0" r=0.28 r2=0.18 n=1 seg=8 round=0 color=#4a3626
+  part fir h=8.8 r=2.35 tiers=10 boughs=13 sag=0.42 snow=0.78 seed=9 y=1.2 color=#2a4a34 top=#e8eef8
 
 # granite boulders under a snow cap, ~4 m
 model rock_snow
-  part box w=3.4 h=2.4 d=2.8 y=1.2 color=#6a6e74 rot=20 taper=0.3
-  part dome r=1.292 rx=1.224 rz=1.008 ry=0.35 x=0 y=2.35 z=0 rot=20 color=#e8eef8 seg=7
-  part box w=2 h=1.4 d=1.8 x=1.8 y=0.7 z=1.2 color=#6a6e74 rot=-25 taper=0.3
-  part dome r=0.76 rx=0.72 rz=0.648 ry=0.35 x=1.8 y=1.35 z=1.2 rot=-25 color=#e8eef8 seg=7
-  part box w=1.6 h=1.1 d=1.4 x=-1.6 y=0.55 z=1 color=#6a6e74 rot=50 taper=0.3
-  part dome r=0.608 rx=0.576 rz=0.504 ry=0.35 x=-1.6 y=1.05 z=1 rot=50 color=#e8eef8 seg=7
-  part crystal r=0.7 len=2.8 seg=5 pitch=80 x=-0.6 y=1.4 z=-1 color=#5e6268
-  part dome r=2.6 ry=0.4 x=0.6 z=1.8 color=#d4dce8 seg=8
+  part rock r=1.95 ry=2.2 rz=1.65 rough=0.26 cuts=11 split=3 seed=3 sink=1.54 top=#eef3fa cover=0.55 x=0 y=0.66 z=0 color=#686c74
+  part rock r=1.2 ry=1.25 rz=1.05 rough=0.26 cuts=11 split=2 seed=6 sink=0.88 top=#eef3fa cover=0.55 x=1.95 y=0.375 z=1.2 color=#70747c
+  part rock r=1.0 ry=1.0 rz=0.9 rough=0.26 cuts=11 split=2 seed=8 sink=0.70 top=#eef3fa cover=0.55 x=-1.75 y=0.3 z=1.1 color=#62666e
+  part rock r=0.85 ry=1.7 rz=0.8 rough=0.26 cuts=11 split=2 seed=12 sink=1.19 top=#eef3fa cover=0.55 x=-0.8 y=0.51 z=-1.35 color=#5e6268
+  part rock r=2.8 ry=0.5 rough=0.12 cuts=0 split=2 sink=0.42 seed=5 x=0.5 z=1.7 color=#dde5f0
+  part rock r=1.6 ry=0.35 rough=0.12 cuts=0 split=2 sink=0.3 seed=9 x=-1.8 z=-0.6 color=#e6edf6
 
 # a 14 m steel snow-bridge, leaning back into the slope, snow on its beams
 model avalanche_fence
@@ -118,12 +101,14 @@ model cabin_wood lamp=1
 
 # plowed snow, grey at the foot, a buried car's roof showing
 model snow_bank
-  part dome r=3.3 ry=1.4 color=#b8c0cc seg=10
-  part dome r=3 ry=1.6 x=0.2 color=#e8eef8 seg=10
-  part dome r=1.8 ry=1.5 x=2.4 z=0.8 color=#d4dce8 seg=8
-  part dome r=1.5 ry=1.2 x=-2.4 z=-0.6 color=#e8eef8 seg=8
-  part cabin len=1.9 wid=1.5 hgt=0.45 y=1.55 x=-0.6 z=0.3 rot=25 front=0.4 back=0.25 top=0.86 color=#2a5a8a glass=#1a2430   # the buried car
-  part box w=1.4 h=0.15 d=1.2 x=-0.55 y=1.825 z=0.3 color=#e8eef8 rot=25
+  part rock r=1 rx=3.3 ry=1.55 rz=3.0 rough=0.16 cuts=4 split=3 sink=1.43 seed=3 top=#eef3fa cover=0.35 x=0 y=0.0775 z=0 color=#c4ccd8
+  part rock r=1 rx=1.9 ry=1.5 rz=1.7 rough=0.16 cuts=4 split=3 sink=1.38 seed=5 top=#eef3fa cover=0.35 x=2.4 y=0.075 z=0.8 color=#d8dfea
+  part rock r=1 rx=1.6 ry=1.25 rz=1.5 rough=0.16 cuts=4 split=3 sink=1.15 seed=7 top=#eef3fa cover=0.35 x=-2.5 y=0.0625 z=-0.6 color=#d8dfea
+  part rock r=1 rx=1.2 ry=0.7 rz=1.4 rough=0.16 cuts=4 split=3 sink=0.64 seed=9 top=#eef3fa cover=0.35 x=0.4 y=0.035 z=2.6 color=#d0d8e4
+  part shell of=shell_flat color=#2a5a8a seed=3 rot=25 x=-0.6 y=0.42 z=0.3
+  part rock r=1 rx=0.85 ry=0.18 rz=0.95 rough=0.12 cuts=0 split=2 sink=0.16 seed=6 x=-0.55 y=1.78 z=0.3 rot=25 color=#eef3fa
+  part rock r=1 rx=1.5 ry=0.8 rz=1.3 rough=0.14 cuts=2 split=3 sink=0.6 seed=16 x=0.55 y=0.8 z=1.6 rot=25 color=#e4ebf5
+  part rock r=1 rx=1.4 ry=0.7 rz=1.2 rough=0.14 cuts=2 split=3 sink=0.6 seed=18 x=-1.7 y=0.75 z=-1.2 rot=25 color=#e8eef7
 
 # a 10 m chairlift pylon; the cable along z, a chair hanging
 model lift_pylon
@@ -156,34 +141,51 @@ model sign_curve
 
 # extra: a snowman with crossed-out eyes, a top hat and a red scarf
 model snowman
-  part sphere r=0.65 y=0.6 color=#e8eef8 seg=8
-  part sphere r=0.48 y=1.55 color=#e8eef8 seg=8
-  part sphere r=0.34 y=2.25 color=#e8eef8 seg=8
-  part ring r=0.36 thick=0.08 y=1.95 color=#c02a1a seg=10
-  part box w=0.15 h=0.6 d=0.05 x=0.25 y=1.65 z=-0.4 color=#c02a1a rot=-10
-  part cone r=0.07 len=0.451 y=2.235 z=-0.525 pitch=-3.81 seg=6 color=#f07a1a
-  part box w=0.16 h=0.035 d=0.04 x=-0.13 y=2.37 z=-0.3 color=#121214 roll=45
-  part box w=0.16 h=0.035 d=0.04 x=-0.13 y=2.37 z=-0.3 color=#121214 roll=-45
-  part box w=0.16 h=0.035 d=0.04 x=0.13 y=2.37 z=-0.3 color=#121214 roll=45
-  part box w=0.16 h=0.035 d=0.04 x=0.13 y=2.37 z=-0.3 color=#121214 roll=-45
-  part disc r=0.36 h=0.05 y=2.545 seg=10 color=#121214
-  part disc r=0.24 h=0.45 y=2.785 seg=10 color=#121214
-  part gun r=0.02 r2=0.04 len=0.949 x=0.8 y=1.85 z=0.05 pitch=31.81 rot=97.13 seg=4 color=#4a321e
-  part gun r=0.02 r2=0.04 len=0.787 x=-0.75 y=1.45 z=-0.1 pitch=-22.4 rot=-74.05 seg=4 color=#4a321e
+  part rock r=0.66 ry=0.627 rough=0.05 cuts=0 split=3 seed=2 y=0.56 color=#e8eef8
+  part rock r=0.48 ry=0.456 rough=0.05 cuts=0 split=3 seed=3 y=1.52 color=#e8eef8
+  part rock r=0.34 ry=0.323 rough=0.05 cuts=0 split=3 seed=4 y=2.22 color=#e8eef8
+  part rock r=0.95 ry=0.12 rough=0.2 cuts=0 split=2 sink=0.1 seed=5 color=#dfe7f1
+  part lathe pts="0.3,-0.06;0.37,-0.05;0.39,0;0.37,0.05;0.3,0.06" sx=1.0 seg=20 roll=5 y=1.93 color=#c02a1a
+  part band pts="0.2,1.92,-0.34;0.27,1.7,-0.45;0.3,1.45,-0.49;0.34,1.2,-0.46" w=0.16 n=3 side="1,0,0" color=#b02416
+  part lathe pts="0.065,0;0.05,-0.12;0.02,-0.34;0,-0.44" pitch=90 seg=9 y=2.22 z=-0.31 color=#f07a1a
+  part box w=0.15 h=0.032 d=0.03 round=0.008 x=-0.13 y=2.35 z=-0.305 roll=45 color=#121214
+  part box w=0.15 h=0.032 d=0.03 round=0.008 x=-0.13 y=2.35 z=-0.305 roll=-45 color=#121214
+  part box w=0.15 h=0.032 d=0.03 round=0.008 x=0.13 y=2.35 z=-0.305 roll=45 color=#121214
+  part box w=0.15 h=0.032 d=0.03 round=0.008 x=0.13 y=2.35 z=-0.305 roll=-45 color=#121214
+  part sphere r=0.024 seg=6 x=-0.1028 y=2.074 z=-0.31 color=#1a1a1c
+  part sphere r=0.024 seg=6 x=-0.05472 y=2.064 z=-0.31 color=#1a1a1c
+  part sphere r=0.024 seg=6 x=0 y=2.06 z=-0.31 color=#1a1a1c
+  part sphere r=0.024 seg=6 x=0.05472 y=2.064 z=-0.31 color=#1a1a1c
+  part sphere r=0.024 seg=6 x=0.1028 y=2.074 z=-0.31 color=#1a1a1c
+  part sphere r=0.035 seg=8 y=1.72 z=-0.44 color=#1a1a1c
+  part sphere r=0.035 seg=8 y=1.52 z=-0.48 color=#1a1a1c
+  part sphere r=0.035 seg=8 y=1.32 z=-0.45 color=#1a1a1c
+  part lathe pts="0,-0.01;0.37,-0.01;0.38,0.01;0.36,0.03;0.24,0.035;0.235,0.4;0.25,0.46;0.235,0.48;0,0.48" roll=-7 seg=20 x=0.03 y=2.5 color=#17171a mat=paint
+  part lathe pts="0.243,0.05;0.247,0.06;0.244,0.13" roll=-7 seg=20 x=0.03 y=2.5 color=#8a1c14
+  part tube pts="0.4,1.6,0;0.8,1.85,0.04;1.15,2.15,0.06" r=0.026 r2=0.012 seg=5 round=0 color=#4a321e
+  part tube pts="1.0,2.02,0.05;1.1,2.22,0.0" r=0.011 r2=0.005 seg=4 round=0 color=#4a321e
+  part tube pts="1.0,2.02,0.05;1.22,2.08,0.16" r=0.011 r2=0.005 seg=4 round=0 color=#4a321e
+  part tube pts="1.0,2.02,0.05;1.2,2.04,-0.1" r=0.011 r2=0.005 seg=4 round=0 color=#4a321e
+  part tube pts="-0.4,1.6,0;-0.8,1.5,0.04;-1.15,1.36,0.06" r=0.026 r2=0.012 seg=5 round=0 color=#4a321e
+  part tube pts="-1.0,1.42,0.05;-1.1,1.6199999999999999,0.0" r=0.011 r2=0.005 seg=4 round=0 color=#4a321e
+  part tube pts="-1.0,1.42,0.05;-1.22,1.48,0.16" r=0.011 r2=0.005 seg=4 round=0 color=#4a321e
+  part tube pts="-1.0,1.42,0.05;-1.2,1.44,-0.1" r=0.011 r2=0.005 seg=4 round=0 color=#4a321e
 
 # extra: an abandoned yellow snowplough stuck in a drift, its beacons still turning
 model snow_plow
-  part box w=2.5 h=1.4 d=6.5 y=1.6 z=0.8 color=#3a3a3e
-  part box w=2.5 h=2 d=2.2 y=2.2 z=-1.6 color=#e0a020
-  part box w=2.52 h=0.8 d=1.6 y=2.6 z=-1.5 color=#1a2028
-  part box w=2.5 h=0.12 d=2.2 y=3.26 z=-1.6 color=#e8eef8
-  part box w=2.5 h=1.7 d=3.8 y=1.85 z=2.1 color=#e0a020 taper=0.1
-  part box w=2.4 h=0.15 d=3.6 y=2.775 z=2.1 color=#e8eef8
-  part box w=3.6 h=1.2 d=0.2 y=0.7 z=-3.4 color=#d84018 rot=-12 pitch=-15   # the blade
-  part box w=3.6 h=0.25 d=0.4 y=1.3 z=-3.3 color=#e8eef8 rot=-12
-  part disc r=0.55 h=0.4 roll=90 x=1.1 y=0.55 z=-1.6 color=#141414 seg=8 mirror=1
-  part disc r=0.55 h=0.4 roll=90 x=1.1 y=0.55 z=1.6 color=#141414 seg=8 mirror=1
-  part disc r=0.55 h=0.4 roll=90 x=1.1 y=0.55 z=3 color=#141414 seg=8 mirror=1
-  part disc r=0.14 h=0.2 x=-0.8 y=3.4 z=-1.6 seg=6 color=#ff9a10 emit=1
-  part disc r=0.14 h=0.2 x=0.8 y=3.4 z=-1.6 seg=6 color=#ff9a10 emit=1
-  part dome r=2.4 rx=2.8 rz=2.2 ry=1.1 x=-1.2 z=-3.4 color=#e8eef8 seg=9
+  part shell of=shell_lorry color=#e0a020 z=-1.3
+  part lathe pts="0.14,0;0.14,0.05;0.12,0.06;0.12,0.18;0.08,0.24;0,0.25" x=-0.8 y=2.92 z=-1.3 color=#ff9a10 emit=1
+  part lathe pts="0.14,0;0.14,0.05;0.12,0.06;0.12,0.18;0.08,0.24;0,0.25" x=0.8 y=2.92 z=-1.3 color=#ff9a10 emit=1
+  part loft pts="-1.12,-1.7;1.12,-1.7;1.12,1.7;-1.12,1.7" corner=0.06 prof="-0.35,0;-0.3,0.05;0,1.1;0.05,1.14;0.05,1.22;-0.02,1.23;-0.06,1.12" y=1.1 z=2.2 color=#e0a020 mat=paint
+  part rock r=1 rx=1.1 ry=0.55 rz=1.65 rough=0.12 sink=0.4 split=3 seed=2 y=2.1 z=2.2 color=#e8eef8
+  part rock r=1 rx=1.12 ry=0.14 rz=0.75 rough=0.1 sink=0.3 split=3 seed=6 y=2.92 z=-1.1 color=#e8eef8
+  part loft pts="-0.636,-0.398;-0.522,-0.234;-0.371,-0.107;-0.192,-0.027;0.000,-0.000;0.192,-0.027;0.371,-0.107;0.522,-0.234;0.636,-0.398;0.636,-0.448;0.522,-0.284;0.371,-0.157;0.192,-0.077;0.000,-0.050;-0.192,-0.077;-0.371,-0.157;-0.522,-0.284;-0.636,-0.448" prof="0,-1.8;0,1.8" roll=90 rot=-12 crease=40 y=0.72 z=-3.35 color=#d84018 mat=paint
+  part box w=0.07 h=1.1 d=0.14 rot=-12 x=-1.149 y=0.72 z=-2.933 color=#8a2a12
+  part box w=0.07 h=1.1 d=0.14 rot=-12 x=-0.3663 y=0.72 z=-3.099 color=#8a2a12
+  part box w=0.07 h=1.1 d=0.14 rot=-12 x=0.4162 y=0.72 z=-3.266 color=#8a2a12
+  part box w=0.07 h=1.1 d=0.14 rot=-12 x=1.199 y=0.72 z=-3.432 color=#8a2a12
+  part tube pts="-0.5,0.7,-2.4;-0.5,0.55,-3.2" r=0.06 color=#2a2b2f
+  part tube pts="0.5,0.7,-2.4;0.5,0.55,-3.2" r=0.06 color=#2a2b2f
+  part box w=3.6 h=0.1 d=0.04 rot=-12 y=0.08 z=-3.55 color=#6a6e72 mat=metal
+  part rock r=1 rx=2.7 ry=1.0 rz=1.5 rough=0.14 sink=0.42 split=3 seed=9 x=-1.3 z=-4.3 color=#e8eef8
+  part rock r=1 rx=1.3 ry=0.45 rz=2.6 rough=0.12 sink=0.45 split=3 seed=4 x=-1.8 z=1.4 color=#e2e9f4

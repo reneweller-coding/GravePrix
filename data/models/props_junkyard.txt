@@ -4,21 +4,9 @@
 # a hydraulic car press, a car inside, two finished bales beside it
 model car_crusher
   part box w=11 h=1.2 d=4.6 y=0.6 color=#3a3a36
-  part box w=1.1 h=1.1 d=0.05 x=-4.95 y=0.6 z=-2.33 color=#e0b018 emit=0.05   # hazard stripes
-  part box w=1.1 h=1.1 d=0.05 x=-3.85 y=0.6 z=-2.33 color=#141414
-  part box w=1.1 h=1.1 d=0.05 x=-2.75 y=0.6 z=-2.33 color=#e0b018 emit=0.05
-  part box w=1.1 h=1.1 d=0.05 x=-1.65 y=0.6 z=-2.33 color=#141414
-  part box w=1.1 h=1.1 d=0.05 x=-0.55 y=0.6 z=-2.33 color=#e0b018 emit=0.05
-  part box w=1.1 h=1.1 d=0.05 x=0.55 y=0.6 z=-2.33 color=#141414
-  part box w=1.1 h=1.1 d=0.05 x=1.65 y=0.6 z=-2.33 color=#e0b018 emit=0.05
-  part box w=1.1 h=1.1 d=0.05 x=2.75 y=0.6 z=-2.33 color=#141414
-  part box w=1.1 h=1.1 d=0.05 x=3.85 y=0.6 z=-2.33 color=#e0b018 emit=0.05
-  part box w=1.1 h=1.1 d=0.05 x=4.95 y=0.6 z=-2.33 color=#141414
   part box w=7.2 h=1.9 d=0.45 x=0.2 y=2.15 z=-2 color=#c89a1c
   part box w=7.2 h=1.9 d=0.45 x=0.2 y=2.15 z=2 color=#c89a1c
   part box w=0.5 h=1.9 d=4.4 x=3.85 y=2.15 color=#b88c18
-  part body len=4.4 wid=1.8 hgt=0.62 y=1.62 round=5 nose=0.22 tail=0.14 drop=0.35 rot=90 roll=4 color=#3a6a4a
-  part cabin len=2.05 wid=1.6 hgt=0.5 x=-0.25 y=2.17 z=0 front=0.4 back=0.25 top=0.86 rot=90 roll=4 color=#3a6a4a glass=#16202a
   part box w=7.4 h=0.55 d=4.5 x=0.2 y=4.275 color=#d0a020   # the press lid, raised
   part box w=7 h=0.1 d=0.5 x=0.2 y=4.6 z=-1.6 color=#141414
   part box w=7 h=0.1 d=0.5 x=0.2 y=4.6 z=1.6 color=#141414
@@ -34,10 +22,21 @@ model car_crusher
   part box w=1.95 h=0.7 d=2.05 x=-4.6 y=2.75 z=-0.9 color=#1a2228
   part box w=2.2 h=0.15 d=2.3 x=-4.6 y=3.675 z=-0.9 color=#3a3a36
   part disc r=0.7 h=1.6 x=4.6 y=2 z=1 seg=10 color=#4a5a44   # oil tank
-  part box w=1.7 h=1.2 d=1.7 x=6.4 y=0.6 z=-0.6 color=#8a2a1e rot=12   # bales
-  part box w=1.7 h=1.2 d=1.7 x=6.6 y=0.6 z=1.4 color=#2a4a7a rot=-8
-  part box w=1.7 h=1.2 d=1.7 x=6.5 y=1.8 z=0.4 color=#6a6a5a rot=30
-  part greeble n=8 w=1.6 d=1.6 size=0.3 x=6.4 y=1.2 z=-0.6 color=#5a3020 seed=4
+  part loft pts="-5.500,-0.500;-5.000,-0.500;-4.500,0.500;-5.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="-4.500,-0.500;-4.000,-0.500;-3.500,0.500;-4.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="-3.500,-0.500;-3.000,-0.500;-2.500,0.500;-3.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="-2.500,-0.500;-2.000,-0.500;-1.500,0.500;-2.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="-1.500,-0.500;-1.000,-0.500;-0.500,0.500;-1.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="-0.500,-0.500;0.000,-0.500;0.500,0.500;0.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="0.500,-0.500;1.000,-0.500;1.500,0.500;1.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="1.500,-0.500;2.000,-0.500;2.500,0.500;2.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="2.500,-0.500;3.000,-0.500;3.500,0.500;3.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="3.500,-0.500;4.000,-0.500;4.500,0.500;4.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part loft pts="4.500,-0.500;5.000,-0.500;5.500,0.500;5.000,0.500" prof="0,-0.02;0,0.02" pitch=-90 y=0.6 z=-2.32 color=#e0b018
+  part shell of=shell_flat color=#3a6a4a sy=0.82 dent=0.1 rust=0.15 glass=0 seed=6 x=0.2 y=1.2 rot=90 roll=4
+  part shell of=shell_flat color=#8a2a1e sx=0.93 sy=0.84 sz=0.4 dent=0.2 freq=2.2 rust=0.3 glass=0 seed=59 x=6.4 y=-0.12 z=-0.6 rot=12
+  part shell of=shell_flat color=#2a4a7a sx=0.93 sy=0.84 sz=0.4 dent=0.2 freq=2.2 rust=0.3 glass=0 seed=75 x=6.6 y=-0.12 z=1.4 rot=-8
+  part shell of=shell_flat color=#6a6a5a sx=0.93 sy=0.84 sz=0.4 dent=0.2 freq=2.2 rust=0.3 glass=0 seed=67 x=6.5 y=1.01 z=0.4 rot=30
 
 # a crawler crane, its magnet holding a car (boom over -z, ~20 m long)
 model crane_magnet
@@ -87,26 +86,11 @@ model crane_magnet
 
 # flattened cars stacked four high
 model wreck_stack
-  part box w=1.95 h=0.52 d=4.1 y=0.26 color=#7a2a20 rot=0
-  part box w=1.97 h=0.156 d=2 y=0.364 z=0.2 color=#14181c rot=0
-  part disc r=0.3 h=0.1 roll=90 rot=0 x=1 y=0.22 z=-1.3 color=#1a1a1a mirror=1 seg=6   # flattened wheels
-  part disc r=0.3 h=0.1 roll=90 rot=0 x=1 y=0.22 z=1.3 color=#1a1a1a mirror=1 seg=6
-  part box w=1.95 h=0.52 d=4.1 x=0.15 y=0.8 color=#2a4a6a rot=6
-  part box w=1.97 h=0.156 d=2 x=0.15 y=0.904 z=0.2 color=#14181c rot=6
-  part disc r=0.3 h=0.1 roll=90 rot=6 x=1.286 y=0.76 z=-1.293 color=#1a1a1a mirror=1 seg=6
-  part disc r=0.3 h=0.1 roll=90 rot=6 x=1.014 y=0.76 z=1.293 color=#1a1a1a mirror=1 seg=6
-  part box w=1.95 h=0.52 d=4.1 x=-0.2 y=1.34 color=#6a6a5a rot=-4
-  part box w=1.97 h=0.156 d=2 x=-0.2 y=1.444 z=0.2 color=#14181c rot=-4
-  part disc r=0.3 h=0.1 roll=90 rot=-4 x=0.709 y=1.3 z=-1.297 color=#1a1a1a mirror=1 seg=6
-  part disc r=0.3 h=0.1 roll=90 rot=-4 x=0.891 y=1.3 z=1.297 color=#1a1a1a mirror=1 seg=6
-  part box w=1.95 h=0.52 d=4.1 x=0.1 y=1.88 color=#3a5a3a rot=9
-  part box w=1.97 h=0.156 d=2 x=0.1 y=1.984 z=0.2 color=#14181c rot=9
-  part disc r=0.3 h=0.1 roll=90 rot=9 x=1.303 y=1.84 z=-1.284 color=#1a1a1a mirror=1 seg=6
-  part disc r=0.3 h=0.1 roll=90 rot=9 x=0.897 y=1.84 z=1.284 color=#1a1a1a mirror=1 seg=6
-  part box w=1.95 h=0.45 d=4.1 x=0.3 y=2.385 color=#8a7a3a rot=-14
-  part box w=1.97 h=0.135 d=2 x=0.3 y=2.475 z=0.2 color=#14181c rot=-14
-  part disc r=0.3 h=0.1 roll=90 rot=-14 x=0.986 y=2.38 z=-1.261 color=#1a1a1a mirror=1 seg=6
-  part disc r=0.3 h=0.1 roll=90 rot=-14 x=1.614 y=2.38 z=1.261 color=#1a1a1a mirror=1 seg=6
+  part shell of=shell_flat color=#7a2a20 sx=1.06 sy=0.36 sz=0.95 dent=0.09 rust=0.36 glass=0 seed=2 x=0 y=-0.06 rot=0 roll=-0.7919
+  part shell of=shell_flat color=#2a4a6a sx=1.06 sy=0.37 sz=0.95 dent=0.09 rust=0.36 glass=0 seed=9 x=0.15 y=0.475 rot=186 roll=-1.191
+  part shell of=shell_flat color=#6a6a5a sx=1.06 sy=0.36 sz=0.86 dent=0.09 rust=0.36 glass=0 seed=16 x=-0.2 y=1.01 rot=-4 roll=-0.3118
+  part shell of=shell_flat color=#3a5a3a sx=1.06 sy=0.36 sz=0.95 dent=0.09 rust=0.36 glass=0 seed=23 x=0.1 y=1.545 rot=189 roll=-1.035
+  part shell of=shell_flat color=#8a7a3a sx=1.06 sy=0.34 sz=0.95 dent=0.09 rust=0.36 glass=0 seed=30 x=0.3 y=2.08 rot=-14 roll=-1.3
 
 # a corrugated tin office shack, a stovepipe, a lit window and a doghouse
 model shack_tin
@@ -201,27 +185,12 @@ model engine_block
 
 # extra: a burnt-out school bus on its rims, 11 m
 model wreck_bus
-  part plate pts="0,-5.87;1.87,-3.29;4.85,-2.68;5.21,0;4.38,2.53;2.5,3.45;0,4.54;-2.67,5.19;-5.09,2.45;-4.67,0;-3.19,-1.83;-2.36,-3.78" thick=0.02 y=0.015 color=#221c18
-  part box w=2.5 h=2.4 d=11 y=1.65 color=#7a6026 pitch=1.5
-  part box w=2.52 h=0.7 d=9.6 y=1.9 z=0.5 color=#141210   # windows
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=-3.8 color=#5a4a20
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=-2.7 color=#5a4a20
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=-1.6 color=#5a4a20
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=-0.5 color=#5a4a20
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=0.6 color=#5a4a20
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=1.7 color=#5a4a20
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=2.8 color=#5a4a20
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=3.9 color=#5a4a20
-  part box w=2.54 h=0.7 d=0.12 y=1.9 z=5 color=#5a4a20
-  part box w=2.4 h=0.9 d=1.2 y=0.9 z=-6 color=#6a5422   # the bonnet
-  part box w=2.3 h=0.08 d=10.6 y=2.89 color=#4a3a24
-  part box w=1.2 h=0.04 d=1.6 x=0.4 y=2.95 z=-2 color=#0e0c0a   # burnt holes
-  part box w=1 h=0.04 d=2.4 x=-0.5 y=2.95 z=1.5 color=#0e0c0a
-  part box w=1.6 h=0.04 d=1.2 x=0.2 y=2.95 z=3.8 color=#0e0c0a
-  part box w=2 h=0.5 d=6 x=-0.1 y=2.25 z=1.5 color=#1a1612
-  part disc r=0.42 h=0.3 roll=90 x=1.15 y=0.42 z=-4.6 color=#2a2826 seg=8 mirror=1
-  part disc r=0.42 h=0.3 roll=90 x=1.15 y=0.42 z=3.4 color=#2a2826 seg=8 mirror=1
-  part box w=2.2 h=0.3 d=0.1 y=0.9 z=-6.62 color=#2a2420
+  part loft pts="2.798,0.000;3.374,2.184;1.896,2.962;1.283,4.840;0.000,4.115;-1.080,4.073;-2.613,4.082;-2.566,1.661;-3.280,0.000;-2.834,-1.834;-2.164,-3.382;-1.190,-4.489;-0.000,-4.309;1.339,-5.051;1.866,-2.915;2.593,-1.678" prof="0,0;-0.03,0.006" corner=0.3 y=0.012 color=#1c1815
+  part shell of=shell_bus color=#8a6c28 rust=0.42 dent=0.07 glass=0 seed=12 y=-0.22 pitch=1.2 roll=-1.5
+  part loft pts="0.532,0.000;0.558,0.408;0.241,0.635;0.000,0.602;-0.225,0.534;-0.589,0.419;-0.646,0.000;-0.411,-0.326;-0.298,-0.696;-0.000,-0.857;0.222,-0.657;0.527,-0.361" prof="0,0;-0.02,0.008" pitch=1.2 x=0.4 y=2.827 z=-1.6 color=#0e0c0a
+  part loft pts="0.403,0.000;0.330,0.633;0.284,0.922;0.000,1.253;-0.249,1.073;-0.488,0.522;-0.459,0.000;-0.401,-0.432;-0.217,-1.041;-0.000,-0.804;0.255,-0.802;0.423,-0.513" prof="0,0;-0.02,0.008" pitch=1.2 x=-0.5 y=2.741 z=1.6 color=#0e0c0a
+  part loft pts="0.663,0.000;0.529,0.268;0.306,0.517;0.000,0.520;-0.404,0.441;-0.642,0.337;-0.576,0.000;-0.539,-0.317;-0.381,-0.421;-0.000,-0.470;0.353,-0.374;0.685,-0.335" prof="0,0;-0.02,0.008" pitch=1.2 x=0.25 y=2.708 z=3.9 color=#0e0c0a
+  part loft pts="-0.85,-0.95;0.85,-0.95;1.0,0.1;-1.0,0.1" corner=0.1 prof="0,0;0.01,0.015;0,0.04" pitch=-28 y=1.75 z=-3.6 color=#6a5422
 
 
 # the yard's office: a portable trailer on blocks, a door with steps, dark windows, a dish, a skull painted on a board
@@ -245,18 +214,48 @@ model junk_office
 
 # a dog's kennel with the dog on its chain
 model dog_kennel
-  part box w=1.2 h=0.8 d=1.0 y=0.4 color=#7a5a3a
-  part box w=1.3 h=0.45 d=1.1 y=1.02 taper=0.9 color=#5a3a26
-  part box w=0.45 h=0.5 d=0.04 y=0.3 z=-0.51 color=#1a1410
-  part box w=0.3 h=0.32 d=0.7 x=0.2 y=0.36 z=-1.2 color=#3a2a1e
-  part sphere r=0.18 x=0.2 y=0.6 z=-1.6 color=#3a2a1e
-  part box w=0.1 h=0.1 d=0.18 x=0.2 y=0.56 z=-1.78 color=#2a1e16
-  part box w=0.06 h=0.3 d=0.06 x=0.08 y=0.15 z=-0.95 color=#3a2a1e
-  part box w=0.06 h=0.3 d=0.06 x=0.32 y=0.15 z=-0.95 color=#3a2a1e
-  part box w=0.06 h=0.3 d=0.06 x=0.08 y=0.15 z=-1.45 color=#3a2a1e
-  part box w=0.06 h=0.3 d=0.06 x=0.32 y=0.15 z=-1.45 color=#3a2a1e
-  part box w=0.02 h=0.02 d=0.6 x=0.2 y=0.35 z=-0.65 color=#9a9a9a
-  part disc r=0.16 h=0.06 x=-0.5 y=0.03 z=-0.9 seg=8 color=#a02020
+  part box w=0.05 h=0.9 d=1.3 round=0.01 x=-0.62 y=0.5 z=0.15 color=#5a3e28
+  part box w=0.056 h=0.012 d=1.3 round=0 x=-0.62 y=0.2 z=0.15 color=#38261a
+  part box w=0.056 h=0.012 d=1.3 round=0 x=-0.62 y=0.36 z=0.15 color=#38261a
+  part box w=0.056 h=0.012 d=1.3 round=0 x=-0.62 y=0.52 z=0.15 color=#38261a
+  part box w=0.056 h=0.012 d=1.3 round=0 x=-0.62 y=0.68 z=0.15 color=#38261a
+  part box w=0.056 h=0.012 d=1.3 round=0 x=-0.62 y=0.84 z=0.15 color=#38261a
+  part box w=0.05 h=0.9 d=1.3 round=0.01 x=0.62 y=0.5 z=0.15 color=#5a3e28
+  part box w=0.056 h=0.012 d=1.3 round=0 x=0.62 y=0.2 z=0.15 color=#38261a
+  part box w=0.056 h=0.012 d=1.3 round=0 x=0.62 y=0.36 z=0.15 color=#38261a
+  part box w=0.056 h=0.012 d=1.3 round=0 x=0.62 y=0.52 z=0.15 color=#38261a
+  part box w=0.056 h=0.012 d=1.3 round=0 x=0.62 y=0.68 z=0.15 color=#38261a
+  part box w=0.056 h=0.012 d=1.3 round=0 x=0.62 y=0.84 z=0.15 color=#38261a
+  part box w=1.24 h=0.9 d=0.05 round=0.01 y=0.5 z=0.78 color=#523824
+  part loft pts="-0.62,0;0.62,0;0.62,0.9;0,1.32;-0.62,0.9" prof="0,-0.025;0,0.025" pitch=-90 y=0.06 z=-0.48 color=#6a4a30
+  part loft pts="-0.62,0;0.62,0;0.62,0.9;0,1.32;-0.62,0.9" prof="0,-0.025;0,0.025" pitch=-90 y=0.06 z=0.78 color=#523824
+  part loft pts="-0.32,0;0.32,0;0.32,0.46;0.24,0.64;0,0.74;-0.24,0.64;-0.32,0.46" prof="0,-0.02;0,0.02" pitch=-90 y=0.08 z=-0.5 color=#8a6a48
+  part loft pts="-0.26,0;0.26,0;0.26,0.42;0.2,0.58;0,0.66;-0.2,0.58;-0.26,0.42" prof="0,-0.01;0,0.01" pitch=-90 y=0.08 z=-0.525 color=#0c0a08
+  part box w=1.2 h=0.05 d=1.25 round=0 y=0.08 z=0.15 color=#4a3422
+  part box w=0.34 h=0.03 d=1.6 round=0.008 roll=33 x=-0.14 y=1.36 z=0.12 color=#803d2a
+  part box w=0.34 h=0.03 d=1.6 round=0.008 roll=33 x=-0.395 y=1.206 z=0.12 color=#683122
+  part box w=0.34 h=0.03 d=1.6 round=0.008 roll=33 x=-0.65 y=1.028 z=0.12 color=#743726
+  part box w=0.34 h=0.03 d=1.6 round=0.008 roll=-33 x=0.14 y=1.36 z=0.12 color=#743726
+  part box w=0.34 h=0.03 d=1.6 round=0.008 roll=-33 x=0.395 y=1.206 z=0.12 color=#803d2a
+  part box w=0.34 h=0.03 d=1.6 round=0.008 roll=-33 x=0.65 y=1.028 z=0.12 color=#683122
+  part box w=0.44 h=0.14 d=0.02 round=0.005 roll=-3 y=0.96 z=-0.515 color=#c8b890
+  part box w=0.0827 h=0.0128 d=0.012 round=0 x=0.138 y=0.9525 z=-0.53 roll=-90 color=#2a1e14
+  part box w=0.0563 h=0.0128 d=0.012 round=0 x=0.1137 y=0.99 z=-0.53 roll=-0 color=#2a1e14
+  part box w=0.0455 h=0.0128 d=0.012 round=0 x=0.1191 y=0.954 z=-0.53 roll=-0 color=#2a1e14
+  part box w=0.0563 h=0.0128 d=0.012 round=0 x=0.1137 y=0.915 z=-0.53 roll=-0 color=#2a1e14
+  part box w=0.0865 h=0.0128 d=0.012 round=0 x=0.05685 y=0.9525 z=-0.53 roll=72 color=#2a1e14
+  part box w=0.0865 h=0.0128 d=0.012 round=0 x=0.03255 y=0.9525 z=-0.53 roll=-72 color=#2a1e14
+  part box w=0.0827 h=0.0128 d=0.012 round=0 x=-0.0216 y=0.9525 z=-0.53 roll=-90 color=#2a1e14
+  part box w=0.0827 h=0.0128 d=0.012 round=0 x=-0.069 y=0.9525 z=-0.53 roll=-90 color=#2a1e14
+  part box w=0.0508 h=0.0128 d=0.012 round=0 x=-0.0906 y=0.915 z=-0.53 roll=-0 color=#2a1e14
+  part shell of=dog_trunk sx=1.25 sy=1.25 sz=1.25 rot=-14 x=-0.75 y=0.02 z=-1.05
+  part shell of=dog_limb sx=1.25 sy=1.25 sz=1.25 rot=-14 x=-0.9075 y=0.56 z=-1.268
+  part shell of=dog_limb sx=1.25 sy=1.25 sz=1.25 rot=-14 x=-0.7135 y=0.56 z=-1.317
+  part shell of=dog_limb sx=1.25 sy=1.25 sz=1.25 rot=-14 x=-0.7624 y=0.56 z=-0.6862
+  part shell of=dog_limb sx=1.25 sy=1.25 sz=1.25 rot=-14 x=-0.5683 y=0.56 z=-0.7346
+  part tube pts="-0.75,0.72,-1.35;-0.5,0.1,-1.1;0.1,0.03,-0.9;0.45,0.05,-0.62;0.55,0.3,-0.5" r=0.014 n=4 seg=5 color=#8a8e94 mat=metal
+  part lathe pts="0,0.02;0.12,0.02;0.2,0;0.22,0.01;0.16,0.1;0.14,0.11;0.12,0.04" seg=18 x=0.95 z=-0.85 color=#b02020 mat=paint
+  part lathe pts="0.000,-0.180;0.033,-0.169;0.037,-0.147;0.020,-0.112;0.017,0.000;0.020,0.112;0.037,0.147;0.033,0.169;0.000,0.180" sx=0.8 pitch=90 rot=60 seg=9 x=0.6 y=0.04 z=-1.25 color=#dcd2ba
 
 # eight metres of chain-link fence with barbed wire on top
 model fence_chain

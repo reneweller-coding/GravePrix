@@ -61,6 +61,11 @@ struct MeshBuilder
     /** @return the mesh (uploaded if asked) */
     Mesh mesh( bool upload );
     /**
+     * @brief The same with each vertex once and indices to them: round shapes cost a third of the vertices.
+     * @return the uploaded meshes (more than one when 16-bit indices do not reach)
+     */
+    std::vector<Mesh> welded();
+    /**
      * @brief Cuts what was gathered into pieces by where each triangle lies, so that only those near the view are drawn.
      * @param[in] cell  the pieces' size (metres)
      * @return the uploaded pieces with their middle's cell (x, z)
@@ -212,6 +217,13 @@ public:
      * @return whether it could be read
      */
     static bool readGlb( const std::string &file, Glb &out );
+
+    /**
+     * @brief A modelled vehicle that models use as a part (part shell), kept once read.
+     * @param[in] name  assets/props/NAME.glb (or assets/cars)
+     * @return its triangles, nullptr if there is none
+     */
+    static const Glb *shell( const std::string &name );
 
     /**
      * @brief A modelled car's mesh in a driver's colours.

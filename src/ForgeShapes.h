@@ -56,4 +56,7 @@ int roundSegs( const Line &p, float r, float scale );
  */
 bool buildShape( MeshBuilder &mb, const Line &p, const Xf &xf, Color col, float scale, bool bevel );
 
+/** @return smooth noise at a point (one bump per unit), 0..1 */
+float smoothNoise( Vector3 p, uint32_t seed );
+
 }   // namespace grave

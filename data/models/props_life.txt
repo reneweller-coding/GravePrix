@@ -3,28 +3,31 @@
 
 # a bird's body: the wings are drawn apart and flap
 model bird_body scale=1.5
-  part sphere r=0.12 rx=0.11 rz=0.2 y=0.18 color=#ffffff seg=6
-  part sphere r=0.075 y=0.27 z=-0.17 color=#ffffff seg=6
-  part disc r=0.03 r2=0.004 h=0.1 y=0.26 z=-0.27 pitch=90 seg=4 color=#d8d0b0
-  part box w=0.12 h=0.02 d=0.16 y=0.2 z=0.22 taper=0.3 color=#e8e8e8
+  part shell of=bird_trunk
 
 # a wing, from its root at x = 0 outwards
 model bird_wing scale=1.5
-  part box w=0.34 h=0.02 d=0.17 x=0.17 color=#f0f0f0 taper=0.4
+  part plate pts="-0.018,-0.044;-0.007,0.048;0.035,0.086;0.067,0.046;0.056,-0.046" thick=0.006 round=0 y=0 color=#d4d4d4
+  part plate pts="0.029,-0.043;0.043,0.052;0.087,0.091;0.118,0.049;0.103,-0.047" thick=0.006 round=0 y=0 color=#dddddd
+  part plate pts="0.076,-0.043;0.097,0.056;0.143,0.096;0.171,0.051;0.150,-0.047" thick=0.006 round=0 y=0 color=#e6e6e6
+  part plate pts="0.124,-0.042;0.155,0.058;0.204,0.098;0.227,0.052;0.196,-0.048" thick=0.006 round=0 y=0 color=#d4d4d4
+  part plate pts="0.173,-0.040;0.217,0.059;0.270,0.097;0.286,0.050;0.242,-0.050" thick=0.006 round=0 y=0 color=#dddddd
+  part plate pts="0.223,-0.039;0.283,0.056;0.341,0.091;0.347,0.044;0.286,-0.051" thick=0.006 round=0 y=0 color=#e6e6e6
+  part plate pts="0.274,-0.037;0.353,0.048;0.415,0.077;0.408,0.033;0.329,-0.053" thick=0.006 round=0 y=0 color=#d4d4d4
+  part plate pts="-0.011,-0.044;-0.004,0.013;0.037,0.036;0.071,0.010;0.064,-0.046" thick=0.006 round=0 y=0.008 color=#e6e6e6
+  part plate pts="0.055,-0.043;0.066,0.016;0.108,0.039;0.140,0.012;0.129,-0.047" thick=0.006 round=0 y=0.008 color=#f0f0f0
+  part plate pts="0.122,-0.042;0.141,0.018;0.184,0.041;0.212,0.012;0.194,-0.048" thick=0.006 round=0 y=0.008 color=#fafafa
+  part plate pts="0.191,-0.040;0.220,0.019;0.267,0.039;0.287,0.008;0.258,-0.050" thick=0.006 round=0 y=0.008 color=#e6e6e6
+  part plate pts="0.262,-0.038;0.306,0.014;0.353,0.030;0.363,-0.000;0.319,-0.052" thick=0.006 round=0 y=0.008 color=#f0f0f0
+  part tube pts="0,0.004,-0.03;0.12,0.008,-0.065;0.24,0.006,-0.06;0.35,0.0,-0.02" r=0.018 r2=0.006 n=2 seg=5 round=0 color=#f4f4f4
 
 # a dog's body and head; the legs are drawn apart and run
 model dog_body scale=1.35
-  part box w=0.3 h=0.3 d=0.75 y=0.55 color=#6a4a34 taper=0.1
-  part box w=0.24 h=0.24 d=0.26 y=0.78 z=-0.46 color=#6a4a34
-  part box w=0.15 h=0.12 d=0.17 y=0.72 z=-0.65 color=#3e2c20
-  part box w=0.06 h=0.13 d=0.06 x=0.09 y=0.94 z=-0.42 color=#3e2c20
-  part box w=0.06 h=0.13 d=0.06 x=-0.09 y=0.94 z=-0.42 color=#3e2c20
-  part box w=0.05 h=0.05 d=0.32 y=0.7 z=0.5 pitch=-30 color=#6a4a34
-  part box w=0.26 h=0.06 d=0.05 y=0.66 z=-0.34 color=#b02020
+  part shell of=dog_trunk
 
 # a dog's leg, hanging from its hip at y = 0
 model dog_leg scale=1.35
-  part box w=0.08 h=0.42 d=0.08 y=-0.21 color=#5a3e2c
+  part shell of=dog_limb
 
 # A race marshal's yellow flag on its stick (the stick's foot at the origin, held in the raised hand; the race waves it)
 model flag_yellow

@@ -136,6 +136,63 @@ Mesh MeshBuilder::mesh( bool upload )
     return m;
 }
 
+std::vector<Mesh> MeshBuilder::welded()
+{
+    std::vector<Mesh> out;
+    const bool        uv = m_withUv && m_uv.size() == (size_t)count() * 2;
+    size_t            at = 0, total = (size_t)count();
+    while ( at < total )
+    {
+        // What makes a vertex: place, normal, colour, marks. The table is cleared for each piece of 65535.
+        std::unordered_map<std::string, unsigned short> seen;
+        std::vector<unsigned short>                     idx;
+        std::vector<size_t>                             from;
+        std::string                                     key( 6 * sizeof( float ) + 4 + ( uv ? 4 * sizeof( float ) : 0 ), '\0' );
+        for ( ; at + 2 < total && from.size() + 3 <= 65535; at += 3 )
+            for ( size_t i = at; i < at + 3; ++i )
+            {
+                char *k = key.data();
+                memcpy( k, &m_pos[i * 3], 12 );
+                memcpy( k + 12, &m_nrm[i * 3], 12 );
+                memcpy( k + 24, &m_col[i * 4], 4 );
+                if ( uv )
+                {
+                    memcpy( k + 28, &m_uv[i * 2], 8 );
+                    memcpy( k + 36, &m_uv2[i * 2], 8 );
+                }
+                auto [it, fresh] = seen.emplace( key, (unsigned short)from.size() );
+                if ( fresh ) from.push_back( i );
+                idx.push_back( it->second );
+            }
+        if ( from.empty() ) break;
+        Mesh m = {};
+        m.vertexCount = (int)from.size();
+        m.triangleCount = (int)idx.size() / 3;
+        m.vertices = (float *)MemAlloc( (unsigned)( from.size() * 12 ) );
+        m.normals = (float *)MemAlloc( (unsigned)( from.size() * 12 ) );
+        m.colors = (unsigned char *)MemAlloc( (unsigned)( from.size() * 4 ) );
+        m.indices = (unsigned short *)MemAlloc( (unsigned)( idx.size() * sizeof( unsigned short ) ) );
+        memcpy( m.indices, idx.data(), idx.size() * sizeof( unsigned short ) );
+        if ( uv )
+        {
+            m.texcoords = (float *)MemAlloc( (unsigned)( from.size() * 8 ) );
+            m.texcoords2 = (float *)MemAlloc( (unsigned)( from.size() * 8 ) );
+        }
+        for ( size_t k = 0; k < from.size(); ++k )
+        {
+            memcpy( m.vertices + k * 3, &m_pos[from[k] * 3], 12 );
+            memcpy( m.normals + k * 3, &m_nrm[from[k] * 3], 12 );
+            memcpy( m.colors + k * 4, &m_col[from[k] * 4], 4 );
+            if ( !uv ) continue;
+            memcpy( m.texcoords + k * 2, &m_uv[from[k] * 2], 8 );
+            memcpy( m.texcoords2 + k * 2, &m_uv2[from[k] * 2], 8 );
+        }
+        UploadMesh( &m, false );
+        out.push_back( m );
+    }
+    return out;
+}
+
 std::vector<std::pair<std::pair<int, int>, Mesh>> MeshBuilder::pieces( float cell )
 {
     std::map<std::pair<int, int>, MeshBuilder> parts;
@@ -689,6 +746,88 @@ void paintLine( Line &l, const Paint &paint )
 
 }   // namespace
 
+namespace
+{
+/**
+ * @brief A modelled vehicle as a part (part shell of=NAME): its paint in color= (col2=), squeezed (sx sy sz), dented
+ * (dent=, metres), rusted or burnt (rust=, soot=, 0..1), without its windows (glass=0) or its lamps lit (lights=1).
+ */
+void buildShell( MeshBuilder &mb, const Line &p, const Xf &xf, const Forge::Glb &g )
+{
+    const Vector3  s = { p.num( "sx", 1.0f ), p.num( "sy", 1.0f ), p.num( "sz", 1.0f ) };
+    const float    dent = p.num( "dent", 0.0f ), rust = p.num( "rust", 0.0f ), soot = p.num( "soot", 0.0f );
+    const float    bend = p.num( "freq", 1.3f );
+    const uint32_t seed = (uint32_t)p.integer( "seed", 1 );
+    const bool     glass = p.integer( "glass", 1 ) != 0, lights = p.integer( "lights", 0 ) != 0;
+    const Color    paint[3] = { p.color( "color", { 120, 40, 36, 255 } ), p.color( "col2", p.color( "color", { 120, 40, 36, 255 } ) ),
+                                p.color( "col3", { 200, 200, 196, 255 } ) };
+    const Color    rusty[2] = { p.color( "rustcol", { 122, 62, 30, 255 } ), { 74, 44, 30, 255 } };
+    auto noise = [&]( Vector3 q, float f, uint32_t k ) { return smoothNoise( Vector3Scale( q, f ), seed + k ) - 0.5f; };
+    auto place = [&]( Vector3 q )
+    {
+        q = { q.x * s.x, q.y * s.y, q.z * s.z };
+        if ( dent <= 0.0f ) return q;
+        Vector3 d = { noise( q, bend, 11 ), noise( q, bend, 23 ) - 0.12f, noise( q, bend, 37 ) };
+        Vector3 e = { noise( q, bend * 3.1f, 41 ), noise( q, bend * 3.1f, 43 ), noise( q, bend * 3.1f, 47 ) };
+        return Vector3Add( q, Vector3Add( Vector3Scale( d, dent * 2.0f ), Vector3Scale( e, dent * 0.7f ) ) );
+    };
+    const bool moved = dent > 0.0f || s.x != 1.0f || s.y != 1.0f || s.z != 1.0f;
+    for ( size_t i = 0; i < g.m_slot.size(); ++i )
+    {
+        const Color &own = g.m_col[i];
+        const bool   isPaint = g.m_slot[i] >= 0;
+        if ( !isPaint && !glass && own.a == 2 ) continue;
+        Vector3 at = { g.m_pos[i * 3], g.m_pos[i * 3 + 1], g.m_pos[i * 3 + 2] };
+        Vector3 n = { g.m_nrm[i * 3], g.m_nrm[i * 3 + 1], g.m_nrm[i * 3 + 2] };
+        Vector3 to = place( at );
+        if ( moved )
+        {
+            // The surface about the point is carried along: two tangents, and the normal across them.
+            Vector3 u = Vector3Normalize( Vector3CrossProduct( n, std::fabs( n.y ) < 0.8f ? Vector3{ 0, 1, 0 } : Vector3{ 1, 0, 0 } ) );
+            Vector3 v = Vector3CrossProduct( n, u );
+            Vector3 a = Vector3Subtract( place( Vector3Add( at, Vector3Scale( u, 0.03f ) ) ), to );
+            Vector3 b = Vector3Subtract( place( Vector3Add( at, Vector3Scale( v, 0.03f ) ) ), to );
+            n = Vector3Normalize( Vector3CrossProduct( a, b ) );
+        }
+        Color         c = isPaint ? paint[g.m_slot[i]] : own;
+        unsigned char alpha = isPaint ? 1 : own.a;
+        if ( alpha == 6 ) alpha = 0;
+        if ( alpha >= 100 && !lights ) alpha = 0, c = scaleColor( c, 0.5f );
+        if ( rust > 0.0f && ( isPaint || alpha == 4 ) )
+        {
+            float r = clampf( ( noise( at, 1.6f, 3 ) + 0.55f * noise( at, 5.5f, 5 ) + rust - 0.42f - 0.12f * at.y ) * 6.0f, 0, 1 );
+            Color q = noise( at, 4.0f, 7 ) > 0.0f ? rusty[0] : rusty[1];
+            c = mixColor( c, q, r );
+            if ( r > 0.4f || rust > 0.6f ) alpha = 0;
+        }
+        if ( soot > 0.0f )
+        {
+            float r = clampf( soot * ( 0.85f + noise( at, 2.3f, 9 ) * 0.9f ), 0, 1 );
+            c = mixColor( c, { 26, 23, 21, 255 }, r );
+            alpha = 0;
+        }
+        int ao = alpha >= 100 ? 255 : g.m_ao[i];
+        mb.vert( xf( to ), xf.turn( n ), { (unsigned char)( c.r * ao / 255 ), (unsigned char)( c.g * ao / 255 ), (unsigned char)( c.b * ao / 255 ), alpha } );
+    }
+}
+}   // namespace
+
+const Forge::Glb *Forge::shell( const std::string &name )
+{
+    static std::map<std::string, Glb> shells;
+    auto it = shells.find( name );
+    if ( it == shells.end() )
+    {
+        Glb &g = shells[name];
+        for ( const char *dir : { "/props/", "/cars/" } )
+            if ( std::error_code ec; !g.m_ok && std::filesystem::exists( assetDir() + dir + name + ".glb", ec ) )
+                g.m_ok = readGlb( assetDir() + dir + name + ".glb", g );
+        if ( !g.m_ok ) TraceLog( LOG_WARNING, "Forge: no shell %s", name.c_str() );
+        it = shells.find( name );
+    }
+    return it->second.m_ok ? &it->second : nullptr;
+}
+
 ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
 {
     ModelMesh out;
@@ -752,7 +891,12 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
             xf.m_flip = m == 1;
             size_t before = mb.m_pos.size();
             size_t crowd = out.m_crowd.size(), banners = out.m_banners.size();
-            buildPart( mb, p, xf, out, def.m_scale, bevel );
+            if ( p.m_key == "shell" )
+            {
+                if ( const Glb *g = shell( p.str( "of" ) ) ) buildShell( mb, p, xf, *g );
+            }
+            else
+                buildPart( mb, p, xf, out, def.m_scale, bevel );
             int from = (int)( before / 3 );
             // Parts that move with the wind: group=sway bends (its height is the model's, filled in below),
             // group=flag flutters about its pole (pole=x,z, the model's middle by default).
@@ -923,6 +1067,7 @@ bool Forge::readGlb( const std::string &file, Glb &out )
             if ( name.rfind( "light", 0 ) == 0 ) col.a = name.find( "_dim" ) != std::string::npos ? 150 : 255;
             // What mirrors most, for the lit shader's reflections (an alpha far below any glow).
             if ( name == "glass" ) col.a = 2;
+            const bool baked = name == "bake";
             bool pane = name == "glass" || name.rfind( "lens", 0 ) == 0;
             if ( name.rfind( "lens", 0 ) == 0 ) col.a = name.find( "_red" ) != std::string::npos ? 5 : 3;
             if ( name == "inside" ) out.m_open = true;
@@ -944,9 +1089,17 @@ bool Forge::readGlb( const std::string &file, Glb &out )
                 out.m_nrm.insert( out.m_nrm.end(), { nv.x, nv.y, nv.z } );
                 float o[4] = { 1, 1, 1, 1 };
                 if ( shade ) cgltf_accessor_read_float( shade, i, o, 4 );
+                if ( baked )
+                {
+                    // Figures from tools/props3d: every corner has its own colour, as it is; its alpha says what shines.
+                    int code = (int)std::lround( o[3] * 255.0f );
+                    slot = code >= 10 && code <= 12 ? (signed char)( code - 10 ) : (signed char)-1;
+                    col = { (unsigned char)std::lround( o[0] * 255.0f ), (unsigned char)std::lround( o[1] * 255.0f ), (unsigned char)std::lround( o[2] * 255.0f ),
+                            (unsigned char)( code <= 5 ? code : 0 ) };
+                }
                 out.m_slot.push_back( slot );
                 out.m_col.push_back( col );
-                out.m_ao.push_back( linearToSrgb( o[0] ) );
+                out.m_ao.push_back( !baked ? linearToSrgb( o[0] ) : slot >= 0 ? col.r : (unsigned char)255 );
                 out.m_pane.push_back( pane );
                 out.m_radius = std::max( out.m_radius, std::sqrt( v.x * v.x + v.z * v.z ) );
                 out.m_height = std::max( out.m_height, v.y );

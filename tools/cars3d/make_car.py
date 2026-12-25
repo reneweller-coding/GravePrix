@@ -22,7 +22,7 @@ import sys
 
 import bmesh
 import bpy
-from mathutils import Matrix, Vector
+from mathutils import Matrix, Vector, noise
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import detail  # noqa: E402
@@ -701,6 +701,13 @@ def part_box(B, p, body):
     sx, sy, sz = p["size"]
     bmesh.ops.scale(bm, vec=(sx, sy, sz), verts=bm.verts[:])
     bev = p.get("bevel", min(sx, sy, sz) * 0.3 if min(sx, sy, sz) >= 0.03 else 0.0)
+    if p.get("crumple"):   # pressed sheet metal: a grid over the box, pushed about; "seed" makes each its own
+        bmesh.ops.subdivide_edges(bm, edges=bm.edges[:], cuts=p.get("cuts", 5), use_grid_fill=True)
+        a, o = p["crumple"], Vector((p.get("seed", 1) * 7.3, p.get("seed", 1) * 3.1, 0))
+        for v in bm.verts:
+            q = v.co * p.get("freq", 2.6) + o
+            v.co += noise.noise_vector(q) * a + noise.noise_vector(q * 2.7) * a * 0.45
+        return bm
     if bev > 0:
         bevel_all(bm, bev, p.get("segments", 1))
     return bm
@@ -1165,7 +1172,10 @@ def main():
     if "body" not in spec:   # a piece on its own (what a champion's monster loses)
         P = Builder(mats)
         build_parts(spec, None, P)
-        export(name, out, blend, [P.object("parts", 40)], mats)
+        ob = P.object("parts", spec.get("smooth", 40))
+        if "ao" in spec:
+            detail.shade([ob], spec, 10 if "--draft" in argv else spec["ao"], spec.get("reach", 0.55))
+        export(name, out, blend, [ob], mats, "ao" in spec)
         return
     modern = spec["body"].get("style") == "modern"
     body = ModernBody(spec) if modern else Body(spec)
@@ -1207,15 +1217,18 @@ def main():
         slot("glass")
         detail.seams(body_ob, spec, slot, {well} | {names.index(k) for k in ("glass", "trim", "pit") if k in names})
         detail.cabin(body_ob, spec, body, I, tree)
-        detail.bays(spec, body, K, tree)
+        whole = det.get("whole")   # nothing comes off it (the champions' monsters): no bays, no list of panels
+        if not whole:
+            detail.bays(spec, body, K, tree)
         detail.panes(body_ob, spec, slot, names, G)
         detail.clean(body_ob, names)
         detail.tidy(body_ob, spec)
         extra_obs = [F.object("fittings", 40), G.object("glass", 60), I.object("inside", 45)]
-        hidden = K.object("bays", 40)
-        with open(os.path.splitext(out)[0] + ".panels", "w", newline="\n") as f:   # what can come off (Render.cpp, panelBoxes)
-            for key, q in detail.losses(spec, body).items():
-                f.write(key + " " + " ".join("%.3f" % v for v in q) + "\n")
+        hidden = None if whole else K.object("bays", 40)
+        if not whole:
+            with open(os.path.splitext(out)[0] + ".panels", "w", newline="\n") as f:   # what can come off (Render.cpp, panelBoxes)
+                for key, q in detail.losses(spec, body).items():
+                    f.write(key + " " + " ".join("%.3f" % v for v in q) + "\n")
     smooth(body_ob.data, spec["body"].get("smooth", 38))
     if det:
         me = body_ob.data
@@ -1250,9 +1263,12 @@ def main():
     obs = [o for o in (body_ob, lips, cabin, parts) if o] + decals + extra_obs
     if det:
         detail.shade(obs, spec, 10 if "--draft" in argv else det.get("rays", 40))   # a draft's shadows are coarse, but quick
-        detail.shade([hidden], spec, 10 if "--draft" in argv else det.get("rays", 40), 0.35)   # lit as if its lid were off
-        obs.append(hidden)
-    export(name, out, blend, obs, mats, bool(det))
+        if hidden:
+            detail.shade([hidden], spec, 10 if "--draft" in argv else det.get("rays", 40), 0.35)   # lit as if its lid were off
+            obs.append(hidden)
+    elif "ao" in spec:   # a plain vehicle by the road (props.py)
+        detail.shade(obs, spec, 10 if "--draft" in argv else spec["ao"], spec.get("reach", 0.55))
+    export(name, out, blend, obs, mats, bool(det) or "ao" in spec)
 
 
 main()
