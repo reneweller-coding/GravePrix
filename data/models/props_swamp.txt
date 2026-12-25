@@ -202,7 +202,7 @@ model stilt_hut lamp=1
   part wing span=2.9 root=0.08 tip=0.08 sweep=0 thick=0.16 dihedral=-1.1 y=5.87 z=2 color=#6a3a20
   part wing span=2.9 root=0.08 tip=0.08 sweep=0 thick=0.16 dihedral=-1.1 y=5.87 z=2.72 color=#6a3a20
   part box w=0.9 h=1.9 d=0.06 x=-1 y=3.2 z=-1.33 color=#2a2018
-  part box w=1 h=0.7 d=0.06 x=1.2 y=3.65 z=-1.33 color=#ffc068 emit=0.7
+  part window w=1 h=0.7 x=1.2 y=3.65 z=-1.37
   part box w=0.08 h=1 d=0.08 x=-3.1 y=2.75 z=-3.1 color=#4a3a28
   part box w=0.08 h=1 d=0.08 x=3.1 y=2.75 z=-3.1 color=#4a3a28
   part box w=0.06 h=0.06 d=2.4 x=-1.9 y=3.2 z=-3.1 rot=90 color=#4a3a28

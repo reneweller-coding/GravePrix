@@ -34,6 +34,22 @@ enum MarkE : int
     MARK_FLAG = 2,        ///< cloth that flutters: share = how loose, uv.y = its length from the pole
 };
 
+/**
+ * @brief What a vertex colour's alpha says besides how much it glows (docs/DESIGN.md "Rooms behind the windows").
+ *        1 .. 6 are materials (paint, glass, metal, a car's inside).
+ */
+enum GlowE : int
+{
+    GLOW_ROOM = 10,    ///< a window with a room behind it, 10 .. 17 by its shape: red and green are its u and v, blue its number
+    GLOW_SHOP = 18,    ///< a shop window, 18 .. 23 by its shape
+    GLOW_CHASE = 26,   ///< a bulb of a running light
+    GLOW_NEON = 27,    ///< a neon tube that flickers now and then
+    GLOW_FIRST = 28    ///< from here on: how much it glows, of 255
+};
+
+/** @return whether the window of that number is lit, and in what light. @param[in] shop a shop's @param[in] number its number (0 .. 255) @param[out] light its colour (0 .. 1) */
+bool windowLit( bool shop, int number, Vector3 &light );
+
 /** @brief Gathers flat-shaded triangles into a mesh (the Forge's parts, walls, batched props). */
 struct MeshBuilder
 {

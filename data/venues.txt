@@ -128,7 +128,7 @@ venue downtown
   shoulder concrete color=#4a4a54
   wear 0.4 drift=0.1 kerb=stone covers=1 gullies=1 seals=0.5
   wall neon
-  props building_a*3 building_b*3 building_tall*1.5 parked_car*2 parked_van*1 dumpster*2 hydrant*2 lamp_city*2 newsstand*1 neon_sign*1 bus_stop*0.6
+  props building_a*1.6 building_b*1.3 building_tall*1.1 building_cinema*0.9 building_garden*1.3 building_parking*0.9 building_hotel*1.2 parked_car*2 parked_van*1 dumpster*2 hydrant*2 lamp_city*2 newsstand*1 neon_sign*1 bus_stop*0.6
   litter newspaper*3 trash_bag*3 cone*2 oil_stain*2 hydrant*0.6 tire_single*0.5 dumpster*0.4 bus_stop*0.1 parked_car*0.3
   loose bin*3 mailbox*2 cone*2 sawhorse*2 drum_road*1 box_cardboard*1 hydrant*1
   density 1.0

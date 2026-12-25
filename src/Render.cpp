@@ -171,7 +171,11 @@ vec3 spillAt( vec3 p, vec3 n )
     // Read a step before the surface: a wall that faces the light gets more of it than its back.
     vec2 uv = ( p.xz + n.xz * 1.1 - spillRect.xy ) * spillRect.z;
     if ( uv.x <= 0.0 || uv.y <= 0.0 || uv.x >= 1.0 || uv.y >= 1.0 ) return vec3( 0.0 );
-    return textureLod( spillMap, uv, 0.0 ).rgb * spillRect.w * exp( -max( p.y - 4.0, 0.0 ) * 0.22 );
+    // The map's lower half is the ground's, the upper what lamps and signs on roofs throw on those.
+    uv.y *= 0.5;
+    vec3 low = p.y < 24.0 ? textureLod( spillMap, uv, 0.0 ).rgb * exp( -max( p.y - 4.0, 0.0 ) * 0.22 ) : vec3( 0.0 );
+    if ( p.y > 7.0 ) low += textureLod( spillMap, uv + vec2( 0.0, 0.5 ), 0.0 ).rgb * smoothstep( 7.0, 8.6, p.y );
+    return low * spillRect.w;
 }
 float shadowAt( vec3 p, vec3 n )
 {
@@ -320,6 +324,94 @@ vec3 mirrored( vec3 p, vec3 n, vec3 v )
     env += mix( envLampA, envLampB, step( 0.5, fract( cell * 0.5 + 0.25 ) ) ) * lamp;
     return env;
 }
+uniform float seconds;      // the race's clock: televisions, running lights, tubes that flicker
+float chance( int number, float k ) { return fract( sin( float( number ) * 12.9898 + k * 78.233 ) * 43758.5453 ); }
+// The room behind a window: the ray goes on through the pane into a box with a floor, walls, a lamp, a rug, a table and
+// now and then somebody; which room it is, whether it is lit and in what colour follows from the window's number
+// (Forge.cpp's windowLit does the same sums). at: where on the pane, code: its shape. @return what it shines with.
+vec3 roomBehind( vec2 at, int number, int code, vec3 n, vec3 d, out float frame )
+{
+    bool  shop = code >= 18;
+    float wide = shop ? float[6]( 2.0, 3.0, 4.5, 6.5, 9.0, 13.0 )[code - 18] : float[8]( 0.5, 0.8, 1.2, 1.8, 2.6, 4.0, 6.0, 9.0 )[code - 10];
+    bool  lit = ( number * 73 + 41 ) % 100 < ( shop ? 88 : 46 );
+    vec3  lamp = vec3[8]( vec3( 1.0, 0.74, 0.42 ), vec3( 1.0, 0.84, 0.60 ), vec3( 1.0, 0.66, 0.34 ), vec3( 0.70, 0.84, 1.0 ), vec3( 1.0, 0.80, 0.52 ),
+                          vec3( 1.0, 0.45, 0.62 ), vec3( 0.62, 1.0, 0.78 ), vec3( 1.0, 0.90, 0.72 ) )[( number * 29 + 7 ) % 8];
+    float power = lit ? 1.0 : 0.035;
+    if ( !lit && !shop && chance( number, 9.0 ) < 0.16 )
+    {
+        lamp = vec3( 0.34, 0.52, 1.0 );   // a television
+        power = 0.30 + 0.28 * chance( int( seconds * 7.0 ) + number, 4.0 );
+    }
+    // The pane's frame: about it and between its panes, never thinner than a pixel.
+    vec2  p = vec2( ( at.x - 0.5 ) * wide, at.y - 0.5 ), px = max( fwidth( p ), 1e-4 );
+    vec2  rim = vec2( 0.5 * wide, 0.5 ) - abs( p );
+    float bars = wide < 1.0 ? abs( p.x ) : wide < 1.6 ? abs( abs( p.x ) - 0.0 ) : abs( mod( p.x + 0.5 * wide, 1.15 ) - 0.575 );
+    frame = 1.0 - min( smoothstep( 0.04 - px.x, 0.04 + px.x, rim.x ), smoothstep( 0.04 - px.y, 0.04 + px.y, rim.y ) ) * smoothstep( 0.018 - px.x, 0.018 + px.x, bars );
+    if ( !shop && wide < 1.3 ) frame = max( frame, 1.0 - smoothstep( 0.018 - px.y, 0.018 + px.y, abs( p.y - 0.12 ) ) );
+    // Curtains and blinds hang right behind the pane.
+    float drawn = shop ? 0.0 : chance( number, 1.0 );
+    float cloth = wide * 0.5 * ( 1.0 - 0.75 * drawn * drawn );
+    if ( !shop && drawn > 0.35 && abs( p.x ) > cloth )
+        return lamp * power * 0.40 * ( 0.75 + 0.25 * sin( p.x * 55.0 ) ) * mix( vec3( 1.0 ), vec3( chance( number, 2.0 ), chance( number, 3.0 ), chance( number, 4.0 ) ), 0.35 );
+    float blind = chance( number, 5.0 );
+    if ( !shop && blind > 0.68 && p.y > 0.5 - ( blind - 0.68 ) * 2.6 ) return lamp * power * 0.34 * ( 0.8 + 0.2 * sin( p.y * 90.0 ) );
+    // Into the room (sizes in the window's height).
+    vec3  t = vec3( n.z, 0.0, -n.x ) * 1.0, r = vec3( dot( d, t ), d.y, max( -dot( d, n ), 0.02 ) ), o = vec3( p, 0.0 );
+    vec3  half3 = vec3( 0.5 * wide + ( shop ? 0.02 : 0.35 ), shop ? 0.5 : 0.62, shop ? 1.5 : 1.9 );
+    float side = ( sign( r.x ) * half3.x - o.x ) / ( abs( r.x ) < 1e-3 ? 1e-3 * ( r.x < 0.0 ? -1.0 : 1.0 ) : r.x );
+    float flat2 = ( sign( r.y ) * half3.y - o.y ) / ( abs( r.y ) < 1e-3 ? 1e-3 * ( r.y < 0.0 ? -1.0 : 1.0 ) : r.y );
+    float back = half3.z / r.z, hit = min( side, min( flat2, back ) );
+    vec3  q = o + r * hit, wall = mix( vec3( 0.62, 0.58, 0.50 ), vec3( chance( number, 6.0 ), chance( number, 7.0 ), chance( number, 8.0 ) ), 0.30 ), c = wall;
+    if ( hit == flat2 )
+    {
+        if ( r.y > 0.0 ) c = vec3( 0.75 );
+        else
+        {
+            // Boards or tiles, and a rug on them.
+            c = shop ? vec3( 0.42, 0.40, 0.38 ) * ( mod( floor( q.x * 3.0 ) + floor( q.z * 3.0 ), 2.0 ) < 0.5 ? 1.0 : 0.72 )
+                     : vec3( 0.44, 0.30, 0.18 ) * ( 0.8 + 0.3 * chance( int( floor( q.x * 9.0 ) ) + 40, 1.0 ) );
+            vec2 rug = abs( vec2( q.x, q.z - half3.z * 0.5 ) ) / vec2( 0.34 * wide + 0.12, 0.55 );
+            if ( !shop && max( rug.x, rug.y ) < 1.0 ) c = mix( vec3( 0.5, 0.12, 0.10 ), vec3( 0.16, 0.24, 0.42 ), chance( number, 11.0 ) ) * ( max( rug.x, rug.y ) > 0.82 ? 1.5 : 1.0 );
+        }
+    }
+    else if ( hit == back )
+    {
+        // A door or a picture on the back wall; shelves in a shop.
+        if ( shop ) c = fract( ( q.y + 0.5 ) * 4.0 ) < 0.12 ? vec3( 0.2, 0.16, 0.12 ) : vec3( chance( int( floor( q.x * 6.0 ) ) + number, 1.0 ), chance( int( floor( q.x * 6.0 ) ) + number, 2.0 ), chance( int( floor( q.x * 6.0 ) ) + number, 3.0 ) ) * 0.7 + 0.15;
+        else if ( abs( q.x - 0.2 * wide ) < 0.17 && q.y < 0.25 ) c = vec3( 0.30, 0.20, 0.13 );
+        else if ( abs( q.x + 0.22 * wide ) < 0.2 && abs( q.y - 0.1 ) < 0.14 ) c = vec3( 0.75, 0.65, 0.35 ) * ( 0.4 + 0.8 * chance( number, 12.0 ) );
+    }
+    // Tables, beds, stands in a shop: tops at half the pane's height, seen with their parallax.
+    float top = shop ? -0.22 : -0.34, step1 = shop ? 0.9 : max( 0.9, wide * 0.55 );
+    if ( r.y < -1e-3 && o.y > top )
+    {
+        float tt = ( top - o.y ) / r.y;
+        vec3  s = o + r * tt;
+        float cell = floor( s.x / step1 );
+        int   which = int( cell ) + 20 + number * 3;
+        vec2  e = vec2( s.x - ( cell + 0.5 ) * step1, s.z - ( shop ? 0.55 : 0.75 ) );
+        float lx = shop ? 0.30 : 0.26 + 0.16 * chance( which, 2.0 ), lz = shop ? 0.30 : 0.22 + 0.2 * chance( which, 3.0 );
+        if ( tt < hit && abs( s.x ) < half3.x && chance( which, 1.0 ) < ( shop ? 0.9 : 0.6 ) && abs( e.x ) < lx && abs( e.y ) < lz )
+        {
+            q = s;
+            c = shop ? vec3( 0.85, 0.82, 0.76 ) : vec3( 0.50, 0.36, 0.22 );
+            // What lies on it.
+            vec2 thing = abs( e - vec2( 0.08, -0.03 ) );
+            if ( max( thing.x, thing.y ) < 0.13 ) c = vec3( chance( which, 5.0 ), chance( which, 6.0 ), chance( which, 7.0 ) ) * 0.9 + 0.1;
+        }
+    }
+    // Somebody: a head and shoulders a step into the room, walking up and down.
+    if ( lit && chance( number, 13.0 ) < 0.30 )
+    {
+        vec3 s = o + r * ( 0.55 / r.z );
+        vec2 e = vec2( s.x - 0.3 * wide * sin( seconds * ( 0.15 + 0.3 * chance( number, 14.0 ) ) + float( number ) ), s.y );
+        if ( 0.55 / r.z < hit && ( length( e - vec2( 0.0, 0.10 ) ) < 0.075 || ( abs( e.x ) < 0.13 - 0.05 * smoothstep( -0.05, 0.02, e.y ) && e.y < 0.02 ) ) )
+            return lamp * power * 0.06;
+    }
+    vec3 l = vec3( 0.0, half3.y - 0.1, half3.z * 0.45 ) - q;
+    l.x = shop ? mod( q.x + 0.6, 1.2 ) - 0.6 : l.x * 0.7;   // a row of lamps in a shop
+    return c * lamp * power * ( 0.10 + 0.62 / ( 0.30 + dot( l, l ) ) );
+}
 void main()
 {
     bool inner = abs( fragColor.a * 255.0 - 6.0 ) < 0.5;   // the cabin, the engine: they stay
@@ -329,6 +421,17 @@ void main()
         if ( partOnly > 0 ? k != partOnly - 1 : k >= 0 && ( partLost & ( 1 << k ) ) != 0 ) discard;
     }
     vec3 n = normalize( fragNormal );
+    int  what = int( fragColor.a * 255.0 + 0.5 );
+    if ( what >= 10 && what < 26 && panes < 0.5 )
+    {
+        float frame;
+        vec3  v = normalize( camPos - fragPos ), room = roomBehind( fragColor.rg, int( fragColor.b * 255.0 + 0.5 ), what, n, -v, frame );
+        float edge = pow( 1.0 - max( dot( n, v ), 0.0 ), 3.0 );
+        vec3  wood = lighting( fragPos, n, vec3( 0.30, 0.29, 0.27 ), 0.05, 20.0 );
+        vec3  glass = room * emitBoost * 0.62 + mirrored( fragPos, n, v ) * ( 0.10 + 0.55 * edge ) + lighting( fragPos, n, vec3( 0.02, 0.025, 0.03 ), 0.4, 60.0 );
+        finalColor = vec4( fogged( mix( glass, wood, frame ), fragPos ), 1.0 );
+        return;
+    }
     vec3 albedo = fragColor.rgb * tint.rgb;
     bool painted = abs( fragColor.a * 255.0 - 1.0 ) < 0.5;
     if ( painted && decal.w > 0.0 )
@@ -363,6 +466,7 @@ void main()
         albedo *= 1.0 - soot * 0.65;
     }
     float em = fragColor.a, shine = abs( gloss ), sp = specular;
+    if ( what > 25 && what < 28 ) em = 0.9;
     bool  prop = gloss < 0.0;   // things by the road: only what says so mirrors anything
     if ( em < 0.5 && dot( scars, vec4( 1.0 ) ) > 0.01 )
     {
@@ -413,6 +517,10 @@ void main()
         finalColor = vec4( fogged( col, fragPos ), a );
         return;
     }
+    if ( what == 26 )   // running lights: every third bulb is dark, and the dark ones move on
+        em = fract( ( fragPos.x + fragPos.y + fragPos.z ) * 0.55 - seconds * 1.6 ) < 0.34 ? 0.12 : 0.95;
+    else if ( what == 27 )   // a tube that has seen better days
+        em = 0.9 * ( chance( int( seconds * 11.0 ), 3.0 ) < 0.10 && fract( seconds * 0.13 ) < 0.35 ? 0.35 : 1.0 );
     col += fragColor.rgb * em * emitBoost;
     float code = em * 255.0;
     if ( shine > 0.0 && em < 0.5 && ( !prop || ( code > 0.5 && code < 5.5 ) ) )
@@ -4831,6 +4939,7 @@ void Renderer::setLookUniforms()
     }
     paintUniforms();
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
+    setFloat( g.m_lit, "seconds", std::fmod( m_time, 600.0f ) );
     setFloat( g.m_lit, "emitBoost", ( 2.0f + m_night ) * ( 1.0f - 0.9f * m_lightsOut ) );
     setFloat( g.m_lit, "specular", 0.25f );
 }

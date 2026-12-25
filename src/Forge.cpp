@@ -40,6 +40,15 @@ void MeshBuilder::tri( Vector3 a, Vector3 b, Vector3 c, Color col, Vector3 insid
     for ( const Vector3 &v : { a, b, c } ) vert( v, n, fc, m_mark, m_mark2 );
 }
 
+bool windowLit( bool shop, int number, Vector3 &light )
+{
+    // (The lit shader does the same sums: Render.cpp's roomBehind.)
+    static const Vector3 tint[8] = { { 1.0f, 0.74f, 0.42f }, { 1.0f, 0.84f, 0.60f }, { 1.0f, 0.66f, 0.34f }, { 0.70f, 0.84f, 1.0f },
+                                     { 1.0f, 0.80f, 0.52f }, { 1.0f, 0.45f, 0.62f }, { 0.62f, 1.0f, 0.78f }, { 1.0f, 0.90f, 0.72f } };
+    light = tint[( number * 29 + 7 ) % 8];
+    return ( number * 73 + 41 ) % 100 < ( shop ? 88 : 46 );
+}
+
 bool MeshBuilder::marked() const
 {
     for ( size_t i = 0; i < m_uv.size(); i += 2 )
@@ -93,6 +102,8 @@ void MeshBuilder::append( const Mesh &m, Matrix xf, Color tint )
     // place along its stand gets m_markShift, which tells the stands of a chunk apart (each its own wave).
     bool  marks = m_withUv && m.texcoords && m.texcoords2;
     float scale = Vector3Length( { xf.m0, xf.m1, xf.m2 } );
+    // Another copy of the house has other windows lit.
+    int other = (int)std::fabs( std::floor( xf.m12 * 7.0f ) * 31.0f + std::floor( xf.m14 * 7.0f ) * 17.0f ) & 255;
     for ( int v = 0, n0 = m.indices ? m.triangleCount * 3 : m.vertexCount; v < n0; ++v )
     {
         int     i = m.indices ? m.indices[v] : v;
@@ -102,6 +113,8 @@ void MeshBuilder::append( const Mesh &m, Matrix xf, Color tint )
                                 nm.m2 * n.x + nm.m6 * n.y + nm.m10 * n.z } );
         Color c = { (unsigned char)( m.colors[i * 4] * tint.r / 255 ), (unsigned char)( m.colors[i * 4 + 1] * tint.g / 255 ),
                     (unsigned char)( m.colors[i * 4 + 2] * tint.b / 255 ), m.colors[i * 4 + 3] };
+        if ( int code = m.colors[i * 4 + 3]; code >= GLOW_ROOM && code < GLOW_CHASE )
+            c = { m.colors[i * 4], m.colors[i * 4 + 1], (unsigned char)( ( m.colors[i * 4 + 2] + other ) & 255 ), (unsigned char)code };
         Vector2 uv = { 0, 0 }, uv2 = { 0, 0 };
         int     kind = marks ? (int)std::floor( m.texcoords[i * 2] + 1e-4f ) : 0;
         if ( kind > MARK_NONE )
@@ -353,12 +366,28 @@ void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out, float sc
     const std::string &k = p.m_key;
     Color   col = p.color( "color", { 150, 160, 172, 255 } );
     float   emit = clampf( p.num( "emit", 0.0f ), 0.0f, 1.0f );
-    col.a = (unsigned char)( emit * 255 );
+    col.a = emit > 0.0f ? (unsigned char)std::max( (float)GLOW_FIRST, emit * 255 ) : 0;
     if ( emit <= 0.0f && p.has( "mat" ) )
     {
         // What it is made of: it mirrors the sky as a car does (the lit shader's codes in the colour's alpha).
         std::string mat = p.str( "mat" );
-        col.a = mat == "paint" ? 1 : mat == "glass" ? 2 : mat == "metal" ? 4 : 0;
+        col.a = mat == "paint" ? 1 : mat == "glass" ? 2 : mat == "metal" ? 4 : mat == "chase" ? GLOW_CHASE : mat == "neon" ? GLOW_NEON : 0;
+    }
+    if ( k == "window" )
+    {
+        // One pane that faces -z; the lit shader builds the room behind it from where on the pane one looks.
+        static const float room[8] = { 0.5f, 0.8f, 1.2f, 1.8f, 2.6f, 4.0f, 6.0f, 9.0f }, shop[6] = { 2.0f, 3.0f, 4.5f, 6.5f, 9.0f, 13.0f };
+        float   w = p.num( "w", 1.2f ), h = p.num( "h", 1.5f ), best = 1e9f;
+        bool    goods = p.integer( "shop", 0 ) != 0;
+        Vector3 mid = xf( { 0, 0, 0 } );
+        int     code = 0;
+        for ( int i = 0; i < ( goods ? 6 : 8 ); ++i )
+            if ( float off = std::fabs( std::log( w / h / ( goods ? shop[i] : room[i] ) ) ); off < best ) best = off, code = ( goods ? GLOW_SHOP : GLOW_ROOM ) + i;
+        Vector3       n = Vector3Normalize( Vector3Subtract( xf( { 0, 0, -1 } ), mid ) );
+        unsigned char number = (unsigned char)( p.has( "number" ) ? p.integer( "number", 0 ) : (int)std::fabs( mid.x * 131.0f + mid.y * 57.0f + mid.z * 89.0f + n.x * 40.0f + n.z * 23.0f ) );
+        for ( auto [u, v] : { std::pair( 0, 0 ), { 1, 0 }, { 1, 1 }, { 0, 0 }, { 1, 1 }, { 0, 1 } } )
+            mb.vert( xf( { w * ( 0.5f - u ), h * ( v - 0.5f ), 0 } ), n, { (unsigned char)( u * 255 ), (unsigned char)( v * 255 ), number, (unsigned char)code } );
+        return;
     }
     mb.m_noise = p.num( "noise", 0.06f );
     Vector3 center = xf( { 0, 0, 0 } );

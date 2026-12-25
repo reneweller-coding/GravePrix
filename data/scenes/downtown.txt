@@ -26,11 +26,11 @@ scene downtown_start
 
 scene downtown_block
   venue downtown
-  size 14
+  size 21
   near 5
   weight 0.8
-  put building_a x=-6 z=8
-  put building_b x=6 z=8
+  put building_a x=-10.3 z=8
+  put building_b x=10.3 z=8
   car any x=-6 z=1 rot=90
   car any x=1 z=1 rot=90
   put hydrant x=4 z=0

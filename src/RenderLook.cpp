@@ -933,14 +933,15 @@ void Renderer::gatherGlow( const Mesh &m )
         int v[3];
         for ( int k = 0; k < 3; ++k ) v[k] = m.indices ? m.indices[i + k] : i + k;
         const unsigned char *c = m.colors + v[0] * 4;
-        if ( c[3] < 26 ) continue;   // (small numbers name materials)
+        if ( c[3] < GLOW_ROOM ) continue;   // (small numbers name materials)
         Vector3 p[3];
         for ( int k = 0; k < 3; ++k ) p[k] = { m.vertices[v[k] * 3], m.vertices[v[k] * 3 + 1], m.vertices[v[k] * 3 + 2] };
         Vector3 e1 = Vector3Subtract( p[1], p[0] ), e2 = Vector3Subtract( p[2], p[0] ), nn = { m.normals[v[0] * 3], m.normals[v[0] * 3 + 1], m.normals[v[0] * 3 + 2] };
         float   area = 0.5f * Vector3Length( Vector3CrossProduct( e1, e2 ) );
         if ( area < 1e-6f ) continue;
-        float   em = c[3] / 255.0f * area;
+        float   em = ( c[3] < GLOW_CHASE ? 0.5f : c[3] < GLOW_FIRST ? 0.8f : c[3] / 255.0f ) * area;
         Vector3 light = { c[0] / 255.0f, c[1] / 255.0f, c[2] / 255.0f };
+        if ( c[3] < GLOW_CHASE && !windowLit( c[3] >= GLOW_SHOP, c[2], light ) ) continue;
         // Large panes in pieces of about a square metre.
         float longest = std::max( { Vector3Length( e1 ), Vector3Length( e2 ), Vector3Distance( p[1], p[2] ) } );
         int   cut = std::clamp( (int)std::ceil( longest / 1.4f ), 1, 16 ), pieces = cut * cut;
@@ -953,7 +954,7 @@ void Renderer::gatherGlow( const Mesh &m )
                     float   u = ( a + ( half ? 2.0f : 1.0f ) / 3.0f ) / cut, w = ( b + ( half ? 2.0f : 1.0f ) / 3.0f ) / cut;
                     Vector3 at = Vector3Add( p[0], Vector3Add( Vector3Scale( e1, u ), Vector3Scale( e2, w ) ) );
                     auto    cell = [&]( float q ) { return (uint64_t)( (int)std::floor( q ) + 30000 ) & 0xffff; };
-                    uint64_t key = cell( at.x ) | cell( at.y ) << 16 | cell( at.z ) << 32 | (uint64_t)( axis * 2 + ( along < 0 ) ) << 48;
+                    uint64_t key = cell( at.x ) | cell( at.y ) << 16 | cell( at.z ) << 32 | (uint64_t)( axis * 2 + ( along < 0 ) + ( c[3] < GLOW_CHASE ? 8 : 0 ) ) << 48;
                     Glow    &g = m_glowing[key];
                     float    ww = em / pieces;
                     g.m_at = Vector3Add( g.m_at, Vector3Scale( at, ww ) );
@@ -974,29 +975,34 @@ void Renderer::bakeSpill()
     float size = 1.0f / m_contactRect.z, x0 = m_contactRect.x, z0 = m_contactRect.y;
     int   res = std::clamp( (int)std::ceil( size / 0.8f ), 64, 1024 );
     float step = size / res;
-    std::vector<Vector3> map( (size_t)res * res, Vector3{ 0, 0, 0 } );
-    for ( const auto &[key, g] : m_glowing )
-    {
+    std::vector<Vector3> map( (size_t)res * res * 2, Vector3{ 0, 0, 0 } );
+    auto                 spread = [&]( const Glow &g, bool roofs ) {
         Vector3 at = Vector3Scale( g.m_at, 1.0f / g.m_w ), n = Vector3Scale( g.m_n, 1.0f / g.m_w );
         float   nl = Vector3Length( n ), most = std::max( { g.m_light.x, g.m_light.y, g.m_light.z } );
         // A ball or a tube looks everywhere at once: its patches' normals cancel out, each still gives its share.
         if ( nl > 1e-3f ) n = Vector3Scale( n, 1.0f / nl );
         at = Vector3Add( at, Vector3Scale( n, 0.15f ) );
-        float reach = std::clamp( std::sqrt( most / 0.006f ), 2.0f, 26.0f );
+        // On a roof what glows is a few metres up at the most; how high the roof is nobody knows here.
+        float reach = std::clamp( std::sqrt( most / 0.006f ), 2.0f, roofs ? 14.0f : 26.0f ), floorY = roofs ? at.y - 2.2f : 0.3f;
         int   ax = std::max( 0, (int)( ( at.x - reach - x0 ) / step ) ), bx = std::min( res - 1, (int)( ( at.x + reach - x0 ) / step ) );
         int   az = std::max( 0, (int)( ( at.z - reach - z0 ) / step ) ), bz = std::min( res - 1, (int)( ( at.z + reach - z0 ) / step ) );
         for ( int z = az; z <= bz; ++z )
             for ( int x = ax; x <= bx; ++x )
             {
-                Vector3 l = Vector3Subtract( at, { x0 + ( x + 0.5f ) * step, 0.3f, z0 + ( z + 0.5f ) * step } );
+                Vector3 l = Vector3Subtract( at, { x0 + ( x + 0.5f ) * step, floorY, z0 + ( z + 0.5f ) * step } );
                 float   d2 = Vector3LengthSqr( l ) + 0.7f, d = std::sqrt( d2 );
                 float   leaves = -( l.x * n.x + l.y * n.y + l.z * n.z ) / d;
                 if ( leaves <= 0 ) continue;
                 float edge = 1.0f - std::min( 1.0f, std::sqrt( l.x * l.x + l.z * l.z ) / reach );   // ends softly at its reach
-                float k = leaves * ( 0.35f + 0.65f * std::max( 0.0f, l.y / d ) ) / ( Pi * d2 ) * std::min( 1.0f, edge * 3.0f );
-                Vector3 &q = map[(size_t)z * res + x];
+                float k = ( roofs ? 3.0f : 1.0f ) * leaves * ( 0.35f + 0.65f * std::max( 0.0f, l.y / d ) ) / ( Pi * d2 ) * std::min( 1.0f, edge * 3.0f );
+                Vector3 &q = map[( (size_t)z + ( roofs ? res : 0 ) ) * res + x];
                 q = Vector3Add( q, Vector3Scale( g.m_light, k ) );
             }
+    };
+    for ( const auto &[key, g] : m_glowing )
+    {
+        spread( g, false );
+        if ( g.m_at.y / g.m_w > 9.5f && ( key >> 48 ) < 8 ) spread( g, true );   // (not the windows of a taller house)
     }
     // Half floats: the brightest places by the signs reach far above one.
     auto half = []( float f ) {
@@ -1015,8 +1021,9 @@ void Renderer::bakeSpill()
         px[i * 4 + 2] = half( map[i].z * k );
         px[i * 4 + 3] = half( 1.0f );
     }
-    m_glowMap.id = rlLoadTexture( px.data(), res, res, PIXELFORMAT_UNCOMPRESSED_R16G16B16A16, 1 );
-    m_glowMap.width = m_glowMap.height = res;
+    m_glowMap.id = rlLoadTexture( px.data(), res, res * 2, PIXELFORMAT_UNCOMPRESSED_R16G16B16A16, 1 );
+    m_glowMap.width = res;
+    m_glowMap.height = res * 2;
     m_glowMap.mipmaps = 1;
     m_glowMap.format = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16;
     SetTextureFilter( m_glowMap, TEXTURE_FILTER_BILINEAR );

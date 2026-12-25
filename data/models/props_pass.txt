@@ -80,10 +80,10 @@ model cabin_wood lamp=1
   part wing span=4.75 root=7.1 tip=7.1 sweep=0 thick=0.25 dihedral=-2.75 y=5.98 color=#e8eef8
   part box w=0.9 h=2.4 d=0.9 x=2.4 y=4.8 z=1.2 color=#6a6660
   part box w=1 h=0.3 d=1 x=2.4 y=6.15 z=1.2 color=#e8eef8
-  part box w=1.1 h=0.9 d=0.06 x=-2.4 y=1.65 z=-3.06 color=#ffc068 emit=0.75
+  part window w=1.1 h=0.9 x=-2.4 y=1.65 z=-3.1
   part box w=0.35 h=0.95 d=0.04 x=-3.15 y=1.655 z=-3.07 color=#8a2a1a
   part box w=0.35 h=0.95 d=0.04 x=-1.65 y=1.655 z=-3.07 color=#8a2a1a
-  part box w=1.1 h=0.9 d=0.06 x=2.4 y=1.65 z=-3.06 color=#ffc068 emit=0.75
+  part window w=1.1 h=0.9 x=2.4 y=1.65 z=-3.1
   part box w=0.35 h=0.95 d=0.04 x=1.65 y=1.655 z=-3.07 color=#8a2a1a
   part box w=0.35 h=0.95 d=0.04 x=3.15 y=1.655 z=-3.07 color=#8a2a1a
   part box w=1 h=2.1 d=0.06 y=1.05 z=-3.06 color=#3a2414
