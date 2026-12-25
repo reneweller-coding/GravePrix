@@ -51,7 +51,7 @@ const char *const SfxNames[] = {
     "crash_light",  "crash_heavy", "crash_wall",  "metal_crunch", "glass",      "explosion_small", "explosion_big",
     "wreck",        "barrel",      "count_beep",  "count_go",     "lap",        "final_lap",       "finish",
     "wrong_way",    "bell",        "funeral_march", "cheer", "gasp", "applause", "birds_up",   "dog_bark",    "thunder_near", "thunder_far", "creak",
-    "ice_crack", "ice_break", "splash", "power_down", "power_up", "wood_break", "brick_break", "spray", "pick_cash",   "pick_wrench",  "pick_ammo",  "pick_nitro",      "pick_weapon",
+    "ice_crack", "ice_break", "splash", "power_down", "power_up", "wood_break", "brick_break", "spray", "straw", "cart", "bees", "pick_cash",   "pick_wrench",  "pick_ammo",  "pick_nitro",      "pick_weapon",
     "pick_mystery", "horn_plain",  "horn_truck",  "horn_dixie",   "horn_ice",   "horn_funeral",    "horn_siren",
     "horn_klaxon",  "ui_move",     "ui_ok",       "ui_back",      "ui_buy",     "ui_deny",         "ui_cash",
     "ui_paper",     "ui_stamp"
@@ -1703,6 +1703,44 @@ std::vector<float> makeSfx( SfxE e )
         for ( float t : { 0.0f, 0.08f } ) s.modal( t, 0.3f, { { 3100, 0.012f, 1 }, { 5200, 0.008f, 0.6f } } );
         s.noise( 0.16f, 0.42f, 0.5f, { 0.02f, 0.25f, 0.06f }, Flt::BP, 6200, 5200, 0.4f, 0.8f );
         return s.finish( -24, -8 );
+    }
+    case SfxE::STRAW:
+    {
+        // Into a hay bale (slower: a washing line): a soft thump, then a long dry rustle that settles.
+        Fx s( 1.1f, 3109 );
+        s.kick( 0.0f, 120, 60, 0.03f, 0.5f, { 0.002f, 0.02f, 0.09f } );
+        s.noise( 0.0f, 0.5f, 0.7f, { 0.004f, 0.05f, 0.16f }, Flt::BP, 2600, 1400, 0.3f, 0.7f );
+        s.grains( 0.03f, 0.9f, 420, 60, 0.35f, 2200, 6800, 0.001f, 0.006f, 1.2f );
+        return s.finish( -19, -5 );
+    }
+    case SfxE::CART:
+    {
+        // A shopping trolley: the wire basket rings, then loose wheels chattering off over the ground.
+        Fx s( 2.2f, 3110 );
+        for ( int k = 0; k < 3; ++k ) s.modal( k * 0.045f, 0.55f - k * 0.13f, { { 1180.0f + k * 140, 0.09f, 1 }, { 2710, 0.07f, 0.8f }, { 4320, 0.05f, 0.6f }, { 6100, 0.03f, 0.4f } } );
+        for ( int k = 0; k < 44; ++k )
+        {
+            float t = 0.12f + k * 0.043f + ( k * 7 % 5 ) * 0.004f, a = 0.26f * ( 1.0f - k / 46.0f );
+            s.modal( t, a, { { 1900.0f + ( k * 53 ) % 420, 0.02f, 1 }, { 3600.0f + ( k * 97 ) % 700, 0.014f, 0.7f } } );
+            s.noise( t, 0.02f, a * 0.5f, { 0.0005f, 0.004f, 0.006f }, Flt::BP, 1300, 900, 0.01f );
+        }
+        s.reverb( 0.06f, 0.4f, 0.5f, 0.4f );
+        return s.finish( -21, -6 );
+    }
+    case SfxE::BEES:
+    {
+        // A hive that has been run over: a wooden knock, then hundreds of them, angrier every moment, and gone.
+        Fx s( 5.0f, 3111 );
+        s.modal( 0.0f, 0.5f, { { 210, 0.06f, 1 }, { 520, 0.04f, 0.7f }, { 930, 0.02f, 0.4f } } );
+        for ( int k = 0; k < 9; ++k )
+        {
+            float f0 = 172.0f + k * 9.5f, p = 1.7f * k, r = 1.3f + 0.37f * k;
+            s.voice( 0.1f + 0.05f * k, 4.7f - 0.07f * k,
+                     [=]( float t ) { return f0 * ( 1.0f + 0.25f * std::min( 1.0f, t / 0.8f ) + 0.07f * std::sin( r * 2.2f * t + p ) + 0.03f * std::sin( 9.0f * t + p ) ); },
+                     0.12f, { 0.5f, 0.2f, 3.2f }, Wv::SAW, 0.25f );
+        }
+        s.filter( Flt::BP, 640, 0.6f );
+        return s.finish( -21, -7 );
     }
     case SfxE::THUNDER_NEAR:
     {

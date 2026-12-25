@@ -326,9 +326,9 @@ void readVenue( const Block &b, VenueDef &v, std::vector<std::string> &warnings 
             if ( kind >= 0 ) v.m_growth.push_back( q );
         }
         else if ( k == "wall" ) v.m_wall = l.arg( 0, v.m_wall );
-        else if ( k == "props" || k == "litter" || k == "loose" )
+        else if ( k == "props" || k == "litter" || k == "loose" || k == "smash" )
         {
-            auto &list = k == "props" ? v.m_props : k == "litter" ? v.m_litter : v.m_loose;
+            auto &list = k == "props" ? v.m_props : k == "litter" ? v.m_litter : k == "loose" ? v.m_loose : v.m_smash;
             for ( const std::string &w : l.m_args )
             {
                 size_t star = w.find( '*' );
@@ -338,6 +338,7 @@ void readVenue( const Block &b, VenueDef &v, std::vector<std::string> &warnings 
                     list.push_back( { w.substr( 0, star ), toNumber( w.substr( star + 1 ), 1.0f ) } );
             }
         }
+        else if ( k == "mourners" ) v.m_mourners = l.argNum( 0, 1 ) != 0;
         else if ( k == "density" ) v.m_density = l.argNum( 0, 1.0f );
         else if ( k == "indoor" ) v.m_indoor = l.argNum( 0, 1 ) != 0;
         else if ( k == "music" ) v.m_music = l.arg( 0 );
@@ -566,6 +567,47 @@ void readRival( const Block &b, RivalDef &r )
     readSays( b, r.m_say, r.m_sayEn );
 }
 
+/** @brief Reads a model's "smash" line. */
+void readSmash( const Line &l, SmashDef &s, std::vector<std::string> &warnings )
+{
+    static const char *const kinds[] = { "tips", "rolls", "bursts", "spouts", "smashes", "wheels" };
+    s.m_on = true;
+    std::string kind = l.str( "kind", "smashes" );
+    s.m_kind = -1;
+    for ( int k = 0; k < 6; ++k )
+        if ( kind == kinds[k] ) s.m_kind = k;
+    if ( s.m_kind < 0 ) warnings.push_back( l.where() + ": smash kind \"" + kind + "\"?" ), s.m_kind = 4;
+    s.m_points = l.num( "points", 0.0f );
+    s.m_slow = clampf( l.num( "slow", 0.985f ), 0.5f, 1.0f );
+    s.m_r = l.num( "r", 0.0f );
+    s.m_h = l.num( "h", 0.0f );
+    s.m_d = l.num( "d", 0.0f );
+    s.m_left = l.str( "left" );
+    s.m_sound = l.str( "sound" );
+    s.m_stick = l.str( "stick" );
+    s.m_bees = l.integer( "bees", 0 ) != 0;
+    if ( l.has( "spill" ) ) s.m_spill = l.color( "spill" );
+    s.m_say = { l.str( "say" ), l.str( "say_en" ) };
+    std::stringstream shed( l.str( "shed" ) ), dust( l.str( "dust" ) );
+    for ( std::string one; std::getline( shed, one, ';' ); )
+    {
+        size_t star = one.find( '*' );
+        s.m_shed.push_back( { one.substr( 0, star ), star == std::string::npos ? 1 : std::clamp( atoi( one.c_str() + star + 1 ), 1, 24 ) } );
+    }
+    for ( std::string one; std::getline( dust, one, ';' ); )
+    {
+        // #colour:how many:smoke|soft|chip
+        SmashDef::Dust d;
+        size_t         a = one.find( ':' ), b = a == std::string::npos ? a : one.find( ':', a + 1 );
+        Line           c;
+        c.m_kv["c"] = one.substr( 0, a );
+        d.m_color = c.color( "c" );
+        if ( a != std::string::npos ) d.m_n = std::clamp( atoi( one.c_str() + a + 1 ), 1, 60 );
+        d.m_how = b == std::string::npos ? "smoke" : one.substr( b + 1 );
+        s.m_dust.push_back( d );
+    }
+}
+
 }   // namespace
 
 bool Catalog::load( const std::string &dir )
@@ -609,9 +651,14 @@ bool Catalog::load( const std::string &dir )
                     m.m_moves.push_back( l );
                     continue;
                 }
+                if ( l.m_key == "smash" )
+                {
+                    readSmash( l, m.m_smash, m_warnings );
+                    continue;
+                }
                 if ( l.m_key != "part" || l.m_args.empty() )
                 {
-                    m_warnings.push_back( l.where() + ": a model has only \"part\" and \"move\" lines" );
+                    m_warnings.push_back( l.where() + ": a model has only \"part\", \"move\" and \"smash\" lines" );
                     continue;
                 }
                 Line part = l;
@@ -923,8 +970,20 @@ void Catalog::check()
             if ( !m_models.count( pr.first ) ) m_warnings.push_back( "venue " + n + ": no litter model \"" + pr.first + "\"" );
         for ( const auto &pr : v.m_loose )
             if ( !m_models.count( pr.first ) ) m_warnings.push_back( "venue " + n + ": no loose model \"" + pr.first + "\"" );
+        for ( const auto &pr : v.m_smash )
+            if ( const ModelDef *d = model( pr.first ); !d || !d->m_smash.m_on )
+                m_errors.push_back( "venue " + n + ": \"" + pr.first + "\" does not go to pieces (no \"smash\" line)" );
         for ( const auto &pr : v.m_props )
             if ( !m_models.count( pr.first ) ) m_warnings.push_back( "venue " + n + ": no prop model \"" + pr.first + "\"" );
+    }
+    for ( const auto &[n, m] : m_models )
+    {
+        std::vector<std::string> need;
+        for ( const auto &piece : m.m_smash.m_shed ) need.push_back( piece.first );
+        for ( const std::string &q : { m.m_smash.m_left, m.m_smash.m_stick } )
+            if ( !q.empty() ) need.push_back( q );
+        for ( const std::string &q : need )
+            if ( !m_models.count( q ) ) m_errors.push_back( "model " + n + ": no piece \"" + q + "\"" );
     }
     for ( const auto &[n, r] : m_rivals )
     {

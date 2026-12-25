@@ -8,7 +8,7 @@ scene mark_lak_whale
   tall 5
   put mark_whale x=0 z=0
   put fig_tramp x=-7 z=0.8 rot=20
-  put fig_angler x=-4.6 z=0.6 rot=-10
+  put fig_worker x=-4.6 z=0.6 rot=-10
 
 scene mark_lak_palace
   venue lake

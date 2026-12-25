@@ -28,6 +28,33 @@ struct Text
     bool empty() const { return m_de.empty() && m_en.empty(); }
 };
 
+/** @brief How a small thing by the road goes to pieces when a car hits it (a model's "smash" line, docs/DESIGN.md "Loose
+ *         things"). */
+struct SmashDef
+{
+    /** @brief Dust, straw, sprinkles: a puff of one colour. */
+    struct Dust
+    {
+        Color       m_color = WHITE;
+        int         m_n = 8;
+        std::string m_how;   ///< "smoke", "soft" or "chip"
+    };
+    bool                                    m_on = false;
+    int                                     m_kind = 4;        ///< as LooseSpot::m_kind
+    float                                   m_points = 0.0f;   ///< applause for it
+    float                                   m_slow = 0.985f;   ///< what is left of the car's speed
+    float                                   m_r = 0.0f, m_h = 0.0f;   ///< its size in metres (0: from its parts)
+    float                                   m_d = 0.0f;               ///< half its depth, its front to the road (0: as m_r)
+    std::vector<std::pair<std::string, int>> m_shed;           ///< the models that fly off, how many of each
+    std::string                             m_left;            ///< the model that stays instead of it ("" nothing)
+    std::string                             m_sound;           ///< wood, splash, cart, straw, jingle, bees, glass, metal
+    std::string                             m_stick;           ///< a model that wraps itself round the car's nose
+    bool                                    m_bees = false;    ///< a swarm comes after the car
+    std::vector<Dust>                       m_dust;
+    Color                                   m_spill = { 0, 0, 0, 0 };   ///< a puddle of it stays (alpha 0: none)
+    Text                                    m_say;                      ///< what the applause calls it
+};
+
 /** @brief How a model is built: its parts. The Forge turns it into meshes. */
 struct ModelDef
 {
@@ -37,6 +64,7 @@ struct ModelDef
     float             m_sway = 0.0f;    ///< > 0: all of it bends with the wind, the top most (how pliant, 0..1)
     std::vector<Line> m_parts;          ///< "part <kind> key=value ..."
     std::vector<Line> m_moves;          ///< "move <group> key=value ...": how its groups move (Motion.h)
+    SmashDef          m_smash;          ///< "smash key=value ...": what is left of it
     std::string       m_where;          ///< file:line
 };
 
@@ -226,6 +254,8 @@ struct VenueDef
     std::vector<std::pair<std::string, float>> m_props;   ///< model, weight
     std::vector<std::pair<std::string, float>> m_litter;  ///< small things in a band by the road: model, weight
     std::vector<std::pair<std::string, float>> m_loose;   ///< things on the shoulders that cars knock over: model, weight
+    std::vector<std::pair<std::string, float>> m_smash;   ///< the larger ones that go to pieces, here and there: model, weight
+    bool        m_mourners = false;   ///< a funeral on foot walks beside its roads
     float       m_density = 1.0f;
     std::string m_music, m_ambience;
     bool        m_indoor = false;   ///< underground: no sky, no birds, no wind, no airship, and the day does not pass

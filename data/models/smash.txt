@@ -1,0 +1,526 @@
+# The small things by the road that go to pieces, and the pieces (written by tools/props_smash.py).
+
+# a market stall with melons, oranges and a cat
+model market_stall scale=1.2
+  smash kind=smashes r=1.55 d=1.05 h=2.6 points=35 slow=0.965 shed="chk_plank*3;chk_plank_b*3;chk_cloth*3;ball_melon*5;ball_orange*7" dust="#c8483a:14:chip;#b89a6a:5:smoke" spill="#7a1c18" sound=wood say=Marktlücke say_en="Gap in the market"
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#c8352e x=-1.125 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#c8352e x=-1.125 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#efe6d2 x=-0.675 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#efe6d2 x=-0.675 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#c8352e x=-0.225 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#c8352e x=-0.225 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#efe6d2 x=0.225 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#efe6d2 x=0.225 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#c8352e x=0.675 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#c8352e x=0.675 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#efe6d2 x=1.125 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#efe6d2 x=1.125 y=1.704 z=-0.8928 pitch=-14
+  part tube pts="-1.25,0,-0.75;-1.25,1.83,-0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="-1.25,0,0.75;-1.25,2.21,0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="1.25,0,-0.75;1.25,1.83,-0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="1.25,0,0.75;1.25,2.21,0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part box w=2.4 h=0.06 d=1 round=0 color=#a07c4c y=0.82 z=-0.4
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=-1 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=-0.6 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=-0.2 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=0.2 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=0.6 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=1 y=0.42 z=-0.86
+  part sphere r=0.21 seg=8 color=#2f7a34 x=-0.95 y=1.03 z=-0.45
+  part sphere r=0.21 seg=8 color=#2f7a34 x=-0.53 y=1.03 z=-0.55
+  part sphere r=0.21 seg=8 color=#2f7a34 x=-0.11 y=1.03 z=-0.45
+  part sphere r=0.21 seg=8 color=#2f7a34 x=-0.75 y=1.29 z=-0.55
+  part sphere r=0.21 seg=8 color=#2f7a34 x=-0.33 y=1.29 z=-0.45
+  part sphere r=0.12 seg=6 color=#f08a1c x=0.35 y=0.96 z=-0.7
+  part sphere r=0.12 seg=6 color=#f08a1c x=0.57 y=0.96 z=-0.7
+  part sphere r=0.12 seg=6 color=#f08a1c x=0.79 y=0.96 z=-0.7
+  part sphere r=0.12 seg=6 color=#f08a1c x=1.01 y=0.96 z=-0.7
+  part sphere r=0.12 seg=6 color=#f08a1c x=0.35 y=0.96 z=-0.48
+  part sphere r=0.12 seg=6 color=#f08a1c x=0.57 y=1.12 z=-0.48
+  part sphere r=0.12 seg=6 color=#f08a1c x=0.79 y=1.12 z=-0.48
+  part sphere r=0.12 seg=6 color=#f08a1c x=1.01 y=1.12 z=-0.48
+  part sphere r=0.12 seg=6 color=#f08a1c x=0.35 y=1.12 z=-0.26
+  part box w=0.8 h=0.34 d=0.5 round=0 color=#a07c4c x=0.8 y=0.18 z=-1.05
+  part sphere r=0.17 seg=6 color=#f0c040 x=0.52 y=0.4 z=-1.05
+  part sphere r=0.17 seg=6 color=#f0c040 x=0.71 y=0.4 z=-1.05
+  part sphere r=0.17 seg=6 color=#f0c040 x=0.9 y=0.4 z=-1.05
+  part sphere r=0.17 seg=6 color=#f0c040 x=1.09 y=0.4 z=-1.05
+
+# a fish stall: the catch of last week
+model market_fish scale=1.2
+  smash kind=smashes r=1.55 d=1.05 h=2.6 points=35 slow=0.965 shed="chk_plank*3;chk_cloth_blue*3;fish*9" dust="#d8ecf4:16:chip;#a8c4d0:5:smoke" spill="#5a7484" sound=wood say="Frisch auf den Tisch" say_en="Fresh off the slab"
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#2a62a8 x=-1.125 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#2a62a8 x=-1.125 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#eef0ea x=-0.675 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#eef0ea x=-0.675 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#2a62a8 x=-0.225 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#2a62a8 x=-0.225 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#eef0ea x=0.225 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#eef0ea x=0.225 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#2a62a8 x=0.675 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#2a62a8 x=0.675 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#eef0ea x=1.125 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#eef0ea x=1.125 y=1.704 z=-0.8928 pitch=-14
+  part tube pts="-1.25,0,-0.75;-1.25,1.83,-0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="-1.25,0,0.75;-1.25,2.21,0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="1.25,0,-0.75;1.25,1.83,-0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="1.25,0,0.75;1.25,2.21,0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part box w=2.4 h=0.06 d=1 round=0 color=#a07c4c y=0.82 z=-0.4
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=-1 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=-0.6 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=-0.2 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=0.2 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=0.6 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=1 y=0.42 z=-0.86
+  part box w=2.3 h=0.1 d=0.9 round=0 color=#dcecf4 y=0.9 z=-0.42
+  part sphere r=0.12 seg=7 color=#9ab0bc rx=0.09 ry=0.06 rz=0.3 x=-0.95 y=1 z=-0.45 rot=78
+  part loft pts="0,0;0.12,0.2;-0.12,0.2" prof="0,0;0,0.04" color=#9ab0bc x=-1.204 y=0.98 z=-0.3959 rot=78
+  part sphere r=0.12 seg=7 color=#c87a5a rx=0.09 ry=0.06 rz=0.3 x=-0.63 y=1 z=-0.45 rot=85
+  part loft pts="0,0;0.12,0.2;-0.12,0.2" prof="0,0;0,0.04" color=#c87a5a x=-0.889 y=0.98 z=-0.4273 rot=85
+  part sphere r=0.12 seg=7 color=#7a94a8 rx=0.09 ry=0.06 rz=0.3 x=-0.31 y=1 z=-0.45 rot=92
+  part loft pts="0,0;0.12,0.2;-0.12,0.2" prof="0,0;0,0.04" color=#7a94a8 x=-0.5698 y=0.98 z=-0.4591 rot=92
+  part sphere r=0.12 seg=7 color=#9ab0bc rx=0.09 ry=0.06 rz=0.3 x=0.01 y=1 z=-0.45 rot=78
+  part loft pts="0,0;0.12,0.2;-0.12,0.2" prof="0,0;0,0.04" color=#9ab0bc x=-0.2443 y=0.98 z=-0.3959 rot=78
+  part sphere r=0.12 seg=7 color=#c87a5a rx=0.09 ry=0.06 rz=0.3 x=0.33 y=1 z=-0.45 rot=85
+  part loft pts="0,0;0.12,0.2;-0.12,0.2" prof="0,0;0,0.04" color=#c87a5a x=0.07099 y=0.98 z=-0.4273 rot=85
+  part sphere r=0.12 seg=7 color=#7a94a8 rx=0.09 ry=0.06 rz=0.3 x=0.65 y=1 z=-0.45 rot=92
+  part loft pts="0,0;0.12,0.2;-0.12,0.2" prof="0,0;0,0.04" color=#7a94a8 x=0.3902 y=0.98 z=-0.4591 rot=92
+  part sphere r=0.12 seg=7 color=#9ab0bc rx=0.09 ry=0.06 rz=0.3 x=0.97 y=1 z=-0.45 rot=78
+  part loft pts="0,0;0.12,0.2;-0.12,0.2" prof="0,0;0,0.04" color=#9ab0bc x=0.7157 y=0.98 z=-0.3959 rot=78
+  part box w=0.7 h=0.36 d=0.5 round=0 color=#3a7ab0 x=-0.85 y=0.18 z=-1.05
+
+# a flower stall: bunches for every occasion, mostly one
+model market_flowers scale=1.2
+  smash kind=smashes r=1.55 d=1.05 h=2.6 points=35 slow=0.965 shed="chk_plank*3;chk_cloth_green*3;bouquet*8" dust="#e8506a:12:chip;#f4e8f0:12:chip;#e8c840:8:chip" spill="#4a6a7a" sound=wood say="Durch die Blume" say_en="Say it with flowers"
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#3a7a4a x=-1.125 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#3a7a4a x=-1.125 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#f0ead8 x=-0.675 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#f0ead8 x=-0.675 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#3a7a4a x=-0.225 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#3a7a4a x=-0.225 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#f0ead8 x=0.225 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#f0ead8 x=0.225 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#3a7a4a x=0.675 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#3a7a4a x=0.675 y=1.704 z=-0.8928 pitch=-14
+  part box w=0.46 h=0.05 d=1.9 round=0 color=#f0ead8 x=1.125 y=2.05 pitch=-14
+  part box w=0.46 h=0.24 d=0.04 round=0 color=#f0ead8 x=1.125 y=1.704 z=-0.8928 pitch=-14
+  part tube pts="-1.25,0,-0.75;-1.25,1.83,-0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="-1.25,0,0.75;-1.25,2.21,0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="1.25,0,-0.75;1.25,1.83,-0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part tube pts="1.25,0,0.75;1.25,2.21,0.75" r=0.035 n=1 seg=5 color=#5a4632 round=0
+  part box w=2.4 h=0.06 d=1 round=0 color=#a07c4c y=0.82 z=-0.4
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=-1 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=-0.6 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=-0.2 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=0.2 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#9d7a4a x=0.6 y=0.42 z=-0.86
+  part box w=0.37 h=0.7 d=0.04 round=0 color=#8a6b41 x=1 y=0.42 z=-0.86
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 x=-1 y=0.86 z=-0.65
+  part leaves r=0.17 size=0.16 n=9 color=#e83a5a col2=#3a7a3a x=-1 y=1.28 z=-0.65
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 x=-0.5 y=0.86 z=-0.65
+  part leaves r=0.17 size=0.16 n=9 color=#f4f0f4 col2=#3a7a3a x=-0.5 y=1.28 z=-0.65
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 y=0.86 z=-0.65
+  part leaves r=0.17 size=0.16 n=9 color=#f0c030 col2=#3a7a3a y=1.28 z=-0.65
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 x=0.5 y=0.86 z=-0.65
+  part leaves r=0.17 size=0.16 n=9 color=#9a5ac8 col2=#3a7a3a x=0.5 y=1.28 z=-0.65
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 x=1 y=0.86 z=-0.65
+  part leaves r=0.17 size=0.16 n=9 color=#f08ab0 col2=#3a7a3a x=1 y=1.28 z=-0.65
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 x=-1 z=-1.15
+  part leaves r=0.17 size=0.16 n=9 color=#e83a5a col2=#3a7a3a x=-1 y=0.42 z=-1.15
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 x=-0.5 z=-1.15
+  part leaves r=0.17 size=0.16 n=9 color=#f4f0f4 col2=#3a7a3a x=-0.5 y=0.42 z=-1.15
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 z=-1.15
+  part leaves r=0.17 size=0.16 n=9 color=#f0c030 col2=#3a7a3a y=0.42 z=-1.15
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 x=0.5 z=-1.15
+  part leaves r=0.17 size=0.16 n=9 color=#9a5ac8 col2=#3a7a3a x=0.5 y=0.42 z=-1.15
+  part lathe pts="0,0;0.11,0;0.14,0.24;0,0.24" seg=7 color=#6a7a80 x=1 z=-1.15
+  part leaves r=0.17 size=0.16 n=9 color=#f08ab0 col2=#3a7a3a x=1 y=0.42 z=-1.15
+
+# a portable lavatory; the bolt says it is taken
+model porta_loo scale=1.3
+  smash kind=smashes r=0.9 h=2.9 left=porta_loo_open points=40 slow=0.965 shed="loo_door*1;loo_man*1;loo_roll*4" dust="#3a8ad8:22:soft;#8ac4f0:14:chip" spill="#1c5a9c" sound=splash say=Besetzt! say_en=Occupied!
+  part box w=0.06 h=2 d=1.14 round=0 color=#2a74b8 x=-0.56 y=1.05
+  part box w=0.06 h=2 d=1.14 round=0 color=#2a74b8 x=0.56 y=1.05
+  part box w=1.14 h=2 d=0.06 round=0 color=#2a74b8 y=1.05 z=0.56
+  part box w=1.2 h=0.12 d=1.2 round=0 color=#1c3a5a y=0.06
+  part loft pts="-0.62,-0.62;0.62,-0.62;0.62,0.62;-0.62,0.62" prof="0,0;0,0.08;-0.3,0.3" color=#e8ecec y=2.04
+  part lathe pts="0,0;0.05,0;0.05,0.42;0,0.42" seg=6 color=#3a3c40 x=0.4 y=2.1 z=0.42
+  part box w=1.04 h=1.9 d=0.06 round=0 color=#3085d4 y=1.06 z=-0.56
+  part loft pts="0.085,0.1472;0,0.17;-0.085,0.1472;-0.1472,0.085;-0.17,0;-0.1472,-0.085;-0.085,-0.1472;0,-0.17;0.085,-0.1472;0.09257,-0.128;0.005,-0.1126;-0.05216,-0.04446;-0.05216,0.04446;0.005,0.1126" prof="0,0;0,0.03" color=#f4e8b0 y=1.5 z=-0.6 pitch=-90
+  part box w=0.16 h=0.08 d=0.04 round=0 color=#d02a20 emit=0.4 x=0.38 y=1 z=-0.6
+
+# what is left of it: no door, no dignity
+model porta_loo_open scale=1.3
+  part box w=0.06 h=2 d=1.14 round=0 color=#2a74b8 x=-0.56 y=1.05
+  part box w=0.06 h=2 d=1.14 round=0 color=#2a74b8 x=0.56 y=1.05
+  part box w=1.14 h=2 d=0.06 round=0 color=#2a74b8 y=1.05 z=0.56
+  part box w=1.2 h=0.12 d=1.2 round=0 color=#1c3a5a y=0.06
+  part loft pts="-0.62,-0.62;0.62,-0.62;0.62,0.62;-0.62,0.62" prof="0,0;0,0.08;-0.3,0.3" color=#e8ecec y=2.04
+  part lathe pts="0,0;0.05,0;0.05,0.42;0,0.42" seg=6 color=#3a3c40 x=0.4 y=2.1 z=0.42
+  part box w=1 h=0.5 d=0.5 round=0 color=#dfe4e4 y=0.36 z=0.26
+  part disc r=0.2 h=0.04 seg=12 color=#1a2a3a y=0.63 z=0.22
+
+# its door
+model loo_door scale=1.3
+  part box w=1.04 h=0.07 d=1.9 round=0 color=#3085d4 y=0.05
+  part ring r=0.15 thick=0.05 seg=10 color=#f4e8b0 y=0.1 z=-0.5
+
+# the man who was in it, still reading
+model loo_man scale=1.5
+  part lathe pts="0,0.3;0.22,0.34;0.24,0.6;0.2,0.86;0.08,0.96;0,0.97" seg=10 color=#e8e4dc
+  part sphere r=0.14 seg=9 color=#e0b090 y=1.1
+  part lathe pts="0.24,1.14;0.24,1.17;0.14,1.18;0.13,1.3;0,1.32" seg=10 color=#3a3a40
+  part tube pts="-0.12,0.4,-0.04;-0.14,0.44,-0.46;-0.14,0.06,-0.5" r=0.075 n=1 seg=6 color=#e0b090
+  part tube pts="-0.2,0.82,0;-0.28,0.66,-0.26;-0.18,0.76,-0.44" r=0.05 n=1 seg=5 color=#e8e4dc
+  part tube pts="0.12,0.4,-0.04;0.14,0.44,-0.46;0.14,0.06,-0.5" r=0.075 n=1 seg=6 color=#e0b090
+  part tube pts="0.2,0.82,0;0.28,0.66,-0.26;0.18,0.76,-0.44" r=0.05 n=1 seg=5 color=#e8e4dc
+  part box w=0.5 h=0.2 d=0.3 round=0 color=#2a3a5a y=0.1 z=-0.5
+  part box w=0.62 h=0.44 d=0.02 round=0 color=#f0ece0 y=0.82 z=-0.5 pitch=28
+  part box w=0.5 h=0.08 d=0.03 round=0 color=#2a2a2a y=0.95 z=-0.44 pitch=28
+
+# a roll of the paper, unrolling
+model loo_roll scale=1.4
+  part lathe pts="0.05,-0.1;0.14,-0.1;0.14,0.1;0.05,0.1" seg=10 color=#f8f6f0 y=0.15 roll=90
+  part box w=0.2 h=0.012 d=0.3 round=0 color=#f8f6f0 y=0.03 z=0.24 pitch=8
+  part box w=0.2 h=0.012 d=0.3 round=0 color=#f8f6f0 y=0.06 z=0.53 pitch=-8
+  part box w=0.2 h=0.012 d=0.3 round=0 color=#f8f6f0 y=0.03 z=0.82 pitch=8
+  part box w=0.2 h=0.012 d=0.3 round=0 color=#f8f6f0 y=0.06 z=1.11 pitch=-8
+
+# a shopping trolley, one wheel of its own mind
+model shopping_cart scale=1.55
+  smash kind=wheels r=0.75 h=1.7 points=25 slow=0.985 shed="can*5;ball_orange*3;milk*2" dust="#ffe0a0:10:chip" sound=cart say="Einkaufswagen frei" say_en="Trolley dash"
+  part box w=0.62 h=0.04 d=0.95 round=0 color=#7a8288 y=0.24
+  part box w=0.58 h=0.03 d=0.84 round=0 color=#9aa2a8 y=0.52 z=-0.02
+  part tube pts="-0.29,0.62,-0.44;0.29,0.62,-0.44" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.29,0.62,-0.44;0.29,0.62,0.44" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.29,0.62,0.44;-0.29,0.62,0.44" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.29,0.62,0.44;-0.29,0.62,-0.44" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.31,0.76,-0.46;0.31,0.76,-0.46" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.31,0.76,-0.46;0.31,0.76,0.46" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.31,0.76,0.46;-0.31,0.76,0.46" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.31,0.76,0.46;-0.31,0.76,-0.46" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.33,0.9,-0.48;0.33,0.9,-0.48" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.33,0.9,-0.48;0.33,0.9,0.48" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.33,0.9,0.48;-0.33,0.9,0.48" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.33,0.9,0.48;-0.33,0.9,-0.48" r=0.016 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.35,1.02,-0.5;0.35,1.02,-0.5" r=0.026 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.35,1.02,-0.5;0.35,1.02,0.5" r=0.026 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.35,1.02,0.5;-0.35,1.02,0.5" r=0.026 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.35,1.02,0.5;-0.35,1.02,-0.5" r=0.026 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.29,0.52,-0.44;-0.35,1.02,-0.4972" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="0.29,0.52,-0.44;0.35,1.02,-0.4972" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="-0.29,0.52,-0.22;-0.35,1.02,-0.2486" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="0.29,0.52,-0.22;0.35,1.02,-0.2486" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="-0.29,0.52,0;-0.35,1.02,0" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="0.29,0.52,0;0.35,1.02,0" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="-0.29,0.52,0.22;-0.35,1.02,0.2486" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="0.29,0.52,0.22;0.35,1.02,0.2486" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="-0.29,0.52,0.44;-0.35,1.02,0.4972" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="0.29,0.52,0.44;0.35,1.02,0.4972" r=0.014 n=1 seg=3 color=#c4ccd2 round=0
+  part tube pts="-0.34,1.1,0.6;0.34,1.1,0.6" r=0.04 n=1 seg=6 color=#d02a24 round=0
+  part tube pts="-0.34,1.02,0.48;-0.34,1.1,0.6" r=0.03 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="-0.28,0.24,0.42;-0.31,0.9,0.46" r=0.025 n=1 seg=4 color=#c4ccd2 round=0
+  part disc r=0.09 h=0.05 seg=8 color=#1c1c1e x=-0.28 y=0.09 z=-0.4 roll=90
+  part tube pts="-0.28,0.1,-0.4;-0.28,0.24,-0.4" r=0.025 n=1 seg=4 color=#7a8288 round=0
+  part disc r=0.09 h=0.05 seg=8 color=#1c1c1e x=-0.28 y=0.09 z=0.4 roll=90
+  part tube pts="-0.28,0.1,0.4;-0.28,0.24,0.4" r=0.025 n=1 seg=4 color=#7a8288 round=0
+  part tube pts="0.34,1.02,0.48;0.34,1.1,0.6" r=0.03 n=1 seg=4 color=#c4ccd2 round=0
+  part tube pts="0.28,0.24,0.42;0.31,0.9,0.46" r=0.025 n=1 seg=4 color=#c4ccd2 round=0
+  part disc r=0.09 h=0.05 seg=8 color=#1c1c1e x=0.28 y=0.09 z=-0.4 roll=90
+  part tube pts="0.28,0.1,-0.4;0.28,0.24,-0.4" r=0.025 n=1 seg=4 color=#7a8288 round=0
+  part disc r=0.09 h=0.05 seg=8 color=#1c1c1e x=0.28 y=0.09 z=0.4 roll=90
+  part tube pts="0.28,0.1,0.4;0.28,0.24,0.4" r=0.025 n=1 seg=4 color=#7a8288 round=0
+  part box w=0.2 h=0.34 d=0.18 color=#d8382a x=-0.14 y=0.72 z=-0.26
+  part box w=0.2 h=0.34 d=0.18 color=#3a7ac0 x=0.13 y=0.72 z=-0.2 rot=20
+  part box w=0.2 h=0.34 d=0.18 color=#f0c030 x=-0.1 y=0.72 z=0.1 rot=40
+  part box w=0.2 h=0.34 d=0.18 color=#4a9a4a x=0.15 y=0.72 z=0.16 rot=60
+  part tube pts="0,0.6,0;0.1,1.24,0.1" r=0.05 n=1 seg=6 color=#c89a5a round=0
+
+# a tin of beans
+model can scale=1.6
+  part lathe pts="0,0;0.11,0;0.11,0.26;0,0.26" seg=8 color=#d8382a x=0.13 y=0.11 roll=90
+  part lathe pts="0.115,0.08;0.115,0.18" seg=8 color=#f0e8d0 x=0.13 y=0.11 roll=90
+
+# a carton of milk, off
+model milk scale=1.5
+  part box w=0.2 h=0.18 d=0.38 color=#f0f2f4 y=0.1
+  part box w=0.21 h=0.1 d=0.16 color=#3a7ac0 y=0.1 z=0.05
+
+# an ice cream cart under a parasol, with a cone as tall as a child
+model ice_stand scale=1.25
+  smash kind=smashes r=1.2 d=0.95 h=2.9 points=35 slow=0.965 shed="ice_cone*1;ball_scoop_a*3;ball_scoop_b*3;ball_scoop_c*2;chk_plank*3;chk_cloth_pink*2" dust="#f49ab8:14:soft;#60c8f0:10:chip;#f0d040:10:chip;#ff5a7a:10:chip" spill="#c87a92" sound=jingle say="Drei Kugeln" say_en="Three scoops"
+  part box w=1.5 h=0.75 d=0.85 color=#f4e8d8 y=0.62
+  part box w=1.54 h=0.2 d=0.89 round=0 color=#f07aa0 y=0.56
+  part box w=1.56 h=0.06 d=0.92 round=0 color=#d8e4e8 y=1.02
+  part disc r=0.15 h=0.08 seg=10 color=#f49ab8 x=-0.45 y=1.06 z=0.12
+  part disc r=0.15 h=0.08 seg=10 color=#fff4dc x=-0.09 y=1.06 z=0.12
+  part disc r=0.15 h=0.08 seg=10 color=#8a5a3a x=0.27 y=1.06 z=0.12
+  part ring r=0.26 thick=0.04 seg=14 color=#2a2a2c x=-0.5 y=0.3 z=-0.46 pitch=90
+  part ring r=0.26 thick=0.04 seg=14 color=#2a2a2c x=-0.5 y=0.3 z=0.46 pitch=90
+  part ring r=0.26 thick=0.04 seg=14 color=#2a2a2c x=0.5 y=0.3 z=-0.46 pitch=90
+  part ring r=0.26 thick=0.04 seg=14 color=#2a2a2c x=0.5 y=0.3 z=0.46 pitch=90
+  part tube pts="-0.5,1,0;-0.5,2.3,0" r=0.03 n=1 seg=5 color=#e8e4dc round=0
+  part loft pts="0.95,0;0.6718,0.6718;0,0" prof="0,0;-0.05,0.16;-0.18,0.3" color=#f07aa0 x=-0.5 y=2
+  part loft pts="0.6718,0.6718;0,0.95;0,0" prof="0,0;-0.05,0.16;-0.18,0.3" color=#fff8ee x=-0.5 y=2
+  part loft pts="0,0.95;-0.6718,0.6718;0,0" prof="0,0;-0.05,0.16;-0.18,0.3" color=#f07aa0 x=-0.5 y=2
+  part loft pts="-0.6718,0.6718;-0.95,0;0,0" prof="0,0;-0.05,0.16;-0.18,0.3" color=#fff8ee x=-0.5 y=2
+  part loft pts="-0.95,0;-0.6718,-0.6718;0,0" prof="0,0;-0.05,0.16;-0.18,0.3" color=#f07aa0 x=-0.5 y=2
+  part loft pts="-0.6718,-0.6718;0,-0.95;0,0" prof="0,0;-0.05,0.16;-0.18,0.3" color=#fff8ee x=-0.5 y=2
+  part loft pts="0,-0.95;0.6718,-0.6718;0,0" prof="0,0;-0.05,0.16;-0.18,0.3" color=#f07aa0 x=-0.5 y=2
+  part loft pts="0.6718,-0.6718;0.95,0;0,0" prof="0,0;-0.05,0.16;-0.18,0.3" color=#fff8ee x=-0.5 y=2
+  part lathe pts="0,0;0.05,0.02;0.285,0.9025;0.323,0.9215;0,0.931" seg=10 color=#d89a4a ribs=10 rib=0.05 x=0.62 y=0.95
+  part sphere r=0.323 seg=12 color=#f49ab8 x=0.62 y=2.014
+  part sphere r=0.2565 seg=10 color=#fff4dc x=0.64 y=2.356
+  part sphere r=0.0665 seg=7 color=#d0202c x=0.64 y=2.622
+
+# the big cone, alone
+model ice_cone scale=1.25
+  part lathe pts="0,0;0.05,0.02;0.3,0.95;0.34,0.97;0,0.98" seg=10 color=#d89a4a ribs=10 rib=0.05 y=0.34 z=0.8 pitch=-90
+  part sphere r=0.34 seg=12 color=#f49ab8 y=0.34 z=-0.32 pitch=-90
+  part sphere r=0.27 seg=10 color=#fff4dc x=0.02 y=0.34 z=-0.68 pitch=-90
+  part sphere r=0.07 seg=7 color=#d0202c x=0.02 y=0.34 z=-0.96 pitch=-90
+
+# a scoop, still round
+model ball_scoop_a scale=1.3
+  part sphere r=0.24 seg=9 color=#f49ab8 y=0.24
+
+# a scoop, still round
+model ball_scoop_b scale=1.3
+  part sphere r=0.24 seg=9 color=#fff4dc y=0.24
+
+# a scoop, still round
+model ball_scoop_c scale=1.3
+  part sphere r=0.24 seg=9 color=#8a5a3a y=0.24
+
+# a melon
+model ball_melon scale=1.35
+  part sphere r=0.24 seg=10 color=#2f7a34 y=0.24
+  part ring r=0.225 thick=0.022 seg=14 color=#8ac05a y=0.24 roll=90
+  part ring r=0.225 thick=0.022 seg=14 color=#8ac05a y=0.24 rot=60 roll=90
+  part ring r=0.225 thick=0.022 seg=14 color=#8ac05a y=0.24 rot=120 roll=90
+
+# an orange, large
+model ball_orange scale=1.35
+  part sphere r=0.2 seg=8 color=#f08a1c y=0.22
+
+# a fish
+model fish scale=1.5
+  part sphere r=0.162 seg=7 color=#a8bcc8 rx=0.1215 ry=0.081 rz=0.405 y=0.08
+  part loft pts="0,0;0.162,0.27;-0.162,0.27" prof="0,0;0,0.054" color=#a8bcc8 y=0.053 z=0.351
+
+# a bunch of flowers
+model bouquet scale=1.5
+  part cone r=0.13 len=0.5 seg=7 color=#f0ece0 y=0.12 z=0.12 rot=180
+  part leaves r=0.2 size=0.17 n=10 color=#e83a5a col2=#f4e0e8 y=0.16 z=-0.2
+
+# a rag of an awning
+model chk_cloth_blue scale=1.3
+  part box w=0.8 h=0.04 d=0.5 round=0 color=#2a62a8 y=0.03
+  part box w=0.5 h=0.05 d=0.44 round=0 color=#eef0ea x=0.2 y=0.035 z=0.38 rot=18
+
+# a rag of an awning
+model chk_cloth_green scale=1.3
+  part box w=0.8 h=0.04 d=0.5 round=0 color=#3a7a4a y=0.03
+  part box w=0.5 h=0.05 d=0.44 round=0 color=#f0ead8 x=0.2 y=0.035 z=0.38 rot=18
+
+# a rag of an awning
+model chk_cloth_pink scale=1.3
+  part box w=0.8 h=0.04 d=0.5 round=0 color=#f07aa0 y=0.03
+  part box w=0.5 h=0.05 d=0.44 round=0 color=#fff8ee x=0.2 y=0.035 z=0.38 rot=18
+
+# straw, an armful
+model chk_straw scale=1.2
+  part tube pts="-0.2999,0.05,-0.2778;0.2999,0.21,0.2778" r=0.03 n=1 seg=3 color=#c9a754 round=0
+  part tube pts="0.136,0.07,-0.4028;-0.136,0.19,0.4028" r=0.03 n=1 seg=3 color=#b2944a round=0
+  part tube pts="-0.4671,0.09,-0.01932;0.4671,0.17,0.01932" r=0.03 n=1 seg=3 color=#c0a050 round=0
+  part tube pts="-0.37,0.11,-0.335;0.37,0.15,0.335" r=0.03 n=1 seg=3 color=#d0ae57 round=0
+  part tube pts="0.344,0.13,-0.1947;-0.344,0.13,0.1947" r=0.03 n=1 seg=3 color=#ddb85c round=0
+  part tube pts="-0.3801,0.15,-0.1945;0.3801,0.11,0.1945" r=0.03 n=1 seg=3 color=#eec763 round=0
+  part tube pts="0.03224,0.17,-0.4471;-0.03224,0.09,0.4471" r=0.03 n=1 seg=3 color=#e0ba5d round=0
+  part tube pts="-0.4425,0.19,-0.0902;0.4425,0.07,0.0902" r=0.03 n=1 seg=3 color=#d9b55b round=0
+  part tube pts="-0.1791,0.21,-0.2484;0.1791,0.05,0.2484" r=0.03 n=1 seg=3 color=#eec763 round=0
+
+# a round bale: it goes its own way
+model hay_roll scale=1.1
+  smash kind=rolls r=0.8 h=1.54 points=20 slow=0.975 shed=chk_straw*4 dust="#d8b45a:18:chip;#c8ac70:4:smoke" sound=straw say="Läuft wie am Schnürchen" say_en="On a roll"
+  part lathe pts="0,-0.6;0.6,-0.6;0.68,-0.52;0.7,0.52;0.6,0.6;0,0.6" seg=18 color=#d8b45a ribs=18 rib=0.03 y=0.7 roll=90
+  part ring r=0.2 thick=0.02 seg=14 color=#9c8241 x=-0.61 y=0.7 roll=90
+  part ring r=0.36 thick=0.02 seg=14 color=#9c8241 x=-0.61 y=0.7 roll=90
+  part ring r=0.5 thick=0.02 seg=14 color=#9c8241 x=-0.61 y=0.7 roll=90
+  part ring r=0.2 thick=0.02 seg=14 color=#9c8241 x=0.61 y=0.7 roll=90
+  part ring r=0.36 thick=0.02 seg=14 color=#9c8241 x=0.61 y=0.7 roll=90
+  part ring r=0.5 thick=0.02 seg=14 color=#9c8241 x=0.61 y=0.7 roll=90
+  part ring r=0.705 thick=0.014 seg=18 color=#e8e8e0 x=-0.25 y=0.7 roll=90
+  part ring r=0.705 thick=0.014 seg=18 color=#e8e8e0 x=0.25 y=0.7 roll=90
+
+# a rotary washing line full of Sunday clothes, the wind in them
+model laundry scale=1.25
+  smash kind=smashes r=1.35 h=2.5 points=30 slow=0.98 shed="chk_shirt*2;chk_shirt_b*2;chk_pants*2;chk_sheet_w*2;line_pole*1" dust="#f4f2ec:8:soft" sound=cloth stick=cloth_sheet say="Große Wäsche" say_en="Dirty laundry"
+  part tube pts="0,0,0;0,2.1,0" r=0.045 n=1 seg=6 color=#a8b0b6 round=0
+  part tube pts="0,1.72,0;1.25,1.95,0" r=0.025 n=1 seg=5 color=#a8b0b6 round=0
+  part tube pts="0,1.72,0;0,1.95,1.25" r=0.025 n=1 seg=5 color=#a8b0b6 round=0
+  part tube pts="0,1.72,0;-1.25,1.95,0" r=0.025 n=1 seg=5 color=#a8b0b6 round=0
+  part tube pts="0,1.72,0;0,1.95,-1.25" r=0.025 n=1 seg=5 color=#a8b0b6 round=0
+  part tube pts="0.625,1.835,0;0,1.835,0.625" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="0,1.835,0.625;-0.625,1.835,0" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="-0.625,1.835,0;0,1.835,-0.625" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="0,1.835,-0.625;0.625,1.835,0" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="0.9375,1.893,0;0,1.893,0.9375" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="0,1.893,0.9375;-0.9375,1.893,0" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="-0.9375,1.893,0;0,1.893,-0.9375" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="0,1.893,-0.9375;0.9375,1.893,0" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="1.25,1.95,0;0,1.95,1.25" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="0,1.95,1.25;-1.25,1.95,0" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="-1.25,1.95,0;0,1.95,-1.25" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part tube pts="0,1.95,-1.25;1.25,1.95,0" r=0.012 n=1 seg=3 color=#f0f0ec round=0
+  part loft pts="-0.3,0.45;-0.3,-0.2;-0.52,0.02;-0.66,-0.16;-0.32,-0.45;0.32,-0.45;0.66,-0.16;0.52,0.02;0.3,-0.2;0.3,0.45" prof="0,0;0,0.03" color=#c83a3a x=0.8379 y=2.274 z=0.8379 rot=-45 pitch=-48
+  part loft pts="-0.28,-0.5;0.28,-0.5;0.36,0.55;0.1,0.55;0,-0.1;-0.1,0.55;-0.36,0.55" prof="0,0;0,0.03" color=#3a6ab0 x=-0.871 y=2.326 z=0.871 rot=45 pitch=-48
+  part box w=1.3 h=0.03 d=0.95 round=0 color=#e8e4dc x=-0.8521 y=2.297 z=-0.8521 rot=-45 pitch=48
+  part disc r=0.1 h=0.04 seg=6 color=#e8788a x=-1.061 y=2.126 z=-0.4251 rot=-45 pitch=48
+  part disc r=0.1 h=0.04 seg=6 color=#e8788a x=-0.7433 y=2.126 z=-0.7433 rot=-45 pitch=48
+  part disc r=0.1 h=0.04 seg=6 color=#e8788a x=-0.4251 y=2.126 z=-1.061 rot=-45 pitch=48
+  part disc r=0.1 h=0.04 seg=6 color=#e8788a x=-1.274 y=2.46 z=-0.638 rot=-45 pitch=48
+  part disc r=0.1 h=0.04 seg=6 color=#e8788a x=-0.9562 y=2.46 z=-0.9562 rot=-45 pitch=48
+  part disc r=0.1 h=0.04 seg=6 color=#e8788a x=-0.638 y=2.46 z=-1.274 rot=-45 pitch=48
+  part loft pts="-0.186,0.279;-0.186,-0.124;-0.3224,0.0124;-0.4092,-0.0992;-0.1984,-0.279;0.1984,-0.279;0.4092,-0.0992;0.3224,0.0124;0.186,-0.124;0.186,0.279" prof="0,0;0,0.03" color=#f0d060 x=0.5408 y=2.208 z=-1.05 rot=-135 pitch=-48
+  part loft pts="-0.186,0.279;-0.186,-0.124;-0.3224,0.0124;-0.4092,-0.0992;-0.1984,-0.279;0.1984,-0.279;0.4092,-0.0992;0.3224,0.0124;0.186,-0.124;0.186,0.279" prof="0,0;0,0.03" color=#e8a0b8 x=1.05 y=2.208 z=-0.5408 rot=-135 pitch=-48
+
+# its pole
+model line_pole
+  part tube pts="-1,0.05,0;1,0.05,0" r=0.045 n=1 seg=6 color=#a8b0b6 round=0
+  part tube pts="0.7,0.06,0;1.3,0.08,-0.9" r=0.025 n=1 seg=4 color=#a8b0b6 round=0
+  part tube pts="0.7,0.06,0;1.3,0.08,0.9" r=0.025 n=1 seg=4 color=#a8b0b6 round=0
+
+# a shirt, worn in
+model chk_shirt scale=1.3
+  part loft pts="-0.3,0.45;-0.3,-0.2;-0.52,0.02;-0.66,-0.16;-0.32,-0.45;0.32,-0.45;0.66,-0.16;0.52,0.02;0.3,-0.2;0.3,0.45" prof="0,0;0,0.03" color=#c83a3a y=0.02
+
+# a shirt, worn in
+model chk_shirt_b scale=1.3
+  part loft pts="-0.3,0.45;-0.3,-0.2;-0.52,0.02;-0.66,-0.16;-0.32,-0.45;0.32,-0.45;0.66,-0.16;0.52,0.02;0.3,-0.2;0.3,0.45" prof="0,0;0,0.03" color=#f0d060 y=0.02
+
+# a pair of trousers
+model chk_pants scale=1.3
+  part loft pts="-0.28,-0.5;0.28,-0.5;0.36,0.55;0.1,0.55;0,-0.1;-0.1,0.55;-0.36,0.55" prof="0,0;0,0.03" color=#3a6ab0 y=0.02
+
+# a pillow case
+model chk_sheet_w
+  part box w=0.8 h=0.04 d=0.6 round=0 color=#f0ece4 y=0.03
+  part box w=0.5 h=0.05 d=0.4 round=0 color=#e4e0d8 x=0.2 y=0.035 z=0.36 rot=24
+
+# a sheet with roses that wraps itself round a bonnet (its front -z over the grille)
+model cloth_sheet
+  part box w=1.72 h=0.03 d=0.4054 round=0 color=#e8e4da y=-0.28 z=-1.375 pitch=-48.24
+  part disc r=0.12 h=0.05 seg=7 color=#e05a72 x=-0.55 y=-0.28 z=-1.375 pitch=-48.24
+  part disc r=0.12 h=0.05 seg=7 color=#e88aa0 y=-0.28 z=-1.375 pitch=-48.24
+  part disc r=0.12 h=0.05 seg=7 color=#e05a72 x=0.55 y=-0.28 z=-1.375 pitch=-48.24
+  part box w=0.34 h=0.03 d=0.4054 round=0 color=#e4e0d6 x=-0.9351 y=-0.3741 z=-1.27 pitch=-48.24 roll=62
+  part box w=0.34 h=0.03 d=0.4054 round=0 color=#e4e0d6 x=0.9351 y=-0.3741 z=-1.27 pitch=-48.24 roll=-62
+  part box w=1.72 h=0.03 d=0.6876 round=0 color=#f0ece4 y=-0.09 z=-0.925 pitch=-8.746
+  part disc r=0.12 h=0.05 seg=7 color=#e88aa0 x=-0.41 y=-0.09 z=-0.925 pitch=-8.746
+  part disc r=0.12 h=0.05 seg=7 color=#e05a72 x=0.14 y=-0.09 z=-0.925 pitch=-8.746
+  part disc r=0.12 h=0.05 seg=7 color=#e88aa0 x=0.69 y=-0.09 z=-0.925 pitch=-8.746
+  part box w=0.34 h=0.03 d=0.6876 round=0 color=#e4e0d6 x=-0.9351 y=-0.2296 z=-0.9035 pitch=-8.746 roll=62
+  part box w=0.34 h=0.03 d=0.6876 round=0 color=#e4e0d6 x=0.9351 y=-0.2296 z=-0.9035 pitch=-8.746 roll=-62
+  part box w=1.72 h=0.03 d=0.6313 round=0 color=#e8e4da y=-0.02 z=-0.3 pitch=-3.814
+  part disc r=0.12 h=0.05 seg=7 color=#e05a72 x=-0.55 y=-0.02 z=-0.3 pitch=-3.814
+  part disc r=0.12 h=0.05 seg=7 color=#e88aa0 y=-0.02 z=-0.3 pitch=-3.814
+  part disc r=0.12 h=0.05 seg=7 color=#e05a72 x=0.55 y=-0.02 z=-0.3 pitch=-3.814
+  part box w=0.34 h=0.03 d=0.6313 round=0 color=#e4e0d6 x=-0.9351 y=-0.161 z=-0.2906 pitch=-3.814 roll=62
+  part box w=0.34 h=0.03 d=0.6313 round=0 color=#e4e0d6 x=0.9351 y=-0.161 z=-0.2906 pitch=-3.814 roll=-62
+  part box w=1.72 h=0.03 d=0.5461 round=0 color=#f0ece4 y=0.15 z=0.21 pitch=-35.54
+  part disc r=0.12 h=0.05 seg=7 color=#e88aa0 x=-0.41 y=0.15 z=0.21 pitch=-35.54
+  part disc r=0.12 h=0.05 seg=7 color=#e05a72 x=0.14 y=0.15 z=0.21 pitch=-35.54
+  part disc r=0.12 h=0.05 seg=7 color=#e88aa0 x=0.69 y=0.15 z=0.21 pitch=-35.54
+  part box w=0.34 h=0.03 d=0.5461 round=0 color=#e4e0d6 x=-0.9351 y=0.03504 z=0.2921 pitch=-35.54 roll=62
+  part box w=0.34 h=0.03 d=0.5461 round=0 color=#e4e0d6 x=0.9351 y=0.03504 z=0.2921 pitch=-35.54 roll=-62
+  part box w=1.72 h=0.03 d=0.4594 round=0 color=#e8e4da y=0.4 z=0.61 pitch=-27.76
+  part disc r=0.12 h=0.05 seg=7 color=#e05a72 x=-0.55 y=0.4 z=0.61 pitch=-27.76
+  part disc r=0.12 h=0.05 seg=7 color=#e88aa0 y=0.4 z=0.61 pitch=-27.76
+  part disc r=0.12 h=0.05 seg=7 color=#e05a72 x=0.55 y=0.4 z=0.61 pitch=-27.76
+  part box w=0.34 h=0.03 d=0.4594 round=0 color=#e4e0d6 x=-0.9351 y=0.275 z=0.6758 pitch=-27.76 roll=62
+  part box w=0.34 h=0.03 d=0.4594 round=0 color=#e4e0d6 x=0.9351 y=0.275 z=0.6758 pitch=-27.76 roll=-62
+
+# three hives in a row, much going on
+model bee_hive scale=1.35
+  smash kind=smashes r=1.15 h=1.3 left=bee_hive_open points=30 slow=0.98 shed="hive_lid*2;hive_frame*5" dust="#e8a820:16:chip" spill="#b87410" sound=bees bees=1 say=Bienenstich say_en="The bee's knees"
+  part box w=0.62 h=0.3 d=0.7 color=#e8c040 x=-0.75 y=0.45
+  part box w=0.62 h=0.26 d=0.7 color=#d1ad3a x=-0.75 y=0.74
+  part box w=0.4 h=0.05 d=0.12 round=0 color=#6a4a2c x=-0.75 y=0.34 z=-0.4
+  part box w=0.3 h=0.05 d=0.02 round=0 color=#1c1410 x=-0.75 y=0.4 z=-0.36
+  part box w=0.74 h=0.1 d=0.82 round=0 color=#c8ccd0 x=-0.75 y=0.92
+  part box w=0.08 h=0.3 d=0.6 round=0 color=#6a4a2c x=-0.97 y=0.15
+  part box w=0.08 h=0.3 d=0.6 round=0 color=#6a4a2c x=-0.53 y=0.15
+  part box w=0.62 h=0.3 d=0.7 color=#5aa0c8 y=0.45
+  part box w=0.62 h=0.26 d=0.7 color=#5190b4 y=0.74
+  part box w=0.4 h=0.05 d=0.12 round=0 color=#6a4a2c y=0.34 z=-0.4
+  part box w=0.3 h=0.05 d=0.02 round=0 color=#1c1410 y=0.4 z=-0.36
+  part box w=0.74 h=0.1 d=0.82 round=0 color=#c8ccd0 y=0.92
+  part box w=0.08 h=0.3 d=0.6 round=0 color=#6a4a2c x=-0.22 y=0.15
+  part box w=0.08 h=0.3 d=0.6 round=0 color=#6a4a2c x=0.22 y=0.15
+  part box w=0.62 h=0.3 d=0.7 color=#e8e4d8 x=0.75 y=0.45
+  part box w=0.62 h=0.26 d=0.7 color=#d1cdc2 x=0.75 y=0.74
+  part box w=0.4 h=0.05 d=0.12 round=0 color=#6a4a2c x=0.75 y=0.34 z=-0.4
+  part box w=0.3 h=0.05 d=0.02 round=0 color=#1c1410 x=0.75 y=0.4 z=-0.36
+  part box w=0.74 h=0.1 d=0.82 round=0 color=#c8ccd0 x=0.75 y=0.92
+  part box w=0.08 h=0.3 d=0.6 round=0 color=#6a4a2c x=0.53 y=0.15
+  part box w=0.08 h=0.3 d=0.6 round=0 color=#6a4a2c x=0.97 y=0.15
+  part sphere r=0.05 seg=4 color=#1c1408 x=1 y=1.2
+  part sphere r=0.05 seg=4 color=#e8b820 x=-0.7374 y=1.3 z=0.3377
+  part sphere r=0.05 seg=4 color=#1c1408 x=0.0875 y=1.4 z=-0.4981
+  part sphere r=0.05 seg=4 color=#e8b820 x=0.6084 y=1.5 z=0.3968
+  part sphere r=0.05 seg=4 color=#1c1408 x=-0.9847 y=1.2 z=-0.08716
+  part sphere r=0.05 seg=4 color=#e8b820 x=0.8439 y=1.3 z=-0.2683
+  part sphere r=0.05 seg=4 color=#1c1408 x=-0.2598 y=1.4 z=0.4828
+  part sphere r=0.05 seg=4 color=#e8b820 x=-0.4607 y=1.5 z=-0.4438
+
+# the same, opened
+model bee_hive_open scale=1.35
+  part box w=0.62 h=0.3 d=0.7 color=#e8c040 x=-0.75 y=0.45
+  part box w=0.62 h=0.26 d=0.7 color=#d1ad3a x=-0.75 y=0.74
+  part box w=0.4 h=0.05 d=0.12 round=0 color=#6a4a2c x=-0.75 y=0.34 z=-0.4
+  part box w=0.3 h=0.05 d=0.02 round=0 color=#1c1410 x=-0.75 y=0.4 z=-0.36
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=-0.95 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=-0.82 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=-0.69 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=-0.56 y=0.89
+  part box w=0.62 h=0.3 d=0.7 color=#5aa0c8 y=0.45
+  part box w=0.62 h=0.26 d=0.7 color=#5190b4 y=0.74
+  part box w=0.4 h=0.05 d=0.12 round=0 color=#6a4a2c y=0.34 z=-0.4
+  part box w=0.3 h=0.05 d=0.02 round=0 color=#1c1410 y=0.4 z=-0.36
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=-0.2 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=-0.07 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=0.06 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=0.19 y=0.89
+  part box w=0.62 h=0.3 d=0.7 color=#e8e4d8 x=0.75 y=0.45
+  part box w=0.62 h=0.26 d=0.7 color=#d1cdc2 x=0.75 y=0.74
+  part box w=0.4 h=0.05 d=0.12 round=0 color=#6a4a2c x=0.75 y=0.34 z=-0.4
+  part box w=0.3 h=0.05 d=0.02 round=0 color=#1c1410 x=0.75 y=0.4 z=-0.36
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=0.55 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=0.68 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=0.81 y=0.89
+  part box w=0.05 h=0.04 d=0.6 round=0 color=#e0a020 emit=0.15 x=0.94 y=0.89
+
+# a hive's roof
+model hive_lid scale=1.35
+  part box w=0.84 h=0.1 d=0.94 round=0 color=#c8ccd0 y=0.06
+
+# a comb in its frame
+model hive_frame scale=1.3
+  part box w=0.62 h=0.05 d=0.42 round=0 color=#e0a020 emit=0.1 y=0.04
+  part box w=0.74 h=0.07 d=0.06 round=0 color=#8a6438 y=0.045 z=-0.22
+  part box w=0.74 h=0.07 d=0.06 round=0 color=#8a6438 y=0.045 z=0.22
+
+# a bee, seen from very far away
+model bee scale=1.5
+  part sphere r=0.1 seg=6 color=#f0b010 rx=0.1 ry=0.09 rz=0.16
+  part box w=0.17 h=0.17 d=0.04 round=0 color=#181008 z=-0.03
+  part box w=0.17 h=0.17 d=0.04 round=0 color=#181008 z=0.07
+  part sphere r=0.06 seg=5 color=#181008 z=-0.15
+  part box w=0.13 h=0.012 d=0.06 round=0 color=#c4ccd4 x=-0.14 y=0.07 z=-0.03 rot=-18
+  part box w=0.13 h=0.012 d=0.06 round=0 color=#c4ccd4 x=0.14 y=0.07 z=-0.03 rot=18
+
+# a letter: a reminder
+model letter scale=1.5
+  part box w=0.42 h=0.02 d=0.28 round=0 color=#f4f0e4 y=0.02
+  part box w=0.08 h=0.025 d=0.08 round=0 color=#c83a2a x=0.14 y=0.022 z=-0.07

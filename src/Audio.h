@@ -33,7 +33,7 @@ enum class SfxE : int
     // the sky (the storm's lightning)
     THUNDER_NEAR, THUNDER_FAR, CREAK,
     // the lake's ice, the underground's power, what cars drive through
-    ICE_CRACK, ICE_BREAK, SPLASH, POWER_DOWN, POWER_UP, WOOD_BREAK, BRICK_BREAK, SPRAY,
+    ICE_CRACK, ICE_BREAK, SPLASH, POWER_DOWN, POWER_UP, WOOD_BREAK, BRICK_BREAK, SPRAY, STRAW, CART, BEES,
     // pickups
     PICK_CASH, PICK_WRENCH, PICK_AMMO, PICK_NITRO, PICK_WEAPON, PICK_MYSTERY,
     // horns (one per horn kind in the car data)

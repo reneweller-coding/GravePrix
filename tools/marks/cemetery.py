@@ -1,6 +1,8 @@
 """The cemetery's landmarks (written below) and what moves there."""
 from common import *
 
+import math
+
 V = "cemetery"
 
 
@@ -278,3 +280,67 @@ def mark_crematorium(m):
 
 
 scene(V, "mark_cem_crematorium", "mark 1", "box 25 17", "near 2", "tall 14", "put mark_crematorium x=0 z=0", "put fig_undertaker x=-5 z=2.4 rot=80", track="cem_cross")
+
+
+# The funeral on foot (src/RenderWalk.cpp): its coffin, the lid, who is in it.
+SIX = [(-0.2, -0.98), (0.2, -0.98), (0.4, -0.42), (0.27, 0.98), (-0.27, 0.98), (-0.4, -0.42)]
+
+
+def six(s, dz=0.0):
+    return [(x * s, z * (s * 0.5 + 0.5) + dz) for x, z in SIX]
+
+
+@model(V, "the funeral's coffin, open: white silk in it, brass handles")
+def walk_coffin(m):
+    for k in range(6):
+        a, b = SIX[k], SIX[(k + 1) % 6]
+        L, ang = math.hypot(b[0] - a[0], b[1] - a[1]), math.degrees(math.atan2(b[1] - a[1], b[0] - a[0]))
+        with m.at((a[0] + b[0]) / 2, 0.2, (a[1] + b[1]) / 2, rot=ang):
+            m.slab(L + 0.04, 0.36, 0.05, color="#8a4a26")
+            m.slab(L + 0.05, 0.04, 0.08, y=0.18, color="#d8a94a")
+    m.part("loft", 0, 0, 0, pts=six(0.98), prof=[(0, 0), (0, 0.08)], color="#7a3e20")
+    m.part("loft", 0, 0.08, 0, pts=six(0.9), prof=[(0, 0), (0.02, 0.05)], color="#efe8f0")
+    m.box(0.3, 0.1, 0.26, y=0.17, z=-0.74, color="#ffffff")
+    for s in (-1, 1):
+        m.bar((0.42 * s, 0.24, -0.7), (0.4 * s, 0.24, 0.7), 0.025, "#d8a94a", seg=5)
+
+
+@model(V, "its lid, with a gold cross and a wreath")
+def walk_lid(m):
+    m.part("loft", 0, 0, 0, pts=six(1.04), prof=[(0, 0), (0, 0.05), (-0.09, 0.13), (-0.13, 0.15)], color="#a05a2e")
+    m.slab(0.07, 0.03, 0.8, y=0.16, z=-0.1, color="#f0c040")
+    m.slab(0.36, 0.03, 0.07, y=0.162, z=-0.28, color="#f0c040")
+    m.part("ring", 0, 0.18, 0.5, r=0.19, thick=0.07, seg=12, color="#2f7a3a")
+    for x, z, a in ring(6, 0.19):
+        m.ball(0.055, x, 0.24, 0.5 + z, color="#e8384a" if a % 120 else "#f4f0f4", seg=6)
+
+
+@model(V, "who is in it, from the hips up, looking at his feet (+z): bones in his best suit")
+def walk_dead(m):
+    BONE_ = "#efe8d0"
+    m.turned([(0, 0), (0.15, 0.0), (0.19, 0.3), (0.2, 0.46), (0.08, 0.55), (0, 0.56)], color="#2c3a66", seg=10)
+    m.slab(0.12, 0.34, 0.04, y=0.34, z=0.19, color="#f4f2ec")
+    m.slab(0.05, 0.28, 0.03, y=0.32, z=0.215, color="#c8202c")
+    m.bar((0, 0.52, 0), (0, 0.64, 0.02), 0.035, BONE_, seg=5)
+    m.ball(0.15, 0, 0.78, 0.02, color=BONE_, seg=10)
+    m.box(0.15, 0.09, 0.14, y=0.65, z=0.08, color=BONE_)
+    for s in (-1, 1):
+        m.ball(0.045, 0.06 * s, 0.79, 0.15, color="#141018", seg=6)
+        m.tube([(0.2 * s, 0.46, 0), (0.33 * s, 0.24, 0.12), (0.2 * s, 0.14, 0.36)], 0.05, "#2c3a66", n=1, seg=6)
+        m.ball(0.055, 0.19 * s, 0.14, 0.4, color=BONE_, seg=6)
+    m.slab(0.1, 0.015, 0.03, y=0.66, z=0.155, color="#141018")
+
+
+@model(V, "his legs, laid out")
+def walk_legs(m):
+    for s in (-1, 1):
+        m.bar((0.09 * s, 0.02, 0.0), (0.1 * s, 0.0, 0.62), 0.075, "#26304e", seg=6)
+        m.box(0.1, 0.16, 0.09, x=0.1 * s, y=0.05, z=0.68, color="#16120f")
+
+
+@model(V, "a torch, held upright (its origin in the fist)")
+def hold_torchlight(m):
+    m.bar((0, -0.3, 0), (0, 0.85, 0), 0.028, "#8a6438", seg=5)
+    m.turned([(0, 0.82), (0.05, 0.82), (0.1, 0.95), (0.07, 0.97), (0, 0.97)], color="#c8a050", seg=8)
+    m.turned([(0, 0.94), (0.075, 1.0), (0.1, 1.1), (0.05, 1.26), (0, 1.4)], color="#ffb040", seg=7, emit=0.9)
+    m.turned([(0, 0.96), (0.05, 1.04), (0.03, 1.2), (0, 1.3)], z=-0.06, color="#fff0b0", seg=6, emit=1.0)

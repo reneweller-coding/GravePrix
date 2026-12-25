@@ -60,7 +60,7 @@ def mark_whale(m):
         m.lamppost(x, 1.2, 4.0)
 
 
-scene(V, "mark_lak_whale", "mark 1", "box 29 15", "near 2", "tall 5", "put mark_whale x=0 z=0", "put fig_tramp x=-7 z=0.8 rot=20", "put fig_angler x=-4.6 z=0.6 rot=-10", track="lak_eisangeln")
+scene(V, "mark_lak_whale", "mark 1", "box 29 15", "near 2", "tall 5", "put mark_whale x=0 z=0", "put fig_tramp x=-7 z=0.8 rot=20", "put fig_worker x=-4.6 z=0.6 rot=-10", track="lak_eisangeln")
 
 
 @model(V, "the ice palace, 25 x 17 m: towers of ice lit from inside, a throne for the winner, a swan on wheels, skaters round a pole", "lamp=1")

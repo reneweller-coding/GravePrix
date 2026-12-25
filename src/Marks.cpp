@@ -225,8 +225,67 @@ void Track::marks( const Catalog &cat )
             m_props.push_back( p );
         }
         done.push_back( { best.m_mid, std::hypot( best.m_w, best.m_d ) } );
-        m_marks.push_back( { sc.m_name, best.m_mid, bestS, sc.m_mark } );
+        m_marks.push_back( { sc.m_name, best.m_mid, bestS, sc.m_mark, std::hypot( best.m_w, best.m_d ) } );
     }
+}
+
+void Track::mourners( const Catalog &cat )
+{
+    // Along the wall one way and back a few metres further out: fifty metres of quiet verge, north of the road if there
+    // is any, clear of buildings, landmarks, rails and whatever breaks. The small graves on the way go.
+    m_walk.clear();
+    if ( !m_venue || !m_venue->m_mourners || !m_def || m_def->m_medals[0] > 0 || m_s.empty() || m_name.rfind( "test_", 0 ) == 0 ) return;
+    const float Long = 48.0f, Near = 2.9f, Wide = 4.4f;
+    float       bestScore = -1e9f, bestS = -1.0f, bestSide = 1.0f;
+    for ( float s = m_arena ? 0.0f : 30.0f; s < m_length - ( m_arena ? 0.0f : Long + 30.0f ); s += 6.0f )
+        for ( float side : { -1.0f, 1.0f } )
+        {
+            bool  free = true;
+            float score = 0.0f;
+            for ( float d = -2.0f; d <= Long + 2.0f && free; d += 3.0f )
+            {
+                const TrackSample &ts = sampleAt( wrap( s + d ) );
+                const float        edge = ts.m_half + ts.m_shoulder;
+                Vector2            mid = pointAt( wrap( s + d ), side * ( edge + Near + Wide * 0.5f ) ), push;
+                for ( float o : { Near, Near + Wide } )
+                    free = free && outside( pointAt( wrap( s + d ), side * ( edge + o ) ), push ) > 1.6f;
+                score -= side * ts.m_right.y * 0.1f;               // north of the road: seen best
+                if ( side * ts.m_curv > 0.012f ) free = false;     // not on the inside of a bend: the two ways would cross
+                for ( const MarkSpot &m : m_marks ) free = free && dist2( m.m_pos, mid ) > ( m.m_r + 4.0f ) * ( m.m_r + 4.0f );
+                for ( const PieceSpot &p : m_pieces ) free = free && dist2( p.m_foot, mid ) > 196.0f && dist2( p.m_land, mid ) > 100.0f;
+                for ( const BreakSpot &b : m_breaks ) free = free && dist2( b.m_pos, mid ) > 36.0f;
+                for ( const Pond &p : m_ponds ) free = free && dist2( p.m_pos, mid ) > ( std::hypot( p.m_w, p.m_d ) + 3.0f ) * ( std::hypot( p.m_w, p.m_d ) + 3.0f );
+                for ( const MoverSpot &m : m_movers )
+                    if ( m.m_kind != "blackout" && std::fabs( delta( wrap( s + d ), m.m_s ) ) < m.m_len * 0.5f + 12.0f ) free = false;
+                for ( const PropSpot &p : m_props )
+                {
+                    if ( !free || dist2( p.m_pos, mid ) > 400.0f ) continue;
+                    float foot = footOf( cat, p.m_model ) * p.m_scale;
+                    if ( foot < 1.8f || dist2( p.m_pos, mid ) > ( foot + Wide * 0.5f + 0.8f ) * ( foot + Wide * 0.5f + 0.8f ) ) continue;
+                    if ( foot > 3.2f || p.m_car ) free = false;
+                    score -= 0.15f;
+                }
+            }
+            if ( free && score > bestScore ) bestScore = score, bestS = s, bestSide = side;
+        }
+    if ( bestS < 0 ) return;
+    auto lane = [&]( float d, float o ) {
+        const TrackSample &ts = sampleAt( wrap( bestS + d ) );
+        return pointAt( wrap( bestS + d ), bestSide * ( ts.m_half + ts.m_shoulder + o ) );
+    };
+    for ( float d = 0; d <= Long; d += 2.0f ) m_walk.push_back( lane( d, Near ) );
+    const float r = Wide * 0.5f;
+    for ( int k = 1; k < 6; ++k ) m_walk.push_back( lane( Long + r * std::sin( k * Pi / 6 ), Near + r - r * std::cos( k * Pi / 6 ) ) );
+    for ( float d = Long; d >= 0; d -= 2.0f ) m_walk.push_back( lane( d, Near + Wide ) );
+    for ( int k = 1; k < 6; ++k ) m_walk.push_back( lane( -r * std::sin( k * Pi / 6 ), Near + r + r * std::cos( k * Pi / 6 ) ) );
+    m_props.erase( std::remove_if( m_props.begin(), m_props.end(),
+                                   [&]( const PropSpot &p ) {
+                                       float foot = std::min( 3.2f, footOf( cat, p.m_model ) * p.m_scale ) + 0.75f;
+                                       for ( Vector2 q : m_walk )
+                                           if ( dist2( q, p.m_pos ) < foot * foot ) return true;
+                                       return false;
+                                   } ),
+                   m_props.end() );
 }
 
 }   // namespace grave

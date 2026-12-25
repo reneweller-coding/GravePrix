@@ -477,6 +477,7 @@ namespace
 /** @return how far a model reaches from its middle on the ground and its top (from its part lines) */
 std::pair<float, float> footprint( const ModelDef &m )
 {
+    if ( m.m_smash.m_r > 0 ) return { m.m_smash.m_r, std::max( 0.3f, m.m_smash.m_h ) };
     float r = 0.2f, top = 0.3f;
     for ( const Line &p : m.m_parts )
     {
@@ -501,7 +502,12 @@ void Track::dressShortcuts( const Catalog &cat )
         if ( cat.model( arrow ) )
             m_props.push_back( { arrow, pointAt( c.m_s0 - 6.0f, c.m_side * ( a.m_half + a.m_shoulder + 1.6f ) ),
                                  headingOf( a.m_dir ) / Deg + 180.0f, 1.0f } );
-        static const char *things[] = { "sawhorse", "box_cardboard", "sawhorse", "crate" };
+        // One of the four is something the venue has that goes to pieces.
+        std::vector<std::string> fun;
+        for ( const auto &q : m_venue ? m_venue->m_smash : std::vector<std::pair<std::string, float>>() )
+            if ( const ModelDef *d = cat.model( q.first ); d && d->m_smash.m_kind >= 4 ) fun.push_back( q.first );
+        std::string things[] = { "sawhorse", "box_cardboard", "sawhorse", "crate" };
+        if ( !fun.empty() ) things[(size_t)( &c - m_cuts.data() ) % 2 ? 1 : 2] = fun[( (size_t)c.m_s0 / 7 + ( &c - m_cuts.data() ) ) % fun.size()];
         for ( int k = 0; k < 4; ++k )
         {
             const ModelDef *md = cat.model( things[k] );
@@ -515,6 +521,7 @@ void Track::dressShortcuts( const Catalog &cat )
             l.m_rot = headingOf( f ) / Deg + ( k % 2 ? 20.0f : -8.0f );
             l.m_r = std::min( r, 0.8f );
             l.m_h = top;
+            if ( md->m_smash.m_on ) l.m_smash = &md->m_smash, l.m_kind = md->m_smash.m_kind;
             m_loose.push_back( l );
         }
     }
@@ -578,8 +585,81 @@ void Track::loose( const Catalog &cat )
             l.m_r = r * l.m_scale;
             l.m_h = top * l.m_scale;
             l.m_kind = *model == "tumbleweed" || *model == "tire_single" ? 1 : *model == "snowman" ? 2 : *model == "hydrant" ? 3 : 0;
+            if ( md->m_smash.m_on ) l.m_smash = &md->m_smash, l.m_kind = md->m_smash.m_kind;
             m_loose.push_back( l );
         }
+    }
+}
+
+void Track::smashable( const Catalog &cat )
+{
+    // A market stall, a lavatory, an ice cream cart: every eighty metres or so where the shoulder has room for it, its
+    // front to the road. None twice in a row where the venue has several; their own dice, so that the rest stays put.
+    if ( !m_venue || m_venue->m_smash.empty() ) return;
+    Rng      rng;
+    uint32_t h = 2166136261u;
+    for ( char c : m_name ) h = ( h ^ (unsigned char)c ) * 16777619u;
+    rng.seed( h ^ 0x2c1b3c6du );
+    const float end = m_arena ? m_length : m_length - 45.0f;
+    std::string last;
+    for ( float s = m_arena ? 8.0f : 40.0f; s < end; )
+    {
+        std::vector<std::pair<const ModelDef *, float>> can;
+        float                                           total = 0.0f;
+        const TrackSample                              &ts = sampleAt( s );
+        bool                                            ok = !ts.m_bridge && ts.m_shoulder >= 1.4f;
+        for ( const MoverSpot &mv : m_movers )
+            ok = ok && ( mv.m_kind == "blackout" || std::fabs( delta( s, mv.m_s ) ) > mv.m_len * 0.5f + 18.0f );
+        for ( const auto &q : m_venue->m_smash )
+        {
+            const ModelDef *md = cat.model( q.first );
+            if ( !ok || !md ) continue;
+            if ( ts.m_shoulder < 2.0f * ( md->m_smash.m_d > 0 ? md->m_smash.m_d : footprint( *md ).first ) * 0.9f + 0.2f ) continue;
+            float w = q.second * ( q.first == last ? 0.25f : 1.0f );
+            can.push_back( { md, w } );
+            total += w;
+        }
+        bool placed = false;
+        if ( !can.empty() )
+        {
+            float           pick = rng.range( 0, total );
+            const ModelDef *md = can.back().first;
+            for ( const auto &q : can )
+            {
+                if ( pick < q.second )
+                {
+                    md = q.first;
+                    break;
+                }
+                pick -= q.second;
+            }
+            auto [r, top] = footprint( *md );
+            const float deep = md->m_smash.m_d > 0 ? md->m_smash.m_d : r;
+            for ( int side = rng.chance( 0.5f ) ? 1 : -1, k = 0; k < 2 && !placed; ++k, side = -side )
+            {
+                Vector2 p = pointAt( s, side * ( ts.m_half + deep + 0.2f + rng.range( 0.0f, std::max( 0.0f, ts.m_shoulder - 2.0f * deep - 0.6f ) ) ) ), push;
+                if ( outside( p, push ) > -deep * 0.8f - 0.1f ) continue;
+                bool busy = false;
+                for ( const PickupSpot &pk : m_pickups ) busy = busy || dist2( pk.m_pos, p ) < ( r + 3.0f ) * ( r + 3.0f );
+                for ( const ObstacleSpot &o : m_obstacles ) busy = busy || dist2( o.m_pos, p ) < ( o.m_r + r + 1.5f ) * ( o.m_r + r + 1.5f );
+                for ( const HazardSpot &hz : m_hazards ) busy = busy || dist2( hz.m_pos, p ) < ( r + 2.5f ) * ( r + 2.5f );
+                for ( const LooseSpot &l : m_loose ) busy = busy || dist2( l.m_pos, p ) < ( l.m_r + r + 0.5f ) * ( l.m_r + r + 0.5f );
+                if ( busy ) continue;
+                LooseSpot l;
+                l.m_model = md->m_name;
+                l.m_pos = p;
+                // Its nose (-z) to the road.
+                l.m_rot = headingOf( mul( perp( ts.m_dir ), (float)-side ) ) / Deg + rng.range( -14.0f, 14.0f );
+                l.m_r = r;
+                l.m_h = top;
+                l.m_smash = &md->m_smash;
+                l.m_kind = md->m_smash.m_kind;
+                m_loose.push_back( l );
+                last = md->m_name;
+                placed = true;
+            }
+        }
+        s += placed ? rng.range( 55.0f, 110.0f ) : 7.0f;
     }
 }
 

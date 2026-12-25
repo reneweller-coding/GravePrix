@@ -56,6 +56,7 @@ std::vector<CarSetup> testField( int n, Rng &rng, const std::string &carName )
 float g_dmg[6] = {};
 int g_rolled[6] = {};   ///< cars that rolled over and drove on, by what hurt them last
 int   g_gear[8] = {};   ///< harpoons fired, hooked; wreaths thrown, stuck, handed on; coffins rolled out, hit, fallen apart
+std::map<std::string, std::pair<int, int>> g_small;   ///< the shoulders' things by model: how many there are, how many were run over
 
 struct SimResult
 {
@@ -155,6 +156,7 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
         for ( const Event &e : w.m_events )
         {
             r.m_knocked += e.m_type == EvE::LOOSE ? 1 : 0;
+            if ( e.m_type == EvE::LOOSE ) ++g_small[e.m_text].second;
             r.m_walls += e.m_type == EvE::WALL ? 1 : 0;   // hits hard enough to hurt (above 7 m/s)
             r.m_jumps += e.m_type == EvE::JUMP && e.m_kind == 0 ? 1 : 0;
             if ( e.m_type == EvE::TUMBLE && e.m_kind == 0 )
@@ -349,6 +351,7 @@ int toolSim( const Options &opt )
             ++bad;
             continue;
         }
+        for ( const LooseSpot &l : t.m_loose ) ++g_small[l.m_model].first;
         if ( opt.has( "--laps" ) ) t.m_laps = (int)opt.num( "--laps", 3 );
         bool      verbose = !opt.has( "--simall" );
         if ( verbose ) printf( "%s (%.0f m, %d laps)\n", name.c_str(), t.m_length, t.m_laps );
@@ -403,6 +406,12 @@ int toolSim( const Options &opt )
                 g_gear[3], g_gear[4], g_gear[5], g_gear[6], g_gear[7] );
         printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d, side ways on %d tracks taken %d times, %d ramps, %d leaps, %d tracks with something that breaks\n",
                 races, races ? paceAll / races : 0.0, stuckAll, wallsAll, waysAll, cutsAll, rampsAll, jumpsAll, piecesAll );
+    if ( names.size() > 1 )
+    {
+        printf( "run over (of how many there are):" );
+        for ( const auto &[model, n] : g_small ) printf( " %s %d/%d", model.c_str(), n.second, n.first );
+        printf( "\n" );
+    }
     if ( names.size() > 1 ) printf( "wrecked %d; rolled over: %d and drove on (after explosions %d, crashes %d, landings and walls %d, trains and the like %d), %d as wrecks\n", wrecked, rolled[0], g_rolled[1], g_rolled[2], g_rolled[3], g_rolled[5], rolled[1] );
     float total = 0;
     for ( float d : g_dmg ) total += d;
