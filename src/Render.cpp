@@ -1485,7 +1485,8 @@ struct Shared
 {
     AnimLoc   m_anim[2];   ///< the lit shader's, the depth shader's
     int       m_users = 0;
-    Shader    m_lit = {}, m_surface = {}, m_depth = {}, m_sprite = {}, m_smoke = {}, m_prefilter = {}, m_down = {}, m_up = {}, m_final = {}, m_crowd = {}, m_crowdDepth = {};   ///< (the last two: the spectators, Crowd.h)
+    Shader    m_lit = {}, m_surface = {}, m_depth = {}, m_sprite = {}, m_smoke = {}, m_prefilter = {}, m_down = {}, m_up = {}, m_final = {}, m_crowd = {}, m_crowdDepth = {};
+    Shader          m_plants = {};   ///< what grows beside the road (Growth.cpp)
     Material  m_litMat = {}, m_surfMat = {}, m_depthMat = {};
     Texture2D m_tex[T_COUNT] = {};
     Texture2D       m_noise = {};   ///< the ground shader's random values
@@ -1595,6 +1596,7 @@ void makeShared()
     }
     g.m_sprite = LoadShaderFromMemory( nullptr, SpriteFs );
     g.m_smoke = LoadShaderFromMemory( ( std::string( "#version 330\n" ) + LightGlsl + fireVs() ).c_str(), fireFs() );
+    g.m_plants = LoadShaderFromMemory( ( std::string( "#version 330\n" ) + LightGlsl + Growth::vs() ).c_str(), Growth::fs() );
     g.m_prefilter = LoadShaderFromMemory( nullptr, PrefilterFs );
     g.m_down = LoadShaderFromMemory( nullptr, DownFs );
     g.m_up = LoadShaderFromMemory( nullptr, UpFs );
@@ -1623,13 +1625,16 @@ void makeShared()
         rlEnableColorBlend();
         EndTextureMode();
         UnloadShader( s );
-        for ( Shader q : { g.m_lit, g.m_surface, g.m_smoke, g.m_crowd } ) {
+        for ( Shader q : { g.m_lit, g.m_surface, g.m_smoke, g.m_crowd, g.m_plants } ) {
             setInt( q, "shadowMap", 10 );
             setInt( q, "lampMap", 9 );
             setInt( q, "rutMap", 8 );
         }
-        setInt( g.m_surface, "noiseMap", 14 );
-        setInt( g.m_surface, "fbmMap", 15 );
+        for ( Shader q : { g.m_surface, g.m_plants } )
+        {
+            setInt( q, "noiseMap", 14 );
+            setInt( q, "fbmMap", 15 );
+        }
         setInt( g.m_surface, "reliefMap", ReliefSlot );
         g.m_relief = makeRelief( softwareCard() ? 512 : 1024 );
         g.m_fire = makeFireBook( softwareCard() ? 1024 : 2048, g.m_noise );
@@ -1926,6 +1931,7 @@ void Renderer::shutdown()
     m_liveryKey.clear();
     if ( m_w == 0 ) return;
     clearTrack();
+    m_growth.clear( true );
     lookShutdown();
     if ( m_bannerTex.id ) UnloadRenderTexture( m_bannerTex );
     m_bannerTex = {};
@@ -1957,7 +1963,7 @@ void Renderer::shutdown()
         g.m_forge.clear();
         people().unload();
         crowd().unload();
-        for ( Shader s : { g.m_lit, g.m_surface, g.m_depth, g.m_sprite, g.m_smoke, g.m_prefilter, g.m_down, g.m_up, g.m_final, g.m_crowd, g.m_crowdDepth } ) UnloadShader( s );
+        for ( Shader s : { g.m_lit, g.m_surface, g.m_depth, g.m_sprite, g.m_smoke, g.m_prefilter, g.m_down, g.m_up, g.m_final, g.m_crowd, g.m_crowdDepth, g.m_plants } ) UnloadShader( s );
         for ( Texture2D &t : g.m_tex )
             if ( t.id ) UnloadTexture( t );
         UnloadTexture( g.m_noise );
@@ -1993,6 +1999,7 @@ void Renderer::clearTrack()
     if ( m_glowMap.id ) UnloadTexture( m_glowMap );
     m_glowMap = {};
     m_glowing.clear();
+    m_growth.clear( false );
     m_chunks.clear();
     m_lamps.clear();
     m_parts.clear();
@@ -2046,6 +2053,8 @@ void Renderer::setTrack( const Track &t, bool dayRuns )
     lookTrack();
     bakeContact();
     bakeSpill();
+    static const float lush[] = { 0.45f, 0.75f, 1.0f, 1.25f };
+    if ( m_venue ) m_growth.scatter( t, *m_venue, lush[m_quality] );
     {
         // A tenth of a metre a point where the map can be that large.
         Rectangle b = t.m_bounds;
@@ -4881,7 +4890,7 @@ void Renderer::setLookUniforms()
     float ambP = ( v ? v->m_ambientPower : 0.6f ) * ( 1.0f - 0.6f * m_lightsOut );
     Color fog = v ? v->m_fog : Color{ 120, 130, 140, 255 };
     float fogD = v ? v->m_fogDensity : 0.004f;
-    for ( Shader s : { g.m_lit, g.m_surface, g.m_smoke, g.m_crowd } )
+    for ( Shader s : { g.m_lit, g.m_surface, g.m_smoke, g.m_crowd, g.m_plants } )
     {
         setVec3( s, "sunDir", m_sunDir );
         setVec3( s, "sunColor", v3( sun, sunP * 1.6f ) );
@@ -4933,6 +4942,7 @@ void Renderer::setLookUniforms()
         for ( int k = 1; k < 15; ++k )
             if ( v && v->m_name == styles[k] ) style = (float)k;
         setFloat( g.m_surface, "landStyle", style );
+        setFloat( g.m_plants, "landStyle", style );
         int ic = v ? (int)m_iceAt.size() : 0;
         setInt( g.m_surface, "iceCount", ic );
         if ( ic ) SetShaderValueV( g.m_surface, uniformAt( g.m_surface, "iceAt" ), m_iceAt.data(), SHADER_UNIFORM_VEC4, ic );
@@ -5568,6 +5578,34 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     if ( rear > 0 && c.m_stage < 0 ) attach( "_rack", c.m_def->m_mountRear );
 }
 
+void Renderer::drawGrowth( const World &w )
+{
+    if ( !m_growth.any() ) return;
+    gpuClock().mark( "growth" );
+    std::vector<GrowthPush> push;
+    std::vector<std::pair<float, const Car *>> near;
+    for ( const Car &c : w.m_cars )
+        if ( !c.m_gone && c.m_tow < 0 && c.m_y < 1.2f ) near.push_back( { dist2( c.m_pos, m_view.m_focus ), &c } );
+    std::sort( near.begin(), near.end() );
+    for ( const auto &[d, c] : near )
+    {
+        // The car itself lays it flat, its draught drags it along behind.
+        float   sp = len( c->m_vel ), gale = clampf( sp / 45.0f, 0.0f, 1.0f );
+        Vector2 at = sub( c->m_pos, mul( c->m_vel, 0.04f ) ), way = mul( c->m_vel, 0.016f );
+        if ( (int)push.size() < Growth::Pushes - 2 ) push.push_back( { { at.x, at.y, 2.3f + 2.6f * gale, 0.5f + 0.6f * gale }, { way.x, way.y, c->m_y < 0.2f ? 1.0f : 0.0f, 0 } } );
+    }
+    for ( const Wave &v : m_waves )
+        if ( (int)push.size() < Growth::Pushes )
+        {
+            float t = clampf( v.m_age / std::max( 0.05f, v.m_life ), 0.0f, 1.0f );
+            push.push_back( { { v.m_pos.x, v.m_pos.z, 6.0f + 12.0f * t, 2.6f * ( 1.0f - t ) }, { 0, 0, 0, 0 } } );
+        }
+    float   strength = clampf( m_windBase + m_rainRace * 0.35f, 0.0f, 1.0f );
+    Vector4 breeze = { 0.447f, 0.894f, strength, std::fmod( m_time, 600.0f ) };
+    setVec4( g.m_plants, "breeze", breeze );
+    m_growth.draw( g.m_plants, push );
+}
+
 void Renderer::drawScene( const World &w, bool shadow )
 {
     Material &lit = shadow ? g.m_depthMat : g.m_litMat;
@@ -5802,6 +5840,7 @@ void Renderer::drawScene( const World &w, bool shadow )
                 float            s = std::max( 0.05f, World::spillShare( w.m_pieces[k].m_t ) );
                 drawMesh( m_spills[k], g.m_surfMat, MatrixMultiply( MatrixScale( s, 1, s ), MatrixTranslate( p.m_land.x, 0.05f, p.m_land.y ) ) );
             }
+        drawGrowth( w );
         drawMesh( m_road, g.m_surfMat, MatrixIdentity() );
         drawMesh( m_ground, g.m_surfMat, MatrixIdentity() );
         gpuClock().mark( "decals" );

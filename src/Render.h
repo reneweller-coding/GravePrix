@@ -11,6 +11,7 @@
 #pragma once
 
 #include "Forge.h"
+#include "Growth.h"
 #include "Sim.h"
 #include "Track.h"
 
@@ -296,6 +297,9 @@ private:
         float   m_power, m_age, m_life;
     };
     std::vector<Wave>       m_waves;
+    Growth                  m_growth;    ///< grass, reeds, ferns beside this track
+    /** @brief Draws what grows, pushed aside by cars, blasts and the helicopter. */
+    void drawGrowth( const World &w );
     static constexpr int    MaxWaves = 4, MaxHeat = 8;
     std::vector<Vector4>    m_waveNow;   ///< on the picture: where (texture u, v), its radius and strength (heights)
     std::vector<Vector4>    m_heatNow;   ///< hot air: where, its radius, its strength

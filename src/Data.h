@@ -173,6 +173,20 @@ struct SceneDef
     std::vector<ScenePiece> m_pieces;
 };
 
+/** @brief The kinds of plants beside a road (Growth.cpp). */
+enum class GrowthE : int { GRASS, FLOWERS, REEDS, FERN, SCRUB, COUNT };
+
+/** @brief A plant of a venue and how much of it grows there. */
+struct GrowthDef
+{
+    GrowthE m_kind = GrowthE::GRASS;
+    float   m_density = 0.5f;                     ///< plants per square metre
+    float   m_height = 0.4f;                      ///< metres
+    Color   m_color = { 40, 60, 30, 255 };        ///< at the root
+    Color   m_tip = { 90, 120, 60, 255 };         ///< at the tips
+    Color   m_bloom = { 230, 220, 200, 255 };     ///< the flowers
+};
+
 /** @brief A place with its own look (data/venues.txt). */
 struct VenueDef
 {
@@ -200,6 +214,7 @@ struct VenueDef
         float m_gullies = 0.0f;     ///< drains by the kerb 0 .. 1
         float m_seals = 0.4f;       ///< cracks closed with tar 0 .. 1
     } m_wear;
+    std::vector<GrowthDef> m_growth;   ///< what grows beside the road
     std::string m_wall = "concrete";
     std::vector<std::pair<std::string, float>> m_props;   ///< model, weight
     std::vector<std::pair<std::string, float>> m_litter;  ///< small things in a band by the road: model, weight
