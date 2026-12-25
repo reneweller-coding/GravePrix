@@ -303,6 +303,21 @@ int toolShot( const Options &opt )
         if ( opt.has( "--panels" ) )   // --panels BITS: without those (1 front, 2 rear bumper, 4 bonnet, 8 and 16 doors, 32 boot)
             for ( Car &c : world.m_cars ) c.m_panels = (int)opt.num( "--panels", 63 );
         // --blast SECONDS R: that long before the picture something blew up beside the first car, R metres wide.
+        if ( opt.has( "--tip" ) && k == (int)( ( seconds - opt.num( "--tip", 0.5f ) ) * 60 ) )
+        {
+            // The leader rolls over so many seconds before the picture; with a second number 1 as a wreck, 2 over its nose, 3 a wreck on its roof, 4 on its side.
+            int  how = (int)std::atof( opt.value2( "--tip", "0" ).c_str() );
+            Car &c = world.m_cars[(size_t)world.m_leader];
+            if ( how == 1 || how >= 3 )
+            {
+                c.m_wrecked = true;
+                c.m_hp = 0;
+            }
+            c.m_tip = 0;
+            c.m_tipAt = -100;
+            world.roll( world.m_leader, how == 2 ? c.fwd() : c.right(), how == 2 ? 7.0f : 5.4f );
+            if ( how >= 3 ) c.m_tipGoal = ( how == 3 ? 3.0f : 2.5f ) * 3.14159265f;   // on its roof, on its side
+        }
         if ( opt.has( "--blast" ) && k == (int)( ( seconds - opt.num( "--blast", 0.3f ) ) * 60 ) )
         {
             const Car &c = world.m_cars[(size_t)world.m_leader];

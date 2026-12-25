@@ -150,6 +150,7 @@ void World::movers()
                 m_source = 5;
                 event( EvE::CRASH, (int)i, c.m_pos, 30.0f );
                 damage( (int)i, 85.0f, -1, c.m_pos );
+                tumble( (int)i, m.m_right, 6.8f, -1 );
             }
         }
         else if ( m.m_kind == "drawbridge" && st == 2 )

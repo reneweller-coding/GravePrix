@@ -413,6 +413,8 @@ private:
      */
     void livery( int slot, const CarDef &d, const Paint &p, int tally, bool roofTaken );
     void wearLivery( int slot, const CarDef &d, const Paint &p, float gloss );   ///< for the next body drawn; slot -1: none again
+    float          floorOf( const std::string &model, const ModelMesh &m, const Vector4 &box );   ///< how high its floor is
+    std::map<std::string, float> m_floors;
     static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
     const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
     void           throwPanel( const Car &c, int panel );

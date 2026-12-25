@@ -1266,6 +1266,24 @@ void App::raceEvents()
             }
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             break;
+        case EvE::TUMBLE:
+            if ( e.m_kind == 0 )
+            {
+                play( SfxE::METAL_CRUNCH, e.m_pos, 0.9f, 0.85f );
+                crowdGasp( e.m_pos );
+            }
+            else
+            {
+                float hard = clampf( e.m_power / 7.0f, 0.2f, 1.0f );
+                play( e.m_power > 3.0f ? SfxE::CRASH_HEAVY : SfxE::CRASH_LIGHT, e.m_pos, 0.45f + 0.45f * hard, 0.8f + 0.02f * GetRandomValue( 0, 14 ) );
+                if ( e.m_kind == 1 && e.m_power > 3.0f ) play( SfxE::GLASS, e.m_pos, 0.5f );
+            }
+            if ( mine )
+            {
+                m_shake += 0.18f + 0.03f * e.m_power;
+                m_rumbleLow += 0.35f + 0.05f * e.m_power;
+            }
+            break;
         case EvE::JUMP:
             if ( e.m_kind == 1 )
             {
@@ -1282,7 +1300,7 @@ void App::raceEvents()
             {
                 static const char *names[] = { "Drift", "Haarscharf vorbei", "Rammstoß", "Verschrottet", "Überholt", "Flugstunde", "Dachlandung",
                                                "Am Haken", "Beileid weitergereicht", "Applaus verspielt", "Unter dem Flieger durch", "Mit dem Kopf durch die Wand",
-                                               "Monster zerlegt" };
+                                               "Monster zerlegt", "Überschlag und weiter" };
                 StyleE what = (StyleE)std::clamp( e.m_kind, 0, (int)StyleE::COUNT - 1 );
                 Trick  tr;
                 tr.m_time = 2.2f;

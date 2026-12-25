@@ -53,11 +53,13 @@ std::vector<CarSetup> testField( int n, Rng &rng, const std::string &carName )
 }
 
 float g_dmg[6] = {};
+int g_rolled[6] = {};   ///< cars that rolled over and drove on, by what hurt them last
 int   g_gear[8] = {};   ///< harpoons fired, hooked; wreaths thrown, stuck, handed on; coffins rolled out, hit, fallen apart
 
 struct SimResult
 {
     int m_cuts = 0, m_jumps = 0;   ///< side ways taken, leaps
+    int m_tumbles[2] = {};         ///< cars rolling over: still racing, wrecks
     float m_time = 0, m_avg = 0, m_bestLap = 0;
     int   m_finished = 0, m_wrecked = 0, m_stuck = 0, m_knocked = 0, m_walls = 0;
     bool  m_timeout = false;
@@ -137,6 +139,12 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
             r.m_knocked += e.m_type == EvE::LOOSE ? 1 : 0;
             r.m_walls += e.m_type == EvE::WALL ? 1 : 0;   // hits hard enough to hurt (above 7 m/s)
             r.m_jumps += e.m_type == EvE::JUMP && e.m_kind == 0 ? 1 : 0;
+            if ( e.m_type == EvE::TUMBLE && e.m_kind == 0 )
+            {
+                const Car &c = w.m_cars[(size_t)e.m_car];
+                ++r.m_tumbles[c.m_wrecked ? 1 : 0];
+                if ( !c.m_wrecked ) ++g_rolled[std::clamp( c.m_lastSource, 0, 5 )];
+            }
             if ( e.m_type == EvE::PLANE ) ++g_place[0];
             if ( e.m_type == EvE::BREAK )
             {
@@ -212,6 +220,7 @@ int toolSim( const Options &opt )
     // --cuts always|never: every driver takes the side way every lap, or none does (what it is worth).
     std::string cutsMode = opt.value( "--cuts", "" );
     if ( opt.value( "--without" ).find( "wheels" ) != std::string::npos ) World::s_without |= World::NO_WHEELS;
+    if ( opt.value( "--without" ).find( "tumble" ) != std::string::npos ) World::s_without |= World::NO_TUMBLE;
     if ( opt.value( "--without" ).find( "pieces" ) != std::string::npos ) World::s_without |= World::NO_PIECES;
     World::s_without |= cutsMode == "always" ? World::ALL_CUTS : cutsMode == "never" ? World::NO_CUTS : 0;
     g_mode = mode == "last" ? ModeE::LAST : mode == "heist" ? ModeE::HEIST : ModeE::RACE;
@@ -225,6 +234,7 @@ int toolSim( const Options &opt )
     else
         names.push_back( opt.value( "--sim" ) );
     int    bad = 0, stuckAll = 0, wallsAll = 0, races = 0, cutsAll = 0, jumpsAll = 0, waysAll = 0, rampsAll = 0, piecesAll = 0;
+    int    rolled[2] = {}, wrecked = 0;
     double paceAll = 0;
     for ( const std::string &name : names )
     {
@@ -265,6 +275,9 @@ int toolSim( const Options &opt )
         piecesAll += (int)t.m_pieces.size();
         cutsAll += r.m_cuts;
         jumpsAll += r.m_jumps;
+        rolled[0] += r.m_tumbles[0];
+        rolled[1] += r.m_tumbles[1];
+        wrecked += r.m_wrecked;
         waysAll += t.m_cuts.empty() ? 0 : 1;
         rampsAll += (int)t.m_ramps.size();
         stuckAll += r.m_stuck;
@@ -292,6 +305,7 @@ int toolSim( const Options &opt )
                 g_gear[3], g_gear[4], g_gear[5], g_gear[6], g_gear[7] );
         printf( "all: %d races at %.2f m/s on average, stuck %d, walls %d, side ways on %d tracks taken %d times, %d ramps, %d leaps, %d tracks with something that breaks\n",
                 races, races ? paceAll / races : 0.0, stuckAll, wallsAll, waysAll, cutsAll, rampsAll, jumpsAll, piecesAll );
+    if ( names.size() > 1 ) printf( "wrecked %d; rolled over: %d and drove on (after explosions %d, crashes %d, landings and walls %d, trains and the like %d), %d as wrecks\n", wrecked, rolled[0], g_rolled[1], g_rolled[2], g_rolled[3], g_rolled[5], rolled[1] );
     float total = 0;
     for ( float d : g_dmg ) total += d;
     if ( total > 0 )

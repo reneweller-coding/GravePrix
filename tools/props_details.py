@@ -396,6 +396,44 @@ def engine_block():
     return m
 
 
+# --- under a car -------------------------------------------------------------------------------------------------------
+def _belly():
+    m = M("_belly", "gear.txt", "what shows when a car lies on its roof: the floor (y = 0) and what hangs under it, for a car 1.8 x 4.4 m")
+    dark, steel, rust, oil = "#23211f", "#55565a", "#6b4430", "#17150f"
+    m.part("loft", 0, 0.0, 0, roll=180, pts=[(-0.62, -2.0), (0.62, -2.0), (0.8, -1.7), (0.8, 1.75), (0.66, 2.0), (-0.66, 2.0), (-0.8, 1.75), (-0.8, -1.7)],
+           prof=[(-0.03, -0.05), (0, 0), (0.02, 0.02)], corner=0.08, color=dark, note="the floor pan")
+    for x in (-0.62, 0.62):
+        m.box(0.13, 0.05, 2.5, x=x, y=-0.045, z=0.1, color="#302d29")
+    for z in (-0.65, -0.1, 0.45, 1.0):
+        m.slab(1.15, 0.03, 0.09, y=-0.03, z=z, color="#2d2a27")
+    # the engine's sump, the gearbox, the shaft and the back axle with its differential
+    m.part("loft", 0, 0.0, -1.35, roll=180, pts=rect(0.46, 0.82), prof=[(0, 0), (0, 0.1), (0.05, 0.15)], corner=0.07, color="#3b3a38", mat="metal")
+    for k in range(6):
+        m.slab(0.36, 0.02, 0.025, y=-0.16, z=-1.62 + k * 0.1, color="#4a4946")
+    m.part("disc", 0.12, -0.17, -1.05, r=0.022, h=0.02, seg=6, color="#8a8c90", mat="metal")
+    m.part("lathe", 0, -0.05, -0.95, pitch=90, pts=[(0, 0), (0.2, 0), (0.18, 0.12), (0.12, 0.34), (0.1, 0.5), (0.055, 0.52), (0, 0.52)], seg=14, color=steel, mat="metal")
+    m.tube([(0, -0.07, -0.45), (0, -0.07, 1.2)], 0.042, "#77787c", seg=8, mat="metal")
+    m.part("lathe", 0, -0.07, 1.36, pitch=90, pts=[(0, -0.19), (0.06, -0.19), (0.15, -0.09), (0.18, 0), (0.15, 0.09), (0.05, 0.16), (0, 0.16)], seg=14, color="#48474a", mat="metal")
+    m.tube([(-0.78, -0.07, 1.36), (0.78, -0.07, 1.36)], 0.05, "#3d3b3a", seg=8, mat="metal")
+    for s in (-1, 1):
+        # leaf springs behind, wishbones and struts in front
+        for k in range(3):
+            m.tube([(0.55 * s, -0.1 - 0.018 * k, 0.86 + 0.12 * k), (0.55 * s, -0.14 - 0.018 * k, 1.36), (0.55 * s, -0.1 - 0.018 * k, 1.86 - 0.12 * k)], 0.013, "#5b5a57", n=3, seg=4)
+        m.tube([(0.24 * s, -0.05, -1.62), (0.72 * s, -0.07, -1.36), (0.24 * s, -0.05, -1.08)], 0.03, "#4b4a4c", n=1, seg=6, mat="metal")
+        m.part("lathe", 0.72 * s, -0.07, -1.36, roll=90, pts=[(0, -0.07), (0.1, -0.07), (0.11, 0.05), (0, 0.05)], seg=12, color="#6f6f73", mat="metal")
+        m.tube([(0.34 * s, -0.04, 0.92), (0.68 * s, -0.06, 1.3)], 0.022, "#8c5a2a", seg=6)
+    m.tube([(-0.66, -0.06, -1.52), (0.66, -0.06, -1.52)], 0.017, "#7e7f82", seg=6, mat="metal", note="the steering's rod")
+    # the exhaust, crooked and rusty, from the engine to the tail
+    m.tube([(0.2, -0.05, -1.2), (0.34, -0.09, -0.9), (0.36, -0.1, -0.2), (0.36, -0.1, 0.3)], 0.036, rust, n=3, seg=8)
+    m.part("lathe", 0.36, -0.12, 0.28, pitch=90, pts=[(0, 0), (0.06, 0.0), (0.1, 0.03), (0.105, 0.4), (0.06, 0.44), (0, 0.44)], seg=12, sx=1.35, color="#84583c")
+    m.tube([(0.36, -0.1, 0.7), (0.4, -0.13, 1.1), (0.36, -0.2, 1.36), (0.42, -0.1, 1.7), (0.44, -0.08, 2.14)], 0.034, rust, n=3, seg=8)
+    m.part("loft", -0.2, 0.0, 1.76, roll=180, pts=rect(0.78, 0.34), prof=[(0.02, 0), (0, 0.03), (0, 0.13), (0.04, 0.17)], corner=0.07, color="#34383a", note="the tank")
+    for z in (1.68, 1.84):
+        m.slab(0.8, 0.012, 0.035, x=-0.2, y=-0.18, z=z, color="#7a7b7e")
+    m.part("loft", 0.05, -0.021, -1.3, roll=180, pts=[(math.cos(a * D) * 0.42, math.sin(a * D) * 0.6) for a in range(0, 360, 40)], prof=[(0, 0), (0.02, 0.006)], corner=0.1, color=oil, mat="paint", note="it has always leaked")
+    return m
+
+
 # --- the hedge ---------------------------------------------------------------------------------------------------------
 
 LEAF, LEAF2, TWIG = "#2e4c24", "#5c8a3e", "#4a3520"   # as the clipped hedges along the road (Renderer)
@@ -1210,7 +1248,7 @@ def grandstand():
     return m
 
 
-ALL = (scrap_pile, crane_magnet, piece_crane, engine_block, brk_hedge, brk_hedge_rest, chk_leaf, cargo_pod, coffin_pallet, gas_pump, metro_kiosk, metro_gates, ticket_machine, vending,
+ALL = (_belly, scrap_pile, crane_magnet, piece_crane, engine_block, brk_hedge, brk_hedge_rest, chk_leaf, cargo_pod, coffin_pallet, gas_pump, metro_kiosk, metro_gates, ticket_machine, vending,
        metro_bench, metro_waiting, metro_rubble, newsstand, bus_stop, ticket_booth, grandstand)
 
 

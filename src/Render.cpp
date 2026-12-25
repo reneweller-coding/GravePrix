@@ -3945,6 +3945,20 @@ void Renderer::setPanels( const CarDef &d, bool panes )
     SetShaderValueV( g.m_lit, uniformAt( g.m_lit, "panelH" ), p.m_half[panes], SHADER_UNIFORM_VEC3, Panels );
 }
 
+float Renderer::floorOf( const std::string &model, const ModelMesh &m, const Vector4 &box )
+{
+    // The lowest its body comes down between the wheels.
+    auto it = m_floors.find( model );
+    if ( it != m_floors.end() ) return it->second;
+    float low = 1.0f;
+    for ( int v = 0; m.m_hasBase && m.m_base.vertices && v < m.m_base.vertexCount; ++v )
+    {
+        const float *p = m.m_base.vertices + 3 * v;
+        if ( std::fabs( p[0] ) < box.x * 0.6f && std::fabs( p[2] ) < box.z * 0.6f ) low = std::min( low, p[1] );
+    }
+    return m_floors[model] = low > 0.9f ? 0.2f : low;
+}
+
 Vector4 Renderer::carBox( const CarDef &d )
 {
     // The bonnet ends a little behind the gun standing on it; a gun on the roof means there is no bonnet to lose.
@@ -4372,6 +4386,18 @@ void Renderer::events( const World &w )
         case EvE::TIRE_BURST:
             puff( at, 8, 5.0f, 0.3f, { 30, 30, 30, 255 }, { 30, 30, 30, 0 }, 0.6f, T_SOFT, false );
             puff( at, 3, 2.0f, 1.0f, { 200, 200, 200, 120 }, { 200, 200, 200, 0 }, 1.0f, T_SMOKE, false );
+            break;
+        case EvE::TUMBLE:
+            // Each time it touches the ground: dust, sparks, glass, and at the first hard one a panel.
+            if ( e.m_kind == 0 ) puff( { at.x, 0.4f, at.z }, 10, 6.0f, 0.9f, { 120, 110, 95, 170 }, { 120, 110, 95, 0 }, 0.9f, T_SMOKE, false );
+            else
+            {
+                Color d = m_venue ? m_venue->m_shoulderColor : Color{ 140, 130, 115, 255 };
+                int   n = 3 + (int)std::min( 9.0f, e.m_power * 1.3f );
+                puff( { at.x, 0.3f, at.z }, n, 5.0f, 1.0f, { d.r, d.g, d.b, 160 }, { d.r, d.g, d.b, 0 }, 0.9f, T_SMOKE, false );
+                puff( { at.x, 0.3f, at.z }, n * 2, 9.0f, 0.28f, { 255, 220, 140, 255 }, { 255, 80, 10, 0 }, 0.45f, T_SPARK, true );
+                puff( { at.x, 0.9f, at.z }, n, 6.5f, 0.12f, { 200, 226, 235, 235 }, { 170, 200, 215, 0 }, 0.8f, T_CHIP, false );
+            }
             break;
         case EvE::JUMP:
             // Down again: dust all round and sparks from the floor pan.
@@ -4955,7 +4981,7 @@ void Renderer::lights( const World &w )
         {
             const Car &c = w.m_cars[(size_t)who];
             float on = lampOn( 0.2f + 0.04f * (float)( who % 5 ) );
-            if ( c.m_wrecked || on <= 0 || (int)m_spotPos.size() >= MaxSpots ) continue;
+            if ( c.m_wrecked || c.m_tip || on <= 0 || (int)m_spotPos.size() >= MaxSpots ) continue;
             Vector2 fw = c.fwd();
             Vector2 at = add( c.m_pos, mul( fw, c.m_len * 0.45f ) );
             Vector3 dir = Vector3Normalize( { fw.x, -0.22f, fw.y } );
@@ -5533,12 +5559,29 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         sagZ = ( c.m_wheelOff & 1 ? -1.0f : 1.0f ) * ( 0.085f + jolt );
         sagX = ( c.m_wheelOff < 2 ? -1.0f : 1.0f ) * ( 0.04f + jolt );
     }
-    Matrix base = MatrixMultiply( MatrixMultiply( MatrixRotateZ( c.m_lean * 0.07f + ( c.m_wrecked ? 0.12f : 0.0f ) + sagZ ),
-                                                  MatrixRotateX( c.m_pitch * 0.04f + ( c.m_wrecked ? 0.05f : 0.0f ) + nose + sagX ) ),
-                                  place( spot, c.m_head + turn, ( c.m_wrecked ? -0.08f : 0.0f ) + lift ) );
+    Vector4 box = carBox( *c.m_def );
+    bool    tipped = c.m_tip != 0;
+    float   dead = c.m_wrecked && !tipped ? 1.0f : 0.0f;   // (a wreck on its wheels hangs in its springs)
+    if ( tipped ) nose = 0.0f;
+    Matrix base = MatrixMultiply( MatrixRotateZ( c.m_lean * 0.07f + dead * 0.12f + sagZ ), MatrixRotateX( c.m_pitch * 0.04f + dead * 0.05f + nose + sagX ) );
+    if ( tipped )
+    {
+        // Rolling over: about its middle, and as high as its lowest corner asks (the airship sets it upright again).
+        float  a = c.m_tipAngle * ( c.m_tow >= 0 ? clampf( 1.0f - ( c.m_tow - World::TowLift + 1.4f ), 0.0f, 1.0f ) : 1.0f );
+        float  mid = box.y * 0.44f, low = 0.0f;
+        Matrix round = c.m_tip == 1 ? MatrixRotateZ( -a ) : MatrixRotateX( -a );
+        for ( int k = 0; k < 8; ++k )
+        {
+            // (its corners are rounded off: the roof narrower than the sills)
+            bool    top = ( k & 4 ) != 0;
+            Vector3 q = { ( k & 1 ? 1.0f : -1.0f ) * box.x * ( top ? 0.8f : 0.97f ), ( top ? box.y : 0.0f ) - mid, ( k & 2 ? 1.0f : -1.0f ) * box.z * ( top ? 0.72f : 0.95f ) };
+            low = std::min( low, Vector3Transform( q, round ).y );
+        }
+        base = MatrixMultiply( MatrixMultiply( base, MatrixMultiply( MatrixTranslate( 0, -mid, 0 ), round ) ), MatrixTranslate( 0, -low, 0 ) );
+    }
+    base = MatrixMultiply( base, place( spot, c.m_head + turn, dead * -0.08f + lift ) );
     Material &mat = shadow ? g.m_depthMat : g.m_litMat;
     float     hp = c.m_maxHp > 0 ? clampf( c.m_hp / c.m_maxHp, 0, 1 ) : 1.0f;
-    Vector4 box = carBox( *c.m_def );
     if ( !shadow )
     {
         setVec4( g.m_lit, "carBox", box );
@@ -5603,6 +5646,15 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         drawWheel( ws, mat, base, -c.m_wheelTurn, steer );
     }
     if ( !shadow ) setFloat( g.m_lit, "gloss", PropGloss );
+    if ( tipped && !shadow )
+    {
+        // Its underside: axles, shaft, tank and a rusty exhaust.
+        float k = c.m_wrecked ? 0.5f : 1.0f;
+        setVec4( g.m_lit, "tint", { k, k, k, 0 } );
+        const ModelMesh &under = modelOf( "_belly" );
+        Matrix           at = MatrixMultiply( MatrixScale( box.x / 0.9f, 1.0f, box.z / 2.2f ), MatrixTranslate( 0, floorOf( c.model(), m, box ), 0 ) );
+        if ( under.m_hasBase ) drawMesh( under.m_base, mat, MatrixMultiply( at, base ) );
+    }
     // The gun on the bonnet, the rocket pod on the roof, the mine rack at the back.
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
     std::string gunModel = c.m_gun->m_kind == "flame" ? "_gun_flamer" : c.m_gun->m_kind == "shell" ? "_gun_cannon"
@@ -6117,10 +6169,10 @@ void Renderer::drawDecals( const World &w )
             for ( int k = 0; k < 3; ++k ) at( i, k ), at( i, k + 1 ), at( i + 1, k + 1 ), at( i + 1, k );
     };
     for ( const Car &c : w.m_cars )
-        if ( !c.m_gone && c.m_tow < 0 && c.m_dunk <= 0 && c.m_y < 0.6f )
+        if ( !c.m_gone && c.m_tow < 0 && c.m_dunk <= 0 && c.m_y < 0.6f && !c.m_tip )
             skirt( c.m_pos, c.fwd(), c.m_len * 0.5f, c.m_wid * 0.5f, 0.75f, lerpf( 0.62f, 0.86f, m_night ) * ( 1.0f - c.m_y / 0.6f ) );
     for ( const Car &c : w.m_cars )
-        if ( c.m_y > 0.15f ) under( c.m_pos, c.fwd(), c.m_len * 0.62f, c.m_wid * 0.7f, 0.8f - c.m_y * 0.08f );
+        if ( c.m_y > 0.15f || ( c.m_tip && !c.m_gone && c.m_tow < 0 ) ) under( c.m_pos, c.fwd(), c.m_len * 0.62f, c.m_wid * 0.7f, 0.8f - c.m_y * 0.08f );
     for ( const Pickup &p : w.m_pickups )
         if ( p.m_air && p.m_respawn <= 0 ) under( p.m_pos, { 1, 0 }, 1.1f, 1.1f, 0.5f );
     // Oil slicks.
@@ -6286,7 +6338,7 @@ void Renderer::drawBullets( const World &w )
     // Brake lights (white backing up) and the headlights' glow seen from above.
     for ( const Car &c : w.m_cars )
     {
-        if ( c.m_wrecked ) continue;
+        if ( c.m_wrecked || c.m_tip ) continue;
         Vector2 f = c.fwd(), r = c.right();
         float   high = 0.8f + c.m_y;
         for ( float sd : { -1.0f, 1.0f } )

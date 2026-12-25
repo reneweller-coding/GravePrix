@@ -36,6 +36,10 @@ constexpr float DraftTop = 0.08f;     ///< the top speed it adds
 constexpr float DraftRivals = 0.85f;  ///< how much of it the computer's cars get (a leader stays catchable, not doomed)
 constexpr float DraftReach = 24.0f;   ///< metres behind the other car's tail
 constexpr float ChainHold = 6.0f;     ///< seconds a chain of tricks waits for the next one
+constexpr float TripSpeed = 16.0f;    ///< from this speed a car landing across trips over its wheels (m/s)
+constexpr float TripAcross = 0.55f;   ///< .. when it slides so steeply (33 degrees off its nose)
+constexpr float TipBlast = 24.0f;     ///< an explosion that would do this much damage may throw it over
+constexpr float TipRam = 15.0f;       ///< a ram into the side this hard (m/s) may roll it over
 constexpr float LeapFall = 13.0f;     ///< a leap's (m/s²): a little more than the real one, so nobody flies for ever
 
 /** @return the share of the steering rate at a speed: quick at low speed, only a little calmer at full speed */
@@ -464,11 +468,12 @@ void World::stepCar( int i, const CarInput &inRaw )
     {
         c.m_wreckTime += Dt;
         if ( c.m_gone || c.m_tow >= 0 ) return;   // on the hook, or away
-        c.m_vel = mul( c.m_vel, 0.94f );
-        c.m_yaw *= 0.9f;
+        c.m_vel = mul( c.m_vel, c.m_tip && c.m_air ? 0.988f : 0.94f );   // (rolling over it goes on a good way)
+        c.m_yaw *= c.m_tip && c.m_air ? 0.98f : 0.9f;
         c.m_pos = add( c.m_pos, mul( c.m_vel, Dt ) );
         c.m_head = wrapRad( c.m_head + c.m_yaw * Dt );
         walls( c, i );
+        tumbleOn( i );
         vertical( i );
         c.m_rpm *= 0.95f;
         c.m_load = 0;
@@ -495,7 +500,14 @@ void World::stepCar( int i, const CarInput &inRaw )
         obstacles( c, i );
         breakThrough( c, i );
     }
+    tumbleOn( i );
     vertical( i );
+    if ( c.m_tip )
+    {
+        // Nobody aims upside down.
+        c.m_firing = false;
+        return;
+    }
     weapons( i, in );
 }
 
@@ -560,7 +572,7 @@ void World::vertical( int i )
     c.m_vy -= LeapFall * Dt;
     c.m_y += c.m_vy * Dt;
     // Down on another car's roof: bad for the roof.
-    if ( c.m_vy < 0 && c.m_y > 0.4f && c.m_y < 1.7f )
+    if ( c.m_vy < 0 && c.m_y > 0.4f && c.m_y < 1.7f && !c.m_tip )
         for ( size_t k = 0; k < m_cars.size(); ++k )
         {
             Car &o = m_cars[k];
@@ -580,6 +592,11 @@ void World::vertical( int i )
             return;
         }
     if ( c.m_y > g ) return;
+    if ( c.m_tip )
+    {
+        tumbleLand( i, g );
+        return;
+    }
     // Down again: the springs take it, a heavy landing costs a little armour and some speed.
     float drop = -c.m_vy + dot( c.m_vel, way );
     c.m_y = g;
@@ -596,6 +613,9 @@ void World::vertical( int i )
             damage( i, ( drop - 7.5f ) * 1.5f, -1, c.m_pos );
         }
         if ( c.m_airTime > 0.45f ) applaud( i, StyleE::JUMP, 110.0f * std::min( c.m_airTime, 2.0f ) );
+        // Landed across: the wheels bite, the car goes over them.
+        float v = len( c.m_vel ), across = dot( c.m_vel, c.right() );
+        if ( v > TripSpeed && drop > 3.0f && std::fabs( across ) > TripAcross * v ) tumble( i, mul( c.right(), across > 0 ? 1.0f : -1.0f ), 4.6f, -1 );
     }
 }
 
@@ -876,7 +896,7 @@ void World::walls( Car &c, int i )
         c.m_yaw += rt * jt * invI;
         if ( std::fabs( vt ) > 3 ) c.m_scrape = 1.0f;
         float impact = -vn;
-        if ( impact > 7.0f && !c.m_wrecked )
+        if ( impact > ( c.m_tip ? 12.0f : 7.0f ) && !c.m_wrecked )
         {
             m_source = 3;
             damage( i, ( impact - 7.0f ) * 0.8f, -1, p );
@@ -1133,6 +1153,12 @@ void World::collide( int ia, int ib )
     if ( A.m_wrecked && A.m_wreckTime < 25.0f && !B.m_wrecked ) damage( ib, 4.0f, -1, cp );
     if ( B.m_wrecked && B.m_wreckTime < 25.0f && !A.m_wrecked ) damage( ia, 4.0f, -1, cp );
     event( EvE::CRASH, ia, cp, impact, 0, ib );
+    // Rammed hard into the side: over its far wheels.
+    if ( impact > TipRam )
+    {
+        if ( !B.m_wrecked && frontA && std::fabs( dot( rb, n ) ) > 0.75f && m_rng.chance( 0.65f ) ) tumble( ib, n, 3.6f + 0.09f * impact, ia );
+        if ( !A.m_wrecked && frontB && std::fabs( dot( ra, n ) ) > 0.75f && m_rng.chance( 0.65f ) ) tumble( ia, mul( n, -1.0f ), 3.6f + 0.09f * impact, ib );
+    }
     if ( impact > 9.0f )
     {
         if ( frontA && !frontB && !B.m_wrecked ) applaud( ia, StyleE::RAM, std::min( 120.0f, impact * 5.0f ) );
@@ -2200,6 +2226,8 @@ void World::explode( Vector2 at, float radius, float dmg, int by )
         damage( (int)k, dmg * ( 0.35f + 0.65f * f ), by, at );
         c.m_vel = add( c.m_vel, mul( norm( sub( c.m_pos, at ) ), 11.0f * f * 1400.0f / c.m_mass ) );
         c.m_yaw += m_rng.range( -2.5f, 2.5f ) * f;
+        // Right under it: over it goes.
+        if ( !c.m_wrecked && dmg * ( 0.35f + 0.65f * f ) > TipBlast && f > 0.55f && m_rng.chance( 0.17f ) ) tumble( (int)k, sub( c.m_pos, at ), 4.2f + 2.6f * f, by );
     }
     for ( Barrel &b : m_barrels )
         if ( !b.m_gone && len( sub( b.m_pos, at ) ) < radius * 0.8f )
@@ -2246,6 +2274,14 @@ void World::wreck( int i, int by )
         c.m_pot = 0.0f;
     }
     explode( c.m_pos, 5.0f, 8.0f, by );
+    // At speed, or blown up, it does not just stop.
+    float v = len( c.m_vel );
+    if ( ( v > 11.0f || c.m_lastSource == 1 ) && m_rng.chance( 0.75f ) )
+    {
+        float   s = dot( c.m_vel, c.right() );
+        Vector2 push = add( mul( c.right(), std::fabs( s ) > 2.0f ? s : m_rng.chance( 0.5f ) ? 6.0f : -6.0f ), mul( c.fwd(), c.m_lastSource == 1 && m_rng.chance( 0.4f ) ? 20.0f : 0.0f ) );
+        tumble( i, push, clampf( 3.4f + v * 0.09f + ( c.m_lastSource == 1 ? 1.4f : 0.0f ), 3.4f, 7.2f ), by );
+    }
 }
 
 bool World::resetCar( int i )
@@ -2327,6 +2363,8 @@ bool World::resetCar( int i )
     c.m_steerVis = c.m_skid = c.m_lean = c.m_pitch = 0;
     c.m_y = c.m_vy = 0;
     c.m_air = false;
+    c.m_tip = 0;
+    c.m_tipAngle = 0;
     c.m_ai.m_cut = -1;
     c.m_oilSlip = 0;
     c.m_wrongWay = 0;

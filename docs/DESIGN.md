@@ -1092,6 +1092,20 @@ the wheel nearest to it; guns never do. What is left: 84 % of the grip, 90 % of 
 towards that side. A wrench or a full repair puts a new one on. `--without wheels` in the simulations, `--wheel CORNER`
 for a picture.
 
+## Rolling over (`src/Tumble.cpp`)
+
+`World::tumble( car, push, up, by )` throws a car over its side (`Car::m_tip` 1) or, hit hard from the front or the rear,
+over its nose or tail (2). How it ends is settled at once: a car still racing turns whole turns and lands on its wheels
+(`StyleE::ROLLED`, 150 points), a wreck turns a half or a quarter more by chance and lies there. The hops (each 0.46 of the
+one before) only decide when it touches the ground (`EvE::TUMBLE`: 0 begins, 1 touches, 2 ends), each touch costing speed
+and a little armour. Nobody steers or shoots meanwhile, and no car does it twice within nine seconds. **Causes**: an
+explosion close by (`TipBlast`, 17 %), a ram into the side above 15 m/s (`TipRam`, 65 %), a landing across at more than
+16 m/s (`TripSpeed`, `TripAcross`), trains, falling set pieces, and a wreck at speed. Champions' monsters and the money
+truck never do. Measured with `--simall`: about four a race and one wreck in two, the pace and the number of wrecks as
+without (`--without tumble`). The renderer lifts the car so that its lowest corner touches the ground and shows `_belly`
+(data/models/gear.txt) at the height of the car's own floor. `--trackshot ... --tip SECONDS [1 wreck, 2 over its nose, 3 on
+its roof, 4 on its side]` shows it.
+
 ## The underground, the lake, the airport (`src/Places.cpp`, `src/RenderPlaces.cpp`)
 
 Each of the three has something no other place has. Their tracks are written by `work/tracks/venues3.py`, which solves

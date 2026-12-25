@@ -216,6 +216,12 @@ struct Car
     int   m_panels = 0;            ///< which ones, a bit each (PanelCount)
     int   m_wheelOff = -1;         ///< the wheel it has lost: 0 front left, 1 front right, 2 rear left, 3 rear right, -1 none
     int   m_lastSource = -1;       ///< what did the last damage: 0 guns, 1 explosions, 2 crashes, 3 walls, 4 spikes, 5 other
+    // Rolling over (Tumble.cpp).
+    int   m_tip = 0;               ///< 0 on its wheels, 1 over its side (or lying so), 2 over its nose or tail
+    float m_tipAngle = 0.0f;       ///< how far round (radians; 1: to the right, 2: over the nose)
+    float m_tipGoal = 0.0f, m_tipFor = 0.0f, m_tipTime = 0.0f, m_tipHop = 0.0f;   ///< where it ends, when, since when, the last hop
+    float m_tipAt = -100.0f;       ///< the race time it last began
+    int   m_tumbles = 0;           ///< how often
     int   m_wrecks = 0;            ///< cars it wrecked
     int   m_shots = 0, m_hits = 0;
     float m_damage = 0.0f;         ///< damage taken
@@ -325,6 +331,7 @@ enum class EvE : int
     STAGE,     ///< a champion's monster loses a stage: m_kind the new one (1, 2), m_other who did it
     BREAK,     ///< a panel bursts: m_kind what it is made of (BreakSpot::MatE), m_other which, m_power 1 the first of its row, 2 a roof
     ICE,       ///< m_kind 0 a crack (m_car which place), 1 it breaks, 2 m_car goes in; m_power how wide
+    TUMBLE,    ///< m_car rolls over: m_kind 0 it begins (m_power how hard it is thrown), 1 it touches the ground, 2 it ends
     LOOT,      ///< m_kind 0 a sack falls off the truck, 1 m_car takes one, 2 the truck is cracked, 3 it is home safe
     COUNT
 };
@@ -332,7 +339,7 @@ enum class EvE : int
 /** @brief What the stands applaud (Event::m_kind of EvE::STYLE; m_power the points it brought). */
 enum class StyleE : int
 {
-    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, UNDER, THROUGH, STAGE, COUNT
+    DRIFT, NEAR_MISS, RAM, WRECK, OVERTAKE, JUMP, LANDED, HOOKED, PASSED_ON, LOST, UNDER, THROUGH, STAGE, ROLLED, COUNT
 };
 
 /** @brief A small thing from the shoulders (Track::m_loose): standing, knocked flying, lying. */
@@ -498,13 +505,15 @@ public:
 
     /** @brief Hurts a car as a hit at a point would (the pictures' tests). */
     void hurt( int i, float amount, Vector2 at ) { damage( i, amount, -1, at ); }
+    /** @brief Throws a car over (the picture tool). */
+    void roll( int i, Vector2 push, float up ) { tumble( i, push, up, -1 ); }
 
     static constexpr float WheelAt = 0.35f;     ///< under this share of its armour a heavy blow costs a car a wheel
     static constexpr float WheelGrip = 0.84f, WheelTop = 0.9f, WheelPull = 0.085f;   ///< what is left of the grip and the top speed; radians a second it pulls aside
     static constexpr float TowAfter = 10.0f;    ///< seconds a wreck lies before Graves & Sons' hook comes (not in a derby)
     /** @brief What the simulations leave out, to see what it does to the balance (--without draft,gear,cuts,ramps), and
      *         a side way taken every lap (--cuts always). */
-    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16, NO_PIECES = 32, NO_WHEELS = 64 };
+    enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16, NO_PIECES = 32, NO_WHEELS = 64, NO_TUMBLE = 128 };
     static inline int s_without = 0;
     static constexpr int   Sacks = 12;         ///< a heist: sacks the truck loses on the way to a wreck
     static constexpr int   SacksBurst = 5;     ///< a heist: sacks that burst out of the wreck
@@ -617,6 +626,12 @@ private:
     void blow( Vector2 from, Vector2 dir, float wide, float force );   ///< an engine's jet (m/s²)
     void pieces();
     void looseThings();
+    /** @return whether a car may roll over now (not a monster, not the money truck, not one that just did) */
+    bool canTumble( const Car &c ) const;
+    /** @brief Throws a car over. @param[in] push which way @param[in] up how fast it leaves the ground (m/s) @param[in] by who did it, -1 */
+    void tumble( int i, Vector2 push, float up, int by );
+    void tumbleOn( int i );                   ///< a step of it
+    void tumbleLand( int i, float ground );   ///< it touches the ground: up again, or the end
     void vertical( int i );   ///< ramps, leaps, coming down (on the road or on a roof)
     /** @return the height of what a car stands on at a point (a ramp, a drawbridge's raised leaf); way: its slope */
     float groundAt( Vector2 p, Vector2 &way ) const;

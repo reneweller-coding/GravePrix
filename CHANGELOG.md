@@ -6,6 +6,9 @@
   a tuned one breathes more freely, pops on the overrun and from its third level on whistles through a turbo. The
   underground rings, the houses downtown throw every shot back, the pass and the frozen lake answer late and softly.
   What is far away sounds dull and arrives later, and a car going by drops in pitch.
+- **Cars roll over:** a mine right under the sill, a ram into the side, a train, a jump landed across: over it goes, sparks
+  and glass at every touch, and one sees axles, shaft and a rusty exhaust. Who still races comes down on its wheels and
+  drives on (the stands love it); wrecks stay on their roof or their side until the airship fetches them.
 - **Roads you can feel:** tar with stones in it, cobbles, gravel, sand ripples, mud and snow, each lit from the side by sun
   and headlights; cracks closed with tar, holes, manholes, drains, kerbs, and what drifts onto the road from its edge.
 - **Fire and explosions with a body:** balls of fire that swell, tear open and turn to soot, smoke lit by everything near it,
