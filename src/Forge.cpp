@@ -7,6 +7,7 @@
 
 #include "ForgeShapes.h"
 #include "Gpu.h"
+#include "Simplify.h"
 
 #include <external/cgltf.h>   // raylib's copy (its implementation is in raylib's rmodels.c)
 #include <raymath.h>
@@ -18,6 +19,8 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <map>
+#include <numeric>
 
 namespace grave
 {
@@ -806,9 +809,34 @@ void paintLine( Line &l, const Paint &paint )
 
 namespace
 {
+/** @brief The corners of a modelled shape that stay when only a share of its triangles is wanted; worked out once. */
+const std::vector<unsigned> &thinned( const std::string &name, const Forge::Glb &g, float keep )
+{
+    static std::map<std::pair<std::string, int>, std::vector<unsigned>> s_known;
+    std::vector<unsigned>                                              &out = s_known[{ name, (int)( keep * 1000 ) }];
+    if ( !out.empty() ) return out;
+    // Corners of the same place, look and direction are one point: only where the look changes is there a seam.
+    std::vector<Vector3>                  pos;
+    std::vector<unsigned>                 tris( g.m_slot.size() ), first;
+    std::map<std::array<int, 8>, unsigned> seen;
+    for ( size_t i = 0; i < g.m_slot.size(); ++i )
+    {
+        const Color             &c = g.m_col[i];
+        const std::array<int, 8> key = { (int)std::lround( g.m_pos[i * 3] * 2e4f ), (int)std::lround( g.m_pos[i * 3 + 1] * 2e4f ), (int)std::lround( g.m_pos[i * 3 + 2] * 2e4f ),
+                                         (int)std::lround( g.m_nrm[i * 3] * 2 ), (int)std::lround( g.m_nrm[i * 3 + 1] * 2 ), (int)std::lround( g.m_nrm[i * 3 + 2] * 2 ),
+                                         (int)g.m_slot[i], c.r / 48 | c.g / 48 << 4 | c.b / 48 << 8 | c.a << 12 };
+        const auto [it, fresh] = seen.emplace( key, (unsigned)pos.size() );
+        if ( fresh ) pos.push_back( { g.m_pos[i * 3], g.m_pos[i * 3 + 1], g.m_pos[i * 3 + 2] } ), first.push_back( (unsigned)i );
+        tris[i] = it->second;
+    }
+    out = simplifyMesh( pos, tris, (size_t)( keep * tris.size() / 3 ) );
+    for ( unsigned &i : out ) i = first[i];
+    return out;
+}
+
 /**
  * @brief A modelled vehicle as a part (part shell of=NAME): its paint in color= (col2=), squeezed (sx sy sz), dented
- * (dent=, metres), rusted or burnt (rust=, soot=, 0..1), without its windows (glass=0) or its lamps lit (lights=1).
+ * (dent=, metres), rusted or burnt (rust=, soot=, 0..1), without its windows (glass=0) or its lamps lit (lights=1); keep= a share of its triangles.
  */
 void buildShell( MeshBuilder &mb, const Line &p, const Xf &xf, const Forge::Glb &g )
 {
@@ -830,7 +858,17 @@ void buildShell( MeshBuilder &mb, const Line &p, const Xf &xf, const Forge::Glb 
         return Vector3Add( q, Vector3Add( Vector3Scale( d, dent * 2.0f ), Vector3Scale( e, dent * 0.7f ) ) );
     };
     const bool moved = dent > 0.0f || s.x != 1.0f || s.y != 1.0f || s.z != 1.0f;
-    for ( size_t i = 0; i < g.m_slot.size(); ++i )
+    // keep=0.2: only a fifth of its triangles, for the small ones of a crowd on a large model.
+    std::vector<unsigned> order;
+    const float           keep = p.num( "keep", 1.0f );
+    if ( keep < 1.0f )
+        order = thinned( p.str( "of" ), g, keep );
+    else
+    {
+        order.resize( g.m_slot.size() );
+        std::iota( order.begin(), order.end(), 0u );
+    }
+    for ( unsigned i : order )
     {
         const Color &own = g.m_col[i];
         const bool   isPaint = g.m_slot[i] >= 0;
@@ -896,6 +934,15 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
     head.m_rng.seed( h + 1 );
     spin.m_rng.seed( h + 2 );
     for ( MeshB *mb : { &base, &head, &spin } ) mb->m_withUv = true;   // for the marks; dropped when there are none
+    std::vector<MeshB> moving( def.m_moves.size() );   // one for each group that moves by itself
+    for ( size_t k = 0; k < def.m_moves.size(); ++k )
+    {
+        std::string wrong;
+        out.m_moves.push_back( readMove( def.m_moves[k], out.m_moves, def.m_scale, wrong ) );
+        if ( !wrong.empty() ) TraceLog( LOG_WARNING, "Forge: %s: %s", def.m_moves[k].where().c_str(), wrong.c_str() );
+        moving[k].m_rng.seed( h + 3 + (uint32_t)k );
+        moving[k].m_withUv = true;
+    }
     float reach = 1.0f;
     // Boxes get their edges broken on everything up to the size of a car; buildings keep theirs sharp.
     float span = 0.0f;
@@ -915,7 +962,16 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
                 out.m_lights.push_back( { Vector3Scale( { -at.x, at.y, at.z }, def.m_scale ), lc } );
         }
         std::string group = p.str( "group", "base" );
-        MeshB      &mb = group == "head" ? head : group == "spin" ? spin : base;
+        int         mover = -1;
+        for ( size_t k = 0; k < out.m_moves.size(); ++k )
+            if ( out.m_moves[k].m_name == group ) mover = (int)k;
+        if ( p.m_key == "vent" )
+        {
+            out.m_vents.push_back( readVent( p, def.m_scale ) );
+            out.m_vents.back().m_move = mover;
+            continue;
+        }
+        MeshB &mb = mover >= 0 ? moving[(size_t)mover] : group == "head" ? head : group == "spin" ? spin : base;
         if ( group == "head" && p.has( "pivot" ) )
         {
             float px = 0, pz = 0;
@@ -1002,6 +1058,34 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
         for ( size_t i = 0; i + 2 < mb->m_pos.size(); i += 3 )
             reach = std::max( reach, std::sqrt( mb->m_pos[i] * mb->m_pos[i] + mb->m_pos[i + 2] * mb->m_pos[i + 2] ) );
     for ( const CrowdSeatSpot &q : out.m_crowd ) reach = std::max( reach, std::hypot( q.m_at.x, q.m_at.z ) + 0.4f );
+    // How far the moving groups get: their size round where they are at a few dozen moments.
+    out.m_sweep = reach;
+    if ( !out.m_moves.empty() )
+    {
+        std::vector<Vector3>             lo( moving.size() ), hi( moving.size() );
+        std::vector<std::vector<Matrix>> at;
+        for ( size_t k = 0; k < moving.size(); ++k )
+        {
+            lo[k] = { 1e9f, 1e9f, 1e9f }, hi[k] = { -1e9f, -1e9f, -1e9f };
+            for ( size_t i = 0; i + 2 < moving[k].m_pos.size(); i += 3 )
+            {
+                Vector3 v = { moving[k].m_pos[i], moving[k].m_pos[i + 1], moving[k].m_pos[i + 2] };
+                lo[k] = Vector3Min( lo[k], v ), hi[k] = Vector3Max( hi[k], v );
+            }
+        }
+        for ( int step = 0; step < 40; ++step )
+        {
+            moveParts( out.m_moves, step * 1.37f, at );
+            for ( size_t k = 0; k < at.size(); ++k )
+                for ( const Matrix &q : at[k] )
+                    if ( hi[k].x >= lo[k].x )
+                    {
+                        Vector3 mid = Vector3Transform( Vector3Scale( Vector3Add( lo[k], hi[k] ), 0.5f ), q );
+                        out.m_sweep = std::max( out.m_sweep, std::hypot( mid.x, mid.z ) + 0.5f * Vector3Distance( lo[k], hi[k] ) );
+                    }
+        }
+        if ( base.m_pos.empty() ) reach = out.m_sweep;
+    }
     // A mirrored triangle turns its winding round; the normals were oriented outwards already, so only the order
     // of the vertices matters to nobody (both sides are drawn).
     out.m_radius = reach;
@@ -1023,6 +1107,11 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
     if ( out.m_hasBase ) out.m_base = base.mesh( upload );
     if ( out.m_hasHead ) out.m_head = head.mesh( upload );
     if ( out.m_hasSpin ) out.m_spin = spin.mesh( upload );
+    for ( MeshB &mb : moving )
+    {
+        mb.m_withUv = false;
+        out.m_moveMesh.push_back( mb.m_pos.empty() ? Mesh{} : mb.mesh( upload ) );
+    }
     return out;
 }
 
@@ -1041,6 +1130,17 @@ void freeCpu( Mesh &m )
     m = {};
 }
 
+}   // namespace
+
+void ModelMesh::freeMoves()
+{
+    for ( Mesh &m : m_moveMesh )
+        if ( m.vertexCount ) freeCpu( m );
+    m_moveMesh.clear();
+}
+
+namespace
+{
 /** @brief Each vertex once and indices to them (left as it is when 16 bits do not reach). */
 void weld( Mesh &m )
 {
@@ -1225,6 +1325,8 @@ void Forge::clear()
         if ( m.m_hasHead ) dropMesh( m.m_head );
         if ( m.m_hasSpin ) dropMesh( m.m_spin );
         if ( m.m_hasPanes ) dropMesh( m.m_panes );
+        for ( Mesh &x : m.m_moveMesh )
+            if ( x.vertexCount ) dropMesh( x );
     }
     m_cache.clear();
 }

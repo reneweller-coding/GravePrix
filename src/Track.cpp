@@ -111,6 +111,8 @@ bool Track::build( const TrackDef &def, const VenueDef *venue, bool reverse, boo
     findPiece( g_data );
     findIce();
     findBreaks();
+    marks( g_data );
+    ponds( g_data );   // a landmark may bring its own water
     // The slalom's gates: a cone on either side, knocked flying when hit.
     for ( const GateSpot &g : m_gates )
         for ( int side = -1; side <= 1; side += 2 )

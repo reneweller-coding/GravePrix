@@ -1,0 +1,53 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/pass.py; docs/DESIGN.md "Landmarks").
+
+scene mark_pas_dam
+  venue pass
+  mark 1
+  box 35 23
+  near 2
+  tall 12
+  put mark_dam x=0 z=0
+  put fig_worker x=8 z=4 rot=170
+
+scene mark_pas_hotel
+  venue pass
+  mark 1
+  box 29 18
+  near 2
+  tall 13
+  put mark_hotel x=0 z=0
+  put fig_undertaker x=-2.4 z=3.6 rot=10
+
+scene mark_pas_glasscoffin
+  venue pass
+  mark 1
+  box 21 17
+  near 2
+  tall 7
+  put mark_glasscoffin x=0 z=0
+
+scene mark_pas_skijump
+  venue pass
+  mark 1
+  box 36 14
+  near 2
+  tall 14
+  put mark_skijump x=0 z=0
+  put crowd_small x=-1 z=1.6
+
+scene move_pas_cable
+  venue pass
+  extra 1
+  over 1
+  box 9 64
+  near 13
+  tall 12
+  put move_cable x=0 z=0
+
+scene move_pas_windmill
+  venue pass
+  extra 2
+  box 13 9
+  near 3
+  tall 15
+  put move_windmill x=0 z=0

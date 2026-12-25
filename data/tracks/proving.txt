@@ -3,6 +3,7 @@
 track prv_runway
   title "Witwenmacher-Piste" title_en "Widowmaker Runway"
   venue proving
+  landmark mark_prv_silo
   laps 5
   width 18
   shoulder 3
@@ -56,6 +57,7 @@ track prv_runway
 track prv_noman
   title "Niemandsland" title_en "No Man's Lap"
   venue proving
+  landmark mark_prv_gun
   laps 5
   weather rain lap=2
   width 16
@@ -128,6 +130,7 @@ track prv_noman
 track prv_shellshock
   title "Granatenschock" title_en "Shell Shock"
   venue proving
+  landmark mark_prv_doomtown
   laps 5
   width 16
   shoulder 3
@@ -175,6 +178,7 @@ track prv_shellshock
 track prv_salute
   title "Ehrenrunde mit Salut" title_en "Lap of Honour, Full Salute"
   venue proving
+  landmark mark_prv_blimp
   laps 6
   width 16
   shoulder 3

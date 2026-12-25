@@ -45,10 +45,12 @@ uniform mat4 viewProj;
 uniform float push;
 out float height;
 out float foot;
+out float up;
 void main()
 {
     vec4 w = matModel * vec4( vertexPosition, 1.0 );
     vec3 n = normalize( mat3( matModel ) * vertexNormal );
+    up = n.y;
     float side = length( n.xz );
     float low = side > 0.3 ? 1.0 - smoothstep( 0.05, 0.4, w.y ) : 0.0;
     vec2 out2 = side > 0.3 ? n.xz / side * push * low : vec2( 0.0 );
@@ -61,14 +63,17 @@ void main()
 const char *ContactFs = R"(#version 330
 in float height;
 in float foot;
+in float up;
 out vec4 finalColor;
 void main()
 {
+    // b: a floor lies here (paving, a stage, a pond of a model's own): nothing grows through it
+    float laid = step( 0.8, up ) * step( 0.02, height ) * step( height, 0.8 );
     // r: the skirt of anything at least ankle-high, and the whole top of low things (gravestones, walls, parked cars)
     float skirt = smoothstep( 0.02, 0.2, foot ) * smoothstep( 0.03, 0.35, height );
     float top = smoothstep( 0.15, 0.6, height ) * ( 1.0 - smoothstep( 3.0, 5.0, height ) );
     float g = smoothstep( 2.5, 6.0, height ) * ( 1.0 - smoothstep( 14.0, 24.0, height ) );
-    finalColor = vec4( max( skirt, top ), g, 0.0, 1.0 );
+    finalColor = vec4( max( skirt, top ), g, laid, 1.0 );
 }
 )";
 
@@ -95,7 +100,7 @@ void main()
         sum += texelFetch( texture0, q, 0 ).rg * w;
         wsum += w;
     }
-    finalColor = vec4( min( sum / wsum * gain, vec2( 1.0 ) ), 0.0, 1.0 );
+    finalColor = vec4( min( sum / wsum * gain, vec2( 1.0 ) ), texelFetch( texture0, p, 0 ).b, 1.0 );
 }
 )";
 

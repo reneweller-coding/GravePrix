@@ -1,0 +1,43 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/refinery.py; docs/DESIGN.md "Landmarks").
+
+scene mark_ref_blowout
+  venue refinery
+  mark 1
+  box 26 18
+  near 2.5
+  tall 13
+  put mark_blowout x=0 z=0
+  put fig_worker x=-7 z=2.4 rot=200
+  put fig_worker x=9 z=2 rot=170
+
+scene mark_ref_eyes
+  venue refinery
+  mark 1
+  box 27 16
+  near 2
+  tall 11
+  put mark_eyes x=0 z=0
+
+scene mark_ref_towers
+  venue refinery
+  mark 1
+  box 32 20
+  near 2
+  tall 15
+  put mark_towers x=0 z=0
+
+scene mark_ref_columns
+  venue refinery
+  mark 1
+  box 29 17
+  near 2
+  tall 14
+  put mark_columns x=0 z=0
+
+scene move_ref_donkey
+  venue refinery
+  extra 1
+  box 13 8
+  near 2
+  tall 5
+  put move_donkey x=0 z=0

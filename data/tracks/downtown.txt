@@ -6,6 +6,7 @@
 track dwn_welle
   title "Rote Welle" title_en "The Red Wave"
   venue downtown
+  landmark mark_dwn_site
   laps 4
   width 16
   shoulder 2
@@ -92,6 +93,7 @@ track dwn_welle
 track dwn_ueber
   title "Überführung" title_en "Passing Over"
   venue downtown
+  landmark mark_dwn_elrail
   laps 5
   weather rain lap=2
   width 14
@@ -169,6 +171,7 @@ track dwn_ueber
 track dwn_gasse
   title "Gassenhauer" title_en "Dead End Alleys"
   venue downtown
+  landmark mark_dwn_fountain
   laps 6
   width 11
   shoulder 2
@@ -234,6 +237,7 @@ track dwn_gasse
 track dwn_schmaus
   title "Leichenschmaus-Allee" title_en "Wake Avenue"
   venue downtown
+  landmark mark_dwn_store
   laps 5
   width 16
   shoulder 2

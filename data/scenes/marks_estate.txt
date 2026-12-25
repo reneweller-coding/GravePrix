@@ -1,0 +1,28 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/estate.py; docs/DESIGN.md "Landmarks").
+
+scene mark_est_rider
+  venue estate
+  mark 1
+  box 17 16
+  near 2
+  tall 13
+  put mark_rider x=0 z=0
+  put crowd_small x=-3 z=0.4
+
+scene mark_est_observatory
+  venue estate
+  mark 1
+  box 21 17
+  near 2
+  tall 9
+  put mark_observatory x=0 z=0
+  put fig_undertaker x=2.6 z=3.4 rot=170
+
+scene mark_est_chess
+  venue estate
+  mark 1
+  box 19 17
+  near 2
+  tall 4
+  put mark_chess x=0 z=0
+  put fig_undertaker x=8.4 z=2.4 rot=60

@@ -5,6 +5,7 @@
 track lak_eisangeln
   title "Eisangeln" title_en "Gone Fishing"
   venue lake
+  landmark mark_lak_whale
   laps 4
   width 14
   shoulder 3.5
@@ -45,6 +46,7 @@ track lak_eisangeln
 track lak_spiegelglatt
   title "Spiegelglatt" title_en "Smooth as Glass"
   venue lake
+  landmark mark_lak_palace
   laps 4
   width 15
   shoulder 3.5
@@ -83,6 +85,7 @@ track lak_spiegelglatt
 track lak_seerunde
   title "Große Seerunde" title_en "Round the Lake"
   venue lake
+  landmark mark_lak_icebreaker
   laps 3
   width 16
   shoulder 4
@@ -123,6 +126,7 @@ track lak_seerunde
 track lak_tauwetter
   title "Tauwetter" title_en "The Thaw"
   venue lake
+  landmark mark_lak_bus
   laps 4
   width 14
   shoulder 3.5

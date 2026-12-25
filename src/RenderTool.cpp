@@ -445,6 +445,13 @@ int toolShot( const Options &opt )
     if ( world.m_boss >= 0 ) v.m_focus = world.m_cars[(size_t)world.m_boss].m_pos;
     if ( opt.has( "--on" ) ) v.m_focus = world.m_cars[(size_t)std::clamp( (int)opt.num( "--on", 0 ), 0, (int)world.m_cars.size() - 1 )].m_pos;   // a car
     v.m_height = opt.num( "--height", 80.0f );
+    // --mark [N]: the N-th landmark or moving scene, from the road beside it (as the race sees it).
+    if ( opt.has( "--mark" ) && !t.m_marks.empty() )
+    {
+        const MarkSpot &m = t.m_marks[(size_t)std::clamp( (int)opt.num( "--mark", 0 ), 0, (int)t.m_marks.size() - 1 )];
+        v.m_focus = add( mul( t.pointAt( m.m_s, 0 ), 0.45f ), mul( m.m_pos, 0.55f ) );
+        printf( "%s at s %.0f\n", m.m_name.c_str(), m.m_s );
+    }
     // --near MODEL [N]: the view on the N-th prop of that model by the road (the people, to look at them).
     if ( opt.has( "--near" ) )
     {
@@ -476,6 +483,12 @@ int toolShot( const Options &opt )
         c.m_vel = { 0, 0 };
         v.m_focus = c.m_pos;
         for ( int k = 0; k < 20; ++k ) r.update( world, Dt );
+    }
+    if ( opt.has( "--mark" ) )
+    {
+        // Smoke, steam and water where one looks now: two seconds of the picture's time.
+        r.render( world, v );
+        for ( int k = 0; k < 120; ++k ) r.update( world, 1.0f / 60.0f );
     }
     for ( int k = 0; k < 3; ++k ) r.render( world, v );   // the wet road mirrors the picture before
     Image img = LoadImageFromTexture( r.texture() );

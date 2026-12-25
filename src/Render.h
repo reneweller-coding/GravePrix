@@ -428,6 +428,28 @@ private:
     float                   m_rainRace = 0.0f;   ///< how hard a shower falls now
     float                   m_wetRace = 0.0f, m_fogRace = 0.0f;   ///< weather that came during the race
     std::vector<std::pair<std::string, Matrix>> m_turning;          ///< props whose spin group turns (wheels, carousels)
+    // Props that move by themselves, and what comes out of them (RenderMoves.cpp).
+    struct Moving
+    {
+        std::string m_model;
+        Matrix      m_xf = {};
+        Vector2     m_at = { 0, 0 };
+        float       m_r = 5.0f, m_phase = 0.0f;   ///< how far it reaches; its clock is ahead by so many seconds
+    };
+    struct Vent
+    {
+        VentSpot m_v;
+        Matrix   m_xf = {};
+        int      m_moving = -1;    ///< the moving prop it belongs to
+        float    m_owed = 0.0f;    ///< parts of a puff still to come
+    };
+    std::vector<Moving>              m_moving;
+    std::vector<Vent>                m_vents;
+    std::vector<std::vector<Matrix>> m_moveAt;   ///< room for moveParts()
+    void addMoving( const PropSpot &p, const ModelMesh &m, const Matrix &xf );
+    void drawMoving( const Material &mat, Vector2 focus, float reach );
+    static const ModelMesh &propMesh( const std::string &name );   ///< a prop's meshes on the graphics card
+    void ventLife( float dt );
     struct Debris
     {
         std::string m_model;

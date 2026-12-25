@@ -3761,9 +3761,13 @@ void Renderer::drawLife( bool shadow )
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
 }
 
+const ModelMesh &Renderer::propMesh( const std::string &name ) { return modelOf( name ); }
+
 void Renderer::buildProps()
 {
     m_turning.clear();
+    m_moving.clear();
+    m_vents.clear();
     const Track &t = *m_track;
     const float  cell = ChunkCell;
     std::map<std::pair<int, int>, MeshBuilder> cells;
@@ -3878,6 +3882,7 @@ void Renderer::buildProps()
             if ( mesh->vertexCount && !( mesh == &m.m_spin && !p.m_car ) ) mb.append( *mesh, xf );
         if ( big ) whole.split( cell, cells );
         if ( m.m_hasSpin && !p.m_car ) m_turning.push_back( { p.m_model, xf } );   // drawn turning every frame
+        if ( !p.m_car && ( !m.m_moves.empty() || !m.m_vents.empty() ) ) addMoving( p, m, xf );
         if ( m.m_lamp && !p.m_car )
             for ( const LightSpot &l : m.m_lights )
             {
@@ -3893,6 +3898,7 @@ void Renderer::buildProps()
         for ( const Mesh &piece : mb.welded() ) addChunk( piece, anim );
     }
     for ( auto &[n, m] : cpu )
+    {
         for ( Mesh *mesh : { &m.m_base, &m.m_head, &m.m_spin } )
             if ( mesh->vertexCount )
             {
@@ -3902,6 +3908,9 @@ void Renderer::buildProps()
                 MemFree( mesh->texcoords );
                 MemFree( mesh->texcoords2 );
             }
+        m.freeMoves();
+    }
+    for ( const Moving &q : m_moving ) modelOf( q.m_model );   // built now, not at first sight
 }
 
 // ---------------------------------------------------------------------------------------------------- effects
@@ -4647,6 +4656,7 @@ void Renderer::update( const World &w, float dt )
     m_fogRace = w.m_fogAdd;
     life( w, dt );
     crowdLife( w, dt );
+    ventLife( dt );
     // The ghosts leave a pale mist behind.
     for ( const Ghost &s : m_spirits )
         if ( s.m_on && m_rng.chance( std::min( 1.0f, dt * 24.0f ) ) )
@@ -5974,6 +5984,7 @@ void Renderer::drawScene( const World &w, bool shadow )
                                       MatrixTranslate( tm.m_spinAt.x, tm.m_spinAt.y, tm.m_spinAt.z ) );
         drawMesh( tm.m_spin, lit, MatrixMultiply( spin, xf ) );
     }
+    drawMoving( lit, f, reach );   // cranes, coasters, cable cars
     // The track's clockwork: rails and posts, a passing train, drawbridge leaves, rocks.
     for ( const MoverSpot &mv : m_track->m_movers )
     {

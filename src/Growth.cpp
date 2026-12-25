@@ -78,7 +78,12 @@ void main()
     vec2  w = plant.xy;
     float lush = fbm( w * 0.11 + 47.0 ), h = plant.w * grows( w ) * ( 0.45 + 1.1 * lush );
     // Under something large (its shadow on the ground says so) there is nothing.
-    if ( contactRect.w > 0.0 ) h *= 1.0 - smoothstep( 0.80, 0.93, texture( contactMap, ( w - contactRect.xy ) * contactRect.z ).r );
+    // The same where a floor is laid.
+    if ( contactRect.w > 0.0 )
+    {
+        vec3 under = texture( contactMap, ( w - contactRect.xy ) * contactRect.z ).rgb;
+        h *= ( 1.0 - smoothstep( 0.80, 0.93, under.r ) ) * step( under.b, 0.5 );
+    }
     if ( h < 0.07 )
     {
         lit = vec3( 0.0 );

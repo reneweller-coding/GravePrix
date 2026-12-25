@@ -57,7 +57,7 @@ int main( int argc, char **argv )
         "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--kit", "--laps", "--level", "--lib", "--lineup", "--miniature", "--mirror", "--mode",
         "--mute", "--near", "--novice", "--oldpeople", "--paint", "--panels", "--on", "--day", "--wheel", "--passes", "--piece", "--peaceful", "--podium", "--quality", "--resets", "--reverse", "--seed",
         "--shot", "--showroom", "--cap", "--scale", "--workshop", "--damage", "--turn", "--sim", "--simall", "--skill", "--sky", "--smash", "--spot", "--tally", "--tell", "--time", "--tip", "--tow", "--tracks", "--trackshot", "--trackshots",
-        "--validate", "--w", "--wall", "--weapon", "--window", "--without", "--yaw", "--yaws" };
+        "--mark", "--race", "--validate", "--w", "--wall", "--weapon", "--window", "--without", "--yaw", "--yaws" };
     for ( const std::string &a : args )
     {
         if ( a.rfind( "--", 0 ) != 0 ) continue;

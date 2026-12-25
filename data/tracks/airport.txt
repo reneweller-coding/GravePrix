@@ -5,6 +5,7 @@
 track air_startbahn
   title "Startbahn West" title_en "Runway West"
   venue airport
+  landmark mark_air_hangar
   laps 3
   width 20
   shoulder 3
@@ -43,6 +44,7 @@ track air_startbahn
 track air_handgepaeck
   title "Handgepäck" title_en "Carry-On"
   venue airport
+  landmark mark_air_baggage
   laps 4
   width 14
   shoulder 3
@@ -83,6 +85,7 @@ track air_handgepaeck
 track air_vorfeld
   title "Vorfeld" title_en "The Apron"
   venue airport
+  landmark mark_air_drill
   laps 4
   weather rain lap=2
   width 16
@@ -122,6 +125,7 @@ track air_vorfeld
 track air_letzteraufruf
   title "Letzter Aufruf" title_en "Final Call"
   venue airport
+  landmark mark_air_airship
   laps 3
   width 18
   shoulder 3

@@ -38,6 +38,7 @@ float reachOf( const Catalog &cat, const std::string &name )
             MemFree( mesh->texcoords );
             MemFree( mesh->texcoords2 );
         }
+        m.freeMoves();
     }
     return cache[name] = r;
 }
@@ -213,7 +214,7 @@ void Track::scenes( const Catalog &cat )
     std::vector<const SceneDef *> pool;
     float                         total = 0;
     for ( const auto &[n, s] : cat.m_scenes )
-        if ( s.m_venue == m_venue->m_name && s.m_weight > 0 && n != m_venue->m_name + "_start" )
+        if ( s.m_venue == m_venue->m_name && s.m_weight > 0 && !s.m_mark && !s.m_extra && n != m_venue->m_name + "_start" )
         {
             pool.push_back( &s );
             total += s.m_weight;

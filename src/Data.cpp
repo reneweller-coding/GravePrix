@@ -357,9 +357,18 @@ void readScene( const Block &b, SceneDef &s, std::vector<std::string> &warnings 
     s.m_weight = p.num( "weight", 1.0f );
     s.m_size = p.num( "size", 12.0f );
     s.m_near = p.num( "near", 4.0f );
+    s.m_mark = p.num( "mark", 0 ) != 0;
+    s.m_extra = (int)p.num( "extra", 0 );
+    s.m_tall = p.num( "tall", 6.0f );
+    s.m_over = p.num( "over", 0 ) != 0;
     for ( const Line &l : b.m_lines )
     {
         const std::string &k = l.m_key;
+        if ( k == "box" )
+        {
+            s.m_wide = l.argNum( 0, 20 );
+            s.m_deep = l.argNum( 1, 16 );
+        }
         if ( k != "put" && k != "car" && k != "wreck" ) continue;
         ScenePiece sp;
         sp.m_kind = k == "put" ? ScenePiece::MODEL : k == "car" ? ScenePiece::CAR : ScenePiece::WRECK;
@@ -372,6 +381,7 @@ void readScene( const Block &b, SceneDef &s, std::vector<std::string> &warnings 
         if ( sp.m_what.empty() ) warnings.push_back( l.where() + ": a scene piece without a name" );
         s.m_pieces.push_back( sp );
     }
+    if ( ( s.m_mark || s.m_extra > 0 ) && s.m_wide <= 0 ) warnings.push_back( b.m_head.where() + ": a landmark needs its box" );
 }
 
 void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
@@ -437,6 +447,7 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
         else if ( k == "shortcuts" ) t.m_shortcuts = l.argNum( 0, 1 ) != 0;
         else if ( k == "ramps" ) t.m_ramps = l.argNum( 0, 1 ) != 0;
         else if ( k == "piece" ) t.m_piece = l.argNum( 0, 1 ) != 0;
+        else if ( k == "landmark" ) t.m_marks.push_back( l.arg( 0 ) );
         else if ( k == "pickup" || k == "hazard" || k == "obstacle" || k == "patch" || k == "prop" || k == "row" ||
                   k == "place" || k == "lamps" || k == "bridge" || k == "train" || k == "drawbridge" || k == "rockfall" ||
                   k == "gate" || k == "plane" || k == "blast" || k == "blackout" )
@@ -593,9 +604,14 @@ bool Catalog::load( const std::string &dir )
             m.m_where = b.m_head.where();
             for ( const Line &l : b.m_lines )
             {
+                if ( l.m_key == "move" && !l.m_args.empty() )
+                {
+                    m.m_moves.push_back( l );
+                    continue;
+                }
                 if ( l.m_key != "part" || l.m_args.empty() )
                 {
-                    m_warnings.push_back( l.where() + ": a model has only \"part\" lines" );
+                    m_warnings.push_back( l.where() + ": a model has only \"part\" and \"move\" lines" );
                     continue;
                 }
                 Line part = l;
@@ -897,6 +913,9 @@ void Catalog::check()
             if ( it.m_type == "obstacle" && l.has( "model" ) && !m_models.count( l.str( "model" ) ) )
                 m_warnings.push_back( l.where() + ": no model \"" + l.str( "model" ) + "\"" );
         }
+        for ( const std::string &m : t.m_marks )
+            if ( auto sc = m_scenes.find( m ); sc == m_scenes.end() || !sc->second.m_mark || sc->second.m_venue != t.m_venue )
+                m_errors.push_back( t.m_where + ": no landmark \"" + m + "\" for " + t.m_venue );
     }
     for ( const auto &[n, v] : m_venues )
     {

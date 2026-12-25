@@ -36,6 +36,7 @@ struct ModelDef
     bool              m_lamp = false;   ///< its light parts shine at night
     float             m_sway = 0.0f;    ///< > 0: all of it bends with the wind, the top most (how pliant, 0..1)
     std::vector<Line> m_parts;          ///< "part <kind> key=value ..."
+    std::vector<Line> m_moves;          ///< "move <group> key=value ...": how its groups move (Motion.h)
     std::string       m_where;          ///< file:line
 };
 
@@ -171,6 +172,12 @@ struct SceneDef
     float                   m_size = 12.0f;   ///< its radius on the ground
     float                   m_near = 4.0f;    ///< metres between the road's edge and its front
     std::vector<ScenePiece> m_pieces;
+    // Landmarks and moving scenes (Marks.cpp): placed last, in a box of their own.
+    bool                    m_mark = false;   ///< a landmark: only where a track names it
+    int                     m_extra = 0;      ///< up to so many of it on every track of the venue
+    float                   m_wide = 0.0f, m_deep = 0.0f;   ///< its box: metres along its front, away from it
+    float                   m_tall = 6.0f;    ///< its height (a tall one must not hide the road)
+    bool                    m_over = false;   ///< it spans the road: z = 0 is the middle of the road
 };
 
 /** @brief The kinds of plants beside a road (Growth.cpp). */
@@ -268,6 +275,7 @@ struct TrackDef
     float                   m_density = 1.0f;   ///< the venue's scattered props
     bool                    m_shortcuts = true, m_ramps = true;   ///< the track may look for a side way and ramps
     bool                    m_piece = true;                       ///< and for a place where something breaks
+    std::vector<std::string> m_marks;                             ///< its landmarks (scenes with "mark 1")
     std::string             m_where;
     std::string             m_weatherTo;      ///< the weather turns to (rain, fog) ...
     int                     m_weatherDry = -1;   ///< the rain stops when the leader starts this lap (-1 the next but one, 0 never)
