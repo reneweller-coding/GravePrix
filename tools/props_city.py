@@ -460,9 +460,9 @@ def building_garden():
     with m.at(-5.6, y, 4.4):
         m.slab(5.0, 0.5, 3.4, y=0.25, color="#8a4a34")
         for s in (-1, 1):
-            m.slab(4.9, 1.3, 0.05, y=1.15, z=1.65 * s, color="#bfe8c0", emit=0.3)
-            m.slab(4.9, 0.05, 2.0, y=2.25, z=0.84 * s, pitch=26 * s, color="#c8f0d0", emit=0.34)
-            m.slab(0.05, 1.3, 3.3, x=2.45 * s, y=1.15, color="#bfe8c0", emit=0.3)
+            m.slab(4.9, 1.3, 0.05, y=1.15, z=1.65 * s, color="#6f9c78", emit=0.16)
+            m.slab(4.9, 0.05, 2.0, y=2.25, z=0.84 * s, pitch=26 * s, color="#7aa884", emit=0.18)
+            m.slab(0.05, 1.3, 3.3, x=2.45 * s, y=1.15, color="#6f9c78", emit=0.16)
             for k in range(6):
                 m.slab(0.07, 0.07, 2.05, x=-2.45 + k * 0.98, y=2.28, z=0.84 * s, pitch=26 * s, color="#e8ece8")
                 m.slab(0.07, 1.3, 0.07, x=-2.45 + k * 0.98, y=1.15, z=1.66 * s, color="#e8ece8")
@@ -476,7 +476,7 @@ def building_garden():
                 m.part("rock", r.uniform(-0.2, 0.2), 0.68, -1.45 + j * 0.58, r=0.27, rough=0.4, cuts=0, split=1, seed=j + k * 7, color=("#4c8a3a", "#7aa040", "#3a7048")[k], col2=("#d84a30", "#7aa040", "#8a4aa0")[k])
     # a bath under the sky
     m.part("lathe", 7.0, y, 4.8, pts=[(0, 0), (1.25, 0), (1.35, 0.8), (1.2, 0.84), (1.1, 0.74), (0, 0.74)], seg=18, color="#7a5638")
-    m.part("disc", 7.0, y + 0.78, 4.8, r=1.1, h=0.03, seg=18, color="#58e0e8", emit=0.55)
+    m.part("disc", 7.0, y + 0.78, 4.8, r=1.1, h=0.03, seg=18, color="#1c8494", emit=0.34)
     m.tub(8.0, 1.4, 1.2, 1)
     m.tub(6.0, 1.4, 1.2, 1)
     m.tub(-8.0, 1.4, 1.1, 2)
@@ -560,7 +560,7 @@ def building_hotel():
     y = m.h
     # the pool: a coping, water that glows, lane lines, steps
     m.slab(9.4, 0.5, 5.4, x=2.6, y=y + 0.25, z=2.8, color="#d8d0c0")
-    m.slab(8.4, 0.05, 4.4, x=2.6, y=y + 0.52, z=2.8, color="#2ac8e0", emit=0.62)
+    m.slab(8.4, 0.05, 4.4, x=2.6, y=y + 0.52, z=2.8, color="#1488a8", emit=0.34)
     for k in range(3):
         m.slab(8.0, 0.02, 0.09, x=2.6, y=y + 0.56, z=1.7 + k * 1.1, color="#1a7a9a", emit=0.35)
     for z in (4.2, 4.7):

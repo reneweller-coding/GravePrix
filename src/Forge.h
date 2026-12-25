@@ -32,14 +32,16 @@ enum MarkE : int
     MARK_NONE = 0,
     MARK_WIND = 1,        ///< bends with the wind, the top most: share = how pliant, uv.y = its height
     MARK_FLAG = 2,        ///< cloth that flutters: share = how loose, uv.y = its length from the pole
+    MARK_FLOAT = 3,       ///< afloat: rolls, pitches and rides about its anchor, share = how much
 };
 
 /**
  * @brief What a vertex colour's alpha says besides how much it glows (docs/DESIGN.md "Rooms behind the windows").
- *        1 .. 6 are materials (paint, glass, metal, a car's inside).
+ *        1 .. 6 are materials (paint, glass, metal, a car's inside), 7 is water.
  */
 enum GlowE : int
 {
+    GLOW_WATER = 7,    ///< the surface of water
     GLOW_ROOM = 10,    ///< a window with a room behind it, 10 .. 17 by its shape: red and green are its u and v, blue its number
     GLOW_SHOP = 18,    ///< a shop window, 18 .. 23 by its shape
     GLOW_CHASE = 26,   ///< a bulb of a running light

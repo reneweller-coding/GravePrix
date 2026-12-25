@@ -39,6 +39,7 @@ struct Settings
     bool        m_tags = false;              ///< names over the rivals' cars
     int         m_assist = 1;                ///< the player's driving assist: 0 off, 1 on, 2 on with the brake help
     std::vector<std::string> m_binds;        ///< Input's lines
+    int         m_flight = 1;                ///< the flight over the venue before the race: 0 off, 1 on, 2 in scripted runs as well (tests)
     bool        m_paceNotes = true;          ///< the corner arrows in the race (pace notes)
     Paint       m_paint;                     ///< the quick race's own paint (App::paintScreen)
     bool        m_gunner = false;            ///< in the career a second person fires the gun on the roof (Input::gunner)

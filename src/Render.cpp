@@ -55,7 +55,7 @@ void animate( inout vec3 p, inout vec3 n )
 {
     if ( anim < 0.5 ) return;
     float kind = floor( vertexTexCoord.x + 0.0001 );
-    if ( kind < 0.5 || kind > 2.5 ) return;
+    if ( kind < 0.5 || kind > 3.5 ) return;
     float share = vertexTexCoord.x - kind;
     vec2  at = vertexTexCoord2;
     float r = animHash( at * 3.7 + 0.31 );
@@ -67,6 +67,15 @@ void animate( inout vec3 p, inout vec3 n )
         float push = wind.z * ( 0.55 * gust + 0.45 * sin( animTime * ( 1.4 + r ) + r * 6.28 ) );
         vec2  off = wind.xy * push + vec2( -wind.y, wind.x ) * 0.3 * wind.z * sin( animTime * 2.3 + r * 9.0 );
         p.xz += off * k * k * sqrt( H ) * ( 0.04 + 0.2 * share );
+        return;
+    }
+    if ( kind > 2.5 )   // afloat: it rolls, pitches and rides up and down about where it lies
+    {
+        float a = animTime * ( 0.75 + 0.35 * r ) + r * 6.28, sea = share * ( 0.45 + 0.55 * wind.z );
+        vec2  lean = vec2( sin( a ), sin( a * 0.77 + 1.3 ) ) * sea * 0.15, d = p.xz - at;
+        p.xz += lean * p.y;
+        p.y += sea * 0.16 * sin( a * 1.13 + 2.1 ) - dot( d, lean );
+        n = normalize( n + vec3( lean.x * n.y, -dot( lean, n.xz ), lean.y * n.y ) );
         return;
     }
     // A flag: waves run out from the pole, wider at the loose end.
@@ -253,6 +262,86 @@ vec3 fogged( vec3 col, vec3 p )
 }
 )";
 
+// Water (docs/DESIGN.md "Water"): in the berths and pools of the models (mat=water), in the swamp's ground and over the
+// flooded pieces of road.
+const char *WaterGlsl = R"(
+uniform sampler2D fbmMap;     // four octaves of noise over 64 x 64 cells, made once (Renderer's makeShared)
+uniform vec3 envTop;          // the sky overhead
+uniform vec3 envSide;         // what stands around
+uniform sampler2D reflMap;    // the last picture's bright parts, blurred: wet roads and water mirror them
+uniform vec4 reflK;           // how much (0 dry), 1 / the picture's size, the streaks' length (share of its height)
+uniform vec4 waterK;          // the time, the wind and the rain on it (0 .. 1), how much it mirrors of the picture
+uniform int  wakeCount;
+uniform vec4 wakeAt[10];      // the cars: x, z, -, how much water they throw up (0 .. 1)
+vec3 streaks( float wob )
+{
+    // From here up the screen (away from the eye) stands what the eye sees in the water, drawn out into long streaks.
+    // The steps begin at another place in every pixel: they melt into one another.
+    vec2  uv = gl_FragCoord.xy * reflK.yz;
+    float jit = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+    vec3  sum = vec3( 0.0 );
+    for ( int i = 0; i < 12; ++i )
+    {
+        float t = ( float( i ) + 0.15 + 0.85 * jit ) / 12.0;
+        sum += textureLod( reflMap, uv + vec2( wob * t, t * reflK.w ), 0.0 ).rgb * ( 1.0 - t ) * ( 1.0 - t );
+    }
+    return min( sum * 0.24, vec3( 1.3 ) );
+}
+float swell( vec2 w )
+{
+    // Two nets of waves run through one another: their crests rise, wander and sink again.
+    float t = waterK.x;
+    float a = textureLod( fbmMap, ( w * vec2( 0.8, 1.25 ) + vec2( t * 0.50, t * 0.28 ) ) / 64.0, 0.0 ).r;
+    float b = textureLod( fbmMap, ( w.yx * vec2( 1.0, 1.45 ) + vec2( 17.0 - t * 0.38, t * 0.33 ) ) / 64.0, 0.0 ).r;
+    return 1.0 - min( abs( a + b - 1.0 ) * 3.2, 1.0 );
+}
+float dropHash( vec2 p )
+{
+    vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
+    p3 += dot( p3, p3.yzx + 33.33 );
+    return fract( ( p3.x + p3.y ) * p3.z );
+}
+// deep: its colour, open: how far the wind gets at it (0 a pool .. 1 a harbour), shore: 0 open water .. 1 at the edge.
+vec3 water( vec3 p, vec3 deep, float open, float shore )
+{
+    vec2  w = p.xz;
+    float amp = mix( 0.14, 1.0, open ) * ( 0.35 + 0.65 * waterK.y ), h = swell( w ), foam = shore * ( 0.30 + 0.60 * open );
+    vec2  tilt = vec2( swell( w + vec2( 0.16, 0.0 ) ) - h, swell( w + vec2( 0.0, 0.16 ) ) - h ) * amp * 0.65;
+    if ( waterK.z > 0.01 )   // rain: rings
+        for ( int k = 0; k < 2; ++k )
+        {
+            vec2  q = w * ( 0.9 + 0.5 * float( k ) ) + 7.3 * float( k ), c = floor( q );
+            float t = waterK.x * 1.2 + dropHash( c + 3.0 ), turn = floor( t ), age = t - turn;
+            vec2  d = fract( q ) - 0.5 - 0.4 * ( vec2( dropHash( c + turn * 1.7 ), dropHash( c + turn * 2.3 + 5.0 ) ) - 0.5 );
+            float l = length( d ), ring = l - age * 0.27;
+            // (not in every cell every time: no grid of them)
+            tilt += d / max( l, 0.01 ) * ring * 24.0 * exp( -ring * ring * 260.0 ) * ( 1.0 - age ) * waterK.z * step( 0.55, dropHash( c * 1.3 + turn * 3.1 ) );
+        }
+    for ( int k = 0; k < wakeCount; ++k )
+    {
+        vec2  d = w - wakeAt[k].xy;
+        float l = length( d );
+        if ( l > 9.0 ) continue;
+        float f = wakeAt[k].w * exp( -l * 0.30 ) * smoothstep( 9.0, 6.0, l );
+        tilt += d / max( l, 0.2 ) * sin( l * 4.2 - waterK.x * 14.0 ) * f * 0.7;
+        foam = max( foam, f * 1.5 * smoothstep( 4.0, 1.4, l ) );
+    }
+    vec3  n = normalize( vec3( -tilt.x, 1.0, -tilt.y ) ), v = normalize( camPos - p ), r = reflect( -v, n );
+    // (clamped: straight along the normal the product may come out a hair above 1, and a power of less than nothing is no number)
+    float edge = pow( 1.0 - clamp( dot( n, v ), 0.0, 1.0 ), 3.0 );
+    // The sky with its clouds, broken by the waves.
+    float cloud = textureLod( fbmMap, ( w * 0.06 + r.xz * 2.6 + waterK.x * 0.03 ) / 64.0, 0.0 ).r;
+    vec3  sky = mix( envSide, envTop, smoothstep( 0.0, 0.7, r.y ) ) * ( 0.55 + 0.95 * smoothstep( 0.36, 0.66, cloud ) );
+    vec3  lit = lighting( p, n, deep * ( 0.6 + 0.8 * h * amp ), 1.5, 150.0 ) + sky * ( 0.17 + 0.7 * edge );
+    lit += envTop * 0.20 * smoothstep( 0.80, 1.0, h ) * amp;
+    if ( waterK.w > 0.0 ) lit += streaks( tilt.x * 0.10 ) * waterK.w;
+    foam += smoothstep( 0.95, 1.0, h ) * max( amp - 0.70, 0.0 ) * 0.9;
+    float lace = textureLod( fbmMap, ( w * 2.6 + vec2( -waterK.x * 0.25, waterK.x * 0.18 ) + tilt * 1.5 ) / 64.0, 0.0 ).r;
+    float white = smoothstep( 0.34, 0.50, foam * ( 0.30 + 1.0 * lace + 0.25 * h ) );
+    return mix( lit, lighting( p, vec3( 0.0, 1.0, 0.0 ), vec3( 0.60, 0.64, 0.64 ), 0.0, 10.0 ), white * 0.75 );
+}
+)";
+
 const char *LitFsBody = R"(
 in vec3 fragPos;
 in vec3 fragNormal;
@@ -270,8 +359,6 @@ uniform vec3 panelH[6];    // half its size
 uniform vec4 carBox;       // half width, roof height, half length, where the bonnet ends (z)
 // The reflections on paint and glass (docs/DESIGN.md "Paint, glass and the wet road").
 uniform float gloss;       // 0 none .. 1 polished; below zero: only parts that say what they are made of (props)
-uniform vec3 envTop;       // the sky overhead
-uniform vec3 envSide;      // what stands around
 uniform vec3 envLampA;     // the lights over the road: they glide across the roof as the car passes under them
 uniform vec3 envLampB;
 uniform vec4 envWay;       // the way the rows of lights run (x, z), their distance, how sharp
@@ -426,10 +513,16 @@ void main()
     {
         float frame;
         vec3  v = normalize( camPos - fragPos ), room = roomBehind( fragColor.rg, int( fragColor.b * 255.0 + 0.5 ), what, n, -v, frame );
-        float edge = pow( 1.0 - max( dot( n, v ), 0.0 ), 3.0 );
+        float edge = pow( 1.0 - clamp( dot( n, v ), 0.0, 1.0 ), 3.0 );
         vec3  wood = lighting( fragPos, n, vec3( 0.30, 0.29, 0.27 ), 0.05, 20.0 );
         vec3  glass = room * emitBoost * 0.62 + mirrored( fragPos, n, v ) * ( 0.10 + 0.55 * edge ) + lighting( fragPos, n, vec3( 0.02, 0.025, 0.03 ), 0.4, 60.0 );
         finalColor = vec4( fogged( mix( glass, wood, frame ), fragPos ), 1.0 );
+        return;
+    }
+    if ( what == 7 )   // water: foam where something stands in it
+    {
+        float near = contactRect.w > 0.0 ? textureLod( contactMap, ( fragPos.xz - contactRect.xy ) * contactRect.z, 0.0 ).r : 0.0;
+        finalColor = vec4( fogged( water( fragPos, fragColor.rgb, smoothstep( 0.08, 0.19, fragColor.b ), smoothstep( 0.30, 0.95, near ) ), fragPos ), 1.0 );
         return;
     }
     vec3 albedo = fragColor.rgb * tint.rgb;
@@ -510,7 +603,7 @@ void main()
         // Glass: what it mirrors lies over what is behind it; tinted panes hold more of the view back than a lamp's cover.
         float code = em * 255.0, hold = code > 4.5 ? 0.45 : code > 2.5 ? 0.10 : 0.42;
         vec3  v = normalize( camPos - fragPos );
-        float face = dot( n, v ), edge = pow( 1.0 - abs( face ), 3.0 );
+        float face = dot( n, v ), edge = pow( 1.0 - min( abs( face ), 1.0 ), 3.0 );
         vec3  env = mirrored( fragPos, face < 0.0 ? -n : n, v ) * ( 0.22 + 0.6 * edge ) * shine;
         float a = clamp( max( max( hold + 0.4 * edge, grime.a * 0.35 ), max( env.r, max( env.g, env.b ) ) * 0.8 ), 0.0, 0.97 );
         col = mix( ( col * hold + env ) / a, vec3( 2.2, 2.1, 2.0 ), tint.a );
@@ -527,7 +620,7 @@ void main()
     {
         float how = inner ? 0.05 : code > 3.5 ? 0.75 : code > 1.5 ? 0.4 : painted ? ( prop ? 0.17 : coat.x ) : 0.12;
         vec3  v = normalize( camPos - fragPos );
-        float edge = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
+        float edge = pow( 1.0 - clamp( dot( n, v ), 0.0, 1.0 ), 4.0 );
         vec3  env = mirrored( fragPos, n, v );
         if ( ( code > 3.5 && !inner ) || ( painted && !prop && coat.z > 0.5 ) ) env *= albedo * 1.6;
         // What is mirrored takes the place of a part of the paint's own light: the colour stays deep.
@@ -551,8 +644,6 @@ uniform vec3 lineColor;
 uniform vec3 groundA;
 uniform vec3 groundB;
 uniform float wet;
-uniform sampler2D reflMap; // the last picture's bright parts, blurred: the wet road mirrors them
-uniform vec4 reflK;        // how much (0 dry), 1 / the picture's size, the streaks' length (share of its height)
 uniform vec4 roadK;        // the lap's length, the starting places (0 none), rubber on the line, repairs
 uniform sampler2D paintMap;   // what is painted on the road: rows of text, white on black
 uniform vec4 adAt[4];      // where along the lap, its length, its middle across, its width
@@ -578,7 +669,6 @@ float hash( vec2 p )
     return fract( ( p3.x + p3.y ) * p3.z );
 }
 uniform sampler2D noiseMap;   // 256 x 256 random values: smooth noise with one read
-uniform sampler2D fbmMap;     // four octaves of it over 64 x 64 cells, made once (Renderer's makeShared)
 float noise( vec2 p )
 {
     vec2 i = floor( p ), f = fract( p );
@@ -632,6 +722,8 @@ void main()
     if ( layer >= 0 && reliefOn > 0.5 ) rel = relief( layer, w, swap );
     float worn = edgeK.w;
     vec3 col = base;
+    float pond = 0.0, shore = 0.0;   // how much of it is water, how near its edge
+    vec3  deep = vec3( 0.0 );
     if ( role == 2 ) base = mix( groundA, groundB, smoothstep( 0.35, 0.7, big ) );
     if ( kind == 0 )        // asphalt
     {
@@ -758,15 +850,14 @@ void main()
         col = base * ( 0.75 + 0.35 * hash( vec2( plank, 3.0 ) ) ) * ( 0.85 + 0.25 * grain ) * ( 1.0 - 0.6 * gap );
         spec = 0.06;
     }
-    else if ( kind == 11 )  // water: dark, reflecting, rippling
+    else if ( kind == 11 )  // water over the road: shallow at its edge, murky in the middle
     {
-        vec2  q = w * 0.8 + vec2( time * 0.5, time * 0.3 );
-        float gx = fbm( q + vec2( 0.15, 0.0 ) ) - fbm( q - vec2( 0.15, 0.0 ) );
-        float gz = fbm( q + vec2( 0.0, 0.15 ) ) - fbm( q - vec2( 0.0, 0.15 ) );
-        n = normalize( vec3( -gx * 0.8, 1.0, -gz * 0.8 ) );
-        col = base * ( 0.6 + 0.2 * mid );
-        spec = 1.4;
-        rough = 160.0;
+        // The road shows through where it is shallow.
+        pond = 0.25 + 0.60 * smoothstep( 0.0, 0.9, rim );
+        col = vec3( 0.055, 0.052, 0.050 ) * ( 0.7 + 0.6 * mid );
+        deep = base * vec3( 0.26, 0.28, 0.30 );
+        shore = 0.35 * smoothstep( 0.45, 0.05, rim );
+        hard = 0.0;
     }
     else if ( kind == 12 )  // grass: blades and patches
     {
@@ -856,10 +947,13 @@ void main()
         }
         else if ( st == 6 )   // swamp: black water in the mud, shining
         {
-            float pool = smoothstep( 0.6, 0.66, fbm( w * 0.05 + 21.0 ) );
-            col = mix( col, vec3( 0.04, 0.06, 0.05 ), pool * 0.85 );
-            spec = max( spec, pool * 0.9 );
-            rough = mix( rough, 160.0, pool );
+            float depth = fbm( w * 0.05 + 21.0 ), pool = smoothstep( 0.600, 0.625, depth );
+            col *= 1.0 - 0.45 * smoothstep( 0.56, 0.60, depth );   // the bank is wet
+            // Duckweed drifts at the edges.
+            float weed = smoothstep( 0.50, 0.56, fbm( w * 0.7 + vec2( time * 0.02, 3.0 ) ) ) * ( 1.0 - smoothstep( 0.645, 0.70, depth ) ) * pool;
+            col = mix( col, vec3( 0.15, 0.21, 0.05 ) * ( 0.65 + 0.7 * fine ), weed );
+            pond = pool * ( 1.0 - weed );
+            deep = vec3( 0.020, 0.034, 0.024 );
             lean *= 1.0 - pool;
         }
         else if ( st == 8 )   // downtown: pavement tiles, kerbs, a manhole now and then
@@ -1246,24 +1340,13 @@ void main()
             col = mix( col, vec3( 0.93, 0.97, 1.0 ), smoothstep( 0.35, 0.0, abs( q - edge - 0.16 ) ) * 0.55 );
         }
     }
-    vec3 lit = lighting( fragPos, n, col, spec, rough );
+    vec3 lit = pond < 0.99 ? lighting( fragPos, n, col, spec, rough ) : vec3( 0.0 );
+    if ( pond > 0.01 ) lit = mix( lit, water( fragPos, deep, kind == 11 ? 0.10 : 0.0, shore ), min( pond, 1.0 ) );
     if ( reflK.x > 0.0 && role != 2 && hard > 0.0 )
     {
-        // The wet road mirrors what shines: from here up the screen (away from the eye) stands what the eye sees in the
-        // water, drawn out into long streaks; strong in the puddles, broken by the rain.
+        // The wet road mirrors what shines, strongly in the puddles, broken by the rain.
         float pud = smoothstep( 0.6, 0.7, fbm( w * 0.11 + 3.0 ) );
-        vec2  uv = gl_FragCoord.xy * reflK.yz;
-        float wob = ( noise( w * 2.1 + vec2( time * 0.6, 0.0 ) ) - 0.5 ) * 0.014;
-        // The steps begin at another place in every pixel: the streaks melt into one another.
-        float jit = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
-        vec3  sum = vec3( 0.0 );
-        for ( int i = 0; i < 12; ++i )
-        {
-            float t = ( float( i ) + 0.15 + 0.85 * jit ) / 12.0;
-            sum += texture( reflMap, uv + vec2( wob * t, t * reflK.w ) ).rgb * ( 1.0 - t ) * ( 1.0 - t );
-        }
-        sum = min( sum * 0.24, vec3( 1.3 ) );
-        lit += sum * reflK.x * hard * mix( 0.45, 1.0, pud ) * ( wetHere / max( wet, 0.001 ) );
+        lit += streaks( ( noise( w * 2.1 + vec2( time * 0.6, 0.0 ) ) - 0.5 ) * 0.014 ) * reflK.x * hard * mix( 0.45, 1.0, pud ) * ( wetHere / max( wet, 0.001 ) );
     }
     finalColor = vec4( fogged( lit, fragPos ), 1.0 );
 }
@@ -1580,8 +1663,8 @@ void builtins()
 
 void makeShared()
 {
-    g.m_lit = loadLit( LitFsBody );
-    g.m_surface = loadLit( SurfaceFsBody, reliefGlsl() );
+    g.m_lit = loadLit( LitFsBody, WaterGlsl );
+    g.m_surface = loadLit( SurfaceFsBody, ( std::string( reliefGlsl() ) + WaterGlsl ).c_str() );
     std::string depthVs = std::string( DepthVsHead ) + AnimGlsl + DepthVsMain;
     g.m_depth = LoadShaderFromMemory( depthVs.c_str(), DepthFs );
     g.m_crowd = LoadShaderFromMemory( CrowdVs, ( std::string( "#version 330\n" ) + LightGlsl + CrowdFsBody ).c_str() );
@@ -1635,6 +1718,7 @@ void makeShared()
             setInt( q, "noiseMap", 14 );
             setInt( q, "fbmMap", 15 );
         }
+        setInt( g.m_lit, "fbmMap", 15 );
         setInt( g.m_surface, "reliefMap", ReliefSlot );
         g.m_relief = makeRelief( softwareCard() ? 512 : 1024 );
         g.m_fire = makeFireBook( softwareCard() ? 1024 : 2048, g.m_noise );
@@ -4982,15 +5066,23 @@ void Renderer::paintUniforms()
         side = Vector3Scale( side, 0.5f );
         lampA = lampB = Vector3Scale( v3( v->m_sunColor ), 0.35f + 0.25f * v->m_sunPower );
     }
-    setVec3( g.m_lit, "envTop", sky );
-    setVec3( g.m_lit, "envSide", side );
+    float rain = clampf( std::max( m_rainRace, m_wet ), 0.0f, 1.0f );
+    for ( Shader s : { g.m_lit, g.m_surface } )
+    {
+        setVec3( s, "envTop", sky );
+        setVec3( s, "envSide", side );
+        setVec4( s, "waterK", { std::fmod( m_time, 600.0f ), clampf( m_windBase + m_rainRace * 0.35f, 0.0f, 1.0f ), rain, m_bloom.empty() ? 0.0f : lerpf( 0.35f, 0.9f, m_night ) } );
+        setInt( s, "wakeCount", 0 );
+        setInt( s, "reflMap", 12 );
+    }
     setVec3( g.m_lit, "envLampA", lampA );
     setVec3( g.m_lit, "envLampB", lampB );
     setVec4( g.m_lit, "envWay", way );
     // The road: how wet, the last picture's bright parts, what is painted on it.
     float wet = v ? std::max( m_wet, m_wetRace ) : 0.0f;
-    setVec4( g.m_surface, "reflK", { m_bloom.empty() ? 0.0f : wet * lerpf( 0.45f, 1.0f, m_night ), 1.0f / std::max( 1, m_hdr.texture.width ),
-                                     1.0f / std::max( 1, m_hdr.texture.height ), 0.17f } );
+    for ( Shader s : { g.m_lit, g.m_surface } )
+        setVec4( s, "reflK", { m_bloom.empty() ? 0.0f : wet * lerpf( 0.45f, 1.0f, m_night ), 1.0f / std::max( 1, m_hdr.texture.width ),
+                               1.0f / std::max( 1, m_hdr.texture.height ), 0.17f } );
     bool race = m_track && !m_track->m_arena && v;
     setVec4( g.m_surface, "roadK", { m_track ? m_track->m_length : 0.0f, race ? 8.0f : 0.0f, v ? 0.34f : 0.0f, 0.4f } );
     Vector4 at[4] = {}, row[4] = {};
@@ -5009,8 +5101,7 @@ void Renderer::paintUniforms()
     setVec3( g.m_surface, "edgeCol", v3( surfaceColor( sh, v, 1 ) ) );
     setVec4( g.m_surface, "edgeK", { (float)sh, wear.m_drift, wear.m_kerb == 1 && race ? 1.0f : 0.0f, wear.m_worn } );
     setVec4( g.m_surface, "drains", { wear.m_covers, wear.m_gullies, wear.m_seals, 0.0f } );
-    int refl = 12, paint = 13;
-    SetShaderValue( g.m_surface, uniformAt( g.m_surface, "reflMap" ), &refl, SHADER_UNIFORM_INT );
+    int paint = 13;
     SetShaderValue( g.m_surface, uniformAt( g.m_surface, "paintMap" ), &paint, SHADER_UNIFORM_INT );
     if ( !m_bloom.empty() )
     {
@@ -5578,6 +5669,38 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     if ( rear > 0 && c.m_stage < 0 ) attach( "_rack", c.m_def->m_mountRear );
 }
 
+namespace
+{
+/** @brief Binds the noise the ground, the plants and the water read (slots 14, 15). */
+void noiseBound()
+{
+    for ( int slot = 14; slot < 16; ++slot )
+    {
+        rlActiveTextureSlot( slot );
+        rlEnableTexture( slot == 14 ? g.m_noise.id : g.m_fbm.texture.id );
+    }
+    rlActiveTextureSlot( 0 );
+}
+}   // namespace
+
+void Renderer::wakes( const World &w )
+{
+    // The cars nearest to the picture's middle throw up the water they drive through.
+    std::vector<std::pair<float, Vector4>> near;
+    for ( const Car &c : w.m_cars )
+        if ( !c.m_gone && c.m_tow < 0 && c.m_y < 0.3f )
+        {
+            Vector2 at = sub( c.m_pos, mul( c.m_vel, 0.05f ) );
+            near.push_back( { dist2( c.m_pos, m_view.m_focus ), { at.x, at.y, 0, clampf( len( c.m_vel ) / 28.0f, 0.0f, 1.0f ) } } );
+        }
+    std::sort( near.begin(), near.end(), []( const auto &a, const auto &b ) { return a.first < b.first; } );
+    Vector4 at[Growth::Pushes];
+    int     n = std::min( Growth::Pushes, (int)near.size() );
+    for ( int k = 0; k < n; ++k ) at[k] = near[(size_t)k].second;
+    setInt( g.m_surface, "wakeCount", n );
+    if ( n ) SetShaderValueV( g.m_surface, uniformAt( g.m_surface, "wakeAt" ), at, SHADER_UNIFORM_VEC4, n );
+}
+
 void Renderer::drawGrowth( const World &w )
 {
     if ( !m_growth.any() ) return;
@@ -5608,6 +5731,7 @@ void Renderer::drawGrowth( const World &w )
 
 void Renderer::drawScene( const World &w, bool shadow )
 {
+    if ( !shadow ) noiseBound();   // the water of the models reads it as well
     Material &lit = shadow ? g.m_depthMat : g.m_litMat;
     // A harpoon's rope: from the reel on the roof, slack or taut.
     auto ropeEnd = [&]( const Car &c ) {
@@ -5826,12 +5950,7 @@ void Renderer::drawScene( const World &w, bool shadow )
         // The ground after all that stands on it, the road before the land under it: its shader is the dearest, and what
         // is hidden costs nothing.
         gpuClock().mark( "ground" );
-        for ( int slot = 14; slot < 16; ++slot )
-        {
-            rlActiveTextureSlot( slot );
-            rlEnableTexture( slot == 14 ? g.m_noise.id : g.m_fbm.texture.id );
-        }
-        rlActiveTextureSlot( 0 );
+        noiseBound();
         bindRelief( ReliefSlot, g.m_relief );
         for ( size_t k = 0; k < w.m_pieces.size() && k < m_spills.size(); ++k )
             if ( w.m_pieces[k].m_phase == Piece::DOWN && m_spills[k].vertexCount )
@@ -5841,6 +5960,7 @@ void Renderer::drawScene( const World &w, bool shadow )
                 drawMesh( m_spills[k], g.m_surfMat, MatrixMultiply( MatrixScale( s, 1, s ), MatrixTranslate( p.m_land.x, 0.05f, p.m_land.y ) ) );
             }
         drawGrowth( w );
+        wakes( w );
         drawMesh( m_road, g.m_surfMat, MatrixIdentity() );
         drawMesh( m_ground, g.m_surfMat, MatrixIdentity() );
         gpuClock().mark( "decals" );

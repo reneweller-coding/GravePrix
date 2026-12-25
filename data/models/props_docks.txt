@@ -381,55 +381,55 @@ model forklift
 
 # a 56 m freighter in its berth (water drawn round it): bow -z, bridge and funnel at the stern
 model ship_hull
-  part box w=64 h=0.02 d=20 y=0.01 color=#0c1820 rot=90   # the berth's water
-  part hull len=56.6 wid=12.4 hgt=4.6 shape=dart round=6 seg=12 y=0.6 color=#8a2418   # the red boot-top
-  part hull len=56 wid=12 hgt=10 shape=dart round=6 seg=12 belly=0.4 y=1.6 color=#24323e
-  part box w=9 h=0.3 d=30 y=6.25 z=4 color=#4a4038   # deck
-  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=7.675 z=-13 color=#8a3a2a
-  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=10.275 z=-13 color=#3a6a44
-  part box w=2.4 h=2.55 d=11.4 y=7.675 z=-13 color=#c07a24
-  part box w=2.4 h=2.55 d=11.4 y=10.275 z=-13 color=#7a2a3a
-  part box w=2.4 h=2.55 d=11.4 x=2.6 y=7.675 z=-13 color=#2a6a6a
-  part box w=2.4 h=2.55 d=11.4 x=2.6 y=10.275 z=-13 color=#8a3a2a
-  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=7.675 color=#7a2a3a
-  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=10.275 color=#b8b0a0
-  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=12.875 color=#2a5a8a
-  part box w=2.4 h=2.55 d=11.4 y=7.675 color=#8a3a2a
-  part box w=2.4 h=2.55 d=11.4 y=10.275 color=#3a6a44
-  part box w=2.4 h=2.55 d=11.4 y=12.875 color=#6a6e74
-  part box w=2.4 h=2.55 d=11.4 x=2.6 y=7.675 color=#c07a24
-  part box w=2.4 h=2.55 d=11.4 x=2.6 y=10.275 color=#7a2a3a
-  part box w=2.4 h=2.55 d=11.4 x=2.6 y=12.875 color=#b8b0a0
-  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=7.675 z=12.5 color=#3a6a44
-  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=10.275 z=12.5 color=#6a6e74
-  part box w=2.4 h=2.55 d=11.4 y=7.675 z=12.5 color=#7a2a3a
-  part box w=2.4 h=2.55 d=11.4 x=2.6 y=7.675 z=12.5 color=#8a3a2a
-  part box w=2.4 h=2.55 d=11.4 x=2.6 y=10.275 z=12.5 color=#3a6a44
-  part box w=10 h=8 d=7 y=10 z=21 color=#e0ddd4   # superstructure
-  part box w=10.05 h=0.6 d=7.05 y=7.5 z=21 color=#2a3038
-  part box w=10.05 h=0.6 d=7.05 y=9.3 z=21 color=#2a3038
-  part box w=10.05 h=0.6 d=7.05 y=11.1 z=21 color=#2a3038
-  part box w=10.05 h=0.6 d=7.05 y=12.9 z=21 color=#ffe0a0 emit=0.5
-  part box w=13.5 h=0.4 d=2.5 y=14 z=18.5 color=#d0cdc4   # bridge wings
-  part box w=3.2 h=5 d=4 y=16.5 z=23 color=#8a1a14   # funnel
-  part box w=3.25 h=1 d=4.05 y=18.5 z=23 color=#141414
-  part gun r=0.3 len=8.8 y=10.6 z=-6 pitch=90 seg=6 color=#c8a020   # deck crane
-  part box w=0.35 h=0.35 d=13.124 x=1.75 y=11 z=-12 pitch=-17.74 rot=16.26 color=#c8a020
-  part disc r=0.5 h=0.4 roll=90 x=-4.6 y=4.5 z=-23.5 color=#141414 seg=8   # hawse pipes
-  part disc r=0.5 h=0.4 roll=90 x=4.6 y=4.5 z=-23.5 color=#141414 seg=8
-  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-22 color=#e8e4dc rot=-6
-  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-20.9 color=#e8e4dc rot=-6
-  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-19.8 color=#e8e4dc rot=-6
-  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-18.7 color=#e8e4dc rot=-6
-  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-17.6 color=#e8e4dc rot=-6
-  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-16.5 color=#e8e4dc rot=-6
-  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=-8 color=#6a3a20   # rust runs
-  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=-1 color=#6a3a20
-  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=6 color=#6a3a20
-  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=13 color=#6a3a20
-  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=20 color=#6a3a20
-  part box w=0.08 h=0.08 d=10.735 x=8.15 y=3.1 z=-22 pitch=-30.2 rot=30.43 color=#b0986a
-  part box w=0.08 h=0.08 d=10.735 x=8.15 y=3.1 z=20 pitch=-30.2 rot=149.57 color=#b0986a
+  part box w=64 h=0.02 d=20 y=0.01 rot=90 color=#0f2a33 mat=water
+  part hull len=56.6 wid=12.4 hgt=4.6 shape=dart round=6 seg=12 y=0.6 color=#8a2418 group=float rock=0.05   # the red boot-top
+  part hull len=56 wid=12 hgt=10 shape=dart round=6 seg=12 belly=0.4 y=1.6 color=#24323e group=float rock=0.05
+  part box w=9 h=0.3 d=30 y=6.25 z=4 color=#4a4038 group=float rock=0.05   # deck
+  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=7.675 z=-13 color=#8a3a2a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=10.275 z=-13 color=#3a6a44 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 y=7.675 z=-13 color=#c07a24 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 y=10.275 z=-13 color=#7a2a3a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=2.6 y=7.675 z=-13 color=#2a6a6a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=2.6 y=10.275 z=-13 color=#8a3a2a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=7.675 color=#7a2a3a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=10.275 color=#b8b0a0 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=12.875 color=#2a5a8a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 y=7.675 color=#8a3a2a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 y=10.275 color=#3a6a44 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 y=12.875 color=#6a6e74 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=2.6 y=7.675 color=#c07a24 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=2.6 y=10.275 color=#7a2a3a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=2.6 y=12.875 color=#b8b0a0 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=7.675 z=12.5 color=#3a6a44 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=-2.6 y=10.275 z=12.5 color=#6a6e74 group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 y=7.675 z=12.5 color=#7a2a3a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=2.6 y=7.675 z=12.5 color=#8a3a2a group=float rock=0.05
+  part box w=2.4 h=2.55 d=11.4 x=2.6 y=10.275 z=12.5 color=#3a6a44 group=float rock=0.05
+  part box w=10 h=8 d=7 y=10 z=21 color=#e0ddd4 group=float rock=0.05   # superstructure
+  part box w=10.05 h=0.6 d=7.05 y=7.5 z=21 color=#2a3038 group=float rock=0.05
+  part box w=10.05 h=0.6 d=7.05 y=9.3 z=21 color=#2a3038 group=float rock=0.05
+  part box w=10.05 h=0.6 d=7.05 y=11.1 z=21 color=#2a3038 group=float rock=0.05
+  part box w=10.05 h=0.6 d=7.05 y=12.9 z=21 color=#ffe0a0 emit=0.5 group=float rock=0.05
+  part box w=13.5 h=0.4 d=2.5 y=14 z=18.5 color=#d0cdc4 group=float rock=0.05   # bridge wings
+  part box w=3.2 h=5 d=4 y=16.5 z=23 color=#8a1a14 group=float rock=0.05   # funnel
+  part box w=3.25 h=1 d=4.05 y=18.5 z=23 color=#141414 group=float rock=0.05
+  part gun r=0.3 len=8.8 y=10.6 z=-6 pitch=90 seg=6 color=#c8a020 group=float rock=0.05   # deck crane
+  part box w=0.35 h=0.35 d=13.124 x=1.75 y=11 z=-12 pitch=-17.74 rot=16.26 color=#c8a020 group=float rock=0.05
+  part disc r=0.5 h=0.4 roll=90 x=-4.6 y=4.5 z=-23.5 color=#141414 seg=8 group=float rock=0.05   # hawse pipes
+  part disc r=0.5 h=0.4 roll=90 x=4.6 y=4.5 z=-23.5 color=#141414 seg=8 group=float rock=0.05
+  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-22 color=#e8e4dc rot=-6 group=float rock=0.05
+  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-20.9 color=#e8e4dc rot=-6 group=float rock=0.05
+  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-19.8 color=#e8e4dc rot=-6 group=float rock=0.05
+  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-18.7 color=#e8e4dc rot=-6 group=float rock=0.05
+  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-17.6 color=#e8e4dc rot=-6 group=float rock=0.05
+  part box w=0.1 h=1 d=0.8 x=6.02 y=4.7 z=-16.5 color=#e8e4dc rot=-6 group=float rock=0.05
+  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=-8 color=#6a3a20 group=float rock=0.05   # rust runs
+  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=-1 color=#6a3a20 group=float rock=0.05
+  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=6 color=#6a3a20 group=float rock=0.05
+  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=13 color=#6a3a20 group=float rock=0.05
+  part box w=0.06 h=2.6 d=0.5 x=5.95 y=2.8 z=20 color=#6a3a20 group=float rock=0.05
+  part box w=0.08 h=0.08 d=10.735 x=8.15 y=3.1 z=-22 pitch=-30.2 rot=30.43 color=#b0986a group=float rock=0.05
+  part box w=0.08 h=0.08 d=10.735 x=8.15 y=3.1 z=20 pitch=-30.2 rot=149.57 color=#b0986a group=float rock=0.05
 
 # extra: stacked wooden pallets, one leaning
 model pallet_stack
@@ -599,3 +599,135 @@ model buoy
   part box w=0.08 h=0.08 d=1.395 x=-0.152 y=2.325 z=0.088 pitch=75.47 rot=60 color=#b82a1e
   part disc r=0.18 h=0.3 y=3.15 seg=6 color=#ff3020 emit=0.9
   part ring r=1 thick=0.1 y=0.32 color=#1a1a1a seg=12
+
+# a harbour basin ~31 x 19 m: the quay's stones round it, boats that ride on its water, tyres, a ladder, a lamp
+model harbour_basin lamp=1
+  part box w=29 h=0.02 d=16.6 round=0 color=#0f2a33 mat=water y=0.015
+  part box w=2.367 h=0.36 d=1 color=#787770 x=-13.29 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#7c7a73 x=-10.88 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#7d7c75 x=-8.458 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#818079 x=-6.042 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#7b7a73 x=-3.625 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#818078 x=-1.208 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#676660 x=1.208 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#74736c x=3.625 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#818079 x=6.042 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#797871 x=8.458 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#807f77 x=10.88 y=0.18 z=-8.75
+  part box w=2.367 h=0.36 d=1 color=#6a6962 x=13.29 y=0.18 z=-8.75
+  part box w=1 h=0.36 d=2.275 color=#74736c x=-14.95 y=0.18 z=-8.138
+  part box w=1 h=0.36 d=2.275 color=#6d6c66 x=-14.95 y=0.18 z=-5.812
+  part box w=1 h=0.36 d=2.275 color=#76756e x=-14.95 y=0.18 z=-3.488
+  part box w=1 h=0.36 d=2.275 color=#77766f x=-14.95 y=0.18 z=-1.162
+  part box w=1 h=0.36 d=2.275 color=#676660 x=-14.95 y=0.18 z=1.162
+  part box w=1 h=0.36 d=2.275 color=#6d6c65 x=-14.95 y=0.18 z=3.488
+  part box w=1 h=0.36 d=2.275 color=#6e6d67 x=-14.95 y=0.18 z=5.812
+  part box w=1 h=0.36 d=2.275 color=#817f78 x=-14.95 y=0.18 z=8.137
+  part box w=29 h=0.26 d=0.06 round=0 color=#28341f y=0.13 z=-8.25
+  part box w=0.06 h=0.26 d=16.6 round=0 color=#28341f x=-14.45 y=0.13
+  part box w=2.367 h=0.36 d=1 color=#7c7b74 x=-13.29 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#6b6a64 x=-10.88 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#7d7c75 x=-8.458 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#6a6963 x=-6.042 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#787770 x=-3.625 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#6a6963 x=-1.208 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#666660 x=1.208 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#7f7e77 x=3.625 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#6c6b65 x=6.042 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#6c6c65 x=8.458 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#82817a x=10.88 y=0.18 z=8.75
+  part box w=2.367 h=0.36 d=1 color=#7f7e77 x=13.29 y=0.18 z=8.75
+  part box w=1 h=0.36 d=2.275 color=#6f6e67 x=14.95 y=0.18 z=-8.138
+  part box w=1 h=0.36 d=2.275 color=#828179 x=14.95 y=0.18 z=-5.812
+  part box w=1 h=0.36 d=2.275 color=#76756e x=14.95 y=0.18 z=-3.488
+  part box w=1 h=0.36 d=2.275 color=#7a7972 x=14.95 y=0.18 z=-1.162
+  part box w=1 h=0.36 d=2.275 color=#6c6b65 x=14.95 y=0.18 z=1.162
+  part box w=1 h=0.36 d=2.275 color=#818079 x=14.95 y=0.18 z=3.488
+  part box w=1 h=0.36 d=2.275 color=#7a7972 x=14.95 y=0.18 z=5.812
+  part box w=1 h=0.36 d=2.275 color=#828179 x=14.95 y=0.18 z=8.137
+  part box w=29 h=0.26 d=0.06 round=0 color=#28341f y=0.13 z=8.25
+  part box w=0.06 h=0.26 d=16.6 round=0 color=#28341f x=14.45 y=0.13
+  part lathe pts="0.24,0;0.24,0.06;0.15,0.1;0.13,0.34;0.23,0.42;0.23,0.5;0.1,0.56;0,0.56" seg=10 color=#2a2c30 x=-11 y=0.36 z=-8.85
+  part lathe pts="0.24,0;0.24,0.06;0.15,0.1;0.13,0.34;0.23,0.42;0.23,0.5;0.1,0.56;0,0.56" seg=10 color=#2a2c30 x=-4 y=0.36 z=-8.85
+  part lathe pts="0.24,0;0.24,0.06;0.15,0.1;0.13,0.34;0.23,0.42;0.23,0.5;0.1,0.56;0,0.56" seg=10 color=#2a2c30 x=4 y=0.36 z=-8.85
+  part lathe pts="0.24,0;0.24,0.06;0.15,0.1;0.13,0.34;0.23,0.42;0.23,0.5;0.1,0.56;0,0.56" seg=10 color=#2a2c30 x=11 y=0.36 z=-8.85
+  part lathe pts="0.24,0;0.24,0.06;0.15,0.1;0.13,0.34;0.23,0.42;0.23,0.5;0.1,0.56;0,0.56" seg=10 color=#2a2c30 x=-11 y=0.36 z=8.85
+  part lathe pts="0.24,0;0.24,0.06;0.15,0.1;0.13,0.34;0.23,0.42;0.23,0.5;0.1,0.56;0,0.56" seg=10 color=#2a2c30 x=-3 y=0.36 z=8.85
+  part lathe pts="0.24,0;0.24,0.06;0.15,0.1;0.13,0.34;0.23,0.42;0.23,0.5;0.1,0.56;0,0.56" seg=10 color=#2a2c30 x=5 y=0.36 z=8.85
+  part lathe pts="0.24,0;0.24,0.06;0.15,0.1;0.13,0.34;0.23,0.42;0.23,0.5;0.1,0.56;0,0.56" seg=10 color=#2a2c30 x=12 y=0.36 z=8.85
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=-13.6 y=0.22 z=-8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=-12.4 y=0.22 z=8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=-9.2 y=0.22 z=-8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=-8 y=0.22 z=8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=-1.8 y=0.22 z=-8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=-0.6 y=0.22 z=8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=1 y=0.22 z=-8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=2.2 y=0.22 z=8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=6.8 y=0.22 z=-8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=8 y=0.22 z=8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=12.4 y=0.22 z=-8.14 pitch=90
+  part ring r=0.36 thick=0.13 seg=12 color=#17171a x=13.6 y=0.22 z=8.14 pitch=90
+  part tube pts="9,0.03,8.08;9,0.8,8.08;9,0.8,8.8;9,0.36,8.8" r=0.035 n=1 seg=5 color=#c8a02a mat=metal
+  part tube pts="9.5,0.03,8.08;9.5,0.8,8.08;9.5,0.8,8.8;9.5,0.36,8.8" r=0.035 n=1 seg=5 color=#c8a02a mat=metal
+  part lathe pts="0.22,0;0.2,0.3;0.09,0.5;0.07,5.4;0.07,5.5" seg=8 color=#30363c x=-14.9 y=0.3 z=-8.6
+  part tube pts="-14.9,5.6,-8.6;-14.6,5.9,-8.3;-13.9,5.95,-7.6" r=0.05 n=1 seg=5 color=#30363c
+  part dome r=0.32 ry=0.2 color=#30363c seg=8 x=-13.9 y=5.72 z=-7.6
+  part light r=0.14 color=#ffc878 x=-13.9 y=5.6 z=-7.6
+  part hull len=10.2 wid=3.2 hgt=1.2 shape=dart round=4 seg=12 belly=0.5 color=#7a2418 x=-6.4 y=0.18 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part hull len=10.4 wid=3.3 hgt=1.7 shape=dart round=5 seg=12 belly=0.3 color=#2c5a72 x=-6.4 y=0.62 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part hull len=10.5 wid=3.4 hgt=0.14 shape=dart round=5 seg=12 color=#e4ded0 x=-6.4 y=1.44 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part hull len=9.8 wid=2.9 hgt=0.14 shape=dart round=5 seg=12 color=#6a5236 x=-6.45 y=1.49 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.03 h=0.01 d=6 round=0 color=#4c3a26 x=-6.8 y=1.57 z=3.7 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.03 h=0.01 d=6 round=0 color=#4c3a26 x=-6.8 y=1.57 z=4.15 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.03 h=0.01 d=6 round=0 color=#4c3a26 x=-6.8 y=1.57 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.03 h=0.01 d=6 round=0 color=#4c3a26 x=-6.8 y=1.57 z=5.05 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.03 h=0.01 d=6 round=0 color=#4c3a26 x=-6.8 y=1.57 z=5.5 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part loft pts="-0.95,-1.15;0.95,-1.15;0.95,1.15;-0.95,1.15" prof="0,0;0,1.67;-0.032,1.718;-0.08,1.75" corner=0.2 color=#e8e2d2 x=-8.3 y=1.5 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=2.2 h=0.12 d=2.8 round=0 color=#8a3020 x=-8.25 y=3.3 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=1.6 h=0.55 d=0.05 round=0 color=#1c2a34 mat=glass x=-7.14 y=2.7 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part window w=1.2 h=0.6 x=-8.3 y=2.7 z=3.64 rot=180 group=float rock=0.42 pole=-6.4,4.6
+  part window w=1.2 h=0.6 x=-8.3 y=2.7 z=5.56 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.5 h=0.05 d=0.9 round=0 color=#30363c x=-8.6 y=3.4 z=4.2 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part tube pts="0,1.5,-0.6;0,6.2,-0.6" r=0.075 n=1 seg=6 color=#d8c8a0 x=-6.4 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part tube pts="0,2.4,-0.6;0.7,3.9,-3.6" r=0.05 n=1 seg=5 color=#d8c8a0 x=-6.4 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part tube pts="0,6.1,-0.6;0,1.6,-4.7" r=0.014 n=1 seg=3 color=#1c1c20 round=0 x=-6.4 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part tube pts="0,6.1,-0.6;1.3,1.6,0.4" r=0.014 n=1 seg=3 color=#1c1c20 round=0 x=-6.4 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part tube pts="0,6.1,-0.6;-1.3,1.6,0.4" r=0.014 n=1 seg=3 color=#1c1c20 round=0 x=-6.4 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part tube pts="0,6.1,-0.6;0,3.3,2.6" r=0.014 n=1 seg=3 color=#1c1c20 round=0 x=-6.4 z=4.6 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part disc r=0.42 h=1.5 seg=10 color=#3a6a4a x=-4.5 y=1.95 z=4.6 rot=90 roll=90 group=float rock=0.42 pole=-6.4,4.6
+  part disc r=0.55 h=0.08 seg=12 color=#8a8e92 mat=metal x=-4.5 y=1.95 z=3.8 rot=90 roll=90 group=float rock=0.42 pole=-6.4,4.6
+  part disc r=0.55 h=0.08 seg=12 color=#8a8e92 mat=metal x=-4.5 y=1.95 z=5.4 rot=90 roll=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.7 h=0.32 d=0.5 round=0 color=#d86a2a x=-3.4 y=1.72 z=3.9 rot=99.45 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.6 h=0.05 d=0.4 round=0 color=#b8c4cc mat=metal x=-3.4 y=1.89 z=3.9 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.7 h=0.32 d=0.5 round=0 color=#3a7ab8 x=-3.2 y=1.72 z=4.7 rot=85.17 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.6 h=0.05 d=0.4 round=0 color=#b8c4cc mat=metal x=-3.2 y=1.89 z=4.7 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.7 h=0.32 d=0.5 round=0 color=#d86a2a x=-10.3 y=1.72 z=4 rot=86.67 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.6 h=0.05 d=0.4 round=0 color=#b8c4cc mat=metal x=-10.3 y=1.89 z=4 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.7 h=0.32 d=0.5 round=0 color=#d8c040 x=-10.35 y=1.72 z=5.05 rot=81.98 group=float rock=0.42 pole=-6.4,4.6
+  part box w=0.6 h=0.05 d=0.4 round=0 color=#b8c4cc mat=metal x=-10.35 y=1.89 z=5.05 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part ring r=0.3 thick=0.08 seg=12 color=#ff6a2a x=-9.15 y=2 z=5.59 rot=180 pitch=90 group=float rock=0.42 pole=-6.4,4.6
+  part sphere r=0.09 seg=6 color=#40ff70 emit=1 x=-7.2 y=3.5 z=5.5 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part sphere r=0.09 seg=6 color=#ff3030 emit=1 x=-7.2 y=3.5 z=3.7 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part ring r=0.3 thick=0.09 seg=10 color=#b8a070 x=-2.45 y=1.62 z=4.9 rot=90 group=float rock=0.42 pole=-6.4,4.6
+  part tube pts="-10.9,1.6,4.7;-11,1,6.9;-11,0.75,8.85" r=0.035 n=1 seg=4 color=#b8a070 round=0 group=float rock=0.42 pole=-6.4,4.6
+  part tube pts="-1.7,1.6,4.9;-2.8,1,7.1;-3,0.75,8.85" r=0.035 n=1 seg=4 color=#b8a070 round=0 group=float rock=0.42 pole=-6.4,4.6
+  part hull len=6 wid=2 hgt=0.95 shape=dart round=4 seg=10 belly=0.4 color=#d8d4c8 x=7.4 y=0.32 z=-4.2 rot=-76 group=float rock=0.8 pole=7.4,-4.2
+  part hull len=6.1 wid=2.08 hgt=0.1 shape=dart round=4 seg=10 color=#a83226 x=7.4 y=0.74 z=-4.2 rot=-76 group=float rock=0.8 pole=7.4,-4.2
+  part hull len=4.4 wid=1.5 hgt=0.1 shape=dart round=4 seg=10 color=#3a3228 x=7.885 y=0.77 z=-4.079 rot=-76 group=float rock=0.8 pole=7.4,-4.2
+  part box w=1.6 h=0.07 d=0.4 round=0 color=#6a5236 x=7.012 y=0.92 z=-4.297 rot=-76 group=float rock=0.8 pole=7.4,-4.2
+  part box w=1.6 h=0.07 d=0.4 round=0 color=#6a5236 x=8.37 y=0.92 z=-3.958 rot=-76 group=float rock=0.8 pole=7.4,-4.2
+  part box w=1.3 h=0.42 d=0.05 round=0 color=#28404c mat=glass x=6.381 y=1.12 z=-4.454 rot=-76 pitch=28 group=float rock=0.8 pole=7.4,-4.2
+  part loft pts="-0.2,-0.275;0.2,-0.275;0.2,0.275;-0.2,0.275" prof="0,0;0,0.54;-0.032,0.588;-0.08,0.62" corner=0.12 color=#24282c x=10.21 y=0.62 z=-3.498 rot=-76 group=float rock=0.8 pole=7.4,-4.2
+  part ring r=0.26 thick=0.08 seg=10 color=#b8a070 x=9.292 y=0.9 z=-3.934 rot=-76 group=float rock=0.8 pole=7.4,-4.2
+  part tube pts="4.6,0.9,-4.9;4.1,0.6,-7;4,0.75,-8.85" r=0.03 n=1 seg=4 color=#b8a070 round=0 group=float rock=0.8 pole=7.4,-4.2
+  part hull len=3.5 wid=1.35 hgt=0.7 shape=dart round=3 seg=9 belly=0.4 color=#4a7a5a x=10.6 y=0.24 z=4.4 rot=24 group=float rock=0.95 pole=10.6,4.4
+  part hull len=3.1 wid=1.08 hgt=0.1 shape=dart round=3 seg=9 color=#3a2c1e x=10.58 y=0.56 z=4.437 rot=24 group=float rock=0.95 pole=10.6,4.4
+  part box w=1.15 h=0.05 d=0.26 round=0 color=#6a5236 x=10.8 y=0.62 z=3.943 rot=24 group=float rock=0.95 pole=10.6,4.4
+  part box w=1.15 h=0.05 d=0.26 round=0 color=#6a5236 x=10.36 y=0.62 z=4.948 rot=24 group=float rock=0.95 pole=10.6,4.4
+  part tube pts="-0.2,0.7,-1.1;-0.62,0.7,1.2" r=0.03 n=1 seg=4 color=#c8b080 x=10.6 z=4.4 rot=24 group=float rock=0.95 pole=10.6,4.4
+  part tube pts="0.2,0.7,-1.1;0.62,0.7,1.2" r=0.03 n=1 seg=4 color=#c8b080 x=10.6 z=4.4 rot=24 group=float rock=0.95 pole=10.6,4.4
+  part lathe pts="0.62,0;0.66,0.3;0.58,0.55;0.2,1.5;0.1,1.6;0,1.6" seg=10 color=#c8301e x=0.6 z=-1.4 group=float rock=0.95 pole=0.6,-1.4
+  part lathe pts="0.45,0.86;0.36,1.1" seg=10 color=#e8e4dc x=0.6 z=-1.4 group=float rock=0.95 pole=0.6,-1.4
+  part sphere r=0.13 seg=6 color=#ffd040 emit=1 x=0.6 y=1.75 z=-1.4 group=float rock=0.95 pole=0.6,-1.4
+  part disc r=0.3 h=0.88 seg=12 color=#2a5a8a x=-10.6 y=0.14 z=-4.6 rot=30 roll=90 group=float rock=0.9 pole=-10.6,-4.6
+  part box w=0.8 h=0.5 d=0.7 color=#7a6240 x=1.6 y=0.12 z=6.6 rot=25 roll=8 group=float rock=0.9 pole=1.6,6.6

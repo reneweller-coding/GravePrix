@@ -10,6 +10,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <sstream>
 
 namespace grave
 {
@@ -126,7 +127,11 @@ void Track::place( const TrackDef &def, const Catalog &cat )
             float       from = it.m_type == "lamps" ? 0.0f : l.num( "at", 0 );
             float       length = it.m_type == "prop" ? 0.0f : it.m_type == "lamps" ? m_length - 1.0f : l.num( "len", 50 );
             float       every = it.m_type == "prop" ? 1.0f : l.num( "every", it.m_type == "lamps" ? 45.0f : 4.0f );
-            float       r = reachOf( cat, it.m_what );
+            // mix=a,b: others take turns with it in the row.
+            std::vector<std::string> turns = { it.m_what };
+            std::stringstream        mix( l.str( "mix" ) );
+            for ( std::string m; std::getline( mix, m, ',' ); )
+                if ( cat.model( m ) ) turns.push_back( m );
             for ( float d = 0; d <= length; d += std::max( 0.5f, every ) )
             {
                 float              ss = S( from + d );
@@ -138,12 +143,14 @@ void Track::place( const TrackDef &def, const Catalog &cat )
                     if ( side == "right" && left ) continue;
                     // "left"/"right" as designed: a reversed or mirrored track swaps them.
                     float sg = ( left ? -1.0f : 1.0f ) * latSign;
+                    const std::string &what = turns[( (uint32_t)from * 7u + (uint32_t)std::lround( d / std::max( 0.5f, every ) ) + sd * 2u ) % turns.size()];
+                    float              r = reachOf( cat, what );
                     float o = ts.m_half + ts.m_shoulder + 1.2f + off + r * 0.5f;
                     Vector2 p = pointAt( ss, sg * o );
                     Vector2 push;
                     if ( outside( p, push ) < r * 0.6f + 0.8f ) continue;   // another part of the track is there
                     float face = headingOf( ts.m_dir ) / Deg + ( sg > 0 ? -90.0f : 90.0f );   // facing the road
-                    m_props.push_back( { it.m_what, p, face + rot, 1.0f } );
+                    m_props.push_back( { what, p, face + rot, 1.0f } );
                 }
             }
         }
@@ -263,6 +270,10 @@ void Track::scenes( const Catalog &cat )
             Vector2 push;
             if ( outside( c, push ) < sc->m_near + 3.0f ) continue;
             bool free = true;
+            if ( sc->m_size > 15.0f )   // a large one: its far corners must lie off the road as well
+                for ( float x : { -0.8f, 0.0f, 0.8f } )
+                    for ( float z : { 0.0f, 0.5f, 1.0f } )
+                        free = free && outside( add( add( c, mul( ts.m_dir, x * sc->m_size ) ), mul( ts.m_right, side * z * sc->m_size ) ), push ) > 2.0f;
             for ( const auto &tk : taken )
                 if ( len( sub( tk.first, c ) ) < ( tk.second + sc->m_size ) * 0.75f ) free = false;
             if ( !free ) continue;
@@ -382,6 +393,50 @@ void Track::scatter( const Catalog &cat )
     }
 }
 
+void Track::ponds( const Catalog &cat )
+{
+    m_ponds.clear();
+    std::map<std::string, Pond> known;   // each model's own water, about its middle
+    for ( const PropSpot &q : m_props )
+    {
+        auto it = known.find( q.m_model );
+        if ( it == known.end() )
+        {
+            Pond            o = {};
+            const ModelDef *d = cat.model( q.m_model );
+            for ( size_t k = 0; d && k < d->m_parts.size(); ++k )
+            {
+                const Line &l = d->m_parts[k];
+                if ( l.str( "mat" ) != "water" || l.num( "y" ) > 0.2f ) continue;
+                o.m_rot = l.num( "rot" );
+                o.m_w = l.num( "w" ) * 0.5f;
+                o.m_d = l.num( "d" ) * 0.5f;
+                std::stringstream pts( l.str( "pts" ) );
+                for ( std::string at; std::getline( pts, at, ';' ); )
+                {
+                    float x = 0, z = 0;
+                    if ( sscanf( at.c_str(), "%f,%f", &x, &z ) == 2 ) o.m_w = std::max( o.m_w, std::fabs( x ) * 0.9f ), o.m_d = std::max( o.m_d, std::fabs( z ) * 0.9f );
+                }
+            }
+            it = known.emplace( q.m_model, o ).first;
+        }
+        if ( const Pond &o = it->second; o.m_w > 0 ) m_ponds.push_back( { q.m_pos, q.m_rot + o.m_rot, o.m_w * q.m_scale, o.m_d * q.m_scale } );
+    }
+}
+
+bool Track::inPond( Vector2 p, float rim ) const
+{
+    for ( const Pond &o : m_ponds )
+    {
+        Vector2 d = sub( p, o.m_pos );
+        float   reach = o.m_w + o.m_d + rim;
+        if ( std::fabs( d.x ) > reach || std::fabs( d.y ) > reach ) continue;
+        float c = std::cos( o.m_rot * Deg ), s = std::sin( o.m_rot * Deg );
+        if ( std::fabs( d.x * c + d.y * s ) < o.m_w + rim && std::fabs( d.y * c - d.x * s ) < o.m_d + rim ) return true;
+    }
+    return false;
+}
+
 void Track::litter( const Catalog &cat )
 {
     // Small things in a band one to nine metres beyond the road's edge: about one every four metres a side.
@@ -398,7 +453,7 @@ void Track::litter( const Catalog &cat )
         int     side = rng.chance( 0.5f ) ? 1 : -1;
         Vector2 p = pointAt( s, side * ( ts.m_half + ts.m_shoulder + rng.range( 1.0f, 9.0f ) ) );
         Vector2 push;
-        if ( outside( p, push ) < 1.0f ) continue;
+        if ( outside( p, push ) < 1.0f || inPond( p, 1.6f ) ) continue;
         float pick = rng.range( 0, total );
         const std::string *model = &m_venue->m_litter.back().first;
         for ( const auto &q : m_venue->m_litter )

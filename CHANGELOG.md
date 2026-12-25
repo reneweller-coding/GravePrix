@@ -2,6 +2,21 @@
 
 ## [Unreleased]
 
+- **Roads you can feel:** tar with stones in it, cobbles, gravel, sand ripples, mud and snow, each lit from the side by sun
+  and headlights; cracks closed with tar, holes, manholes, drains, kerbs, and what drifts onto the road from its edge.
+- **Fire and explosions with a body:** balls of fire that swell, tear open and turn to soot, smoke lit by everything near it,
+  burning pieces that fly off, bounce and burn on where they lie.
+- **Light that colours:** windows, neon signs, candles and lamps throw their colour on the road, the walls, the cars and the
+  smoke.
+- **Cars stand out from the road:** a rim of sky light along their edges, darker flanks, a shadow under the sills,
+  headlights with a bright core.
+- **The city from above:** seven houses built anew with water tanks, a roof garden, a pool, a car park and a cinema on or
+  under their roofs, running lights and neon, and a room behind every single window.
+- **Things that grow:** grass, flowers, reeds, ferns and dry scrub beside the road. They sway in the wind, bow before the
+  cars and stay flat where somebody drove over them.
+- **Water:** harbour basins with boats that rock, pools in the swamp, fountains and flooded roads, with waves, foam, rings
+  of rain, and the lights of the night in them.
+- **A flight before the race:** the camera crosses the venue to your car. Any key skips it, the options turn it off.
 - **All sixteen cars modelled once more, much finer:** real shut lines, lamps with housings and lenses behind clear
   covers, grilles with depth, see-through panes with seats, dashboard and steering wheel behind them, five kinds of
   proper wheels. Each keeps its character: curtains and flowers in the hearse, ice cream behind the awning, chequers and

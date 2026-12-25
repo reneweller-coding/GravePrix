@@ -304,6 +304,15 @@ public:
     int                       m_weatherLap = 0; ///< ... at this lap of the leader (0 never)
     std::vector<PatchSpot>    m_patches;
     std::vector<PropSpot>     m_props;
+    /** @brief Water in a prop: a turned rectangle (its middle, its heading in degrees, half its width and depth). */
+    struct Pond
+    {
+        Vector2 m_pos;
+        float   m_rot, m_w, m_d;
+    };
+    std::vector<Pond>        m_ponds;        ///< the water of the props (mat=water)
+    /** @return whether a point lies in a prop's water. @param[in] p the point @param[in] rim how far round it still counts */
+    bool inPond( Vector2 p, float rim ) const;
     std::vector<LooseSpot>    m_loose;          ///< what stands on the shoulders and falls over
     std::vector<Shortcut>     m_cuts;           ///< side ways (at most one a track)
     std::vector<RampSpot>     m_ramps;
@@ -329,6 +338,7 @@ private:
     void place( const TrackDef &def, const Catalog &cat );
     void scatter( const Catalog &cat );
     void scenes( const Catalog &cat );
+    void ponds( const Catalog &cat );
     void litter( const Catalog &cat );
     void loose( const Catalog &cat );
     void findShortcuts();

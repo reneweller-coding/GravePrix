@@ -350,6 +350,7 @@ void Growth::scatter( const Track &t, const VenueDef &v, float share )
                         if ( off < -1.7f || off > -0.25f || dice > 0.55f * ( off + 1.7f ) || d.m_height > 0.9f ) continue;
                         h *= 0.75f;
                     }
+                    if ( t.inPond( at, d.m_kind == GrowthE::REEDS ? -0.8f : 0.3f ) ) continue;
                     bed.m_tufts.push_back( { at.x, at.y, yaw, h } );
                 }
                 p.m_count = (int)bed.m_tufts.size() - p.m_first;

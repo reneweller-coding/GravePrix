@@ -292,6 +292,8 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_camLead = { 0, 0 };
     m_cam.m_height = 64.0f * m_set.m_zoom;
     findBends();
+    startFlight( m_again );
+    m_again = false;
     m_hudLow = false;
     m_hudFade = 1.0f;
     m_stuckTime = 0.0f;
@@ -427,6 +429,7 @@ float App::pace( float dt )
 
 void App::race( float dt )
 {
+    if ( flight( dt ) ) return;
     if ( !m_paused )
     {
         if ( m_in.pause() )
@@ -533,6 +536,7 @@ void App::race( float dt )
     const Texture2D &t = m_view.texture();
     DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, { 0, 0 }, 0, WHITE );
     raceHud();
+    flightDip();
     if ( m_paused ) racePause();
 }
 
@@ -2233,7 +2237,10 @@ void App::racePause()
             startSchool( m_schoolEx );   // the gates and the penalties from the start
         }
         else
+        {
+            m_again = true;
             startRace( m_trackName, m_trackReverse, m_field, m_mode, m_track.m_laps, m_player, m_dayRuns );
+        }
     }
     else if ( pick == 2 )
     {

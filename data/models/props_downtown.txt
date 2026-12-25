@@ -2294,9 +2294,9 @@ model building_garden
   part box w=0.5 h=0.5 d=0.5 round=0 color=#3a7a8a x=4.294 y=14.4 z=-4.666 rot=80
   part box w=0.5 h=0.5 d=0.5 round=0 color=#3a7a8a x=5.865 y=14.4 z=-5.306 rot=120
   part box w=5 h=0.5 d=3.4 round=0 color=#8a4a34 x=-5.6 y=14.25 z=4.4
-  part box w=4.9 h=1.3 d=0.05 round=0 color=#bfe8c0 emit=0.3 x=-5.6 y=15.15 z=2.75
-  part box w=4.9 h=0.05 d=2 round=0 color=#c8f0d0 emit=0.34 x=-5.6 y=16.25 z=3.56 pitch=-26
-  part box w=0.05 h=1.3 d=3.3 round=0 color=#bfe8c0 emit=0.3 x=-8.05 y=15.15 z=4.4
+  part box w=4.9 h=1.3 d=0.05 round=0 color=#6f9c78 emit=0.16 x=-5.6 y=15.15 z=2.75
+  part box w=4.9 h=0.05 d=2 round=0 color=#7aa884 emit=0.18 x=-5.6 y=16.25 z=3.56 pitch=-26
+  part box w=0.05 h=1.3 d=3.3 round=0 color=#6f9c78 emit=0.16 x=-8.05 y=15.15 z=4.4
   part box w=0.07 h=0.07 d=2.05 round=0 color=#e8ece8 x=-8.05 y=16.28 z=3.56 pitch=-26
   part box w=0.07 h=1.3 d=0.07 round=0 color=#e8ece8 x=-8.05 y=15.15 z=2.74
   part box w=0.07 h=0.07 d=2.05 round=0 color=#e8ece8 x=-7.07 y=16.28 z=3.56 pitch=-26
@@ -2309,9 +2309,9 @@ model building_garden
   part box w=0.07 h=1.3 d=0.07 round=0 color=#e8ece8 x=-4.13 y=15.15 z=2.74
   part box w=0.07 h=0.07 d=2.05 round=0 color=#e8ece8 x=-3.15 y=16.28 z=3.56 pitch=-26
   part box w=0.07 h=1.3 d=0.07 round=0 color=#e8ece8 x=-3.15 y=15.15 z=2.74
-  part box w=4.9 h=1.3 d=0.05 round=0 color=#bfe8c0 emit=0.3 x=-5.6 y=15.15 z=6.05
-  part box w=4.9 h=0.05 d=2 round=0 color=#c8f0d0 emit=0.34 x=-5.6 y=16.25 z=5.24 pitch=26
-  part box w=0.05 h=1.3 d=3.3 round=0 color=#bfe8c0 emit=0.3 x=-3.15 y=15.15 z=4.4
+  part box w=4.9 h=1.3 d=0.05 round=0 color=#6f9c78 emit=0.16 x=-5.6 y=15.15 z=6.05
+  part box w=4.9 h=0.05 d=2 round=0 color=#7aa884 emit=0.18 x=-5.6 y=16.25 z=5.24 pitch=26
+  part box w=0.05 h=1.3 d=3.3 round=0 color=#6f9c78 emit=0.16 x=-3.15 y=15.15 z=4.4
   part box w=0.07 h=0.07 d=2.05 round=0 color=#e8ece8 x=-8.05 y=16.28 z=5.24 pitch=26
   part box w=0.07 h=1.3 d=0.07 round=0 color=#e8ece8 x=-8.05 y=15.15 z=6.06
   part box w=0.07 h=0.07 d=2.05 round=0 color=#e8ece8 x=-7.07 y=16.28 z=5.24 pitch=26
@@ -2350,7 +2350,7 @@ model building_garden
   part rock r=0.27 rough=0.4 cuts=0 split=1 seed=18 color=#3a7048 col2=#8a4aa0 x=3.538 y=14.68 z=5.47
   part rock r=0.27 rough=0.4 cuts=0 split=1 seed=19 color=#3a7048 col2=#8a4aa0 x=3.595 y=14.68 z=6.05
   part lathe pts="0,0;1.25,0;1.35,0.8;1.2,0.84;1.1,0.74;0,0.74" seg=18 color=#7a5638 x=7 y=14 z=4.8
-  part disc r=1.1 h=0.03 seg=18 color=#58e0e8 emit=0.55 x=7 y=14.78 z=4.8
+  part disc r=1.1 h=0.03 seg=18 color=#1c8494 emit=0.34 x=7 y=14.78 z=4.8
   part lathe pts="0,0;0.384,0;0.504,0.6;0.432,0.6;0,0.528" seg=10 color=#8a4a2c x=8 y=14 z=1.4
   part lathe pts="0.05,0;0.504,0.42;0.432,1.32;0.216,2.4;0,3" seg=9 color=#4c7a3a x=8 y=14.48 z=1.4
   part lathe pts="0,0;0.384,0;0.504,0.6;0.432,0.6;0,0.528" seg=10 color=#a8a49a x=6 y=14 z=1.4
@@ -2791,7 +2791,7 @@ model building_hotel
   part tube pts="-8.56,11.3,-9.167;-8.56,9.9,-9.167;-8.56,9.9,-8.233" r=0.119 n=1 seg=4 color=#ff3a5a round=0 emit=1
   part tube pts="-8.2,9,-9.9;-8.2,20.2,-9.9;-8.2,20.2,-7.7" r=0.08 n=1 seg=4 color=#ffd24a round=0 mat=neon
   part box w=9.4 h=0.5 d=5.4 round=0 color=#d8d0c0 x=2.6 y=21.25 z=2.8
-  part box w=8.4 h=0.05 d=4.4 round=0 color=#2ac8e0 emit=0.62 x=2.6 y=21.52 z=2.8
+  part box w=8.4 h=0.05 d=4.4 round=0 color=#1488a8 emit=0.34 x=2.6 y=21.52 z=2.8
   part box w=8 h=0.02 d=0.09 round=0 color=#1a7a9a emit=0.35 x=2.6 y=21.56 z=1.7
   part box w=8 h=0.02 d=0.09 round=0 color=#1a7a9a emit=0.35 x=2.6 y=21.56 z=2.8
   part box w=8 h=0.02 d=0.09 round=0 color=#1a7a9a emit=0.35 x=2.6 y=21.56 z=3.9

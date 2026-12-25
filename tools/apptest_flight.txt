@@ -1,0 +1,14 @@
+# The flight over the venue before the race (needs "flight 2" in the settings: scripted runs leave it out otherwise).
+expect title
+down accept
+expect quick
+up accept
+expect race
+wait 12 shot flight1
+wait 14 shot flight2
+wait 14 shot flight3
+wait 14 shot flight4
+wait 16 shot flight5
+accept wait 2 shot flight_skip
+wait 12 shot flight_start
+back

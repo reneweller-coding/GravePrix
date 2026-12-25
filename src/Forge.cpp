@@ -371,7 +371,7 @@ void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out, float sc
     {
         // What it is made of: it mirrors the sky as a car does (the lit shader's codes in the colour's alpha).
         std::string mat = p.str( "mat" );
-        col.a = mat == "paint" ? 1 : mat == "glass" ? 2 : mat == "metal" ? 4 : mat == "chase" ? GLOW_CHASE : mat == "neon" ? GLOW_NEON : 0;
+        col.a = mat == "paint" ? 1 : mat == "glass" ? 2 : mat == "metal" ? 4 : mat == "chase" ? GLOW_CHASE : mat == "neon" ? GLOW_NEON : mat == "water" ? GLOW_WATER : 0;
     }
     if ( k == "window" )
     {
@@ -959,6 +959,12 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
             // Parts that move with the wind: group=sway bends (its height is the model's, filled in below),
             // group=flag flutters about its pole (pole=x,z, the model's middle by default).
             if ( group == "sway" ) markFrom( mb, from, MARK_WIND, p.num( "sway", 0.5f ), 0.0f, { 0, 0 } );
+            if ( group == "float" )
+            {
+                float px = 0, pz = 0;
+                if ( p.has( "pole" ) ) sscanf( p.str( "pole" ).c_str(), "%f,%f", &px, &pz );
+                markFrom( mb, from, MARK_FLOAT, p.num( "rock", 0.5f ), 1.0f, { m == 1 ? -px : px, pz } );
+            }
             if ( group == "flag" )
             {
                 float px = 0, pz = 0;
