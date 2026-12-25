@@ -203,6 +203,12 @@ yaw side by side); `--gallery` (no graphics card needed) shows the modelled cars
   turned robes and rings (`Figure`), joins them smoothly, bakes colours and the shade in the folds into the corners and writes
   a GLB whose material `bake` tells the Forge that the corners hold the colours (alpha: matte, a shine, or a paint slot).
   A `_far` figure is the coarse one for crowds of them.
+- **Furniture and machines in parts** (`tools/props_details.py [NAME ...]`, seconds, no Blender): the grandstand, the scrap
+  heap, both cranes, the V8, the hedge one drives through with its remains and flying tufts, the apron's freight, the petrol
+  pump, the underground's things, the news-stand, the bus stop, the ticket booth. It writes them into `data/models/*.txt`,
+  each in its old place; change them there and not in the text. Inside a model `with m.at( x, y, z, rot, pitch, roll )`
+  places a whole group, `m.text()` writes letters as strokes. Small flat things are `slab`s (12 triangles), only what is
+  large or near gets worked edges (`box`, `block`).
 - Still props go into the scene's chunks **welded** (`MeshBuilder::welded`): corners shared, about a third of the vertices.
 
 ## Cars (`data/cars/*.txt`)

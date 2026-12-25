@@ -316,35 +316,117 @@ model clown_head
   part lathe pts="0.62,0;0.66,0.04;0.62,0.07;0.42,0.1;0.36,0.7;0.4,0.74;0,0.78" seg=20 roll=16 x=0.55 y=4.15 z=-0.1 color=#28408a
   part lathe pts="0.425,0.12;0.43,0.2;0.41,0.28" seg=20 roll=16 x=0.55 y=4.15 z=-0.1 color=#e0b020
 
-# a striped ticket booth with a lit window and a little dome
+# the fair's ticket booth: striped panels, a brass grille over the counter, a tent for a roof with a string of bulbs, a pennant
 model ticket_booth
-  part box w=2.4 h=0.2 d=2 y=0.1 color=#5a4a3a
-  part box w=2.2 h=2.4 d=1.8 y=1.4 color=#efe8d8
-  part box w=0.22 h=2.4 d=0.04 x=-0.88 y=1.4 z=-0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 x=-0.88 y=1.4 z=0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 x=-0.44 y=1.4 z=-0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 x=-0.44 y=1.4 z=0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 y=1.4 z=-0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 y=1.4 z=0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 x=0.44 y=1.4 z=-0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 x=0.44 y=1.4 z=0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 x=0.88 y=1.4 z=-0.92 color=#c82a2a
-  part box w=0.22 h=2.4 d=0.04 x=0.88 y=1.4 z=0.92 color=#c82a2a
-  part box w=0.04 h=2.4 d=0.22 x=-1.12 y=1.4 z=-0.66 color=#c82a2a
-  part box w=0.04 h=2.4 d=0.22 x=1.12 y=1.4 z=-0.66 color=#c82a2a
-  part box w=0.04 h=2.4 d=0.22 x=-1.12 y=1.4 z=-0.22 color=#c82a2a
-  part box w=0.04 h=2.4 d=0.22 x=1.12 y=1.4 z=-0.22 color=#c82a2a
-  part box w=0.04 h=2.4 d=0.22 x=-1.12 y=1.4 z=0.22 color=#c82a2a
-  part box w=0.04 h=2.4 d=0.22 x=1.12 y=1.4 z=0.22 color=#c82a2a
-  part box w=0.04 h=2.4 d=0.22 x=-1.12 y=1.4 z=0.66 color=#c82a2a
-  part box w=0.04 h=2.4 d=0.22 x=1.12 y=1.4 z=0.66 color=#c82a2a
-  part box w=1.2 h=0.8 d=0.08 y=1.6 z=-0.95 color=#ffe0a0 emit=0.6
-  part box w=1.4 h=0.08 d=0.35 y=1.19 z=-1.05 color=#5a4a3a
-  part box w=1.6 h=0.4 d=0.1 y=2.45 z=-0.96 color=#ffd030 emit=0.8
-  part box w=2.5 h=0.2 d=2.1 y=2.7 color=#2a6ac8
-  part dome r=1 ry=0.8 y=2.8 color=#c82a2a seg=10
-  part gun r=0.03 len=1 y=4 pitch=90 seg=4 color=#3a3a3a
-  part plate pts="0,0;0.6,0.15;0,0.3" thick=0.02 pitch=-90 y=4.15 color=#ffd030
+  part loft pts="-1.2,-1;1.2,-1;1.2,1;-1.2,1" prof="0,0;0,0.16;-0.04,0.2" corner=0.12 color=#5a4632
+  part loft pts="-1.05,-0.85;1.05,-0.85;1.05,0.85;-1.05,0.85" prof="0,0;0,2.42;-0.008,2.432;-0.02,2.44" corner=0.08 color=#ece2cc y=0.18
+  part box w=0.21 h=1.4 d=0.03 round=0 color=#c0282a x=-0.84 y=1.84 z=-0.86
+  part box w=0.21 h=1.4 d=0.03 round=0 color=#c0282a x=-0.84 y=1.84 z=0.86
+  part box w=0.21 h=0.42 d=0.03 round=0 color=#c0282a x=-0.42 y=2.33 z=-0.86
+  part box w=0.21 h=1.4 d=0.03 round=0 color=#c0282a x=-0.42 y=1.84 z=0.86
+  part box w=0.21 h=0.42 d=0.03 round=0 color=#c0282a y=2.33 z=-0.86
+  part box w=0.21 h=1.4 d=0.03 round=0 color=#c0282a y=1.84 z=0.86
+  part box w=0.21 h=0.42 d=0.03 round=0 color=#c0282a x=0.42 y=2.33 z=-0.86
+  part box w=0.21 h=1.4 d=0.03 round=0 color=#c0282a x=0.42 y=1.84 z=0.86
+  part box w=0.21 h=1.4 d=0.03 round=0 color=#c0282a x=0.84 y=1.84 z=-0.86
+  part box w=0.21 h=1.4 d=0.03 round=0 color=#c0282a x=0.84 y=1.84 z=0.86
+  part box w=0.03 h=1.4 d=0.21 round=0 color=#c0282a x=-1.06 y=1.84 z=-0.63
+  part box w=0.03 h=1.4 d=0.21 round=0 color=#c0282a x=1.06 y=1.84 z=-0.63
+  part box w=0.03 h=1.4 d=0.21 round=0 color=#c0282a x=-1.06 y=1.84 z=-0.21
+  part box w=0.03 h=1.4 d=0.21 round=0 color=#c0282a x=1.06 y=1.84 z=-0.21
+  part box w=0.03 h=1.4 d=0.21 round=0 color=#c0282a x=-1.06 y=1.84 z=0.21
+  part box w=0.03 h=1.4 d=0.21 round=0 color=#c0282a x=1.06 y=1.84 z=0.21
+  part box w=0.03 h=1.4 d=0.21 round=0 color=#c0282a x=-1.06 y=1.84 z=0.63
+  part box w=0.03 h=1.4 d=0.21 round=0 color=#c0282a x=1.06 y=1.84 z=0.63
+  part loft pts="-1.08,-0.88;1.08,-0.88;1.08,0.88;-1.08,0.88" prof="0,0;0,0.84;0.03,0.88;0.03,0.93;0,0.95" corner=0.09 color=#285ab0 mat=paint y=0.2
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 x=-0.7 y=0.62 z=-0.89 pitch=-90
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 x=-0.7 y=0.62 z=0.89 pitch=-90
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 y=0.62 z=-0.89 pitch=-90
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 y=0.62 z=0.89 pitch=-90
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 x=0.7 y=0.62 z=-0.89 pitch=-90
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 x=0.7 y=0.62 z=0.89 pitch=-90
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 x=-1.09 y=0.62 z=-0.44 rot=90 pitch=-90
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 x=-1.09 y=0.62 z=0.44 rot=90 pitch=-90
+  part lathe pts="0.05,0;0.05,0.08;0.03,0.12;0.045,0.6;0.03,1.1;0.05,1.16;0.05,1.3" seg=8 color=#d0a040 mat=paint x=-1.074 y=1.15 z=-0.86
+  part lathe pts="0.05,0;0.05,0.08;0.03,0.12;0.045,0.6;0.03,1.1;0.05,1.16;0.05,1.3" seg=8 color=#d0a040 mat=paint x=-1.074 y=1.15 z=0.86
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 x=1.09 y=0.62 z=-0.44 rot=90 pitch=-90
+  part loft pts="0,0.27;0.24,0;0,-0.27;-0.24,0" prof="-0.02,-0.015;0,0;-0.02,0.015" color=#d0a040 x=1.09 y=0.62 z=0.44 rot=90 pitch=-90
+  part lathe pts="0.05,0;0.05,0.08;0.03,0.12;0.045,0.6;0.03,1.1;0.05,1.16;0.05,1.3" seg=8 color=#d0a040 mat=paint x=1.074 y=1.15 z=-0.86
+  part lathe pts="0.05,0;0.05,0.08;0.03,0.12;0.045,0.6;0.03,1.1;0.05,1.16;0.05,1.3" seg=8 color=#d0a040 mat=paint x=1.074 y=1.15 z=0.86
+  part box w=1.34 h=1 d=0.05 round=0 color=#6a4a24 y=1.66 z=-0.86
+  part box w=1.2 h=0.86 d=0.05 round=0 color=#ffdc94 emit=0.55 y=1.66 z=-0.87
+  part sphere r=0.13 rz=0.05 seg=10 color=#c89a78 y=1.72 z=-0.89
+  part dome r=0.14 ry=0.1 rz=0.07 seg=10 color=#8a1a1a y=1.78 z=-0.89
+  part sphere rx=0.26 ry=0.22 rz=0.05 seg=10 color=#2a3a6a y=1.4 z=-0.88
+  part tube pts="-0.54,1.24,-0.93;-0.54,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="-0.405,1.24,-0.93;-0.405,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="-0.27,1.24,-0.93;-0.27,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="-0.135,1.5,-0.93;-0.135,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="0,1.5,-0.93;0,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="0.135,1.5,-0.93;0.135,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="0.27,1.24,-0.93;0.27,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="0.405,1.24,-0.93;0.405,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="0.54,1.24,-0.93;0.54,2.08,-0.93" r=0.011 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="-0.6,1.94,-0.93;0.6,1.94,-0.93" r=0.013 n=1 seg=5 color=#d0a040 round=0 mat=metal
+  part tube pts="-0.21,1.24,-0.93;-0.21,1.42,-0.93;-0.12,1.5,-0.93;0.12,1.5,-0.93;0.21,1.42,-0.93;0.21,1.24,-0.93" r=0.014 n=2 seg=5 color=#d0a040 round=0 mat=metal
+  part box w=1.5 h=0.06 d=0.36 color=#7a5230 y=1.19 z=-1.02
+  part loft pts="-1.14,1.16;-0.88,1.16;-0.88,0.92" prof="0,-0.63;0,-0.57" color=#d0a040 rot=90 pitch=-90
+  part loft pts="-1.14,1.16;-0.88,1.16;-0.88,0.92" prof="0,0.57;0,0.63" color=#d0a040 rot=90 pitch=-90
+  part lathe pts="0,0;0.07,0;0.07,0.03;0.03,0.03;0.03,0.05;0.07,0.05;0.07,0.08;0,0.08" seg=12 color=#e8843a x=0.42 y=1.22 z=-1.05
+  part box w=0.05 h=0.004 d=0.2 round=0 color=#e8843a x=0.42 y=1.222 z=-1.12
+  part loft pts="-1,-0.22;1,-0.22;1,0.18;0.5,0.27;0,0.33;-0.5,0.27;-1,0.18" prof="-0.01,-0.04;0,-0.03;0,0.03;-0.01,0.04" color=#7a1418 mat=paint y=3.06 z=-1.36 pitch=-74
+  part tube pts="0.741,0.13,-0.055;0.5677,0.13,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="0.6543,0.13,-0.055;0.6543,-0.13,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="0.494,-0.13,-0.055;0.494,0.13,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="0.247,0.08667,-0.055;0.2903,0.13,-0.055;0.377,0.13,-0.055;0.4203,0.08667,-0.055;0.4203,-0.08667,-0.055;0.377,-0.13,-0.055;0.2903,-0.13,-0.055;0.247,-0.08667,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="0.1733,-0.13,-0.055;0.1733,0.13,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="0,0.13,-0.055;0.1733,-0.01733,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="0.1127,0.03467,-0.055;0,-0.13,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="-0.247,0.13,-0.055;-0.07367,0.13,-0.055;-0.07367,-0.13,-0.055;-0.247,-0.13,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="-0.07367,0,-0.055;-0.2037,0,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="-0.3207,0.13,-0.055;-0.494,0.13,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="-0.4073,0.13,-0.055;-0.4073,-0.13,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part tube pts="-0.741,0.08667,-0.055;-0.6977,0.13,-0.055;-0.611,0.13,-0.055;-0.5677,0.08667,-0.055;-0.5677,0.04333,-0.055;-0.611,0,-0.055;-0.6977,0,-0.055;-0.741,-0.04333,-0.055;-0.741,-0.08667,-0.055;-0.6977,-0.13,-0.055;-0.611,-0.13,-0.055;-0.5677,-0.08667,-0.055" r=0.0234 n=1 seg=4 color=#ffd860 round=0 emit=0.95 y=3.06 z=-1.36 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.9 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.9 y=3.217 z=-1.362 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.72 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.72 y=3.243 z=-1.354 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.54 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.54 y=3.269 z=-1.347 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.36 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.36 y=3.294 z=-1.34 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.18 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=-0.18 y=3.32 z=-1.332 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 y=3.346 z=-1.325 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.18 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.18 y=3.32 z=-1.332 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.36 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.36 y=3.294 z=-1.34 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.54 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.54 y=3.269 z=-1.347 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.72 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.72 y=3.243 z=-1.354 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.9 y=2.899 z=-1.453 pitch=16
+  part sphere r=0.022 seg=6 color=#fff0b0 emit=0.9 x=0.9 y=3.217 z=-1.362 pitch=16
+  part tube pts="-0.8,2.62,-1.2;-0.8,3,-1.33" r=0.025 n=1 seg=5 color=#d0a040 round=0
+  part tube pts="0.8,2.62,-1.2;0.8,3,-1.33" r=0.025 n=1 seg=5 color=#d0a040 round=0
+  part lathe pts="0,0;1.3,0;1.34,0.02;1.34,0.05;1.28,0.06" seg=24 color=#d0a040 y=2.6
+  part canvas r=1.56 r2=0.1 h=1.05 gores=12 sag=0.12 hem=0.16 color=#c0282a col2=#ece2cc y=3.235
+  part sphere r=0.04 seg=6 color=#fff0b0 emit=0.85 x=1.58 y=2.72
+  part sphere r=0.04 seg=6 color=#ff8a5a emit=0.85 x=1.368 y=2.72 z=0.79
+  part sphere r=0.04 seg=6 color=#8ad0ff emit=0.85 x=0.79 y=2.72 z=1.368
+  part sphere r=0.04 seg=6 color=#fff0b0 emit=0.85 y=2.72 z=1.58
+  part sphere r=0.04 seg=6 color=#ff8a5a emit=0.85 x=-0.79 y=2.72 z=1.368
+  part sphere r=0.04 seg=6 color=#8ad0ff emit=0.85 x=-1.368 y=2.72 z=0.79
+  part sphere r=0.04 seg=6 color=#fff0b0 emit=0.85 x=-1.58 y=2.72
+  part sphere r=0.04 seg=6 color=#ff8a5a emit=0.85 x=-1.368 y=2.72 z=-0.79
+  part sphere r=0.04 seg=6 color=#8ad0ff emit=0.85 x=-0.79 y=2.72 z=-1.368
+  part sphere r=0.04 seg=6 color=#fff0b0 emit=0.85 y=2.72 z=-1.58
+  part sphere r=0.04 seg=6 color=#ff8a5a emit=0.85 x=0.79 y=2.72 z=-1.368
+  part sphere r=0.04 seg=6 color=#8ad0ff emit=0.85 x=1.368 y=2.72 z=-0.79
+  part lathe pts="0.12,0;0.12,0.05;0.05,0.08;0.09,0.14;0.1,0.19;0.07,0.25;0.025,0.28;0.02,0.76;0,0.78" seg=12 color=#d0a040 mat=metal y=3.74
+  part loft pts="0.02,0;0.6,0.13;0.02,0.27" prof="0,-0.008;0,0.008" color=#ffd030 y=4.2 pitch=-90
 
 # a 13 m circus tent, red and white, its flaps open
 model tent_striped

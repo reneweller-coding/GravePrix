@@ -417,60 +417,43 @@ model brk_ice_rest
   part box w=0.281 h=0.087 d=0.231 x=0.065 y=0.043 z=0.05 color=#a7cde0 rot=21.003
   part box w=0.23 h=0.094 d=0.197 x=-0.834 y=0.047 z=-0.245 color=#add4e8 rot=21.393
 
-# a clipped hedge
+# a clipped hedge, as those along the road: leaves round a dark core, the stems showing at the foot
 model brk_hedge
-  part box w=2.6 h=1.7 d=0.7 y=0.93 color=#22401f
-  part box w=0.44 h=0.268 d=0.353 x=-0.982 y=1.682 z=0.279 color=#35662f rot=65.135
-  part box w=0.361 h=0.34 d=0.388 x=0.587 y=1.625 z=-0.27 color=#315e2b rot=73.499
-  part box w=0.345 h=0.277 d=0.363 x=0.543 y=1.372 z=-0.31 color=#3c7436 rot=63.26
-  part box w=0.433 h=0.29 d=0.33 x=0.33 y=0.387 z=0.332 color=#2f5a2a rot=71.45
-  part box w=0.396 h=0.424 d=0.431 x=0.945 y=1.249 z=0.288 color=#33612d rot=9.295
-  part box w=0.307 h=0.353 d=0.4 x=-0.458 y=0.464 z=-0.303 color=#3a6f33 rot=44.792
-  part box w=0.478 h=0.399 d=0.439 x=-1.077 y=1.361 z=0.328 color=#274c23 rot=81.451
-  part box w=0.372 h=0.392 d=0.404 x=-0.968 y=1.451 z=0.263 color=#3a6f33 rot=32.279
-  part box w=0.395 h=0.372 d=0.342 x=-0.726 y=1.125 z=-0.292 color=#23431f rot=88.252
-  part box w=0.296 h=0.377 d=0.35 x=0.634 y=1.592 z=-0.255 color=#2b5226 rot=25.486
-  part box w=0.422 h=0.448 d=0.425 x=-0.375 y=1.057 z=-0.31 color=#32612d rot=55.281
-  part box w=0.416 h=0.316 d=0.308 x=0.239 y=0.673 z=-0.257 color=#254821 rot=69.593
-  part box w=0.406 h=0.356 d=0.413 x=1.053 y=0.889 z=0.307 color=#254621 rot=39.192
-  part box w=0.437 h=0.4 d=0.348 x=-0.933 y=0.484 z=0.271 color=#274c23 rot=42.8
-  part box w=0.371 h=0.412 d=0.322 x=-0.635 y=0.576 z=0.303 color=#34642e rot=23.157
-  part box w=0.427 h=0.394 d=0.411 x=0.203 y=1.157 z=-0.282 color=#3c7335 rot=13.97
-  part box w=0.41 h=0.377 d=0.39 x=0.128 y=1.191 z=0.334 color=#35662f rot=15.791
-  part box w=0.372 h=0.359 d=0.34 x=0.024 y=1.6 z=0.303 color=#386b32 rot=26.831
-  part box w=0.288 h=0.396 d=0.424 x=0.006 y=0.855 z=0.286 color=#2b5326 rot=89.979
-  part box w=0.362 h=0.322 d=0.313 x=0.074 y=0.672 z=0.319 color=#2b5326 rot=88.529
-  part box w=0.289 h=0.391 d=0.419 x=1.064 y=1.753 z=0.287 color=#366830 rot=60.861
-  part box w=0.378 h=0.295 d=0.333 x=-0.346 y=1.442 z=-0.255 color=#2a5125 rot=72.499
-  part box w=0.387 h=0.419 d=0.354 x=1.087 y=1.364 z=0.258 color=#376b32 rot=54.11
-  part box w=0.444 h=0.411 d=0.304 x=-1.065 y=0.534 z=-0.298 color=#254721 rot=75.355
-  part box w=0.463 h=0.267 d=0.303 x=0.954 y=0.889 z=-0.347 color=#305d2b rot=60.596
-  part box w=0.38 h=0.325 d=0.389 x=0.921 y=0.622 z=-0.259 color=#294e24 rot=31.832
-  part box w=0.341 h=0.25 d=0.442 x=-1.2 y=1.771 color=#396931 rot=59.158
-  part box w=0.426 h=0.25 d=0.552 x=-0.935 y=1.846 color=#3a6a32 rot=17.679
-  part box w=0.409 h=0.25 d=0.327 x=-0.67 y=1.775 color=#335e2c rot=57.321
-  part box w=0.315 h=0.25 d=0.506 x=-0.405 y=1.786 color=#427a39 rot=71.752
-  part box w=0.345 h=0.25 d=0.419 x=-0.14 y=1.76 color=#3d6f34 rot=53.003
-  part box w=0.435 h=0.25 d=0.32 x=0.125 y=1.765 color=#325c2b rot=4.497
-  part box w=0.43 h=0.25 d=0.458 x=0.39 y=1.783 color=#325c2b rot=71.171
-  part box w=0.368 h=0.25 d=0.428 x=0.655 y=1.816 color=#437a39 rot=88.128
-  part box w=0.391 h=0.25 d=0.386 x=0.92 y=1.78 color=#47823d rot=26.348
-  part box w=0.38 h=0.25 d=0.456 x=1.185 y=1.814 color=#345f2d rot=25.316
+  part box w=2.6 h=0.05 d=0.84 round=0 color=#2a2018 y=0.025
+  part leaves w=2.56 h=1.66 d=0.62 n=540 size=0.2 flat=0.7 slim=0.5 seed=12 color=#2e4c24 col2=#5c8a3e y=0.95
+  part leaves rx=0.46 ry=0.13 rz=0.34 n=56 size=0.2 flat=0.6 slim=0.5 core=0 seed=60 color=#2e4c24 col2=#5c8a3e x=-0.95 y=1.74 z=0.03
+  part leaves rx=0.46 ry=0.13 rz=0.34 n=56 size=0.2 flat=0.6 slim=0.5 core=0 seed=61 color=#2e4c24 col2=#5c8a3e x=-0.2 y=1.74 z=-0.05
+  part leaves rx=0.46 ry=0.13 rz=0.34 n=56 size=0.2 flat=0.6 slim=0.5 core=0 seed=62 color=#2e4c24 col2=#5c8a3e x=0.62 y=1.74 z=0.02
+  part tube pts="-1.1,0,0.02458;-1.071,0.24,0.07085" r=0.026 n=1 seg=5 color=#4a3520 round=0
+  part tube pts="-0.66,0,0.08849;-0.6312,0.24,0.1014" r=0.026 n=1 seg=5 color=#4a3520 round=0
+  part tube pts="-0.22,0,-0.0942;-0.2241,0.24,0.1064" r=0.026 n=1 seg=5 color=#4a3520 round=0
+  part tube pts="0.22,0,0.02979;0.2681,0.24,-0.09283" r=0.026 n=1 seg=5 color=#4a3520 round=0
+  part tube pts="0.66,0,-0.006186;0.6296,0.24,0.0105" r=0.026 n=1 seg=5 color=#4a3520 round=0
+  part tube pts="1.1,0,0.01479;1.042,0.24,-0.06798" r=0.026 n=1 seg=5 color=#4a3520 round=0
 
-# twigs and earth
+# what is left of it: stumps, torn twigs with their leaves, clods
 model brk_hedge_rest
-  part box w=0.06 h=0.06 d=0.174 x=0.108 y=0.06 z=0.391 pitch=27.31 rot=91.19 color=#4a3520
-  part box w=0.06 h=0.06 d=1.524 x=-0.08 y=0.06 z=-0.431 pitch=3.01 rot=73.85 color=#4a3520
-  part box w=0.06 h=0.06 d=1.076 x=-1.02 y=0.06 z=0.261 pitch=4.26 rot=-168.64 color=#4a3520
-  part box w=0.06 h=0.06 d=1.844 x=0.127 y=0.06 z=-0.362 pitch=2.49 rot=-76.47 color=#4a3520
-  part box w=0.06 h=0.06 d=1.839 x=-0.076 y=0.06 z=0.122 pitch=2.49 rot=-68.23 color=#4a3520
-  part box w=0.06 h=0.06 d=0.742 x=-0.663 y=0.06 z=0.455 pitch=6.19 rot=178.45 color=#4a3520
-  part box w=0.348 h=0.08 d=0.231 x=-0.882 y=0.04 z=0.773 color=#376b31 rot=34.22
-  part box w=0.322 h=0.08 d=0.29 x=-0.392 y=0.04 z=-0.305 color=#2a5126 rot=51.204
-  part box w=0.312 h=0.08 d=0.21 x=-0.186 y=0.04 z=-0.558 color=#2c5427 rot=28.801
-  part box w=0.324 h=0.08 d=0.38 x=-1.064 y=0.04 z=0.73 color=#2b5427 rot=60.713
-  part box w=0.291 h=0.08 d=0.249 x=0.804 y=0.04 z=-0.451 color=#34642e rot=81.483
-  part box w=0.375 h=0.08 d=0.302 x=-0.566 y=0.04 z=0.53 color=#33622d rot=37.006
+  part rock rx=1.25 ry=0.06 rz=0.42 rough=0.5 cuts=0 freq=4 split=2 seed=4 color=#2e2419
+  part leaves rx=0.16 ry=0.24 rz=0.3 n=46 size=0.17 flat=0.6 slim=0.5 seed=19 color=#2e4c24 col2=#5c8a3e x=-1.16 y=0.2
+  part leaves rx=0.16 ry=0.24 rz=0.3 n=46 size=0.17 flat=0.6 slim=0.5 seed=21 color=#2e4c24 col2=#5c8a3e x=1.16 y=0.2
+  part tube pts="-0.85,0,0.0704;-0.8178,0.1434,0.0418" r=0.028 r2=0.018 n=1 seg=5 color=#4a3520
+  part tube pts="-0.43,0,-0.1199;-0.4137,0.1417,-0.08872" r=0.028 r2=0.018 n=1 seg=5 color=#4a3520
+  part tube pts="-0.01,0,-0.03044;0.01701,0.12,0.005788" r=0.028 r2=0.018 n=1 seg=5 color=#4a3520
+  part tube pts="0.41,0,0.05516;0.4014,0.1492,0.077" r=0.028 r2=0.018 n=1 seg=5 color=#4a3520
+  part tube pts="0.83,0,-0.07368;0.8354,0.1786,-0.1018" r=0.028 r2=0.018 n=1 seg=5 color=#4a3520
+  part tube pts="0.6067,0.05,0.2785;0.8053,0.1,0.01653;0.9038,0.05,-0.1655" r=0.018 r2=0.01 n=2 seg=4 color=#4a3520 round=0
+  part leaves rx=0.2 ry=0.07 rz=0.17 n=15 size=0.17 flat=0.3 slim=0.5 core=0 seed=31 color=#2a4621 col2=#5c8a3e x=0.9038 y=0.07 z=-0.1655
+  part tube pts="0.6006,0.05,0.4572;0.4447,0.1,0.4913;0.1889,0.05,0.6054" r=0.018 r2=0.01 n=2 seg=4 color=#4a3520 round=0
+  part leaves rx=0.2 ry=0.07 rz=0.17 n=15 size=0.17 flat=0.3 slim=0.5 core=0 seed=32 color=#2c4822 col2=#5c8a3e x=0.1889 y=0.07 z=0.6054
+  part tube pts="0.2698,0.05,-0.3132;0.6225,0.1,-0.4497;0.8753,0.05,-0.5062" r=0.018 r2=0.01 n=2 seg=4 color=#4a3520 round=0
+  part leaves rx=0.2 ry=0.07 rz=0.17 n=15 size=0.17 flat=0.3 slim=0.5 core=0 seed=33 color=#2c4822 col2=#5c8a3e x=0.8753 y=0.07 z=-0.5062
+  part tube pts="0.3108,0.05,-0.2094;0.7086,0.1,-0.4071;1.006,0.05,-0.5248" r=0.018 r2=0.01 n=2 seg=4 color=#4a3520 round=0
+  part leaves rx=0.2 ry=0.07 rz=0.17 n=15 size=0.17 flat=0.3 slim=0.5 core=0 seed=34 color=#2f4e25 col2=#5c8a3e x=1.006 y=0.07 z=-0.5248
+  part tube pts="0.2891,0.05,0.2969;0.4733,0.1,-0.115;0.5574,0.05,-0.4468" r=0.018 r2=0.01 n=2 seg=4 color=#4a3520 round=0
+  part leaves rx=0.2 ry=0.07 rz=0.17 n=15 size=0.17 flat=0.3 slim=0.5 core=0 seed=35 color=#2a4521 col2=#5c8a3e x=0.5574 y=0.07 z=-0.4468
+  part tube pts="-0.2772,0.05,0.1526;-0.3333,0.1,0.4122;-0.4894,0.05,0.7518" r=0.018 r2=0.01 n=2 seg=4 color=#4a3520 round=0
+  part leaves rx=0.2 ry=0.07 rz=0.17 n=15 size=0.17 flat=0.3 slim=0.5 core=0 seed=36 color=#2a4621 col2=#5c8a3e x=-0.4894 y=0.07 z=0.7518
+  part leaves rx=1.2 ry=0.02 rz=0.8 n=44 size=0.12 flat=0.1 slim=0.5 core=0 seed=44 color=#2e4c24 col2=#5c8a3e y=0.03
 
 # a barn's roof
 model brk_roof_barn
@@ -735,13 +718,10 @@ model chk_ice
   part box w=0.45 h=0.32 d=0.4 y=0.16 color=#a9cfe2
   part box w=0.2 h=0.16 d=0.22 x=0.24 y=0.1 z=0.18 color=#cfe6f0 rot=30
 
-# a branch with leaves
+# a torn tuft of hedge: a twig and its leaves (it flies about: few facets)
 model chk_leaf
-  part box w=0.06 h=0.06 d=0.857 x=0.025 y=0.08 z=0.05 pitch=2.68 rot=96.71 color=#4a3520
-  part box w=0.26 h=0.2 d=0.24 x=-0.2 y=0.14 z=0.08 color=#274c23 rot=0
-  part box w=0.26 h=0.2 d=0.24 y=0.14 z=-0.08 color=#2d5728 rot=25
-  part box w=0.26 h=0.2 d=0.24 x=0.2 y=0.14 z=0.08 color=#33622d rot=50
-  part box w=0.26 h=0.2 d=0.24 x=0.4 y=0.14 z=-0.08 color=#386c32 rot=75
+  part tube pts="-0.42,0.06,0.05;-0.1,0.12,0;0.38,0.1,-0.06" r=0.022 r2=0.01 n=2 seg=4 color=#4a3520 round=0
+  part leaves rx=0.34 ry=0.12 rz=0.22 n=34 size=0.2 flat=0.4 slim=0.5 core=0 seed=9 color=#2e4c24 col2=#5c8a3e x=0.12 y=0.14
 
 # a roof beam
 model chk_beam

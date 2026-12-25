@@ -17,6 +17,11 @@
   drums, planked crates; dead trees with twigs, firs with drooping branches, ribbed cacti, layered desert rock, hedges of
   leaves, snow with lumps in it; statues, gravestones with carved letters, gnomes, skulls, penguins, dogs, alligators and
   carousel horses in the round.
+- **The last twenty things built of plain boxes** are gone too: the grandstand has single seats, aisles, railings, boards,
+  steel and floodlights; the scrap heap is made of real wrecks, a fridge, a bathtub and drums; the magnet crane has tracks,
+  a cab and a lattice boom; the hedge one drives through is a hedge and flies apart in leaves. New as well: the V8 on its
+  pallet, the freight and the coffins on the apron, the petrol pump, the bus stop, the news-stand, the ticket booth, and in
+  the underground the kiosk, the gates, the machines, the rubble, the seats and the one who has waited too long on them.
 - **Weapons and pickups** with worked edges: guns with cooling jackets, rocket pods, mines, the coffin, spanners, crates.
 - **The champions' monsters modelled once more:** lamps behind covers, grilles, cabins with seats behind the glass, chains,
   hoses, tracks made of links.
