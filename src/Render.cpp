@@ -3,6 +3,7 @@
  * @brief The renderer: shaders, the static scene, cars, effects, lights, shadows and the picture's last steps.
  * @author Rene Weller
  */
+#include "Kits.h"
 #include "Gpu.h"
 #include "Render.h"
 
@@ -3945,6 +3946,29 @@ void Renderer::setPanels( const CarDef &d, bool panes )
     SetShaderValueV( g.m_lit, uniformAt( g.m_lit, "panelH" ), p.m_half[panes], SHADER_UNIFORM_VEC3, Panels );
 }
 
+void Renderer::drawKit( const CarDef &d, const ModelMesh &m, const CarSetup &s, int lost, const Material &mat, const Matrix &base )
+{
+    // What its upgrades look like (Kits.cpp); a group whose panel is gone went with it.
+    KitLook look = kitLook( s );
+    if ( !look.any() ) return;
+    static std::map<std::string, ModelMesh> made;
+    char                                    trim[16];
+    snprintf( trim, sizeof trim, "#%02x%02x%02x%02x%02x%02x", s.m_paint.m_c[0].r, s.m_paint.m_c[0].g, s.m_paint.m_c[0].b, s.m_paint.m_c[2].r, s.m_paint.m_c[2].g, s.m_paint.m_c[2].b );
+    for ( int k = 0; k < (int)KitE::COUNT; ++k )
+    {
+        int panel = kitPanel( (KitE)k );
+        if ( panel >= 0 && ( lost & ( 1 << panel ) ) ) continue;
+        std::string name = kitName( d, look, (KitE)k ) + ( k == (int)KitE::FIX || k == (int)KitE::BONNET ? trim : "" );
+        auto        it = made.find( name );
+        if ( it == made.end() )
+        {
+            ModelDef def = kitModel( d, m, carBox( d ), look, (KitE)k );
+            it = made.emplace( name, def.m_parts.empty() ? ModelMesh() : Forge::build( def, true, s.m_paint ) ).first;
+        }
+        if ( it->second.m_hasBase ) drawMesh( it->second.m_base, mat, base );
+    }
+}
+
 float Renderer::floorOf( const std::string &model, const ModelMesh &m, const Vector4 &box )
 {
     // The lowest its body comes down between the wheels.
@@ -5643,9 +5667,15 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
             float d = 0.8f * std::min( 1.0f, q.m_amt * 1.3f );
             setVec4( g.m_lit, "tint", { lerpf( ws.m_hub.r / 255.0f, q.m_col.x * 1.6f, d ) * k, lerpf( ws.m_hub.g / 255.0f, q.m_col.y * 1.6f, d ) * k, lerpf( ws.m_hub.b / 255.0f, q.m_col.z * 1.6f, d ) * k, 0 } );
         }
-        drawWheel( ws, mat, base, -c.m_wheelTurn, steer );
+        drawWheel( c.m_st ? ws : kitWheel( ws, c.m_setup.m_tires ), mat, base, -c.m_wheelTurn, steer );
     }
     if ( !shadow ) setFloat( g.m_lit, "gloss", PropGloss );
+    if ( !c.m_st )
+    {
+        float k = c.m_wrecked ? 0.32f : 1.0f;
+        if ( !shadow ) setVec4( g.m_lit, "tint", { k, k, k, 0 } );
+        drawKit( *c.m_def, m, c.m_setup, c.m_panels, mat, base );
+    }
     if ( tipped && !shadow )
     {
         // Its underside: axles, shaft, tank and a rusty exhaust.
@@ -6452,7 +6482,7 @@ void Renderer::render( const World &w, const View &v )
     gpuClock().mark( "" );
 }
 
-void Renderer::showroom( const std::string &model, const Paint &paint, float yaw, float dist )
+void Renderer::showroom( const std::string &model, const Paint &paint, float yaw, float dist, const CarSetup *own )
 {
     m_view.m_focus = { 0, 0 };
     m_view.m_height = dist;
@@ -6520,10 +6550,11 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
     for ( const WheelSpot &ws : m.m_wheels )
     {
         setVec4( g.m_lit, "tint", { ws.m_hub.r / 255.0f, ws.m_hub.g / 255.0f, ws.m_hub.b / 255.0f, 0 } );
-        drawWheel( ws, g.m_litMat, xf );
+        drawWheel( own && def ? kitWheel( ws, own->m_tires ) : ws, g.m_litMat, xf );
     }
     setFloat( g.m_lit, "gloss", PropGloss );
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
+    if ( own && def ) drawKit( *def, m, *own, 0, g.m_litMat, xf );
     // A floor that fades out.
     rlDrawRenderBatchActive();
     BeginBlendMode( BLEND_ALPHA );

@@ -359,10 +359,10 @@ Ein Sarg auf dem Dach, Kundschaft drin. Ins Ziel, mit höchstens %d %% Schaden, 
 %s schuldet Graves & Sons Geld. Verschrotte den Wagen, und zwar eigenhändig. = %s owes Graves & Sons money. Wreck their car, and do it yourself.
 Der Leichenwagen von Graves & Sons muss heil ins Ziel. Die Konkurrenz hat andere Pläne. = The Graves & Sons hearse must reach the finish in one piece. The rivals have other plans.
 Neun Kränze liegen auf der Strecke. Sammle %d davon, bevor die anderen sie plattfahren. = Nine wreaths lie on the track. Pick up %d of them before the others flatten them.
-Nächste Stufe: Kraft %.1f → %.1f   Spitze %d → %d km/h   Heck unter Vollgas %d → %d %% weniger Grip = Next level: power %.1f → %.1f   top %d → %d km/h   rear on full throttle %d → %d %% less grip
-Nächste Stufe: Grip %.2f → %.2f   Bremsen %.2f → %.2f   Spitze %d → %d km/h = Next level: grip %.2f → %.2f   brakes %.2f → %.2f   top %d → %d km/h
-Nächste Stufe: Panzerung %d → %d   Gewicht %d → %d kg   Kraft %.1f → %.1f = Next level: armour %d → %d   weight %d → %d kg   power %.1f → %.1f
-Nächste Stufe: Schaden %.1f → %.1f   Kadenz %.1f → %.1f   Munition %d → %d = Next level: damage %.1f → %.1f   rate %.1f → %.1f   ammo %d → %d
+Nächste Stufe: Kraft %.1f » %.1f · Spitze %d » %d km/h · Heck unter Vollgas %d » %d %% weniger Grip = Next level: power %.1f » %.1f · top %d » %d km/h · rear on full throttle %d » %d %% less grip
+Nächste Stufe: Grip %.2f » %.2f · Bremsen %.2f » %.2f · Spitze %d » %d km/h = Next level: grip %.2f » %.2f · brakes %.2f » %.2f · top %d » %d km/h
+Nächste Stufe: Panzerung %d » %d · Gewicht %d » %d kg · Kraft %.1f » %.1f = Next level: armour %d » %d · weight %d » %d kg · power %.1f » %.1f
+Nächste Stufe: Schaden %.1f » %.1f · Kadenz %.1f » %.1f · Munition %d » %d = Next level: damage %.1f » %.1f · rate %.1f » %.1f · ammo %d » %d
 + Kranz (%d/%d) = + Wreath (%d/%d)
 Der Sarg ist vom Dach gefallen. Auftrag verpatzt. = The coffin fell off the roof. Job botched.
 Der Sarg ist angekommen. Die Kundschaft hat nichts gemerkt. = The coffin has arrived. The client noticed nothing.

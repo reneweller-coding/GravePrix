@@ -167,7 +167,7 @@ private:
     void tableScreen();
     void graveyard();
     void saveCareer();
-    void carCard( Rectangle r );
+    void carCard( Rectangle r, const CarSetup *next = nullptr );   ///< the player's car; next: as it would look with the upgrade chosen
 
     // AppAwards.cpp: the epitaphs, the crypt, the test drive.
     void award( const std::string &key );

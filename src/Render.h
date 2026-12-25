@@ -127,8 +127,9 @@ public:
      * @param[in] paint  its colours
      * @param[in] yaw    its turn (radians)
      * @param[in] dist   the camera's distance (metres)
+     * @param[in] own    how it was tuned (nullptr: as it left the factory)
      */
-    void showroom( const std::string &model, const Paint &paint, float yaw, float dist );
+    void showroom( const std::string &model, const Paint &paint, float yaw, float dist, const CarSetup *own = nullptr );
 
     /** @return the finished picture */
     const Texture2D &texture() const { return m_out.texture; }
@@ -415,6 +416,7 @@ private:
     void wearLivery( int slot, const CarDef &d, const Paint &p, float gloss );   ///< for the next body drawn; slot -1: none again
     float          floorOf( const std::string &model, const ModelMesh &m, const Vector4 &box );   ///< how high its floor is
     std::map<std::string, float> m_floors;
+    void drawKit( const CarDef &d, const ModelMesh &m, const CarSetup &s, int lost, const Material &mat, const Matrix &base );   ///< its upgrades
     static Vector4 carBox( const CarDef &d );   ///< half width, roof, half length, the bonnet's end (z)
     const Panel   &panelMesh( const CarDef &d, const Paint &paint, int panel );
     void           throwPanel( const Car &c, int panel );

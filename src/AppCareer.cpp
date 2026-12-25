@@ -36,12 +36,13 @@ const char *TierNames[3] = { "Hinterhofrennen", "Hauptrennen", "Großer Preis" }
 
 void App::saveCareer() { m_career.save( careerFile( m_slot ) ); }
 
-void App::carCard( Rectangle r )
+void App::carCard( Rectangle r, const CarSetup *next )
 {
     float         k = ui::k();
     const CarDef *c = g_data.car( m_career.m_car );
     ui::panel( r );
-    m_show.showroom( c ? c->m_model : "?", m_career.m_paint, m_time * 0.5f, 7.5f );
+    CarSetup own = m_career.playerSetup();
+    m_show.showroom( c ? c->m_model : "?", m_career.m_paint, m_time * 0.5f, 7.5f, next ? next : &own );
     const Texture2D &t = m_show.texture();
     float            pw = r.width - 20 * k, ph = pw * 0.75f;
     DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { r.x + 10 * k, r.y + 10 * k, pw, ph }, { 0, 0 }, 0, WHITE );
@@ -417,6 +418,8 @@ void App::garage()
     std::vector<bool>        on;
     std::vector<std::string> keys;
     std::string              showModel;
+    CarSetup                 next;             // the car with the upgrade the cursor is on
+    bool                     isNext = false;
     const CarDef            *cur = g_data.car( m_career.m_car );
     if ( m_tab == 0 )
     {
@@ -502,21 +505,23 @@ void App::garage()
         // What the next level gives and takes, in the car's own numbers.
         if ( m_career.upgradeCost( (UpE)u ) >= 0 )
         {
-            CarSetup s = m_career.playerSetup(), n = s;
+            CarSetup s = m_career.playerSetup(), &n = next;
+            n = s;
+            isNext = true;
             ( u == 0 ? n.m_engine : u == 1 ? n.m_tires : u == 2 ? n.m_armor : n.m_gunLv ) += 1;
             CarStats a = carStats( s ), b = carStats( n );
             if ( u == 0 )
-                desc += "\n" + tf( T( "Nächste Stufe: Kraft %.1f → %.1f   Spitze %d → %d km/h   Heck unter Vollgas %d → %d %% weniger Grip" ),
+                desc += "\n" + tf( T( "Nächste Stufe: Kraft %.1f » %.1f · Spitze %d » %d km/h · Heck unter Vollgas %d » %d %% weniger Grip" ),
                                    a.m_power, b.m_power, (int)( a.m_top * 3.6f ), (int)( b.m_top * 3.6f ), (int)( a.m_slip * 100 ),
                                    (int)( b.m_slip * 100 ) );
             else if ( u == 1 )
-                desc += "\n" + tf( T( "Nächste Stufe: Grip %.2f → %.2f   Bremsen %.2f → %.2f   Spitze %d → %d km/h" ), a.m_grip, b.m_grip,
+                desc += "\n" + tf( T( "Nächste Stufe: Grip %.2f » %.2f · Bremsen %.2f » %.2f · Spitze %d » %d km/h" ), a.m_grip, b.m_grip,
                                    a.m_brake, b.m_brake, (int)( a.m_top * 3.6f ), (int)( b.m_top * 3.6f ) );
             else if ( u == 2 )
-                desc += "\n" + tf( T( "Nächste Stufe: Panzerung %d → %d   Gewicht %d → %d kg   Kraft %.1f → %.1f" ), (int)a.m_hp, (int)b.m_hp,
+                desc += "\n" + tf( T( "Nächste Stufe: Panzerung %d » %d · Gewicht %d » %d kg · Kraft %.1f » %.1f" ), (int)a.m_hp, (int)b.m_hp,
                                    (int)a.m_mass, (int)b.m_mass, a.m_power, b.m_power );
             else
-                desc += "\n" + tf( T( "Nächste Stufe: Schaden %.1f → %.1f   Kadenz %.1f → %.1f   Munition %d → %d" ), a.m_damage, b.m_damage,
+                desc += "\n" + tf( T( "Nächste Stufe: Schaden %.1f » %.1f · Kadenz %.1f » %.1f · Munition %d » %d" ), a.m_damage, b.m_damage,
                                    a.m_rate, b.m_rate, (int)a.m_ammo, (int)b.m_ammo );
         }
     }
@@ -530,7 +535,7 @@ void App::garage()
         }
     }
     if ( showModel.empty() )
-        carCard( { GetScreenWidth() - 760 * k, 200 * k, 700 * k, 760 * k } );
+        carCard( { GetScreenWidth() - 760 * k, 200 * k, 700 * k, 760 * k }, isNext ? &next : nullptr );
     else
     {
         Paint p = m_career.m_paint;
@@ -682,7 +687,9 @@ void App::paintScreen()
     for ( const std::string &c : g_data.m_carOrder )
         if ( g_data.m_cars.at( c ).m_class < 6 ) cars.push_back( c );
     const CarDef *cd = cars.empty() ? nullptr : g_data.car( cars[(size_t)std::clamp( m_qCar, 0, (int)cars.size() - 1 )] );
-    m_show.showroom( cd ? cd->m_model : "?", m_set.m_paint, m_time * 0.5f, 6.5f );
+    CarSetup own;   // the quick race's car, tuned as far as it is there (quickField)
+    own.m_engine = own.m_tires = own.m_armor = 3;
+    m_show.showroom( cd ? cd->m_model : "?", m_set.m_paint, m_time * 0.5f, 6.5f, &own );
     const Texture2D &t = m_show.texture();
     Rectangle        r = { GetScreenWidth() - 860 * k, 200 * k, 800 * k, 600 * k };
     ui::panel( r );

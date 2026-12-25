@@ -883,7 +883,7 @@ void App::raceEvents()
             const Car  &victim = m_world.m_cars[e.m_car];
             std::string killer = e.m_other >= 0 ? m_world.m_cars[e.m_other].m_setup.m_driver : std::string( "" );
             m_feed.push_back( { killer.empty() ? victim.m_setup.m_driver + T( " ist verschrottet" )
-                                               : killer + "  →  " + victim.m_setup.m_driver,
+                                               : killer + "  »  " + victim.m_setup.m_driver,
                                 5.0f } );
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
             if ( e.m_car == m_player )

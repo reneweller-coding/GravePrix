@@ -1,0 +1,25 @@
+# The garage's rooms: the car with every upgrade the money buys, the preview of the next one, the paint, the house of cars.
+expect title
+accept
+expect newgame
+down down down accept
+expect story
+back wait 2
+expect story
+back wait 2
+expect hub
+wait 5 shot hub
+money 90000
+down down accept
+expect garage
+wait 3 shot garage_repair
+nexttab wait 3 shot garage_next
+accept accept accept accept wait 3 shot garage_engine
+down accept accept accept accept wait 3 shot garage_tires
+down accept accept accept accept wait 3 shot garage_armor
+nexttab wait 3 shot garage_cars
+nexttab wait 3 shot garage_weapons
+nexttab wait 3 shot garage_paint
+back
+expect hub
+wait 5 shot hub_after

@@ -9,6 +9,10 @@
 - **Cars roll over:** a mine right under the sill, a ram into the side, a train, a jump landed across: over it goes, sparks
   and glass at every touch, and one sees axles, shaft and a rusty exhaust. Who still races comes down on its wheels and
   drives on (the stands love it); wrecks stay on their roof or their side until the airship fetches them.
+- **Upgrades you can see:** the engine brings pipes along the sills, scoops on the bonnet and stubs out of the wings (vans
+  get stacks), the tyres grow wide under flared arches, armour comes as riveted plates, slats over the windows, a bull bar
+  and skirts, the ram plate as a plough. On your car and on every rival's, in the race and in the garage, where the next
+  level shows before you pay. A door shot off takes its plates with it.
 - **Roads you can feel:** tar with stones in it, cobbles, gravel, sand ripples, mud and snow, each lit from the side by sun
   and headlights; cracks closed with tar, holes, manholes, drains, kerbs, and what drifts onto the road from its edge.
 - **Fire and explosions with a body:** balls of fire that swell, tear open and turn to soot, smoke lit by everything near it,

@@ -1394,7 +1394,9 @@ void App::quick()
     }
     if ( td && m_qReverse && !td->m_reverse ) m_qReverse = false;
     // The car turning on the right.
-    m_show.showroom( cd ? cd->m_model : "?", m_qColor == 10 ? m_set.m_paint : scheme( m_qColor ), m_time * 0.6f, 7.5f );
+    CarSetup tuned;
+    tuned.m_engine = tuned.m_tires = tuned.m_armor = 3;
+    m_show.showroom( cd ? cd->m_model : "?", m_qColor == 10 ? m_set.m_paint : scheme( m_qColor ), m_time * 0.6f, 7.5f, &tuned );
     const Texture2D &t = m_show.texture();
     float            sw = 640 * k, sh = 480 * k;
     Rectangle        pic = { GetScreenWidth() - sw - 60 * k, 200 * k, sw, sh };

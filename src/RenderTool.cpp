@@ -56,6 +56,16 @@ bool gpuBusy( const Options &opt )
     return false;
 }
 
+/** @return --kit ENGINE,TYRES,ARMOUR[,RAM]: the upgrade levels to show */
+CarSetup kitOf( const Options &opt )
+{
+    CarSetup s;
+    int      ram = 0;
+    sscanf( opt.value( "--kit", "0,0,0,0" ).c_str(), "%d,%d,%d,%d", &s.m_engine, &s.m_tires, &s.m_armor, &ram );
+    s.m_ram = ram != 0;
+    return s;
+}
+
 std::vector<CarSetup> testField( const std::string &only )
 {
     std::vector<CarSetup>    field;
@@ -196,6 +206,12 @@ int toolShot( const Options &opt )
     World                 world;
     std::vector<CarSetup> field = testField( opt.value( "--car" ) );
     for ( CarSetup &s : field ) s.m_hpShare = opt.num( "--hurt", 1.0f );   // every car this damaged from the start
+    if ( opt.has( "--kit" ) )
+        for ( CarSetup &s : field )
+        {
+            CarSetup own = kitOf( opt );
+            s.m_engine = own.m_engine, s.m_tires = own.m_tires, s.m_armor = own.m_armor, s.m_ram = own.m_ram;
+        }
     if ( opt.has( "--gunner" ) )
         for ( CarSetup &s : field ) s.m_gunner = 2;   // somebody at a gun on every roof
     if ( std::string boss = opt.value( "--boss" ); !boss.empty() )
@@ -458,7 +474,8 @@ int toolShowroom( const Options &opt )
     Image all = GenImageColor( w * (int)yaws.size(), h, BLACK );
     for ( size_t k = 0; k < yaws.size(); ++k )
     {
-        r.showroom( name, paint, yaws[k], opt.num( "--dist", 7.5f ) );
+        CarSetup own = kitOf( opt );
+        r.showroom( name, paint, yaws[k], opt.num( "--dist", 7.5f ), &own );
         Image img = LoadImageFromTexture( r.texture() );
         ImageFlipVertical( &img );
         ImageDraw( &all, img, { 0, 0, (float)w, (float)h }, { (float)( w * k ), 0, (float)w, (float)h }, WHITE );

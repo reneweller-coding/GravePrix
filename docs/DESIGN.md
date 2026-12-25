@@ -1106,6 +1106,17 @@ without (`--without tumble`). The renderer lifts the car so that its lowest corn
 (data/models/gear.txt) at the height of the car's own floor. `--trackshot ... --tip SECONDS [1 wreck, 2 over its nose, 3 on
 its roof, 4 on its side]` shows it.
 
+## Upgrades on the car (`src/Kits.cpp`)
+
+`kitLook()` turns a `CarSetup` into three stages each for engine, tyres and armour (levels 1-2, 3-4, 5-6; plating counts
+as a stage of armour) and the ram plate. `kitModel()` writes the parts as model lines and lets the Forge build them. Where
+they go is measured: `Probe` sends rays against the car's own body from above, the side, front and rear, so a plate lies
+on the door whichever of the cars it is; scoops only go where the bonnet is flat beside the gun, all others get stacks.
+Six groups (`KitE`) go with the panel they sit on (`kitPanel`, `Car::m_panels`). `kitWheel` widens the wheels outwards by
+7.5 % a level; the physics knows nothing of it. `Renderer::drawKit` keeps the meshes by car, stage and paint. The garage
+passes the player's setup to `Renderer::showroom`, and on the tuning page the setup with the next level.
+`--showroom CAR FILE --kit ENGINE,TYRES,ARMOUR[,RAM]` and `--kit` with `--trackshot` show any level.
+
 ## The underground, the lake, the airport (`src/Places.cpp`, `src/RenderPlaces.cpp`)
 
 Each of the three has something no other place has. Their tracks are written by `work/tracks/venues3.py`, which solves
