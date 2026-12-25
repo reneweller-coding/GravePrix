@@ -77,7 +77,7 @@
       "domes": [
         {"view": "top", "mirror": true, "facing": 0.3, "poly": [[-1, -2.22], [0.4, -2.22], [0.5, -1.8], [0.52, -1.06], [-1, -1.06]], "round": 0.06, "h": 0.03, "slope": 0.05}
       ],
-      "kit": {"hood": {"z": [-2.32, -1.03], "k": 0.84}, "doors": [[-0.94, 0.2], [0.2, 0.74]], "sill": 0.52, "handles": "black", "handle_down": 0.12, "bumper": [0.75, null], "fuel": [1.12, 1.1, -1], "colors": [{"of": "bumper_front", "mat": ["trim", "#18181c"]}], "mirror": {"z": -0.7, "mat": "trim", "color": "#18181c", "size": [0.16, 0.24, 0.11], "up": 0.18}, "wiper": 0.58, "plates": [null, 0.62]},
+      "kit": {"hold": {"from": 2.4, "floor": 0.7, "what": "none"}, "loss": {"boot": [0.8, 0.8, 0.74, 1.33, 2.32, 9, 0, 0]}, "hood": {"z": [-2.32, -1.03], "k": 0.84}, "doors": [[-0.94, 0.2], [0.2, 0.74]], "sill": 0.52, "handles": "black", "handle_down": 0.12, "bumper": [0.75, null], "fuel": [1.12, 1.1, -1], "colors": [{"of": "bumper_front", "mat": ["trim", "#18181c"]}], "mirror": {"z": -0.7, "mat": "trim", "color": "#18181c", "size": [0.16, 0.24, 0.11], "up": 0.18}, "wiper": 0.58, "plates": [null, 0.62]},
       "seams": [
         {"view": "rear", "mirror": true, "facing": 0.12, "round": 0.03, "poly": [[-1, 0.74], [0.8, 0.74], [0.8, 1.29], [-1, 1.29]]}
       ],

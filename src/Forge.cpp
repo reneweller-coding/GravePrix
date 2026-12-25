@@ -1392,6 +1392,8 @@ bool Forge::readGlb( const std::string &file, Glb &out )
             bool pane = name == "glass" || name.rfind( "lens", 0 ) == 0;
             if ( name.rfind( "lens", 0 ) == 0 ) col.a = name.find( "_red" ) != std::string::npos ? 5 : 3;
             if ( name == "inside" ) out.m_open = true;
+            for ( const char *in : { "bay", "inside", "cloth", "grip", "cage", "curtain" } )   // inside the car: stays when a panel goes
+                if ( name.rfind( in, 0 ) == 0 ) col.a = 6;
             if ( name.rfind( "chrome", 0 ) == 0 || name.rfind( "gilt", 0 ) == 0 || name.rfind( "brass", 0 ) == 0 ) col.a = 4;
             cgltf_size count = prim.indices ? prim.indices->count : pos->count;
             for ( cgltf_size k = 0; k < count; ++k )

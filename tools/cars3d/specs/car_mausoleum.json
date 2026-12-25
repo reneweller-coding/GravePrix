@@ -114,7 +114,7 @@
       "domes": [
         {"view": "top", "mirror": true, "facing": 0.3, "poly": [[-1, -2.8], [0.26, -2.8], [0.36, -1.68], [-1, -1.68]], "round": 0.05, "h": 0.028, "slope": 0.05}
       ],
-      "kit": {"hood": {"z": [-2.78, -1.64], "k": 0.82}, "doors": [[-1.54, -0.28]], "sill": 0.42, "handles": "chrome", "handle_down": 0.14, "bumper": [0.6, 0.64], "fuel": [0.44, 0.8, -1], "mirror": {"z": -1.24, "mat": "chrome", "size": [0.18, 0.12, 0.1]}, "wiper": 0.58, "plates": [null, 0.72]},
+      "kit": {"loss": {"boot": [0.8, 0.8, 0.66, 1.02, 2.6, 9, 0, 0]}, "hood": {"z": [-2.78, -1.64], "k": 0.82}, "doors": [[-1.54, -0.28]], "sill": 0.42, "handles": "chrome", "handle_down": 0.14, "bumper": [0.6, 0.64], "fuel": [0.44, 0.8, -1], "mirror": {"z": -1.24, "mat": "chrome", "size": [0.18, 0.12, 0.1]}, "wiper": 0.58, "plates": [null, 0.72]},
       "openings": [
         {"name": "mouth", "view": "front", "mirror": true, "round": 0.025, "poly": [[-1, 0.54], [0.4, 0.54], [0.4, 0.86], [0.26, 0.935], [-1, 0.955]], "depth": 0.09, "slats": [{"n": 10, "in": 0.014, "w": 0.03, "h": 0.012, "mat": ["chrome"], "up": true}], "bezel": [0.02, "chrome"]},
         {"name": "lamp", "view": "front", "mirror": true, "round": 0.02, "poly": [[0.53, 0.7], [0.86, 0.725], [0.905, 0.86], [0.87, 0.9], [0.55, 0.885]], "depth": 0.06, "cover": "lens", "cover_color": "#c8d2dc", "wall": ["lamp_case", "#1b1c20"], "floor": ["lamp_case", "#1b1c20"], "units": [{"at": [0.635, 0.79, 0.055]}, {"at": [0.775, 0.8, 0.05]}], "tubes": [{"pts": [[0.55, 0.715], [0.85, 0.738], [0.89, 0.86]], "in": 0.012, "w": 0.01, "h": 0.011, "mat": ["light_head", "#f4f7ff"]}]},

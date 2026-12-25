@@ -1200,16 +1200,21 @@ def main():
     if det:
         slot, names = material_slots(body_ob, mats)
         well = names.index("well")
-        F, G, I = Builder(mats), Builder(mats), Builder(mats)
+        F, G, I, K = Builder(mats), Builder(mats), Builder(mats), Builder(mats)
         detail.patches(body_ob, spec, slot, {well} | {names.index(k) for k in ("glass", "trim") if k in names})
         detail.openings(body_ob, spec, slot, {well}, F, tree)
         detail.plates(spec, F, tree)
         slot("glass")
         detail.seams(body_ob, spec, slot, {well} | {names.index(k) for k in ("glass", "trim", "pit") if k in names})
         detail.cabin(body_ob, spec, body, I, tree)
+        detail.bays(spec, body, K, tree)
         detail.panes(body_ob, spec, slot, names, G)
         detail.tidy(body_ob, spec)
         extra_obs = [F.object("fittings", 40), G.object("glass", 60), I.object("inside", 45)]
+        hidden = K.object("bays", 40)
+        with open(os.path.splitext(out)[0] + ".panels", "w", newline="\n") as f:   # what can come off (Render.cpp, panelBoxes)
+            for key, q in detail.losses(spec, body).items():
+                f.write(key + " " + " ".join("%.3f" % v for v in q) + "\n")
     smooth(body_ob.data, spec["body"].get("smooth", 38))
     if det:
         me = body_ob.data
@@ -1244,6 +1249,8 @@ def main():
     obs = [o for o in (body_ob, lips, cabin, parts) if o] + decals + extra_obs
     if det:
         detail.shade(obs, spec, 10 if "--draft" in argv else det.get("rays", 40))   # a draft's shadows are coarse, but quick
+        detail.shade([hidden], spec, 10 if "--draft" in argv else det.get("rays", 40), 0.35)   # lit as if its lid were off
+        obs.append(hidden)
     export(name, out, blend, obs, mats, bool(det))
 
 

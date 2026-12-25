@@ -863,6 +863,16 @@ def seat(B, cloth, x, z, floor, roof, wide=0.48):
     soft_box(B, cloth, (x, floor + 0.86 * k, z + 0.36), (0.26, 0.17 * k, 0.09), 10, 0.035)
 
 
+def facing(B, pts, mi, want):
+    """A flat face through the points, its front towards the vector."""
+    f = B.bm.faces.new([B.bm.verts.new(p) for p in pts])
+    f.material_index = mi
+    f.normal_update()
+    if f.normal.dot(Vector(want)) < 0:
+        f.normal_flip()
+    return f
+
+
 def cabin(ob, spec, body, B, tree):
     """What one sees through the panes: a tub, a dashboard with its wheel, seats, the lining of the roof."""
     it = spec["detail"].get("inside")
@@ -890,11 +900,27 @@ def cabin(ob, spec, body, B, tree):
         wt = max(0.3, side_x(tree, yb - 0.005, z) - 0.03)
         rows.append([B.bm.verts.new(p) for p in ((-wt, yb, z), (-w, yb - 0.12, z), (-w + 0.02, floor, z), (w - 0.02, floor, z),
                                                  (w, yb - 0.12, z), (wt, yb, z))])
+    card = B.slot("card", it.get("soft", "#202026"))   # the walls go with a lost door (no "inside")
     for a, b in zip(rows, rows[1:]):
         for k in range(5):
-            B.bm.faces.new((a[k], a[k + 1], b[k + 1], b[k])).material_index = soft if k in (0, 4) else dark
-    for r in (rows[0], rows[-1]):
-        B.bm.faces.new(r).material_index = dark
+            B.bm.faces.new((b[k], b[k + 1], a[k + 1], a[k])).material_index = dark if k == 2 else card   # (seen from inside)
+    for r, want in ((rows[0], 1), (rows[-1], -1)):
+        facing(B, [v.co.copy() for v in r], dark, (0, 0, want))
+    door = losses(spec, body).get("door")
+    if door:   # what frames the hole then: the sill from the floor to the skin, the pillars' faces before and behind
+        lo, hi, d0, d1 = door[2], door[3], max(door[4], z0), min(door[5], z1)
+        frame = B.slot("inside_frame", "#2c2c31")
+        for sx in (-1, 1):
+            def edge(y, z, less=0.012):
+                return sx * (side_x(tree, y, z) - less)
+            zs = [d0 + (d1 - d0) * i / 5 for i in range(6)]
+            for a, b in zip(zs, zs[1:]):
+                q = [(sx * 0.42, floor + 0.002, a), (edge(lo + 0.03, a), lo + 0.004, a), (edge(lo + 0.03, b), lo + 0.004, b), (sx * 0.42, floor + 0.002, b)]
+                facing(B, q, frame, (0, 1, 0))
+            for z, turn in ((d0 - 0.004, 1), (d1 + 0.004, -1)):
+                ys = [lo + (hi - lo) * i / 4 for i in range(5)]
+                q = [(edge(y, z), y, z) for y in ys] + [(edge(y, z, 0.16), y, z) for y in reversed(ys)]
+                facing(B, q, frame, (0, 0, turn))
     # Dashboard, a binnacle with its glow, the console.
     dz = it.get("dash", g["roof"][0] - 0.18)
     top = belt(dz) + 0.005
@@ -1017,6 +1043,197 @@ def curtains(B, it, tree, belt, top):
 
 
 # ------------------------------------------------------------------------------------------------------- soft shadows
+
+
+def losses(spec, body):
+    """The panels that can come off (front and rear bumper, bonnet, left and right door, boot), as boxes in the car's
+    space along the shut lines: half width in front and behind, lowest, highest, front, rear, innermost |x|, how far
+    the panes above go with it. "kit" gives them; its key "loss" names what is different about a car."""
+    kit, det = spec["detail"].get("kit", {}), spec["detail"]
+    wh, b, L = spec["wheels"], body.b, spec["len"] / 2
+    R = wh["r"] + wh["gap"]
+    far = 9.0
+
+    def belt(z):
+        return line_at(b["belt"], z)
+    yf, yr = kit.get("bumper", [None, None])
+    zf, zr = min(wh["z"]) - R + 0.03, max(wh["z"]) + R - 0.03
+    out = {"front": [far, far, -far, yf, -far, zf, 0, 0] if yf else [far, far, -far, 0.40, -far, -L + 0.32, 0, 0],
+           "rear": [far, far, -far, yr, zr, far, 0, 0] if yr else [far, far, -far, 0.62, L - 0.13, far, 0, 0]}
+
+    def lid(d):
+        (z0, z1), k = d["z"], d.get("k", 0.81)
+        return [k * min(body.half_width(z), d.get("wide", 9)) for z in (z0, z1)] + [min(belt(z0), belt(z1)) - 0.16, far, z0, z1, 0, 0]
+    if "hood" in kit:
+        out["bonnet"] = lid(kit["hood"])
+    if "boot" in kit:
+        out["boot"] = lid(kit["boot"])
+    elif "hatch" in kit:
+        h = kit["hatch"]
+        w = min(q[0] for q in h[:2])
+        out["boot"] = [w, w, h[0][1], h[1][1], L - 0.42, far, 0, 0.9]
+    if kit.get("doors"):
+        z0, z1 = kit["doors"][0]
+        out["door"] = [far, far, kit.get("sill", 0.27), (belt(z0) + belt(z1)) / 2 - 0.004, z0 + 0.01, z1, 0.45 * body.half_width(z0), 0.6]
+    out.update(kit.get("loss", {}))
+    return out
+
+
+def bays(spec, body, B, tree):
+    """What lies under the panels until they are gone: the engine in its bay, the boot with something in it, a van's
+    hold, the beam behind each bumper."""
+    kit = spec["detail"].get("kit", {})
+    box = losses(spec, body)
+    wh, L = spec["wheels"], spec["len"] / 2
+    arch = wh["r"] + wh["gap"]
+    dark, steel, iron = B.slot("bay", "#26262a"), B.slot("bay_steel", "#7c8088"), B.slot("bay_iron", "#4a4c52")
+    red, black, white = B.slot("bay_red", "#a02418"), B.slot("bay_black", "#121214"), B.slot("bay_white", "#c8c8c0")
+
+    def skin(x, z, less):
+        hit = tree.ray_cast(Vector((x, 4, z)), Vector((0, -1, 0)))
+        return (hit[0].y if hit[0] else line_at(body.b["top"], z)) - less
+
+    def disc(at, r, h, mi, up=Vector((0, 1, 0)), n=14):
+        pipe(B, mi, [Vector(at) - up * h / 2, Vector(at) + up * h / 2], r, n)
+        u = up.cross(Vector((1, 0, 0)) if abs(up.x) < 0.9 else Vector((0, 0, 1))).normalized()
+        v = up.cross(u)
+        for s in (-1, 1):
+            f = B.bm.faces.new([B.bm.verts.new(Vector(at) + up * s * h / 2 + (u * math.cos(2 * math.pi * k / n) + v * math.sin(2 * math.pi * k / n)) * r) for k in range(n)])
+            f.material_index = mi
+            f.normal_update()
+            if f.normal.dot(up) * s < 0:
+                f.normal_flip()
+
+    def tub(lid, wing):   # open on top: along the opening's edge, inner wings over the wheels, the floor between
+        w0, w1, _, _, z0, z1 = lid[:6]
+        z0, z1 = z0 + 0.03, z1 - 0.02
+        rows, low = [], 9.0
+        for i in range(5):
+            t = i / 4
+            z, w = z0 + (z1 - z0) * t, (w0 + (w1 - w0) * t) - 0.03
+            q = min(0.40, w - 0.08) if wing else w - 0.03
+            ye, floor = skin(w, z, 0.03), max(0.24, skin(0, z, 0.03) - 0.40)
+            low = min(low, floor)
+            half = [(w, ye), (w - 0.01, ye - 0.09), (q, ye - 0.11), (q - 0.01, floor)] if wing else [(w, ye), (w - 0.005, ye - 0.06), (q, floor + 0.05), (q - 0.03, floor)]
+            rows.append([B.bm.verts.new((-x, y, z)) for x, y in half] + [B.bm.verts.new((x, y, z)) for x, y in reversed(half)])
+        for a, b in zip(rows, rows[1:]):
+            for k in range(7):
+                B.bm.faces.new((a[k], a[k + 1], b[k + 1], b[k])).material_index = dark
+        B.bm.faces.new(rows[0]).material_index = dark
+        B.bm.faces.new(list(reversed(rows[-1]))).material_index = dark
+        return z0, z1, low
+
+    def engine(lid):
+        z0, z1, floor = tub(lid, True)
+        w = min(lid[0], lid[1])
+        n = min(0.56, (z1 - z0) - 0.36)
+        c = z1 - 0.12 - n / 2 if lid[4] < 0 else (z0 + z1) / 2
+        top = min(skin(0, c - n / 2, 0.06), skin(0, c + n / 2, 0.06))
+        e = min(0.34, top - floor)
+        soft_box(B, iron, (0, floor + e * 0.36, c), (0.36, e * 0.72, n), 0, 0.02, 1)   # the block
+        for s in (-1, 1):   # both banks with their red covers, the pipes to the plugs
+            soft_box(B, iron, (s * 0.15, floor + e * 0.62, c), (0.17, e * 0.36, n * 0.96), 0, 0.02, 1)
+            soft_box(B, red, (s * 0.165, floor + e * 0.80, c), (0.13, 0.05, n * 0.92), 0, 0.02, 2)
+            for k in range(4):
+                z = c + n * (k - 1.5) * 0.23
+                pipe(B, black, [(s * 0.09, floor + e * 0.86, z), (s * 0.14, floor + e * 0.86 + 0.035, z), (s * 0.20, floor + e * 0.76, z)], 0.008, 4)
+                pipe(B, steel, [(s * 0.23, floor + e * 0.60, z), (s * 0.31, floor + e * 0.50, z), (s * 0.33, floor + e * 0.16, z)], 0.022, 6)
+        soft_box(B, steel, (0, floor + e * 0.80, c), (0.15, e * 0.18, n * 0.7), 0, 0.02, 1)   # the manifold, the air filter
+        disc((0, floor + e * 0.94, c), 0.125, 0.055, steel, n=18)
+        disc((0, floor + e * 0.94 + 0.030, c), 0.07, 0.012, black, n=14)
+        front = c - n / 2 if lid[4] < 0 else c + n / 2
+        d = -1 if lid[4] < 0 else 1
+        disc((0, floor + e * 0.40, front + d * 0.035), 0.085, 0.03, black, Vector((0, 0, 1)))   # pulleys and a belt
+        disc((0.11, floor + e * 0.62, front + d * 0.035), 0.045, 0.03, steel, Vector((0, 0, 1)))
+        disc((-0.11, floor + e * 0.62, front + d * 0.035), 0.045, 0.03, steel, Vector((0, 0, 1)))
+        if lid[4] < 0:   # the radiator with its hoses
+            h = min(0.30, skin(0, z0 + 0.07, 0.05) - floor)
+            soft_box(B, black, (0, floor + h / 2, z0 + 0.07), (min(0.72, 1.5 * w), h, 0.05), 0, 0.01, 1)
+            soft_box(B, steel, (0, floor + h - 0.01, z0 + 0.07), (min(0.76, 1.56 * w), 0.03, 0.065), 0, 0.01, 1)
+            pipe(B, black, [(0.20, floor + h - 0.05, z0 + 0.10), (0.22, floor + e * 0.72, (z0 + front) / 2), (0.10, floor + e * 0.74, front)], 0.024, 7)
+        yw = skin(w - 0.1, z1 - 0.2, 0.0)
+        if w > 0.55:   # on the inner wings: the battery, a bottle, the struts' tops
+            q = (0.40 + w) / 2 - 0.02
+            soft_box(B, black, (q, yw - 0.115, z1 - 0.17), (min(0.18, w - 0.44), 0.08, 0.22), 0, 0.01, 1)
+            soft_box(B, white, (-q, yw - 0.115, z1 - 0.17), (min(0.13, w - 0.46), 0.08, 0.18), 0, 0.02, 1)
+            for s in (-1, 1):
+                disc((s * q, yw - 0.13, (z0 + z1) / 2), min(0.075, (w - 0.42) / 2), 0.03, iron)
+
+    def luggage(at, floor, k):
+        if k % 3 == 0:   # a spare wheel, lying
+            ring = []
+            for i in range(16):
+                a = 2 * math.pi * i / 16
+                ring.append(at + Vector((math.cos(a) * 0.20, floor + 0.075, math.sin(a) * 0.20)))
+            pipe(B, black, ring, 0.075, 8, closed=True)
+            disc((at.x, floor + 0.08, at.z), 0.13, 0.05, steel, n=16)
+        elif k % 3 == 1:   # a canister and a tool box
+            soft_box(B, red, (at.x - 0.15, floor + 0.11, at.z), (0.14, 0.22, 0.30), 0, 0.02, 1)
+            soft_box(B, iron, (at.x + 0.12, floor + 0.07, at.z), (0.22, 0.13, 0.36), 0, 0.01, 1)
+        else:   # a sack and a spade
+            soft_box(B, white, (at.x, floor + 0.09, at.z), (0.40, 0.17, 0.28), 4, 0.07, 3)
+            pipe(B, B.slot("bay_wood", "#7a5a34"), [(at.x - 0.34, floor + 0.05, at.z + 0.18), (at.x + 0.36, floor + 0.17, at.z + 0.16)], 0.014, 5)
+    pick = sum(map(ord, str(spec.get("seed", 1)))) + int(spec["len"] * 10)
+    rear = kit.get("engine") == "rear"
+    if "bonnet" in box:
+        if rear:
+            z0, z1, floor = tub(box["bonnet"], True)
+            luggage(Vector((0, 0, (z0 + z1) / 2)), floor, 0)
+        else:
+            engine(box["bonnet"])
+    if "boot" in box and "hold" not in kit and (kit.get("boot") or kit.get("tub")):
+        if rear:
+            engine(box["boot"])
+        else:
+            z0, z1, floor = tub(box["boot"], False)
+            luggage(Vector((0.08, 0, (z0 + z1) / 2)), floor, pick)
+    elif "boot" in box:   # open at the back: a room behind a hatch or a van's doors: "hold" {from, floor, what}
+        w, _, y0, y1 = box["boot"][:4]
+        hold = kit.get("hold", {})
+        z1, z0 = L - 0.10, hold.get("from", L - 0.80)
+        y0, y1, w = hold.get("floor", y0 + 0.02), (y1 if y1 < 5 else line_at(body.b["top"], L - 0.3)) - 0.03, w + 0.01
+        z1 = min(z1, side_x_rear(tree, 0, (y0 + y1) / 2) - 0.03)
+        a, b = [[B.bm.verts.new(p) for p in ((-w, y0, z), (w, y0, z), (w, y1, z), (-w, y1, z))] for z in (z0, z1)]
+        for k in range(4):
+            B.bm.faces.new((a[k], b[k], b[(k + 1) % 4], a[(k + 1) % 4])).material_index = dark
+        B.bm.faces.new(a).material_index = dark
+        what = hold.get("what")
+        if what == "stretcher":
+            soft_box(B, steel, (0, y0 + 0.26, (z0 + z1) / 2), (0.56, 0.05, z1 - z0 - 0.3), 0, 0.02, 1)
+            soft_box(B, white, (0, y0 + 0.36, (z0 + z1) / 2), (0.52, 0.16, z1 - z0 - 0.4), 0, 0.06, 2)
+            soft_box(B, red, (0, y0 + 0.37, (z0 + z1) / 2 - 0.1), (0.53, 0.15, 0.10), 0, 0.03, 1)
+            for s in (-1, 1):
+                pipe(B, steel, [(s * 0.22, y0, z1 - 0.25), (s * 0.22, y0 + 0.24, z1 - 0.40)], 0.018)
+                soft_box(B, white, (s * (w - 0.10), y1 - 0.30, (z0 + z1) / 2), (0.18, 0.42, z1 - z0 - 0.2), 0, 0.01, 1)
+        elif what == "gold":
+            gold = B.slot("bay_gold", "#c89a30")
+            for r in range(3):
+                for c in range(5 - r):
+                    for q in range(2):
+                        soft_box(B, gold, ((c - (4 - r) / 2) * 0.21, y0 + 0.05 + r * 0.095, z1 - 0.28 - q * 0.36), (0.18, 0.085, 0.32), 0, 0.012, 1)
+            for s in (-1, 1):
+                soft_box(B, white, (s * (w - 0.24), y0 + 0.14, z0 + 0.35), (0.38, 0.30, 0.36), 0, 0.10, 3)
+        elif what == "freezer":
+            for s in (-1, 1):
+                soft_box(B, white, (s * (w - 0.24), y0 + 0.40, (z0 + z1) / 2), (0.44, 0.80, z1 - z0 - 0.2), 0, 0.02, 1)
+                soft_box(B, steel, (s * (w - 0.24), y0 + 0.82, (z0 + z1) / 2), (0.45, 0.03, z1 - z0 - 0.18), 0, 0.01, 1)
+            soft_box(B, red, (0.02, y0 + 0.10, z1 - 0.45), (0.24, 0.20, 0.24), 0, 0.02, 1)
+        elif what != "none":
+            luggage(Vector((0.05, 0, (z0 + z1) / 2 + 0.05)), y0, pick)
+    for key, s, z in (("front", -1, -L), ("rear", 1, L)):   # behind the bumpers: a plate and its beam
+        y1 = min(box[key][3], 1.0) - 0.02
+        w = body.half_width(z * 0.94) * 0.80
+        z = z - s * 0.24
+        soft_box(B, dark, (0, (0.20 + y1) / 2, z), (2 * w, y1 - 0.20, 0.03), 0, 0.01, 1)
+        soft_box(B, steel, (0, (0.24 + y1) / 2, z + s * 0.07), (1.9 * w, 0.10, 0.07), 0, 0.02, 1)
+        for x in (-0.5, 0.5):
+            soft_box(B, iron, (x * w * 1.3, (0.24 + y1) / 2, z + s * 0.03), (0.09, 0.13, 0.08), 0, 0.01, 1)
+
+
+def side_x_rear(tree, x, y):
+    """The skin's rear end at that height."""
+    hit = tree.ray_cast(Vector((x, y, 9)), Vector((0, 0, -1)))
+    return hit[0].z if hit[0] else 9.0
 
 
 def shade(obs, spec, rays=40, reach=0.55):

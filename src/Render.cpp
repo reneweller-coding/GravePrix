@@ -15,7 +15,9 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <fstream>
 #include <map>
+#include <sstream>
 
 namespace grave
 {
@@ -283,6 +285,8 @@ uniform vec4 coat;            // the paint's mirror, flakes in it, chrome
 // A car's panels (Renderer::panelAt): the ones lost are not drawn on the car; a part lying on the road is one alone.
 uniform int partLost;      // a bit for each panel gone
 uniform int partOnly;      // 0 the whole model, k + 1: only panel k
+uniform vec4 panelC[6];    // each panel's box: its middle, how much wider it gets towards the rear
+uniform vec3 panelH[6];    // half its size
 uniform vec4 carBox;       // half width, roof height, half length, where the bonnet ends (z)
 // The reflections on paint and glass (docs/DESIGN.md "Paint, glass and the wet road").
 uniform float gloss;       // 0 none .. 1 polished
@@ -317,15 +321,15 @@ float blot( vec3 p )
     }
     return s;
 }
+bool panelHas( int k, vec3 l )
+{
+    vec3 d = l - panelC[k].xyz;
+    return all( lessThan( abs( d ), panelH[k] + vec3( panelC[k].w * d.z, 0.0, 0.0 ) ) );
+}
 int panelOf( vec3 l )
 {
-    float xn = l.x / carBox.x, zn = l.z / carBox.z, h = l.y / carBox.y;
-    if ( zn < -0.85 && h < 0.5 ) return 0;                                                  // the front bumper
-    if ( zn > 0.87 && h < 0.5 ) return 1;                                                   // the rear bumper
-    if ( l.z < carBox.w && h > 0.34 && abs( xn ) < 0.8 ) return 2;                          // the bonnet
-    if ( abs( xn ) > 0.7 && zn > -0.27 && zn < 0.14 && h > 0.2 && h < 0.6 ) return xn < 0.0 ? 3 : 4;   // the doors
-    if ( zn > 0.66 && h > 0.52 && h < 0.92 ) return 5;                                      // the boot lid
-    return -1;
+    // Front bumper, rear bumper, bonnet, left door, right door, boot: the first that holds the point.
+    return panelHas( 0, l ) ? 0 : panelHas( 1, l ) ? 1 : panelHas( 2, l ) ? 2 : panelHas( 3, l ) ? 3 : panelHas( 4, l ) ? 4 : panelHas( 5, l ) ? 5 : -1;
 }
 vec3 mirrored( vec3 p, vec3 n, vec3 v )
 {
@@ -342,9 +346,10 @@ vec3 mirrored( vec3 p, vec3 n, vec3 v )
 }
 void main()
 {
+    bool inner = abs( fragColor.a * 255.0 - 6.0 ) < 0.5;   // the cabin, the engine: they stay
     if ( partOnly > 0 || partLost > 0 )
     {
-        int k = panelOf( fragLocal );
+        int k = inner ? -1 : panelOf( fragLocal );
         if ( partOnly > 0 ? k != partOnly - 1 : k >= 0 && ( partLost & ( 1 << k ) ) != 0 ) discard;
     }
     vec3 n = normalize( fragNormal );
@@ -425,14 +430,14 @@ void main()
     if ( shine > 0.0 && em < 0.5 )
     {
         float code = em * 255.0;
-        float how = code > 3.5 ? 0.75 : code > 1.5 ? 0.4 : painted ? coat.x : 0.12;
+        float how = inner ? 0.05 : code > 3.5 ? 0.75 : code > 1.5 ? 0.4 : painted ? coat.x : 0.12;
         vec3  v = normalize( camPos - fragPos );
         float edge = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
         vec3  env = mirrored( fragPos, n, v );
-        if ( code > 3.5 || ( painted && coat.z > 0.5 ) ) env *= albedo * 1.6;
+        if ( ( code > 3.5 && !inner ) || ( painted && coat.z > 0.5 ) ) env *= albedo * 1.6;
         // What is mirrored takes the place of a part of the paint's own light: the colour stays deep.
         float k = shine * ( how + ( 1.0 - how ) * 0.4 * edge );
-        col = col * ( 1.0 - ( code > 3.5 ? 1.15 : 0.7 ) * k ) + env * k;   // (metal has next to no colour of its own light)
+        col = col * ( 1.0 - ( code > 3.5 && !inner ? 1.15 : 0.7 ) * k ) + env * k;   // (metal has next to no colour of its own light)
     }
     col = mix( col, vec3( 2.2, 2.1, 2.0 ), tint.a );
     finalColor = vec4( fogged( col, fragPos ), 1.0 );
@@ -3473,16 +3478,76 @@ void Renderer::puff( Vector3 at, int n, float speed, float size, Color c0, Color
     }
 }
 
-int Renderer::panelAt( Vector3 l, Vector4 box )
+const Renderer::PanelBoxes &Renderer::panelBoxes( const CarDef &d )
+{
+    auto it = m_panelBoxes.find( d.m_model );
+    if ( it != m_panelBoxes.end() ) return it->second;
+    PanelBoxes &p = m_panelBoxes[d.m_model];
+    // A box from half widths in front and behind, the lowest and highest, front and rear point; up: how far the panes
+    // over it go with it.
+    auto box = [&]( int k, float w0, float w1, float y0, float y1, float z0, float z1, float up ) {
+        for ( int pane = 0; pane < 2; ++pane )
+        {
+            float a = y1 + ( pane ? up : 0.0f ), f = z0 - ( pane && k == 5 ? up : 0.0f );
+            p.m_mid[pane][k] = { 0, ( y0 + a ) * 0.5f, ( f + z1 ) * 0.5f, ( w1 - w0 ) / std::max( 0.01f, z1 - z0 ) };
+            p.m_half[pane][k] = { ( w0 + w1 ) * 0.5f, ( a - y0 ) * 0.5f, ( z1 - f ) * 0.5f };
+        }
+    };
+    auto door = [&]( float inner, float y0, float y1, float z0, float z1, float up ) {
+        for ( int k = 3; k < 5; ++k )
+        {
+            box( k, 2.0f, 2.0f, y0, y1, z0, z1, up );
+            for ( int pane = 0; pane < 2; ++pane ) p.m_mid[pane][k].x = ( k == 3 ? -1.0f : 1.0f ) * ( 2.0f + inner );
+        }
+    };
+    for ( int k = 0; k < Panels; ++k ) box( k, -1, -1, 0, 0, 0, 0, 0 );   // none
+    std::ifstream in( Forge::assetDir() + "/cars/" + d.m_model + ".panels" );
+    std::string   line;
+    while ( std::getline( in, line ) )
+    {
+        // front, rear, bonnet, door, boot: along the modelled car's shut lines (tools/cars3d/detail.py, losses).
+        std::istringstream ls( line );
+        std::string        name;
+        float              v[8] = {};
+        ls >> name;
+        for ( float &x : v ) ls >> x;
+        if ( ls.fail() ) continue;
+        int k = name == "front" ? 0 : name == "rear" ? 1 : name == "bonnet" ? 2 : name == "door" ? 3 : name == "boot" ? 5 : -1;
+        if ( k < 0 ) continue;
+        p.m_own = true;
+        if ( k == 3 ) door( v[6], v[2], v[3], v[4], v[5], v[7] );
+        else box( k, v[0], v[1], v[2], v[3], v[4], v[5], v[7] );
+    }
+    if ( p.m_own ) return p;
+    // Any other vehicle: shares of its size.
+    constexpr float Far = 9.0f;
+    Vector4         c = carBox( d );
+    box( 0, Far, Far, -Far, 0.5f * c.y, -Far, -0.85f * c.z, 0 );
+    box( 1, Far, Far, -Far, 0.5f * c.y, 0.87f * c.z, Far, 0 );
+    if ( c.w > -1e5f ) box( 2, 0.8f * c.x, 0.8f * c.x, 0.34f * c.y, Far, -Far, c.w, 0 );
+    door( 0.7f * c.x, 0.2f * c.y, 0.6f * c.y, -0.27f * c.z, 0.14f * c.z, 0 );
+    box( 5, Far, Far, 0.52f * c.y, 0.92f * c.y, 0.66f * c.z, Far, 0 );
+    return p;
+}
+
+int Renderer::panelAt( Vector3 l, const PanelBoxes &box )
 {
     // As the lit shader's panelOf().
-    float xn = l.x / box.x, zn = l.z / box.z, h = l.y / box.y;
-    if ( zn < -0.85f && h < 0.5f ) return 0;
-    if ( zn > 0.87f && h < 0.5f ) return 1;
-    if ( l.z < box.w && h > 0.34f && std::fabs( xn ) < 0.8f ) return 2;
-    if ( std::fabs( xn ) > 0.7f && zn > -0.27f && zn < 0.14f && h > 0.2f && h < 0.6f ) return xn < 0.0f ? 3 : 4;
-    if ( zn > 0.66f && h > 0.52f && h < 0.92f ) return 5;
+    for ( int k = 0; k < Panels; ++k )
+    {
+        const Vector4 &m = box.m_mid[0][k];
+        const Vector3 &h = box.m_half[0][k];
+        float          dz = l.z - m.z;
+        if ( std::fabs( l.x - m.x ) < h.x + m.w * dz && std::fabs( l.y - m.y ) < h.y && std::fabs( dz ) < h.z ) return k;
+    }
     return -1;
+}
+
+void Renderer::setPanels( const CarDef &d, bool panes )
+{
+    const PanelBoxes &p = panelBoxes( d );
+    SetShaderValueV( g.m_lit, uniformAt( g.m_lit, "panelC" ), p.m_mid[panes], SHADER_UNIFORM_VEC4, Panels );
+    SetShaderValueV( g.m_lit, uniformAt( g.m_lit, "panelH" ), p.m_half[panes], SHADER_UNIFORM_VEC3, Panels );
 }
 
 Vector4 Renderer::carBox( const CarDef &d )
@@ -3521,8 +3586,8 @@ const Renderer::Panel &Renderer::panelMesh( const CarDef &d, const Paint &paint,
     if ( it != m_panelMeshes.end() ) return it->second;
     Panel           &p = m_panelMeshes[key];
     const ModelMesh &m = g.m_forge.get( g_data, d.m_model, paint );
-    Vector4          box = carBox( d );
-    MeshBuilder      mb;
+    const PanelBoxes &box = panelBoxes( d );
+    MeshBuilder       mb;
     Vector3          sum = { 0, 0, 0 };
     int              n = 0;
     const Mesh      &b = m.m_base;
@@ -3534,7 +3599,7 @@ const Renderer::Panel &Renderer::panelMesh( const CarDef &d, const Paint &paint,
         {
             const float *u = b.vertices + at( v + k ) * 3;
             Vector3      q = { u[0], u[1], u[2] };
-            if ( panelAt( q, box ) != panel ) continue;
+            if ( ( b.colors && b.colors[at( v + k ) * 4 + 3] == 6 ) || panelAt( q, box ) != panel ) continue;   // (6: inside the car)
             in = true;
             sum = Vector3Add( sum, q );
             ++n;
@@ -3726,6 +3791,7 @@ void Renderer::drawDebris( bool shadow )
             {
                 setVec4( g.m_lit, "tint", { 0.8f, 0.78f, 0.76f, 0 } );
                 setVec4( g.m_lit, "carBox", carBox( *d.m_car ) );
+                setPanels( *d.m_car );
                 setInt( g.m_lit, "partOnly", d.m_panel + 1 );
                 setFloat( g.m_lit, "gloss", 0.5f );
                 setFloat( g.m_lit, "dent", 0.35f );
@@ -5074,12 +5140,14 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         setVec4( g.m_lit, "carBox", box );
         if ( c.m_panels )
         {
-            // Where panels are gone the car's insides show: the body once more, a little smaller, nearly black.
+            // Where panels are gone the car's insides show: its cabin and bays, or the body once more, a little smaller,
+            // nearly black.
+            setPanels( *c.m_def );
             setVec4( g.m_lit, "tint", { 0.05f, 0.045f, 0.04f, 0 } );
             setFloat( g.m_lit, "specular", 0.02f );
             Matrix in = MatrixMultiply( MatrixMultiply( MatrixTranslate( 0, -box.y * 0.45f, 0 ), MatrixScale( 0.93f, 0.9f, 0.965f ) ),
                                         MatrixMultiply( MatrixTranslate( 0, box.y * 0.45f, 0 ), base ) );
-            if ( m.m_hasBase ) DrawMesh( m.m_base, mat, in );
+            if ( m.m_hasBase && !panelBoxes( *c.m_def ).m_own ) DrawMesh( m.m_base, mat, in );
             setInt( g.m_lit, "partLost", c.m_panels );
         }
         setFloat( g.m_lit, "gloss", c.m_wrecked ? 0.0f : 0.35f + 0.65f * hp );
@@ -5100,6 +5168,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
     if ( m.m_hasSpin ) DrawMesh( m.m_spin, mat, base );
     if ( !shadow )
     {
+        if ( !c.m_wrecked && c.m_panels ) setPanels( *c.m_def, true );   // (a lost door takes its window along)
         if ( !c.m_wrecked ) drawPanes( m, base );   // (a wreck's are shot out)
         setFloat( g.m_lit, "dent", 0.0f );
         setFloat( g.m_lit, "gloss", 0.0f );

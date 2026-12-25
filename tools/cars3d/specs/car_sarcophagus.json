@@ -113,7 +113,7 @@
     ],
     "detail": {
       "flare": {"h": 0.04, "w": 0.08, "mat": ["trim", "#18181c"]},
-      "kit": {"hood": {"z": [-2.54, -1.98], "k": 0.8}, "doors": [[-1.92, -0.9]], "sill": 0.48, "handles": "black", "handle_down": 0.18, "bumper": [0.64, null], "mirror": {"z": -1.66, "mat": "trim", "color": "#18181c", "size": [0.12, 0.3, 0.13], "up": 0.22}, "wiper": 0.6, "plates": [null, 0.62], "colors": [{"of": "bumper_front", "mat": ["trim", "#18181c"]}]},
+      "kit": {"hold": {"from": 1.0, "floor": 0.9, "what": "gold"}, "loss": {"boot": [0.88, 0.88, 0.6, 2.2, 2.45, 9, 0, 0]}, "hood": {"z": [-2.54, -1.98], "k": 0.8}, "doors": [[-1.92, -0.9]], "sill": 0.48, "handles": "black", "handle_down": 0.18, "bumper": [0.64, null], "mirror": {"z": -1.66, "mat": "trim", "color": "#18181c", "size": [0.12, 0.3, 0.13], "up": 0.22}, "wiper": 0.6, "plates": [null, 0.62], "colors": [{"of": "bumper_front", "mat": ["trim", "#18181c"]}]},
       "seams": [
         {"view": "rear", "facing": 0.12, "round": 0.03, "poly": [[0, 0.56], [0.88, 0.56], [0.88, 2.2], [0, 2.2]]},
         {"view": "rear", "facing": 0.12, "round": 0.03, "poly": [[-0.88, 0.56], [0, 0.56], [0, 2.2], [-0.88, 2.2]]},

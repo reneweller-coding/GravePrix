@@ -61,7 +61,7 @@ std::vector<CarSetup> testField( const std::string &only )
     std::vector<CarSetup>    field;
     std::vector<std::string> cars;
     for ( const std::string &c : g_data.m_carOrder )
-        if ( only.empty() || c == only ) cars.push_back( c );
+        if ( only.empty() || ( "," + only + "," ).find( "," + c + "," ) != std::string::npos ) cars.push_back( c );   // one, or several with commas
     for ( int k = 0; k < 6; ++k )
     {
         CarSetup s;
@@ -300,6 +300,8 @@ int toolShot( const Options &opt )
                     }
             }
         }
+        if ( opt.has( "--panels" ) )   // --panels BITS: without those (1 front, 2 rear bumper, 4 bonnet, 8 and 16 doors, 32 boot)
+            for ( Car &c : world.m_cars ) c.m_panels = (int)opt.num( "--panels", 63 );
         r.events( world );
         r.update( world, Dt );
         // --wheel CORNER: the leader has lost that wheel a second before the picture (0 front left .. 3 rear right).

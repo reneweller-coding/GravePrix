@@ -348,7 +348,20 @@ private:
     };
     static constexpr int         Panels = PanelCount;
     std::map<std::string, Panel> m_panelMeshes;   ///< by car model, panel and paint
-    static int     panelAt( Vector3 l, Vector4 box );
+    /**
+     * @brief Where a car's panels are, as the lit shader's panelOf() reads it: a box each for the body and (up to the
+     *        window over it) for the panes; its middle and how much wider it gets towards the rear, half its size.
+     */
+    struct PanelBoxes
+    {
+        Vector4 m_mid[2][Panels] = {};
+        Vector3 m_half[2][Panels] = {};
+        bool    m_own = false;   ///< from assets/cars/<model>.panels: the car has a cabin and bays behind them
+    };
+    std::map<std::string, PanelBoxes> m_panelBoxes;   ///< by car model
+    const PanelBoxes &panelBoxes( const CarDef &d );
+    static int        panelAt( Vector3 l, const PanelBoxes &box );
+    void              setPanels( const CarDef &d, bool panes = false );   ///< the shader's panels for the next body
     // The liveries (Livery.cpp): a cell for each car in one texture.
     RenderTexture2D          m_decals = {};
     Texture2D                m_emblems = {};

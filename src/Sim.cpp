@@ -458,6 +458,7 @@ void World::stepCar( int i, const CarInput &inRaw )
     bool     hornBefore = c.m_in.m_horn;
     c.m_in = in;
     if ( in.m_horn && !hornBefore ) event( EvE::HORN, i, c.m_pos );
+    c.m_hitFlash = std::max( 0.0f, c.m_hitFlash - Dt * 4 );   // (a wreck's too: it stayed white)
     if ( !c.m_wrecked && ( c.m_gone || c.m_tow >= 0 ) ) return;   // collected: on the hook, or away
     if ( c.m_wrecked )
     {
@@ -478,7 +479,6 @@ void World::stepCar( int i, const CarInput &inRaw )
     if ( c.m_def->m_regen > 0 ) c.m_hp = std::min( c.m_maxHp, c.m_hp + c.m_def->m_regen * Dt );
     for ( float *t : { &c.m_oilSlip, &c.m_spiked, &c.m_smoked, &c.m_nitroTime, &c.m_dropTimer, &c.m_rocketTimer } )
         *t = std::max( 0.0f, *t - Dt );
-    c.m_hitFlash = std::max( 0.0f, c.m_hitFlash - Dt * 4 );
     c.m_scrape = std::max( 0.0f, c.m_scrape - Dt * 6 );
     c.m_surface = spilled( c.m_pos, m_track->surfaceAt( c.m_pos, c.m_hint ) );
     {
