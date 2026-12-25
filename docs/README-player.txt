@@ -81,6 +81,8 @@ game starts in the fine graphics setting (full resolution); 40 frames save batte
 Graphics "Ultra" draws a larger picture and lets every light throw shadows: for strong graphics cards.
 Impact (Options > Picture): shock waves, shimmering heat, a blink of stillness on hard hits and slow motion for your
 kills. "Picture only" leaves time alone, "off" takes all of it away.
+Camera flight before the race (Options): a short flight over the venue to your car. Any key skips it, "off" goes
+straight to the grid.
 Tracks break: once in a race something big may give way (a call, creaking, red lamps); one side of the road stays free.
 A wheel off: a heavy blow on a battered car can cost a wheel; the car pulls to that side and is slower until you pick
 up a wrench. Tyres dig tracks into snow, mud and sand, and the driven line grips best.
