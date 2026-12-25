@@ -76,7 +76,9 @@ SmartScreen may warn once ("More info", "Run anyway").
   shortcut open for everybody.
 - **Races into the night** or into the sunrise: in some the day passes while you drive, lamps and headlights flicker on.
 - **Damage you drive:** panels fly and bare the engine, the seats and the load, a heavy blow costs a wheel, and the car
-  limps on in a shower of sparks. Mud, snow and soot collect on the paint until the rain washes them off.
+  limps on in a shower of sparks. Hit it right and it rolls over. Mud, snow and soot collect on the paint until the rain washes them off.
+- **A workshop you can see:** between two races your car stands on Lazarus' lift as the last race left it, and the crew you
+  hired works round it. Every upgrade shows on the car: pipes, scoops, wide tyres, riveted plates, a plough.
 - **Your own colours:** a paint shop with patterns, numbers, emblems and finishes, and a stroke on the door for every
   wreck.
 - **Jobs for Graves:** carry a coffin on the roof without losing it, wreck a debtor, see the firm's hearse home
@@ -87,8 +89,10 @@ SmartScreen may warn once ("More info", "Run anyway").
 - **68 epitaphs** to earn, each a gravestone in the crypt; a test drive on the Graves & Sons yard teaches the controls;
   three career slots.
 - **Other modes:** quick race (race, derby or time trial), *Last One Gets Collected* (the airship hooks up the last car
-  of every lap), the *Burial Fund Heist* (shoot the sacks off the cash van and collect the most), an endless tournament
-  on random tracks and a daily challenge, the same for everyone.
+  of every lap), the *Burial Fund Heist* (shoot the sacks off the cash van and collect the most), the *Procession* (three
+  against three: one side protects the hearse, the other stops it, then the other way round), an endless tournament on
+  random tracks and the *Race of the Day*: the date picks the track, the car, the rivals and a house rule, the same for
+  everyone, without internet.
 - **Track builder:** draw a closed line, choose the place, and the game makes a road of it. Every track is a short code
   to send to somebody else.
 - **Two players:** side by side on one screen, or both in one car, one driving and one at the gun on the roof.

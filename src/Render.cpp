@@ -1874,9 +1874,10 @@ std::string outfitFor( const std::string &model )
  * @param[in] seed    0..1
  * @param[in] xf      where (feet at 0, facing -z as the Forge's people)
  * @param[in] mat     the lit or the shadow's material
+ * @param[in] hand    a model in the hand instead of the outfit's own (nullptr: that; "" empty hands)
  * @return false if there are no skinned people (draw the Forge's figure instead)
  */
-bool drawPersonAt( int slot, int o, PersonAct act, float t, float seed, const Matrix &xf, Material &mat )
+bool drawPersonAt( int slot, int o, PersonAct act, float t, float seed, const Matrix &xf, Material &mat, const char *hand = nullptr )
 {
     People &pp = people();
     if ( !pp.ready() || o < 0 ) return false;
@@ -1890,9 +1891,14 @@ bool drawPersonAt( int slot, int o, PersonAct act, float t, float seed, const Ma
         const ModelMesh &h = modelOf( of.m_hat );
         if ( h.m_hasBase ) drawMesh( h.m_base, mat, MatrixMultiply( pose.m_hat, xf ) );
     }
-    if ( !of.m_hand.empty() )
+    if ( !of.m_face.empty() )
     {
-        const ModelMesh &h = modelOf( of.m_hand );
+        const ModelMesh &h = modelOf( of.m_face );
+        if ( h.m_hasBase ) drawMesh( h.m_base, mat, MatrixMultiply( pose.m_face, xf ) );
+    }
+    if ( hand ? *hand != 0 : !of.m_hand.empty() )
+    {
+        const ModelMesh &h = modelOf( hand ? hand : of.m_hand );
         if ( h.m_hasBase ) drawMesh( h.m_base, mat, MatrixMultiply( pose.m_hand, xf ) );
     }
     return true;
@@ -1983,11 +1989,7 @@ void Renderer::init( int w, int h, int quality )
     m_quality = std::clamp( quality, 0, 3 );
     m_w = std::max( 64, w );
     m_h = std::max( 64, h );
-    m_hdr = hdrTarget( m_w, m_h, true );
-    static const int samples[] = { 2, 4, 4, 2 };   // ultra shrinks a larger picture as well
-    if ( !softwareCard() ) m_smooth = smoothTarget( m_w, m_h, samples[m_quality] );
-    m_out = LoadRenderTexture( m_w, m_h );
-    SetTextureFilter( m_out.texture, TEXTURE_FILTER_BILINEAR );
+    makeSized();
     m_shadowSize = m_quality == 0 ? 1024 : m_quality == 1 ? 2048 : m_quality == 2 ? 3072 : 4096;
     m_shadow = depthTarget( m_shadowSize, m_shadowSize );
     static const int tile[] = { 512, 768, 1024, 1536 }, cols[] = { 2, 2, 4, 4 }, rows[] = { 1, 2, 3, 3 };
@@ -1996,6 +1998,20 @@ void Renderer::init( int w, int h, int quality )
     m_lampSpots = m_quality == 0 ? 2 : m_quality == 1 ? 4 : MaxSpots;
     m_lampFire = m_quality >= 2;
     m_lampMap = depthTarget( m_lampTile * cols[m_quality], m_lampTile * rows[m_quality] );
+    m_cam.up = { 0, 1, 0 };
+    m_cam.fovy = 45.0f;
+    m_cam.projection = CAMERA_PERSPECTIVE;
+    m_rng.seed( 1234 );
+    lookInit();
+}
+
+void Renderer::makeSized()
+{
+    m_hdr = hdrTarget( m_w, m_h, true );
+    static const int samples[] = { 2, 4, 4, 2 };   // ultra shrinks a larger picture as well
+    if ( !softwareCard() ) m_smooth = smoothTarget( m_w, m_h, samples[m_quality] );
+    m_out = LoadRenderTexture( m_w, m_h );
+    SetTextureFilter( m_out.texture, TEXTURE_FILTER_BILINEAR );
     int bw = m_w / 2, bh = m_h / 2;
     for ( int i = 0; i < ( m_quality == 0 ? 4 : 6 ) && bw >= 4 && bh >= 4; ++i )
     {
@@ -2003,11 +2019,56 @@ void Renderer::init( int w, int h, int quality )
         bw /= 2;
         bh /= 2;
     }
-    m_cam.up = { 0, 1, 0 };
-    m_cam.fovy = 45.0f;
-    m_cam.projection = CAMERA_PERSPECTIVE;
-    m_rng.seed( 1234 );
-    lookInit();
+    blurTargets();
+}
+
+void Renderer::swapSized( Sizes &s )
+{
+    std::swap( m_w, s.m_w );
+    std::swap( m_h, s.m_h );
+    std::swap( m_hdr, s.m_hdr );
+    std::swap( m_out, s.m_out );
+    std::swap( m_smooth, s.m_smooth );
+    std::swap( m_bloom, s.m_bloom );
+    for ( int k = 0; k < 2; ++k ) std::swap( m_blur[k], s.m_blur[k] );
+}
+
+void Renderer::freeSized( Sizes &s )
+{
+    if ( s.m_out.id ) UnloadRenderTexture( s.m_out );
+    dropSmooth( s.m_smooth );
+    s.m_bloom.push_back( s.m_hdr );
+    for ( RenderTexture2D &b : s.m_blur ) s.m_bloom.push_back( b );
+    for ( RenderTexture2D &t : s.m_bloom )
+    {
+        if ( !t.id ) continue;
+        rlUnloadFramebuffer( t.id );
+        rlUnloadTexture( t.texture.id );
+        if ( t.depth.id ) rlUnloadTexture( t.depth.id );
+    }
+    s = Sizes();
+}
+
+void Renderer::resize( int w, int h )
+{
+    w = std::max( 64, w );
+    h = std::max( 64, h );
+    if ( m_w == 0 || ( w == m_w && h == m_h ) ) return;
+    Sizes next;
+    for ( size_t k = 0; k < m_spare.size(); ++k )
+        if ( m_spare[k].m_w == w && m_spare[k].m_h == h )
+        {
+            next = std::move( m_spare[k] );
+            m_spare.erase( m_spare.begin() + (long)k );
+            break;
+        }
+    bool made = next.m_w == 0;
+    swapSized( next );
+    m_spare.push_back( std::move( next ) );
+    if ( !made ) return;
+    m_w = w;
+    m_h = h;
+    makeSized();
 }
 
 void Renderer::shutdown()
@@ -2031,24 +2092,18 @@ void Renderer::shutdown()
     for ( auto &[key, p] : m_panelMeshes )
         if ( p.m_ok ) dropMesh( p.m_mesh );
     m_panelMeshes.clear();
-    UnloadRenderTexture( m_out );
     for ( RenderTexture2D *t : { &m_shadow, &m_lampMap } )
     {
         rlUnloadFramebuffer( t->id );
         rlUnloadTexture( t->depth.id );
         *t = {};
     }
-    dropSmooth( m_smooth );
-    rlUnloadFramebuffer( m_hdr.id );
-    rlUnloadTexture( m_hdr.texture.id );
-    if ( m_hdr.depth.id ) rlUnloadTexture( m_hdr.depth.id );
-    for ( RenderTexture2D &t : m_bloom )
-    {
-        rlUnloadFramebuffer( t.id );
-        rlUnloadTexture( t.texture.id );
-    }
-    m_bloom.clear();
-    m_w = 0;
+    Sizes now;
+    swapSized( now );   // (leaves m_w 0)
+    freeSized( now );
+    for ( Sizes &s : m_spare ) freeSized( s );
+    m_spare.clear();
+    m_timer.clear();
     if ( --g.m_users == 0 )
     {
         g.m_forge.clear();
@@ -6097,6 +6152,35 @@ void Renderer::drawLit( const Mesh &m, Matrix xf )
     drawMesh( m, g.m_litMat, xf );
 }
 
+void Renderer::figureThing( const std::string &model, const Matrix &xf, bool shadow )
+{
+    const ModelMesh &m = modelOf( model );
+    if ( m.m_hasBase ) drawMesh( m.m_base, shadow ? g.m_depthMat : g.m_litMat, xf );
+}
+
+void Renderer::figure( int slot, const std::string &outfit, PersonAct act, float t, float seed, const Matrix &xf, bool shadow, const char *hand )
+{
+    if ( people().ready() ) drawPersonAt( slot, people().outfit( outfit ), act, t, seed, xf, shadow ? g.m_depthMat : g.m_litMat, hand );
+}
+
+void Renderer::indoors( Vector3 ambient, Vector3 key )
+{
+    for ( Shader s : { g.m_lit, g.m_smoke } )
+    {
+        setFloat( s, "fogDensity", 0.0f );
+        setVec3( s, "ambient", ambient );
+        setVec3( s, "sunColor", key );
+    }
+    // What the paint mirrors: a dark ceiling, the lamps.
+    setVec3( g.m_lit, "envTop", { 0.10f, 0.095f, 0.09f } );
+    setVec3( g.m_lit, "envSide", { 0.05f, 0.048f, 0.046f } );
+    setVec3( g.m_lit, "envLampA", { 1.5f, 1.3f, 1.0f } );
+    setVec3( g.m_lit, "envLampB", { 0.9f, 0.6f, 0.42f } );
+    setVec4( g.m_lit, "envWay", { 0.3f, 0.95f, 8.0f, 45.0f } );
+    setFloat( g.m_lit, "gloss", PropGloss );
+    setFloat( g.m_lit, "emitBoost", 1.6f );
+}
+
 void Renderer::drawTow( const World &w, bool shadow )
 {
     if ( !m_track || w.m_mode == ModeE::DERBY ) return;
@@ -6404,6 +6488,7 @@ void Renderer::drawBullets( const World &w )
 
 void Renderer::render( const World &w, const View &v )
 {
+    m_timer.begin();
     m_view = v;
     float h = v.m_height;
     float shake = v.m_shake;
@@ -6480,6 +6565,7 @@ void Renderer::render( const World &w, const View &v )
     gatherWarp( w );
     post();
     gpuClock().mark( "" );
+    m_timer.end();
 }
 
 void Renderer::showroom( const std::string &model, const Paint &paint, float yaw, float dist, const CarSetup *own )

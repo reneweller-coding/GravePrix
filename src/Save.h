@@ -48,6 +48,7 @@ struct Settings
     bool        m_gripWarn = true;           ///< the tyres sing (and the pad hums) just before they slide
     float       m_speed = 1.0f;              ///< the race's pace: 0.7 .. 1 (everything slower, the same race)
     bool        m_lookDropped = false;       ///< the automatic miniature look was turned off: the frame rate did not hold
+    int         m_resolution = 1;            ///< the picture's size: 0 fixed, 1 follows the load, 2 also saves the battery
     bool        m_replay = true;             ///< the finish again in slow motion after a race
     int         m_punch = 2;                 ///< hits with weight: 0 off, 1 blasts bend the picture, 2 also time catches its breath
 

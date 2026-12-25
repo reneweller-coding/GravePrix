@@ -59,10 +59,12 @@ void Settings::load( const std::string &path )
         else if ( k == "lookdropped" ) ss >> m_lookDropped;
         else if ( k == "replay" ) ss >> m_replay;
         else if ( k == "punch" ) ss >> m_punch;
+        else if ( k == "resolution" ) ss >> m_resolution;
     }
     m_assist = m_assist < 0 ? 0 : m_assist > 2 ? 2 : m_assist;
     m_miniature = m_miniature < 0 ? 0 : m_miniature > 2 ? 2 : m_miniature;
     m_punch = m_punch < 0 ? 0 : m_punch > 2 ? 2 : m_punch;
+    m_resolution = m_resolution < 0 ? 0 : m_resolution > 2 ? 2 : m_resolution;
     m_speed = m_speed < 0.7f ? 0.7f : m_speed > 1.0f ? 1.0f : m_speed;
 }
 
@@ -80,7 +82,7 @@ bool Settings::save( const std::string &path ) const
     for ( const std::string &b : m_binds ) fprintf( f, "%s\n", b.c_str() );
     fprintf( f, "pacenotes %d\nflight %d\nstickaims %d\ngunner %d\npaint %s\n", m_paceNotes ? 1 : 0, m_flight, m_stickAims ? 1 : 0, m_gunner ? 1 : 0, paintText( m_paint ).c_str() );
     fprintf( f, "racingline %d\ngripwarn %d\nspeed %.2f\n", m_racingLine ? 1 : 0, m_gripWarn ? 1 : 0, m_speed );
-    fprintf( f, "lookdropped %d\nreplay %d\npunch %d\n", m_lookDropped ? 1 : 0, m_replay ? 1 : 0, m_punch );
+    fprintf( f, "lookdropped %d\nreplay %d\npunch %d\nresolution %d\n", m_lookDropped ? 1 : 0, m_replay ? 1 : 0, m_punch, m_resolution );
     return endWrite( f, path );
 }
 

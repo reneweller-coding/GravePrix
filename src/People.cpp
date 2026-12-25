@@ -106,6 +106,28 @@ std::vector<Outfit> outfits()
         o.m_hand = "_p3_umbrella";
         o.m_excited = PersonAct::IDLE;
     }
+    // The workshop's: Lazarus Sprocket and everyone who can be hired, after their portraits (assets/people). What they wear
+    // and hold: data/models/props_workshop.txt.
+    auto shop = [&]( const char *key, bool female, Color top, Color legs, Color hair, const char *hat, const char *face, const char *hand ) {
+        Outfit &o = add( key, key, female );
+        o.m_late = true;
+        o.m_top = top, o.m_legs = legs, o.m_hair = hair;
+        o.m_tintTop = o.m_tintLegs = true;
+        o.m_hat = hat, o.m_face = face, o.m_hand = hand;
+    };
+    shop( "crew_lazarus", false, rgb( 34, 33, 34 ), rgb( 30, 29, 31 ), rgb( 150, 120, 60 ), "", "wear_lazarus", "" );
+    shop( "crew_gertie", true, rgb( 92, 86, 64 ), rgb( 96, 34, 28 ), rgb( 150, 150, 152 ), "wear_gertie_hat", "wear_gertie", "hold_torch" );
+    shop( "crew_otto", false, rgb( 104, 100, 82 ), rgb( 36, 66, 122 ), rgb( 224, 92, 24 ), "", "wear_otto", "hold_spanner" );
+    shop( "crew_viola", true, rgb( 232, 232, 228 ), rgb( 22, 58, 62 ), rgb( 128, 128, 134 ), "wear_viola_hat", "wear_viola", "hold_spanner" );
+    shop( "crew_walt", false, rgb( 34, 32, 34 ), rgb( 28, 27, 29 ), rgb( 226, 224, 218 ), "", "", "" );
+    shop( "crew_pia", true, rgb( 122, 100, 138 ), rgb( 52, 48, 60 ), rgb( 180, 156, 204 ), "wear_pia_hat", "", "hold_pigeon" );
+    shop( "crew_perpetua", true, rgb( 24, 24, 28 ), rgb( 22, 22, 26 ), rgb( 60, 50, 44 ), "wear_perpetua_hat", "wear_perpetua", "" );
+    shop( "crew_colin", false, rgb( 82, 86, 48 ), rgb( 62, 58, 44 ), rgb( 60, 46, 34 ), "wear_colin_hat", "", "hold_crowbar" );
+    shop( "crew_fizz", false, rgb( 222, 208, 168 ), rgb( 74, 56, 42 ), rgb( 226, 222, 214 ), "wear_fizz_hat", "wear_fizz", "hold_flask" );
+    shop( "crew_stamps", false, rgb( 88, 26, 74 ), rgb( 30, 26, 32 ), rgb( 28, 24, 22 ), "", "wear_stamps", "hold_stamp" );
+    shop( "crew_bart", false, rgb( 158, 110, 40 ), rgb( 84, 66, 44 ), rgb( 130, 126, 118 ), "wear_bart_hat", "wear_bart", "" );
+    shop( "crew_val", true, rgb( 142, 148, 156 ), rgb( 142, 20, 34 ), rgb( 196, 76, 28 ), "wear_val_hat", "wear_val", "" );
+    shop( "crew_ruth", true, rgb( 74, 74, 72 ), rgb( 46, 46, 50 ), rgb( 22, 20, 22 ), "", "wear_ruth", "hold_rifle" );
     return v;
 }
 
@@ -136,12 +158,20 @@ People &people()
     return p;
 }
 
-bool People::loadBody( Body &b, const std::string &file, const std::string &dir )
+bool People::loadBody( Body &b, const std::string &file, const std::string &dir, bool shop )
 {
     if ( !FileExists( file.c_str() ) ) return false;
     if ( !b.m_skin.load( file, file ) ) return false;   // the look carries its own A_TPose
     b.m_skin.addClips( dir + "/anims1.glb", { "Idle_Loop", "Idle_Talking_Loop", "Death01" } );
     b.m_skin.addClips( dir + "/anims2.glb", { "Idle_FoldArms_Loop", "LayToIdle" } );
+    if ( shop )
+    {
+        b.m_skin.addClips( dir + "/anims3.glb", { "Fixing_Kneeling", "Walk_Loop" } );
+        b.m_skin.addClips( dir + "/anims4.glb", { "Idle_TalkingPhone_Loop" } );
+        b.m_fix = b.m_skin.clip( "Fixing_Kneeling" );
+        b.m_walk = b.m_skin.clip( "Walk_Loop" );
+        b.m_phone = b.m_skin.clip( "Idle_TalkingPhone_Loop" );
+    }
     b.m_idle = b.m_skin.clip( "Idle_Loop" );
     b.m_idle2 = b.m_skin.clip( "Idle_FoldArms_Loop" );
     b.m_talk = b.m_skin.clip( "Idle_Talking_Loop" );
@@ -218,6 +248,15 @@ bool People::loadBody( Body &b, const std::string &file, const std::string &dir 
             sx += b.m_pos[i * 3], sy += b.m_pos[i * 3 + 1], sz += b.m_pos[i * 3 + 2], cnt += 1;
         }
     if ( cnt > 0 ) b.m_headAt = { sx / cnt, sy / cnt, sz / cnt };
+    // The nose: the skin that stands out furthest where the head looks (+z).
+    float out = -1e9f;
+    for ( int i = 0; i < n; ++i )
+        if ( b.m_dominant[i] == b.m_head && b.m_role[(size_t)i] == 4 && std::fabs( b.m_pos[i * 3] ) < 0.02f && b.m_pos[i * 3 + 1] > b.m_headTop - 0.2f &&
+             b.m_pos[i * 3 + 1] < b.m_headTop - 0.125f && b.m_pos[i * 3 + 2] > out )
+        {
+            out = b.m_pos[i * 3 + 2];
+            b.m_nose = { 0, b.m_pos[i * 3 + 1], out };
+        }
     return true;
 }
 
@@ -229,10 +268,11 @@ bool People::ready()
 #ifdef GRAVE_ROOT
     if ( !FileExists( ( dir + "/look_graves.glb" ).c_str() ) ) dir = std::string( GRAVE_ROOT ) + "/assets/models/people3d";
 #endif
+    m_dir = dir;
     m_outfits = outfits();
     for ( const Outfit &o : m_outfits )
         for ( const std::string &name : { o.m_body, o.m_other } )
-            if ( !name.empty() && !m_body.count( name ) && !loadBody( m_body[name], dir + "/look_" + name + ".glb", dir ) )
+            if ( !o.m_late && !name.empty() && !m_body.count( name ) && !loadBody( m_body[name], dir + "/look_" + name + ".glb", dir, false ) )
             {
                 m_body.clear();
                 return false;
@@ -356,6 +396,16 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     s.m_time = t + seed * 17.0f;
     if ( act == PersonAct::IDLE && of.m_hand.empty() && seed > 0.62f && b.m_idle2 >= 0 ) s.m_clip = b.m_idle2;
     if ( act == PersonAct::TALK && b.m_talk >= 0 ) s.m_clip = b.m_talk;
+    if ( act == PersonAct::FOLD && b.m_idle2 >= 0 ) s.m_clip = b.m_idle2;
+    if ( act == PersonAct::PHONE && b.m_phone >= 0 ) s.m_clip = b.m_phone;
+    if ( act == PersonAct::WALK && b.m_walk >= 0 ) s.m_clip = b.m_walk;
+    if ( act == PersonAct::WRENCH && b.m_fix >= 0 )
+    {
+        // There and back again: the clip does not end as it begins.
+        float l = sk.length( b.m_fix ), u = std::fmod( s.m_time, 2.0f * l );
+        s.m_clip = b.m_fix;
+        s.m_time = std::min( u, 2.0f * l - u );
+    }
     if ( act == PersonAct::DIVE && b.m_fall >= 0 && b.m_rise >= 0 )
     {
         // Down (the fall's clip squeezed into a second and a half), flat until 1.6 s, up again by 2.6 s.
@@ -379,11 +429,11 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     // The library's idles stand like a fighter (the feet three hip-widths apart, the knees bent, the elbows out,
     // fists): the feet drawn in under the hips with the body raised until the knees are nearly straight, the free
     // arms hanging, the fingers half open. Folded arms stay folded.
-    if ( act != PersonAct::DIVE )
+    if ( act != PersonAct::DIVE && act != PersonAct::WRENCH && act != PersonAct::WALK )
     {
         stand( b, pose );
         bool folded = s.m_clip >= 0 && s.m_clip == b.m_idle2;
-        if ( !folded && ( act == PersonAct::IDLE || act == PersonAct::WAVE || act == PersonAct::FLAG ) ) relaxArm( b, pose, false );
+        if ( !folded && ( act == PersonAct::IDLE || act == PersonAct::WAVE || act == PersonAct::FLAG || act == PersonAct::HOLD ) ) relaxArm( b, pose, false );
         if ( !folded && act == PersonAct::IDLE ) relaxArm( b, pose, true );
     }
     relaxHands( b, pose );
@@ -393,7 +443,7 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     float   ph = seed * 6.28f;
     auto    armR = [&]( Vector3 target, Vector3 bend ) { sk.reach( pose, b.m_upperR, b.m_lowerR, b.m_handR, target, bend ); };
     auto    armL = [&]( Vector3 target, Vector3 bend ) { sk.reach( pose, b.m_upperL, b.m_lowerL, b.m_handL, target, bend ); };
-    bool    upright = of.m_hand == "_p3_umbrella";
+    bool    upright = of.m_hand == "_p3_umbrella" || act == PersonAct::HOLD;
     switch ( act )
     {
     case PersonAct::CHEER:
@@ -424,9 +474,31 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     case PersonAct::TALK:
         armR( Vector3Add( head, { outR * 0.05f, -0.2f, 0.2f } ), { outR, -1.0f, -0.2f } );
         break;
+    case PersonAct::WRENCH:
+    {
+        // The clip kneels; the hands go to the hub, the right one round with the spanner.
+        float   a = std::sin( t * 3.1f + ph );
+        Vector3 at = { 0, 0.8f, chest.z + 0.46f };   // where the hub of a wheel on the lift hangs
+        armR( Vector3Add( at, { outR * 0.08f + 0.09f * a, 0.05f * std::cos( t * 3.1f + ph ), 0.02f } ), { outR, -1.0f, -0.3f } );
+        armL( Vector3Add( at, { outL * 0.13f, -0.06f + 0.01f * a, 0.0f } ), { outL, -1.0f, -0.3f } );
+        break;
+    }
+    case PersonAct::PHONE:
+        // The receiver at the ear; the clip's other hand goes on talking.
+        armR( Vector3Add( head, { outR * 0.115f, -0.05f, -0.01f } ), { outR, -1.0f, -0.1f } );
+        break;
+    case PersonAct::BENCH:
+    {
+        // Both hands at work before the belly, now one, now the other; the eyes go down by themselves with the chest.
+        float   a = std::sin( t * 2.6f + ph ), c = std::sin( t * 1.7f + ph * 2.0f ), d = std::sin( t * 5.2f + ph );
+        Vector3 at = Vector3Add( chest, { 0, -0.3f, 0.36f } );
+        armR( Vector3Add( at, { outR * ( 0.09f + 0.05f * a ), 0.03f * d * ( c > 0 ? 1.0f : 0.2f ), 0.05f * c } ), { outR, -1.0f, -0.4f } );
+        armL( Vector3Add( at, { outL * ( 0.11f + 0.03f * c ), 0.015f * a, 0.02f - 0.04f * a } ), { outL, -1.0f, -0.4f } );
+        break;
+    }
     default: break;
     }
-    if ( upright && act != PersonAct::DIVE ) armR( Vector3Add( shR, { outR * 0.06f, -0.22f, 0.3f } ), { outR, -1.0f, 0.0f } );
+    if ( upright && act != PersonAct::DIVE ) armR( Vector3Add( shR, { outR * ( act == PersonAct::HOLD ? 0.14f : 0.06f ), -0.22f, 0.3f } ), { outR, -1.0f, 0.0f } );
     // A held thing in the right fist; the umbrella stays upright, a flag leans out along the arm.
     Vector3 hand = pose[b.m_handR].translation, elbow = pose[b.m_lowerR].translation;
     Vector3 fore = Vector3Normalize( Vector3Subtract( hand, elbow ) );
@@ -435,17 +507,29 @@ void People::posed( Body &b, PersonAct act, float t, float seed, std::vector<Tra
     if ( upright ) dir = { 0, 1, 0 };
     else if ( of.m_hand == "flag_yellow" ) dir = Vector3Normalize( Vector3Add( fore, { 0, 1.1f, 0 } ) );
     else if ( act == PersonAct::TALK ) dir = Vector3Normalize( Vector3Subtract( Vector3Add( head, { 0, 0.02f, 0.12f } ), fist ) );
+    else if ( act == PersonAct::PHONE ) dir = Vector3Normalize( Vector3{ -outR * 0.12f, -0.75f, 0.6f } );   // from the ear to the mouth
     float grip = of.m_hand == "flag_yellow" ? 0.3f : upright ? 0.2f : 0.02f;
     Matrix hm = along( fist, dir, { 0, 0, 1 } );
     out.m_hand = MatrixMultiply( MatrixTranslate( 0, -grip, 0 ), hm );
     out.m_hat = MatrixTranslate( 0, b.m_headTop, b.m_headAt.z );
+    out.m_face = MatrixTranslate( 0, b.m_nose.y, b.m_nose.z );
 }
 
 const Mesh *People::pose( int slot, int o, PersonAct act, float t, float seed, PersonPose &out )
 {
     if ( !ready() || o < 0 || o >= (int)m_outfits.size() ) return nullptr;
     const Outfit &of = m_outfits[(size_t)o];
-    Body         &b = body( of );
+    if ( of.m_late && !m_body.count( of.m_body ) )
+    {
+        // Reading a look takes a moment: one a picture, so that entering the workshop does not stop the game.
+        double now = GetTime();
+        if ( now == m_lateAt && !m_hurry ) return nullptr;
+        m_lateAt = now;
+        if ( !loadBody( m_body[of.m_body], m_dir + "/look_" + of.m_body + ".glb", m_dir, true ) )
+            TraceLog( LOG_WARNING, "PEOPLE: no look %s", of.m_body.c_str() );
+    }
+    Body &b = body( of );
+    if ( b.m_dominant.empty() ) return nullptr;
     Slot         &s = m_slots[slot];
     int           n = (int)b.m_dominant.size();
     if ( s.m_outfit != o )
@@ -508,6 +592,7 @@ const Mesh *People::pose( int slot, int o, PersonAct act, float t, float seed, P
     // The hat rides on the head bone, the held thing was placed in the pose; both turned as the body.
     Matrix flip = MatrixRotateY( PI );
     pp.m_hat = MatrixMultiply( MatrixMultiply( pp.m_hat, mats[b.m_head] ), flip );
+    pp.m_face = MatrixMultiply( MatrixMultiply( pp.m_face, mats[b.m_head] ), flip );
     pp.m_hand = MatrixMultiply( pp.m_hand, flip );
     s.m_pose = pp;
     s.m_act = (int)act;

@@ -270,6 +270,14 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
     places();
 }
 
+void World::parade( const CarSetup &car )
+{
+    m_cars.clear();
+    m_rules = HouseRules();
+    m_truck = -1;
+    m_cars.push_back( prepare( car, 0, { 0, 0 }, 0.0f ) );
+}
+
 Car World::prepare( const CarSetup &setup, int i, Vector2 at, float head )
 {
     const DifficultyDef &dif = g_data.difficulty( m_difficulty );
@@ -319,13 +327,14 @@ Car World::prepare( const CarSetup &setup, int i, Vector2 at, float head )
     c.m_nitro = c.m_setup.m_nitro + c.m_def->m_nitro;
     c.m_pos = at;
     c.m_head = head;
+    c.m_turret = c.m_turretHead = c.m_head;
+    if ( !m_track ) return c;   // (a parade)
     TrackPos tp = m_track->locate( c.m_pos, -1 );
     c.m_hint = tp.m_i;
     c.m_s = tp.m_s;
     c.m_dist = m_track->delta( 0.0f, tp.m_s );
     c.m_ai.m_lane = c.m_ai.m_laneGoal = tp.m_lat - m_track->m_s[tp.m_i].m_line;
     c.m_ai.m_think = m_rng.range( 0.5f, 2.0f );
-    c.m_turret = c.m_turretHead = c.m_head;
     return c;
 }
 

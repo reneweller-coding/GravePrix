@@ -8,6 +8,7 @@
 
 #include "Crash.h"
 #include "Files.h"
+#include "People.h"
 #include "IconPng.h"
 #include "Lang.h"
 #include "Rumble.h"
@@ -172,13 +173,13 @@ bool App::init( const Options &o )
     bool full = !m_test && ( o.has( "--fullscreen" ) ||
                              ( !o.has( "--window" ) && ( m_set.m_fullscreen || ( m_deck && m_set.m_width == 0 ) ) ) );
     if ( full ) ToggleBorderlessWindowed();
-    SetTargetFPS( m_test ? 0 : m_set.m_fps );
+    m_battery = onBattery();
+    frameLimit();
     bool mute = o.has( "--mute" ) || m_test;
     if ( !mute ) InitAudioDevice();
     m_audio.init( !mute, o.m_root + "/assets" );
     ui::init( o.m_root + "/assets" );
     applySettings();
-    m_show.init( 640, 480, 2 );
     m_podium.init( 1280, 256, 1 );
     crash::install( userDir() + "crashes/", "" );
     m_newName = PresetNames[0];
@@ -193,12 +194,13 @@ void App::applySettings()
     m_audio.m_effectVolume = m_set.m_effects;
     ui::setTextSize( m_set.m_textSize * ( m_deck ? 1.12f : 1.0f ) );
     ui::setPalette( m_set.m_palette );
-    if ( !m_test ) SetTargetFPS( m_set.m_fps );
+    frameLimit();
     if ( m_racing && m_player2 >= 0 )
     {
         splitViews( true );
         m_view.setTrack( m_track, m_dayRuns );
         m_view2.setTrack( m_track, m_dayRuns );
+        sizeViews( true );
         return;
     }
     int   q = quality();
@@ -209,6 +211,25 @@ void App::applySettings()
     m_view.m_warp = m_view2.m_warp = m_set.m_punch > 0;
     if ( m_racing ) m_view.setTrack( m_track, m_dayRuns );
     else if ( m_atReady ) m_view.setTrack( m_atTrack );
+    sizeViews( true );
+}
+
+void App::sizeViews( bool fresh )
+{
+    if ( fresh ) m_size.reset( saving() ? 3 : 0 );
+    bool  split = m_racing && m_player2 >= 0;
+    float s = QualityScale[quality()] * PictureSize::share( m_size.level() );
+    int   w = std::max( 320, (int)( GetScreenWidth() * ( split ? 0.5f : 1.0f ) * s ) ), h = std::max( 200, (int)( GetScreenHeight() * s ) );
+    m_view.resize( w, h );
+    if ( split ) m_view2.resize( w, h );
+}
+
+void App::frameLimit()
+{
+    int fps = m_test || m_screen == ScreenE::BENCH ? 0 : m_set.m_fps;
+    if ( saving() && m_screen != ScreenE::RACE && m_screen != ScreenE::REPLAY && m_screen != ScreenE::BENCH ) fps = 30;
+    if ( fps != m_fpsNow ) SetTargetFPS( fps );
+    m_fpsNow = fps;
 }
 
 void App::splitViews( bool on )
@@ -245,7 +266,6 @@ void App::shutdown()
     rumble::stop();
     m_view.shutdown();
     m_view2.shutdown();
-    m_show.shutdown();
     if ( m_racePhoto.id ) UnloadTexture( m_racePhoto );
     m_podium.shutdown();
     for ( auto &p : m_photos )
@@ -283,6 +303,14 @@ void App::run()
             ExportImage( img, shot.c_str() );
             UnloadImage( img );
         }
+        if ( m_time > m_batteryAt + 5.0f && !m_test )
+        {
+            bool was = saving();
+            m_batteryAt = m_time;
+            m_battery = onBattery();
+            if ( saving() != was ) sizeViews( true );
+        }
+        frameLimit();
         m_in.update();
         m_audio.update( dt );
         frame( dt );
@@ -505,7 +533,9 @@ void App::sound( SfxE s ) { m_audio.play( s, 0, 0.7f ); }
 void App::frame( float dt )
 {
     // Behind the menus a race of computer drivers (not while a race of ours waits behind a story or the options).
-    if ( m_screen != ScreenE::RACE && m_screen != ScreenE::BENCH && m_screen != ScreenE::REPLAY && !m_racing ) attract( dt );
+    if ( home() ) workshop( dt );
+    else if ( m_screen != ScreenE::RACE && m_screen != ScreenE::BENCH && m_screen != ScreenE::REPLAY && !m_racing ) attract( dt );
+    m_atHome = home();
     BeginDrawing();
     ClearBackground( BLACK );
     switch ( m_screen )
@@ -623,6 +653,69 @@ void App::attract( float dt )
     m_atCam.m_focus = add( m_atCam.m_focus, mul( sub( goal, m_atCam.m_focus ), std::min( 1.0f, dt * 2.0f ) ) );
     m_atCam.m_height = 62.0f;
     if ( !testIdle() ) m_view.render( m_atWorld, m_atCam );
+}
+
+bool App::home() const
+{
+    if ( m_racing ) return false;
+    if ( m_screen == ScreenE::PAINT || m_screen == ScreenE::QUICK || m_screen == ScreenE::NEWGAME ) return true;
+    if ( !m_inCareer ) return false;
+    switch ( m_screen )
+    {
+    case ScreenE::HUB: case ScreenE::OFFERS: case ScreenE::GARAGE: case ScreenE::MARKET: case ScreenE::SHARK: case ScreenE::SPONSOR:
+    case ScreenE::CREW: case ScreenE::CHAPTER: case ScreenE::NEWS: case ScreenE::TABLE: return true;
+    default: return false;
+    }
+}
+
+void App::workshop( float dt )
+{
+    if ( !m_atHome )
+    {
+        m_home = Home();
+        m_view.shopOpen();
+    }
+    bool career = m_screen != ScreenE::PAINT && m_screen != ScreenE::QUICK && m_screen != ScreenE::NEWGAME;
+    if ( career && m_screen != ScreenE::GARAGE ) m_home = Home();   // (the garage and the paint shop say what they want to see)
+    if ( career && m_home.m_car.m_car.empty() ) m_home.m_car = m_career.playerSetup();
+    if ( m_home.m_car.m_car.empty() ) m_home.m_car.m_car = "rustbucket";   // (the first picture of a screen that has not said it yet)
+    m_home.m_car.m_gunner = 0;   // whoever stands behind the gun on the roof stands at the bench now
+    const CarSetup &c = m_home.m_car;
+    std::string     key = c.m_car + "/" + c.m_gun + TextFormat( "/%d%d%d%d%d%d/%.2f/%d", c.m_engine, c.m_tires, c.m_armor, c.m_gunLv, c.m_ram ? 1 : 0, c.m_plating ? 1 : 0,
+                                                            c.m_hpShare, c.m_rear[0] );
+    if ( key != m_homeKey || m_homeWorld.m_cars.empty() ) m_homeWorld.parade( c );
+    m_homeKey = key;
+    m_homeWorld.m_cars[0].m_setup.m_paint = c.m_paint;
+    if ( m_test )
+    {
+        // The app tests: only the pictures they keep, everybody where they belong.
+        if ( m_testShot.empty() ) return;
+        people().hurry();
+        m_view.shopOpen();
+    }
+    Renderer::Shop s;
+    s.m_who[0] = "crew_lazarus";
+    if ( career )
+        for ( int k = 0; k < (int)SeatE::COUNT; ++k )
+            if ( const CrewDef *who = m_career.hired( (SeatE)k ) ) s.m_who[1 + k] = "crew_" + who->m_key;
+    s.m_turn = m_home.m_turn;
+    s.m_yaw = m_home.m_yaw;
+    s.m_busy = m_home.m_busy;
+    s.m_health = c.m_hpShare;
+    m_view.workshop( m_homeWorld, s, dt );
+}
+
+void App::homeBackdrop()
+{
+    const Texture2D &t = m_view.texture();
+    int              w = GetScreenWidth(), h = GetScreenHeight();
+    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { 0, 0, (float)w, (float)h }, { 0, 0 }, 0, WHITE );
+    // The menu's side, the title's strip and the hints' stay dark enough to read.
+    int m = (int)( w * 0.34f );
+    DrawRectangle( 0, 0, m, h, { 0, 0, 0, 205 } );
+    DrawRectangleGradientH( m, 0, (int)( w * 0.24f ), h, { 0, 0, 0, 205 }, { 0, 0, 0, 0 } );
+    DrawRectangleGradientV( 0, 0, w, (int)( h * 0.17f ), { 0, 0, 0, 190 }, { 0, 0, 0, 0 } );
+    DrawRectangleGradientV( 0, (int)( h * 0.8f ), w, h - (int)( h * 0.8f ), { 0, 0, 0, 0 }, { 0, 0, 0, 170 } );
 }
 
 void App::backdrop()
@@ -1028,7 +1121,7 @@ void App::credits()
 
 void App::newGame()
 {
-    backdrop();
+    homeBackdrop();
     float k = ui::k();
     header( T( "Neue Karriere" ), T( "Unterschreib hier. Und hier. Und auf dem Organspendeausweis." ) );
     int &sel = m_sel[(int)ScreenE::NEWGAME];
@@ -1108,10 +1201,10 @@ void App::newGame()
         ui::text( l, info.x + 20 * k, y, 28, ui::Ink );
         y += 36 * k;
     }
-    m_show.showroom( g_data.car( "rustbucket" ) ? g_data.car( "rustbucket" )->m_model : "?", scheme( m_newColor ), m_time * 0.6f, 7.5f );
-    const Texture2D &t = m_show.texture();
-    float            sw = 640 * k, sh = 480 * k;
-    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { GetScreenWidth() - sw - 60 * k, 230 * k, sw, sh }, { 0, 0 }, 0, WHITE );
+    m_home = Home();
+    m_home.m_turn = true;
+    m_home.m_busy = false;
+    m_home.m_car.m_paint = scheme( m_newColor );
     hints( m_naming ? T( "Namen tippen, Eingabe fertig" )
                     : m_in.padUsed() ? T( "Links/Rechts ändern   ·   A wählen   ·   B zurück" )
                                      : T( "Links/Rechts ändern   ·   Eingabe beim Namen: tippen   ·   Esc zurück" ) );
@@ -1289,7 +1382,7 @@ void App::startTourRound()
 
 void App::quick()
 {
-    backdrop();
+    homeBackdrop();
     float k = ui::k();
     header( T( "Schnelles Rennen" ), T( "Ohne Karriere, ohne Schulden, ohne Beerdigung." ) );
     int &sel = m_sel[(int)ScreenE::QUICK];
@@ -1407,11 +1500,14 @@ void App::quick()
     // The car turning on the right.
     CarSetup tuned;
     tuned.m_engine = tuned.m_tires = tuned.m_armor = 3;
-    m_show.showroom( cd ? cd->m_model : "?", m_qColor == 10 ? m_set.m_paint : scheme( m_qColor ), m_time * 0.6f, 7.5f, &tuned );
-    const Texture2D &t = m_show.texture();
-    float            sw = 640 * k, sh = 480 * k;
-    Rectangle        pic = { GetScreenWidth() - sw - 60 * k, 200 * k, sw, sh };
-    DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, pic, { 0, 0 }, 0, WHITE );
+    m_home = Home();
+    m_home.m_turn = true;
+    m_home.m_busy = false;
+    m_home.m_car = tuned;
+    if ( cd ) m_home.m_car.m_car = cd->m_name;
+    m_home.m_car.m_paint = m_qColor == 10 ? m_set.m_paint : scheme( m_qColor );
+    float     sw = 640 * k;
+    Rectangle pic = { GetScreenWidth() - sw - 60 * k, 200 * k, sw, ( dr ? 510 : 545 ) * k };   // the car on the lift; the words go under it
     if ( cd )
     {
         float y = pic.y + pic.height + 10 * k;
@@ -1421,12 +1517,14 @@ void App::quick()
                          : m_qMode == 7 ? std::string( T( modeRule( ModeE::CORTEGE ) ) )
                          : dr ? std::string( T( twistRule( dr->m_twist ) ) )
                               : cd->m_desc.get();
+        std::vector<std::string> lines = ui::wrap( desc, sw, 26 );
+        ui::panel( { pic.x - 20 * k, y - 12 * k, sw + 40 * k, dr ? GetScreenHeight() - 58 * k - y : 24 * k + 32 * k * lines.size() }, 0.7f );
         if ( dr )
         {
             ui::text( T( twistName( dr->m_twist ) ), pic.x, y, 38, ui::Accent );
             y += 48 * k;
         }
-        for ( const std::string &l : ui::wrap( desc, sw, 26 ) )
+        for ( const std::string &l : lines )
         {
             ui::text( l, pic.x, y, 26, ui::Ink );
             y += 32 * k;
@@ -1571,6 +1669,11 @@ void App::options()
         rows.push_back( { std::string( T( "Grafik: " ) ) + T( qual[quality()] ) + ( m_set.m_quality < 0 ? T( " (automatisch)" ) : "" ),
                           [this]( int d ) { m_set.m_quality = ( quality() + d + 4 ) % 4; },
                           T( "Schnell rechnet das Bild kleiner, mit gröberen Schatten. Ultra zeichnet es größer: glatte Kanten, jedes Licht wirft Schatten. Für starke Grafikkarten." ), true } );
+        static const char *sizes[] = { "fest", "passt sich an", "spart Akku" };
+        rows.push_back( { std::string( T( "Auflösung: " ) ) + T( sizes[std::clamp( m_set.m_resolution, 0, 2 )] ),
+                          [this]( int d ) { m_set.m_resolution = ( m_set.m_resolution + d + 3 ) % 3; },
+                          T( "Passt sich an: In schweren Momenten rechnet das Spiel das Bild etwas kleiner, danach wieder voll. Spart Akku: Ohne Netzteil "
+                             "ist es immer kleiner, und die Menüs laufen mit 30 Bildern pro Sekunde." ), true } );
         rows.push_back( { std::string( T( "Bildrate: " ) ) + ( m_set.m_fps > 0 ? std::to_string( m_set.m_fps ) : std::string( T( "unbegrenzt" ) ) ),
                           [this]( int d ) {
                               int at = 0;

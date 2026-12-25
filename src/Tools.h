@@ -49,6 +49,13 @@ int toolShot( const Options &opt );
  * @return the exit code
  */
 int toolShowroom( const Options &opt );
+/**
+ * @brief --workshop FILE.png: the workshop (RenderWorkshop.cpp) with --car NAME, --damage 0..1, --kit, --paint k, --crew
+ *        mechanic,informer,fence,gunner ("-" nobody), --turn, --yaw degrees, --time seconds into it, --w, --h.
+ * @param[in] opt  the command line
+ * @return the exit code
+ */
+int toolWorkshop( const Options &opt );
 /** @brief --podium FILE: a picture of the podium after a race (--time seconds into it). */
 int toolPodium( const Options &opt );
 /** @brief --deckcheck: frame times at the Steam Deck's resolution and settings (hidden window, muted). */

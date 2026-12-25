@@ -8,6 +8,7 @@
 #include "App.h"
 
 #include "Files.h"
+#include "Gpu.h"
 #include "Lang.h"
 #include "Ui.h"
 
@@ -323,8 +324,10 @@ void App::startBenchmark()
     m_benchFrames[0].clear();
     m_benchFrames[1].clear();
     m_benchVerdict.clear();
-    if ( !m_test ) SetTargetFPS( 0 );   // as fast as it goes: the headroom shows
     go( ScreenE::BENCH );
+    frameLimit();   // none: as fast as it goes, the headroom shows
+    m_size.reset( 0 );
+    sizeViews( false );
 }
 
 void App::bench()
@@ -439,6 +442,10 @@ void App::bench()
 
 void App::watchFrameRate( float dt )
 {
+    // The picture's size follows the load (Pace.h).
+    float cards = m_player2 >= 0 ? m_view.gpuMs() + m_view2.gpuMs() : m_view.gpuMs();
+    if ( m_set.m_resolution > 0 && !m_test && !softwareCard() && m_world.m_time > 1.0f && m_size.frame( dt, cards, m_set.m_fps > 0 ? (float)m_set.m_fps : 60.0f ) ) sizeViews( false );
+    if ( m_set.m_resolution > 0 && m_size.level() < PictureSize::Levels - 1 ) return;   // (first that, then the look)
     // The automatic miniature look (Settings::m_miniature 2): windows of five seconds; when in two of them in a row a
     // quarter of the frames came late, the look goes for good (the options bring it back).
     if ( m_set.m_miniature != 2 || m_set.m_lookDropped || m_test || m_world.m_time < 6.0f || m_player2 >= 0 ) return;

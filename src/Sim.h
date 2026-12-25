@@ -447,6 +447,9 @@ public:
      */
     void init( const Track &track, const std::vector<CarSetup> &cars, ModeE mode, int difficulty, uint32_t seed );
 
+    /** @brief No race: one car by itself, as it would come to one (the workshop shows it). @param[in] car its setup */
+    void parade( const CarSetup &car );
+
     /**
      * @brief One step (Dt).
      * @param[in] inputs  per car: the humans' inputs (computer drivers ignore theirs)

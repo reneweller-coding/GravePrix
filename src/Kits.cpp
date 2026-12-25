@@ -292,11 +292,11 @@ ModelDef kitModel( const CarDef &d, const ModelMesh &mesh, const Vector4 &box, c
         else
         {
             // No bonnet to put anything on: chrome stacks up both sides behind the cab.
-            float z = clampf( fz + fr + 0.75f, -0.2f * L, 0.45f * L );
+            float back = clampf( fz + fr + 0.75f, -0.2f * L, 0.45f * L );
             for ( float s : { -1.0f, 1.0f } )
                 for ( int n = 0; n < ( k.m_engine >= 3 ? 2 : 1 ); ++n )
                 {
-                    float zz = z + 0.17f * n, x0 = 0.0f, up = body.top( W * 0.8f, zz, roof );
+                    float zz = back + 0.17f * n, x0 = 0.0f, up = body.top( W * 0.8f, zz, roof );
                     for ( float y = 0.5f; y < up; y += 0.15f ) x0 = std::max( x0, body.side( y, zz, 0.0f ) );
                     x0 = std::max( x0, W * 0.7f ) + 0.075f;
                     float high = std::max( up, roof * 0.9f ) + 0.28f + 0.1f * n;

@@ -198,6 +198,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_lastQuip = -10.0f;
     m_racing = true;   // before the views: applySettings (a window resized) keeps them split
     m_view.setTrack( m_track, m_dayRuns );
+    sizeViews( true );
     if ( m_player2 >= 0 )
     {
         m_view2.setTrack( m_track, m_dayRuns );

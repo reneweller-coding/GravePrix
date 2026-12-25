@@ -536,9 +536,9 @@ CarInput World::ai( int i )
     {
         // Each at its own distance behind the hearse: one guard close to it, the others behind the attackers.
         const Car &h = m_cars[m_truck];
-        int        n = 0;
-        for ( int k = 0; k < i; ++k ) n += k != m_truck && m_cars[(size_t)k].m_setup.m_team == c.m_setup.m_team ? 1 : 0;
-        float gap = h.m_dist - c.m_dist, keep = c.m_setup.m_team == m_guard ? 9.0f + 11.0f * ( n % 3 ) : 8.0f + 5.0f * ( n % 3 );
+        int        mates = 0;
+        for ( int k = 0; k < i; ++k ) mates += k != m_truck && m_cars[(size_t)k].m_setup.m_team == c.m_setup.m_team ? 1 : 0;
+        float gap = h.m_dist - c.m_dist, keep = c.m_setup.m_team == m_guard ? 9.0f + 11.0f * ( mates % 3 ) : 8.0f + 5.0f * ( mates % 3 );
         if ( gap < keep ) want = std::min( want, std::max( 5.0f, h.speed() - ( keep - gap ) * 0.4f ) );
     }
     if ( calm ) want *= 0.65f;

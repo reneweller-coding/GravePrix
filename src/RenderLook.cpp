@@ -280,15 +280,17 @@ void Renderer::lookInit()
         s_look.m_rotor = buildFlyer( "_heli_rotor", RotorParts );
         s_look.m_banner = buildBanner( s_look.m_bannerLen );
     }
-    // The miniature's blur at a half and a quarter of the picture (the Deck's quality: only the half).
+}
+
+void Renderer::blurTargets()
+{
+    // The miniature's blur at a half and a quarter of the picture (the lowest quality: only the half).
     m_blur[0] = colorTarget( std::max( 4, m_w / 2 ), std::max( 4, m_h / 2 ), true );
     if ( m_quality > 0 ) m_blur[1] = colorTarget( std::max( 4, m_w / 4 ), std::max( 4, m_h / 4 ), true );
 }
 
 void Renderer::lookShutdown()
 {
-    freeTarget( m_blur[0] );
-    freeTarget( m_blur[1] );
     if ( --s_look.m_users == 0 )
     {
         for ( Shader s : { s_look.m_contact, s_look.m_spread, s_look.m_shrink } ) UnloadShader( s );

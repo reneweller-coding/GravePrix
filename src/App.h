@@ -12,6 +12,7 @@
 #include "Builder.h"
 #include "Career.h"
 #include "Input.h"
+#include "Pace.h"
 #include "Render.h"
 #include "Save.h"
 #include "Sim.h"
@@ -80,8 +81,33 @@ private:
     std::vector<std::pair<int, std::string>> m_creditLines;   ///< 0 the title, 1 a heading, 2 a line, 3 small, 4 a gap
     void attract( float dt );
     void backdrop();
+    /** @brief What the workshop behind the career's screens shows (docs/DESIGN.md "The workshop"). */
+    struct Home
+    {
+        CarSetup m_car;             ///< the car on the lift
+        bool     m_turn = false;    ///< it turns
+        float    m_yaw = HomeYaw;   ///< else its nose points there
+        bool     m_busy = true;     ///< somebody works at it
+    };
+    static constexpr float HomeYaw = -2.29f;   ///< the nose to the picture's lower left
+    Home        m_home;
+    World       m_homeWorld;        ///< that car
+    std::string m_homeKey;          ///< what it was made of
+    bool        m_atHome = false;   ///< the last picture behind the menus was the workshop
+    bool        home() const;       ///< whether the workshop belongs behind this screen (else the race)
+    void        workshop( float dt );
+    /** @brief The workshop full and bright, only the menu's side darker (backdrop() has it dim behind everything). */
+    void homeBackdrop();
     int  quality() const;
     void applySettings();
+    PictureSize m_size;             ///< how large the race's picture is drawn now
+    bool  m_battery = false;        ///< the machine ran from its battery when last asked
+    float m_batteryAt = -100.0f;    ///< when that was
+    int   m_fpsNow = -1;            ///< the frame limit as last set
+    /** @return whether to go easy on the battery (the option, and running from it) */
+    bool  saving() const { return m_set.m_resolution == 2 && m_battery; }
+    void  sizeViews( bool fresh );  ///< the renderers' size: quality, two players, m_size; fresh: starting over at its floor
+    void  frameLimit();             ///< the option's; 30 in the menus while saving; none in the benchmark
     void saveSettings();
     int  m_optTab = 0;            ///< the options' tab: 0 picture, 1 sound, 2 display, 3 driving
     /** @return whether the miniature look is on now (on, or automatic while the frame rate holds) */
@@ -171,7 +197,7 @@ private:
     void saveCareer();
     void processionHud( int player, Rectangle r, bool small );   ///< ModeE::CORTEGE: the task, the hearse's way and armour
     void processionPanel();                                      ///< .. and who does what, on the grid and in the break
-    void carCard( Rectangle r, const CarSetup *next = nullptr );   ///< the player's car; next: as it would look with the upgrade chosen
+    void carCard();   ///< the player's car in words and numbers, under the lift
 
     // AppAwards.cpp: the epitaphs, the crypt, the test drive.
     void award( const std::string &key );
@@ -359,7 +385,7 @@ private:
     Records  m_rec;
     Input    m_in;
     Audio    m_audio;
-    Renderer m_view, m_show;
+    Renderer m_view;
     Renderer m_podium;   ///< the results screen's podium
     bool     m_deck = false;
     bool     m_quit = false;

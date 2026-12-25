@@ -1287,6 +1287,31 @@ A hired gunner (`CarSetup::m_gunner` 2) picks targets alone; the driver's trigge
 Balance: `--careersim --crew KEY,KEY...|all [--tell]`; over careers of 30 days a crew about pays for itself.
 The portraits are painted by `tools/make_portraits.py` from the `portrait` lines of crew.txt and characters.txt.
 
+## The workshop (`src/RenderWorkshop.cpp`, `tools/props_workshop.py`)
+
+Behind every screen of the career between two races (`App::home`) lies Lazarus' workshop instead of a race, and the player's
+car stands there on the lift as the last race left it: panels gone, bonnet smoking from about half the damage on, the kit of
+its upgrades, its paint. The paddock, the garage, the black market and the paint shop show it bright (`homeBackdrop`), the
+other screens dim (`backdrop`). It is drawn into the race's renderer (`Renderer::workshop`), which gets everything back as it
+was: the quality, the picture's size and the shaders are the same, and no second set of targets lies in the card's memory.
+The camera never moves; only the car turns.
+
+- **The car** is a `World` of its own with one car (`World::parade`: prepared as for a race, without a track). The garage
+  says what stands there (`App::Home`): the next upgrade or the gun the cursor is on, a car of the lot (it turns), the nose to
+  the front for the engine and the guns, the side for the tyres, the tail for the armour.
+- **The people** are Lazarus and whoever is hired (`crew_KEY` in `src/People.cpp`, after their portraits; `make_people_mpfb.py`
+  builds the bodies, hats, glasses, beards and tools are models of `props_workshop.txt`: origin at the crown, the tip of the
+  nose, the fist). The mechanic kneels at the rear wheel (Gertie welds: sparks, a blue light), the informer telephones, the
+  fence stands behind the crates, the gunner at the bench, Ruth with her dog. While the car turns or shows a part nobody works
+  at it: they walk out of its way and watch. Lazarus bends over the engine and folds his arms in turn.
+- **The room** is built in world coordinates (the lift's middle is the origin); furniture stands in `Things`. Lamps with a cone
+  each, the neon sign, the evening in the window, the desk lamp. Buying or mending something throws sparks (`shopSpark`).
+- The crew's bodies are read when somebody first needs them, one a picture (`Outfit::m_late`), so opening it never stops.
+
+`--workshop FILE.png [--car NAME] [--damage 0..1] [--kit E,T,A,R] [--crew MECHANIC,INFORMER,FENCE,GUNNER] [--turn] [--yaw DEG]
+[--near 0..4] [--after SECONDS]` takes a picture of it (`-` for nobody), `--lineup ACT` puts all thirteen side by side doing something (the number
+of a `PersonAct`).
+
 ## Showers and the drying line (`World::wetAt`)
 
 `weather rain lap=N dry=M` in a track: it rains from the leader's lap N to M (default N + 1; 0: to the end). `m_rain` is
@@ -1545,6 +1570,35 @@ clones every line into assets/voice/<lang>/ricky_<event>_<n>.ogg. The tabloid's 
 by the news event (assets/news/<kind>_<n>.jpg, `tools/make_news_photos.py`, FLUX.2 locally in WSL). The final lap
 switches to the venue's hot take (`tools/music_hot.json`). All three run on the GPU: start them through
 `tools/gpu_queue.py`.
+
+## The picture's size follows the load (`src/Pace.cpp`)
+
+The option "Resolution" (`Settings::m_resolution`): fixed; adapts (the default); saves the battery. While it adapts, a race
+whose frames come late is drawn at 90, 80, 70 or at least 60 % of its width and height, and in full again as soon as they come
+in time. `PictureSize` decides: three late frames of twenty (a quarter later than the frame limit, at most 60 a second) and a
+card that was busy for more than 60 % of them, and it goes a step down; after four seconds without one it tries a step up,
+and when that was too much it waits twice as long before the next try (up to two minutes). The card's own clock
+(`GpuTimer`, read a few pictures later, never waiting) only confirms that it was the card; it cannot tell how much is left,
+because a card that slows down to save power needs nearly the whole frame for anything (the Deck: 15.6 of 16.7 ms for a picture
+it draws in 10 at full speed). `Renderer::resize` changes the size at once: the targets of the sizes it had are kept. The
+automatic miniature look only goes when the smallest size was not enough. The benchmark always measures the full size.
+
+What the chip of the Steam Deck draws (`--deckcheck cem_overcoat --quality 2 --cap 60`, `power1_average`, 25.12.2026):
+
+| picture | width and height | frames a second | watts |
+|---|---|---|---|
+| race | 100 % | 60 | 7.4 |
+| race | 85 % | 60 | 7.0 |
+| race | 70 % | 60 | 6.4 |
+| race | 50 % | 60 | 6.1 |
+| race | 100 % | 30 | 5.6 |
+| race | 100 % | no limit (110) | 14.4 |
+| workshop | 100 % | 60 | 6.2 |
+| workshop | 100 % | 30 | 4.9 |
+
+So "saves the battery" draws the race at 70 % and runs the menus at 30 frames a second, but only while the machine really runs
+from its battery (`onBattery`, asked every five seconds); on the charger it is the same as "adapts". `--deckcheck` has `--cap
+FPS`, `--scale SHARE`, `--adapt` and `--workshop` for all this.
 
 ## Programs and tests
 
