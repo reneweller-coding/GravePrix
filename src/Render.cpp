@@ -1423,7 +1423,8 @@ void makeShared()
     } );
     g.m_tex[T_FLAME] = makeTex( 64, []( float x, float y ) {
         float d = std::sqrt( x * x + y * y * 0.6f );
-        return clampf( ( 1.0f - d ) * 1.4f, 0, 1 ) * ( 0.6f + 0.6f * noise2( x * 5 + 3, y * 5 ) );
+        float edge = clampf( ( 1.0f - std::fabs( y ) ) * 2.5f, 0, 1 );   // nothing left at the picture's rim
+        return clampf( ( 1.0f - d ) * 1.4f, 0, 1 ) * edge * ( 0.6f + 0.6f * noise2( x * 5 + 3, y * 5 ) );
     } );
     g.m_tex[T_DROP] = makeTex( 32, []( float x, float y ) { return std::exp( -x * x * 30.0f ) * clampf( 1 - std::fabs( y ), 0, 1 ); } );
     g.m_tex[T_CHIP] = makeTex( 16, []( float x, float y ) {   // confetti
@@ -5688,14 +5689,17 @@ void Renderer::drawParticles()
                     r2 = Vector3Add( Vector3Scale( right, cs * s ), Vector3Scale( up, sn * s ) );
                     u2 = Vector3Add( Vector3Scale( right, -sn * s ), Vector3Scale( up, cs * s ) );
                 }
-                Vector3 a = Vector3Subtract( Vector3Subtract( p.m_pos, r2 ), u2 );
-                Vector3 b = Vector3Add( Vector3Subtract( p.m_pos, u2 ), r2 );
-                Vector3 c2 = Vector3Add( Vector3Add( p.m_pos, r2 ), u2 );
-                Vector3 d = Vector3Subtract( Vector3Add( p.m_pos, u2 ), r2 );
+                // A big puff or flame comes forward by a good part of its size: a sheet inside a car would cut its body in slices.
+                Vector3 at = p.m_pos;
+                if ( tex != T_DROP && tex != T_RING && s > 0.35f ) at = Vector3Add( at, Vector3Scale( toCam, std::min( 0.7f * ( s - 0.35f ), additive ? 0.6f : 1.2f ) ) );
+                Vector3 a = Vector3Subtract( Vector3Subtract( at, r2 ), u2 );
+                Vector3 b = Vector3Add( Vector3Subtract( at, u2 ), r2 );
+                Vector3 c2 = Vector3Add( Vector3Add( at, r2 ), u2 );
+                Vector3 d = Vector3Subtract( Vector3Add( at, u2 ), r2 );
                 auto corner = [&]( float u, float v, Vector3 q ) {
                     if ( smoke )
                     {
-                        Vector3 o = Vector3Scale( Vector3Subtract( q, p.m_pos ), 0.75f / std::max( 0.01f, s ) );
+                        Vector3 o = Vector3Scale( Vector3Subtract( q, at ), 0.75f / std::max( 0.01f, s ) );
                         rlNormal3f( o.x + toCam.x * 0.6f, o.y + toCam.y * 0.6f, o.z + toCam.z * 0.6f );
                     }
                     rlTexCoord2f( u, v );

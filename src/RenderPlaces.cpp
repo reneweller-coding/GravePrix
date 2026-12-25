@@ -341,7 +341,7 @@ void Renderer::bossParticles( const World &w, float dt )
         if ( c.m_st->m_burning )
         {
             // Ashes to ashes: the whole back burns.
-            for ( int k = 0; k < ( m_quality == 0 ? 1 : 2 ); ++k ) flame( m_rng.range( -0.8f, 0.8f ), m_rng.range( -0.2f, 2.6f ), 1.5f, m_rng.range( 0.8f, 1.5f ) );
+            for ( int k = 0; k < ( m_quality == 0 ? 2 : 4 ); ++k ) flame( m_rng.range( -0.75f, 0.75f ), m_rng.range( -0.2f, 2.6f ), m_rng.range( 1.75f, 2.1f ), m_rng.range( 0.3f, 0.62f ) );
             if ( m_rng.chance( 0.4f ) ) puff( { c.m_pos.x - f.x * 2.0f, 2.4f, c.m_pos.y - f.y * 2.0f }, 1, 1.0f, 1.6f, { 36, 33, 31, 190 }, { 60, 57, 54, 0 }, 2.0f, TexSmoke, false );
             if ( m_rng.chance( dt * 10.0f ) ) m_glows.push_back( { { c.m_pos.x, 2.2f, c.m_pos.y }, { 255, 130, 44, 255 }, 16.0f, 2.0f, 0, 0.15f } );
         }

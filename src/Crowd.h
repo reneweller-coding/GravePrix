@@ -24,7 +24,7 @@
 namespace grave
 {
 
-struct World;
+class World;
 
 /** @brief The crowd's clips, in the order they are baked. */
 enum class CrowdClip : int
