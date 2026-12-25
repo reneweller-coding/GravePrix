@@ -67,18 +67,6 @@ public:
 
     /** @return an outfit's index by its name, or -1 */
     int outfit( const std::string &name ) const;
-    /**
-     * @brief An outfit like another in other colours (made on the first call, kept); its skin one of four tones,
-     *        picked by the colours.
-     * @param[in] base    the outfit it is made from
-     * @param[in] top     the coat's or the shirt's colour
-     * @param[in] legs    the trousers' colour
-     * @param[in] female    the female look (the base's counterpart)
-     * @param[in] umbrella  an umbrella in the hand (else nothing)
-     * @return its index, or -1
-     */
-    int outfitLike( int base, Color top, Color legs, bool female, bool umbrella );
-
     /** @return an outfit */
     const Outfit &outfitAt( int i ) const { return m_outfits[(size_t)i]; }
 
@@ -101,6 +89,7 @@ public:
     void unload();
 
 private:
+    friend struct CrowdBaker;   ///< poses the crowd's bodies as it poses these
     struct Body
     {
         SkinModel                  m_skin;

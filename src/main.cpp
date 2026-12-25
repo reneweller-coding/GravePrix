@@ -52,10 +52,10 @@ int main( int argc, char **argv )
     SetTraceLogLevel( LOG_WARNING );
     // An option nobody knows (or --help) prints the list; it never opens the game with its window and its sound.
     static const char *known[] = {
-        "--aim", "--apptest", "--assist", "--at", "--boss", "--bust", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck", "--fall", "--stage",
+        "--aim", "--apptest", "--assist", "--at", "--bake-crowd", "--boss", "--bust", "--car", "--careersim", "--cars", "--cell", "--cols", "--data", "--days", "--deckcheck", "--fall", "--stage",
         "--crew", "--cuts", "--difficulty", "--dist", "--fight", "--final", "--trace", "--find", "--flatout", "--force", "--forge-cars", "--duels", "--free", "--from", "--frames", "--fullscreen", "--gallery", "--gunner", "--h",
-        "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--laps", "--level", "--lineup", "--miniature", "--mirror", "--mode",
-        "--mute", "--near", "--novice", "--oldpeople", "--paint", "--on", "--day", "--wheel", "--passes", "--piece", "--peaceful", "--podium", "--quality", "--resets", "--reverse", "--seed",
+        "--handling", "--hands", "--height", "--hurt", "--jobs", "--lang", "--laps", "--level", "--lib", "--lineup", "--miniature", "--mirror", "--mode",
+        "--mute", "--near", "--novice", "--oldpeople", "--paint", "--panels", "--on", "--day", "--wheel", "--passes", "--piece", "--peaceful", "--podium", "--quality", "--resets", "--reverse", "--seed",
         "--shot", "--showroom", "--sim", "--simall", "--skill", "--sky", "--smash", "--spot", "--tally", "--tell", "--time", "--tow", "--tracks", "--trackshot", "--trackshots",
         "--validate", "--w", "--wall", "--weapon", "--window", "--without", "--yaw", "--yaws" };
     for ( const std::string &a : args )
@@ -81,9 +81,10 @@ int main( int argc, char **argv )
     g_data.check();
     // The modelled cars (assets/cars/*.glb); --forge-cars keeps the Forge's parts (for comparison pictures).
     if ( !opt.has( "--forge-cars" ) ) Forge::setAssetDir( root + "/assets" );
-    // The stands' bodies (assets/models/people3d/crowd_*.txt); --oldpeople keeps the boxes (comparison pictures).
+    // The people's folder (the crowd's crowd.bin); --oldpeople leaves the stands empty.
     if ( !opt.has( "--oldpeople" ) ) Forge::setPeopleDir( root + "/assets/models/people3d" );
     if ( opt.has( "--validate" ) ) return toolValidate( opt );
+    if ( opt.has( "--bake-crowd" ) ) return toolBakeCrowd( opt );
     if ( opt.has( "--trackshot" ) ) return toolTrackshot( opt );
     if ( opt.has( "--trackshots" ) ) return toolTrackshots( opt );
     if ( opt.has( "--sim" ) || opt.has( "--simall" ) ) return toolSim( opt );

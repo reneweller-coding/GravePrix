@@ -1,13 +1,17 @@
 /**
  * @file Gpu.cpp
- * @brief Uniform locations, the graphics card's clock, depth comparison (see Gpu.h).
+ * @brief Uniform locations, the graphics card's clock, what a pass sees, depth comparison (see Gpu.h).
  * @author Rene Weller
  */
 #include "Gpu.h"
 
 #include <external/glad.h>
+#include <raymath.h>
 #include <rlgl.h>
 
+#include <algorithm>
+#include <cfloat>
+#include <cmath>
 #include <cstdint>
 #include <unordered_map>
 
@@ -17,6 +21,36 @@ namespace grave
 namespace
 {
 std::unordered_map<uint64_t, int> s_uniforms;
+
+/** @brief The ball round a mesh's vertices. */
+struct Ball
+{
+    Vector3 m_at = { 0, 0, 0 };
+    float   m_r = -1.0f;   ///< < 0: unknown (its vertices are not in memory)
+};
+std::unordered_map<unsigned, Ball> s_balls;   ///< by the mesh's vertex array
+
+Ball ballOf( const Mesh &m )
+{
+    auto it = s_balls.find( m.vaoId );
+    if ( it != s_balls.end() ) return it->second;
+    Ball b;
+    if ( m.vertices && m.vertexCount > 0 )
+    {
+        Vector3 lo = { FLT_MAX, FLT_MAX, FLT_MAX }, hi = { -FLT_MAX, -FLT_MAX, -FLT_MAX };
+        for ( int i = 0; i < m.vertexCount; ++i )
+        {
+            Vector3 p = { m.vertices[i * 3], m.vertices[i * 3 + 1], m.vertices[i * 3 + 2] };
+            lo = Vector3Min( lo, p ), hi = Vector3Max( hi, p );
+        }
+        b.m_at = Vector3Scale( Vector3Add( lo, hi ), 0.5f );
+        b.m_r = 0.0f;
+        for ( int i = 0; i < m.vertexCount; ++i )
+            b.m_r = std::max( b.m_r, Vector3DistanceSqr( b.m_at, { m.vertices[i * 3], m.vertices[i * 3 + 1], m.vertices[i * 3 + 2] } ) );
+        b.m_r = std::sqrt( b.m_r );
+    }
+    return s_balls[m.vaoId] = b;
+}
 }
 
 int uniformAt( const Shader &s, const char *name )
@@ -28,6 +62,71 @@ int uniformAt( const Shader &s, const char *name )
 }
 
 void forgetUniforms() { s_uniforms.clear(); }
+
+void Sight::add( const Matrix &q, Vector3 sun )
+{
+    const Vector4 x = { q.m0, q.m4, q.m8, q.m12 }, y = { q.m1, q.m5, q.m9, q.m13 }, w = { q.m3, q.m7, q.m11, q.m15 };
+    auto          side = [&]( const Vector4 &a, float k ) {
+        Vector3 n = { w.x + k * a.x, w.y + k * a.y, w.z + k * a.z };
+        float   l = std::max( 1e-9f, Vector3Length( n ) );
+        m_sides.push_back( { Vector3Scale( n, 1.0f / l ), ( w.w + k * a.w ) / l, sun } );
+    };
+    side( x, 1.0f ), side( x, -1.0f ), side( y, 1.0f ), side( y, -1.0f );
+}
+
+bool Sight::ball( Vector3 at, float r ) const
+{
+    for ( const Side &s : m_sides )
+    {
+        float d = Vector3DotProduct( s.m_n, at ) + s.m_d;
+        if ( d >= -r ) continue;
+        if ( s.m_sun.y >= -0.02f ) return false;
+        // Its shadow runs from it to a little below the ground: that end may be inside.
+        float far = std::max( 0.0f, at.y + r + 3.0f ) / -s.m_sun.y;
+        if ( d + far * Vector3DotProduct( s.m_n, s.m_sun ) < -r - 1.0f ) return false;   // (its soft edge)
+    }
+    return true;
+}
+
+bool Sight::box( Vector3 lo, Vector3 hi ) const
+{
+    Vector3 at = Vector3Scale( Vector3Add( lo, hi ), 0.5f ), half = Vector3Scale( Vector3Subtract( hi, lo ), 0.5f );
+    for ( const Side &s : m_sides )
+    {
+        float d = Vector3DotProduct( s.m_n, at ) + s.m_d;
+        float r = std::fabs( s.m_n.x ) * half.x + std::fabs( s.m_n.y ) * half.y + std::fabs( s.m_n.z ) * half.z;
+        if ( d >= -r ) continue;
+        if ( s.m_sun.y >= -0.02f ) return false;
+        float far = std::max( 0.0f, hi.y + 3.0f ) / -s.m_sun.y;
+        if ( d + far * Vector3DotProduct( s.m_n, s.m_sun ) < -r - 1.0f ) return false;   // (its soft edge)
+    }
+    return true;
+}
+
+Sight &sight()
+{
+    static Sight s;
+    return s;
+}
+
+void drawMesh( const Mesh &m, const Material &mat, const Matrix &xf )
+{
+    Ball b = ballOf( m );
+    if ( b.m_r >= 0 )
+    {
+        // (a dented body or a flag moves a little in the shader)
+        float big = std::sqrt( std::max( { xf.m0 * xf.m0 + xf.m1 * xf.m1 + xf.m2 * xf.m2, xf.m4 * xf.m4 + xf.m5 * xf.m5 + xf.m6 * xf.m6,
+                                           xf.m8 * xf.m8 + xf.m9 * xf.m9 + xf.m10 * xf.m10 } ) );
+        if ( !sight().ball( Vector3Transform( b.m_at, xf ), b.m_r * big + 0.3f ) ) return;
+    }
+    DrawMesh( m, mat, xf );
+}
+
+void dropMesh( const Mesh &m )
+{
+    s_balls.erase( m.vaoId );
+    UnloadMesh( m );
+}
 
 GpuClock &gpuClock()
 {
@@ -95,6 +194,14 @@ std::vector<std::pair<std::string, double>> GpuClock::result()
     std::vector<std::pair<std::string, double>> r = m_sum;
     for ( auto &[name, sum] : r ) sum /= m_frames > 0 ? m_frames : 1;
     return r;
+}
+
+void streamBuffer( unsigned &vbo, const void *data, size_t bytes )
+{
+    if ( !vbo ) glGenBuffers( 1, &vbo );
+    glBindBuffer( GL_ARRAY_BUFFER, vbo );
+    glBufferData( GL_ARRAY_BUFFER, (GLsizeiptr)bytes, data, GL_STREAM_DRAW );
+    glBindBuffer( GL_ARRAY_BUFFER, 0 );
 }
 
 void compareDepth( unsigned texture )

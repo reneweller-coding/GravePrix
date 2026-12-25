@@ -200,7 +200,7 @@ private:
     struct Chunk
     {
         Mesh      m_mesh = {};
-        Rectangle m_box = { 0, 0, 0, 0 };
+        Vector3   m_lo = { 0, 0, 0 }, m_hi = { 0, 0, 0 };   ///< the box round it
         bool      m_anim = false;   ///< its vertices carry marks (crowds, trees, flags: they move in the shader)
     };
     struct StaticLight
@@ -210,6 +210,8 @@ private:
         float   m_radius, m_power;
     };
 
+    /** @brief Adds a piece of the scene with the box round its vertices. @param[in] m the mesh @param[in] anim whether its vertices carry marks */
+    void addChunk( const Mesh &m, bool anim );
     void clearTrack();
     void buildGround();
     void buildRoad();
@@ -348,7 +350,20 @@ private:
     };
     static constexpr int         Panels = PanelCount;
     std::map<std::string, Panel> m_panelMeshes;   ///< by car model, panel and paint
-    static int     panelAt( Vector3 l, Vector4 box );
+    /**
+     * @brief Where a car's panels are, as the lit shader's panelOf() reads it: a box each for the body and (up to the
+     *        window over it) for the panes; its middle and how much wider it gets towards the rear, half its size.
+     */
+    struct PanelBoxes
+    {
+        Vector4 m_mid[2][Panels] = {};
+        Vector3 m_half[2][Panels] = {};
+        bool    m_own = false;   ///< from assets/cars/<model>.panels: the car has a cabin and bays behind them
+    };
+    std::map<std::string, PanelBoxes> m_panelBoxes;   ///< by car model
+    const PanelBoxes &panelBoxes( const CarDef &d );
+    static int        panelAt( Vector3 l, const PanelBoxes &box );
+    void              setPanels( const CarDef &d, bool panes = false );   ///< the shader's panels for the next body
     // The liveries (Livery.cpp): a cell for each car in one texture.
     RenderTexture2D          m_decals = {};
     Texture2D                m_emblems = {};
@@ -389,6 +404,7 @@ private:
         Vector2     m_pos = { 0, 0 }, m_away = { 1, 0 };   ///< where, and the way from the road
         float       m_rot = 0.0f, m_scale = 1.0f;          ///< radians
         bool        m_crowd = false;                       ///< a group (they hop back) or one (dives flat)
+        int         m_group = -1;                          ///< the group's number in the crowd (Crowd::setGroup)
         float       m_t = -1.0f;                           ///< seconds into the fright (< 0 calm)
         float       m_cheer = 0.0f;                        ///< seconds of cheering left (a car passing near)
     };
@@ -414,8 +430,8 @@ private:
         Color   m_tint = WHITE;
     };
     std::vector<Dog> m_dogs;
-    // The stands (docs/DESIGN.md "Life on the stands, wind"): the crowd moves in the shader; here only what the CPU
-    // must do: camera flashes at night, confetti and fireworks at a finish, the banners, the wind.
+    // The stands (docs/DESIGN.md "The crowd"): their people are the crowd's (Crowd.h); here the camera flashes at
+    // night, confetti and fireworks at a finish, the banners, the wind.
     struct Stand
     {
         Vector2              m_at = { 0, 0 };
@@ -437,7 +453,8 @@ private:
     float              m_joy = 0.0f;              ///< 1 after a finish, fading: every fan cheers
     float              m_windBase = 0.3f;         ///< the venue's wind (0 calm .. 1 storm)
     float              m_podiumTime = 0.0f;
-    void setAnimUniforms( const World *w, float joy );
+    void setAnimUniforms();
+    void drawCrowd( bool shadow, Vector2 focus, float reach );   ///< the spectators (Crowd.h)
     void setAnimOn( bool shadow, bool on );
     void crowdLife( const World &w, float dt );
     void celebrate();

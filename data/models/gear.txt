@@ -1,0 +1,583 @@
+# What is bolted to the cars, fired, dropped and picked up. Names with a _ belong to the engine (Render.cpp).
+
+# a machine gun on its mount: cooling rings, brake, a belt from the box beside it
+model _gun_mg
+  part lathe pts="0,0;0.17,0;0.17,0.025;0.15,0.04;0.055,0.055;0.05,0.09;0,0.09" z=0.05 color=#3c3f47 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=0.09242 y=0.045 z=0.1414 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=-0.09143 y=0.045 z=0.1424 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=-0.09242 y=0.045 z=-0.04143 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=0.09143 y=0.045 z=-0.04242 color=#6a6e78 mat=metal
+  part box w=0.13 h=0.15 d=0.52 round=0.012 x=0 y=0.16 z=0.05 color=#3c3f47 mat=metal
+  part box w=0.14 h=0.035 d=0.34 round=0.01 x=0 y=0.245 z=0 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.90;0.018,-0.90;0.020,-0.95;0.036,-0.95;0.044,-0.93;0.040,-0.85;0.024,-0.84;0.026,-0.620;0.049,-0.610;0.049,-0.592;0.037,-0.588;0.037,-0.570;0.049,-0.560;0.049,-0.542;0.037,-0.538;0.037,-0.520;0.049,-0.510;0.049,-0.492;0.037,-0.488;0.037,-0.470;0.049,-0.460;0.049,-0.442;0.037,-0.438;0.037,-0.420;0.049,-0.410;0.049,-0.392;0.037,-0.388;0.037,-0.370;0.049,-0.360;0.049,-0.342;0.037,-0.338;0.037,-0.320;0.049,-0.310;0.049,-0.292;0.037,-0.288;0.037,-0.270;0.05,-0.26;0.05,-0.22;0,-0.22" pitch=90 x=0 y=0.165 color=#3c3f47 mat=metal
+  part tube pts="0.0,0.27,-0.10;0.0,0.32,-0.08;0.0,0.32,0.06;0.0,0.27,0.08" r=0.011 n=3 color=#1b1b1e
+  part box w=0.012 h=0.05 d=0.012 x=0 y=0.235 z=-0.6 color=#1b1b1e
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.075 y=0.21 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.09667 y=0.2248 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.1183 y=0.2358 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.14 y=0.24 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.1617 y=0.2364 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.1833 y=0.2259 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.205 y=0.2112 z=-0.02 color=#d8a94a mat=metal
+  part box w=0.15 h=0.19 d=0.26 x=0.27 y=0.115 z=-0.02 color=#4c5434
+  part box w=0.16 h=0.02 d=0.27 x=0.27 y=0.2 z=0 color=#3a4028
+  part tube pts="0.04,0.17,0.3;0.045,0.18,0.37;0.05,0.12,0.4;0.05,0.07,0.4" r=0.016 n=3 mirror=1 color=#1b1b1e
+
+# two of them side by side, a box each, a small shield
+model _gun_twinmg
+  part lathe pts="0,0;0.17,0;0.17,0.025;0.15,0.04;0.055,0.055;0.05,0.09;0,0.09" z=0.05 color=#3c3f47 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=0.09242 y=0.045 z=0.1414 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=-0.09143 y=0.045 z=0.1424 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=-0.09242 y=0.045 z=-0.04143 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=0.09143 y=0.045 z=-0.04242 color=#6a6e78 mat=metal
+  part box w=0.13 h=0.15 d=0.52 round=0.012 x=0.13 y=0.16 z=0.05 color=#3c3f47 mat=metal
+  part box w=0.14 h=0.035 d=0.34 round=0.01 x=0.13 y=0.245 z=0 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.90;0.018,-0.90;0.020,-0.95;0.036,-0.95;0.044,-0.93;0.040,-0.85;0.024,-0.84;0.026,-0.620;0.049,-0.610;0.049,-0.592;0.037,-0.588;0.037,-0.570;0.049,-0.560;0.049,-0.542;0.037,-0.538;0.037,-0.520;0.049,-0.510;0.049,-0.492;0.037,-0.488;0.037,-0.470;0.049,-0.460;0.049,-0.442;0.037,-0.438;0.037,-0.420;0.049,-0.410;0.049,-0.392;0.037,-0.388;0.037,-0.370;0.049,-0.360;0.049,-0.342;0.037,-0.338;0.037,-0.320;0.049,-0.310;0.049,-0.292;0.037,-0.288;0.037,-0.270;0.05,-0.26;0.05,-0.22;0,-0.22" pitch=90 x=0.13 y=0.165 color=#3c3f47 mat=metal
+  part tube pts="0.13,0.27,-0.10;0.13,0.32,-0.08;0.13,0.32,0.06;0.13,0.27,0.08" r=0.011 n=3 color=#1b1b1e
+  part box w=0.012 h=0.05 d=0.012 x=0.13 y=0.235 z=-0.6 color=#1b1b1e
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.205 y=0.21 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.2375 y=0.231 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.27 y=0.24 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.3025 y=0.2319 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=0.335 y=0.2112 z=-0.02 color=#d8a94a mat=metal
+  part box w=0.13 h=0.15 d=0.52 round=0.012 x=-0.13 y=0.16 z=0.05 color=#3c3f47 mat=metal
+  part box w=0.14 h=0.035 d=0.34 round=0.01 x=-0.13 y=0.245 z=0 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.90;0.018,-0.90;0.020,-0.95;0.036,-0.95;0.044,-0.93;0.040,-0.85;0.024,-0.84;0.026,-0.620;0.049,-0.610;0.049,-0.592;0.037,-0.588;0.037,-0.570;0.049,-0.560;0.049,-0.542;0.037,-0.538;0.037,-0.520;0.049,-0.510;0.049,-0.492;0.037,-0.488;0.037,-0.470;0.049,-0.460;0.049,-0.442;0.037,-0.438;0.037,-0.420;0.049,-0.410;0.049,-0.392;0.037,-0.388;0.037,-0.370;0.049,-0.360;0.049,-0.342;0.037,-0.338;0.037,-0.320;0.049,-0.310;0.049,-0.292;0.037,-0.288;0.037,-0.270;0.05,-0.26;0.05,-0.22;0,-0.22" pitch=90 x=-0.13 y=0.165 color=#3c3f47 mat=metal
+  part tube pts="-0.13,0.27,-0.10;-0.13,0.32,-0.08;-0.13,0.32,0.06;-0.13,0.27,0.08" r=0.011 n=3 color=#1b1b1e
+  part box w=0.012 h=0.05 d=0.012 x=-0.13 y=0.235 z=-0.6 color=#1b1b1e
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=-0.205 y=0.21 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=-0.2375 y=0.231 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=-0.27 y=0.24 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=-0.3025 y=0.2319 z=-0.02 color=#d8a94a mat=metal
+  part gun r=0.011 len=0.075 seg=8 rot=90 x=-0.335 y=0.2112 z=-0.02 color=#d8a94a mat=metal
+  part box w=0.13 h=0.17 d=0.24 mirror=1 x=0.38 y=0.11 z=-0.02 color=#4c5434
+  part loft pts="-0.3,0;0.3,0;0.3,0.1;0.2,0.2;-0.2,0.2;-0.3,0.1" prof="-0.008,0;0,0.006;0,0.014;-0.008,0.02" pitch=-72 y=0.12 z=-0.17 color=#454b36 mat=paint
+
+# a cannon: breech, recoil cylinders, a tapered barrel with a muzzle brake, shells at hand
+model _gun_cannon
+  part lathe pts="0,0;0.24,0;0.24,0.03;0.2,0.05;0.12,0.06;0.11,0.1;0,0.1" z=0 color=#3c3f47 mat=metal
+  part box w=0.07 h=0.2 d=0.42 mirror=1 x=0.15 y=0.17 z=0 color=#4a4e42 mat=paint
+  part box w=0.2 h=0.2 d=0.34 round=0.02 y=0.19 z=0.2 color=#6a6e78 mat=metal
+  part box w=0.12 h=0.24 d=0.09 y=0.2 z=0.36 color=#3c3f47 mat=metal
+  part lathe pts="0,-1.45;0.045,-1.45;0.05,-1.44;0.085,-1.43;0.085,-1.38;0.055,-1.37;0.055,-1.34;0.085,-1.33;0.085,-1.27;0.055,-1.25;0.05,-1.2;0.058,-0.8;0.07,-0.45;0.095,-0.42;0.1,-0.2;0.1,0.05;0,0.05" pitch=90 x=0 y=0.2 color=#3c3f47 mat=metal
+  part disc r=0.034 h=0.02 pitch=90 y=0.2 z=-1.445 color=#08080a
+  part gun r=0.032 len=0.6 mirror=1 x=0.1 y=0.27 z=-0.18 color=#a8acb4 mat=metal
+  part gun r=0.04 len=0.3 mirror=1 x=0.1 y=0.27 z=0.02 color=#3c3f47 mat=metal
+  part ring r=0.09 thick=0.012 roll=90 x=0.23 y=0.2 z=0.12 color=#6a6e78 mat=metal
+  part gun r=0.012 len=0.08 rot=90 x=0.2 y=0.2 z=0.12 color=#6a6e78 mat=metal
+  part lathe pts="0,0;0.035,0;0.035,0.2;0.024,0.24;0.024,0.25;0.02,0.3;0,0.34" pitch=90 rot=180 x=-0.27 y=0.06 z=0.24 color=#d8a94a mat=metal
+  part lathe pts="0,0;0.035,0;0.035,0.2;0.024,0.24;0.024,0.25;0.02,0.3;0,0.34" pitch=90 rot=180 x=-0.27 y=0.135 z=0.24 color=#d8a94a mat=metal
+  part lathe pts="0,0;0.035,0;0.035,0.2;0.024,0.24;0.024,0.25;0.02,0.3;0,0.34" pitch=90 rot=180 x=-0.27 y=0.21 z=0.24 color=#d8a94a mat=metal
+  part box w=0.1 h=0.02 d=0.3 x=-0.27 y=0.015 z=0.1 color=#1b1b1e
+  part box w=0.1 h=0.26 d=0.02 x=-0.27 y=0.13 z=0.25 color=#1b1b1e
+
+# a flamethrower: the tank with its straps and tap, a hose, a flared nozzle and the pilot flame
+model _gun_flamer
+  part box w=0.36 h=0.05 d=0.6 y=0.025 z=0.03 color=#3c3f47 mat=metal
+  part lathe pts="0,-0.31;0.08,-0.305;0.13,-0.28;0.15,-0.24;0.15,0.24;0.13,0.28;0.08,0.305;0,0.31" pitch=90 rot=90 y=0.21 z=0.2 color=#b8301c mat=paint
+  part ring r=0.152 thick=0.01 roll=90 mirror=1 x=0.13 y=0.21 z=0.2 color=#c8ccd2 mat=metal
+  part box w=0.16 h=0.004 d=0.1 round=0 pitch=0 y=0.361 z=0.2 color=#f0d030
+  part disc r=0.03 h=0.06 x=-0.2 y=0.38 z=0.2 color=#d8a94a mat=metal
+  part ring r=0.045 thick=0.01 x=-0.2 y=0.42 z=0.2 color=#d02818
+  part tube pts="-0.2,0.37,0.17;-0.24,0.36,0.02;-0.16,0.22,-0.1;-0.04,0.17,-0.2" r=0.02 n=6 color=#1b1b1e
+  part lathe pts="0,-1.03;0.055,-1.03;0.10,-1.05;0.105,-1.02;0.075,-0.9;0.075,-0.72;0.062,-0.71;0.062,-0.69;0.075,-0.68;0.075,-0.6;0.05,-0.57;0.045,-0.2;0.06,-0.18;0.06,-0.06;0,-0.06" pitch=90 x=0 y=0.16 color=#3c3f47 mat=metal
+  part gun r=0.012 len=0.5 x=0.075 y=0.11 z=-0.72 color=#6a6e78 mat=metal
+  part cone r=0.022 r2=0.004 len=0.09 x=0.06 y=0.12 z=-1.02 color=#ff9030 emit=0.9
+  part lathe pts="0,-1.0;0.05,-1.01;0.05,-1.0;0,-0.98" pitch=90 y=0.16 color=#ff6a20 emit=0.7
+
+# a rocket pod: six tubes, a red-nosed rocket in each
+model _pod
+  part loft pts="-0.31,-0.15;0.31,-0.15;0.31,0.15;-0.31,0.15" corner=0.06 prof="-0.02,-0.4;0,-0.38;0,0.36;-0.03,0.4" pitch=90 y=0.17 color=#4e5644 mat=paint
+  part box w=0.64 h=0.32 d=0.05 y=0.17 z=-0.26 color=#3a4032
+  part box w=0.64 h=0.32 d=0.05 y=0.17 z=0.24 color=#3a4032
+  part disc r=0.062 h=0.012 pitch=90 x=-0.19 y=0.1 z=-0.401 color=#08080a
+  part ring r=0.063 thick=0.009 pitch=90 x=-0.19 y=0.1 z=-0.405 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.47;0.018,-0.45;0.036,-0.41;0.04,-0.38;0,-0.38" pitch=90 x=-0.19 y=0.1 color=#e8341c emit=0.3
+  part disc r=0.062 h=0.012 pitch=90 x=-0.19 y=0.245 z=-0.401 color=#08080a
+  part ring r=0.063 thick=0.009 pitch=90 x=-0.19 y=0.245 z=-0.405 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.47;0.018,-0.45;0.036,-0.41;0.04,-0.38;0,-0.38" pitch=90 x=-0.19 y=0.245 color=#e8341c emit=0.3
+  part disc r=0.062 h=0.012 pitch=90 x=0 y=0.1 z=-0.401 color=#08080a
+  part ring r=0.063 thick=0.009 pitch=90 x=0 y=0.1 z=-0.405 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.47;0.018,-0.45;0.036,-0.41;0.04,-0.38;0,-0.38" pitch=90 x=0 y=0.1 color=#e8341c emit=0.3
+  part disc r=0.062 h=0.012 pitch=90 x=0 y=0.245 z=-0.401 color=#08080a
+  part ring r=0.063 thick=0.009 pitch=90 x=0 y=0.245 z=-0.405 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.47;0.018,-0.45;0.036,-0.41;0.04,-0.38;0,-0.38" pitch=90 x=0 y=0.245 color=#e8341c emit=0.3
+  part disc r=0.062 h=0.012 pitch=90 x=0.19 y=0.1 z=-0.401 color=#08080a
+  part ring r=0.063 thick=0.009 pitch=90 x=0.19 y=0.1 z=-0.405 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.47;0.018,-0.45;0.036,-0.41;0.04,-0.38;0,-0.38" pitch=90 x=0.19 y=0.1 color=#e8341c emit=0.3
+  part disc r=0.062 h=0.012 pitch=90 x=0.19 y=0.245 z=-0.401 color=#08080a
+  part ring r=0.063 thick=0.009 pitch=90 x=0.19 y=0.245 z=-0.405 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.47;0.018,-0.45;0.036,-0.41;0.04,-0.38;0,-0.38" pitch=90 x=0.19 y=0.245 color=#e8341c emit=0.3
+  part box w=0.5 h=0.02 d=0.12 y=0.33 z=0 color=#e0b020
+
+# the rack at the back: mines in it, ready to drop
+model _rack
+  part box w=1.12 h=0.04 d=0.34 y=0.02 color=#3c3f47 mat=metal
+  part tube pts="-0.56,0.05,-0.15;-0.56,0.2,-0.15;-0.56,0.24,-0.1;-0.56,0.24,0.1;-0.56,0.2,0.15;-0.56,0.05,0.15" r=0.018 n=2 mirror=1 color=#6a6e78 mat=metal
+  part gun r=0.012 len=1.12 rot=90 y=0.24 z=-0.1 color=#6a6e78 mat=metal
+  part gun r=0.012 len=1.12 rot=90 y=0.13 z=0.16 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.035;0.12,-0.035;0.135,-0.015;0.135,0.012;0.115,0.03;0.075,0.034;0.07,0.05;0,0.05" roll=-62 x=-0.42 y=0.16 color=#5e6c3c mat=paint
+  part disc r=0.03 h=0.02 roll=-62 x=-0.368 y=0.19 color=#e02818 emit=0.35
+  part lathe pts="0,-0.035;0.12,-0.035;0.135,-0.015;0.135,0.012;0.115,0.03;0.075,0.034;0.07,0.05;0,0.05" roll=-62 x=-0.21 y=0.16 color=#5e6c3c mat=paint
+  part disc r=0.03 h=0.02 roll=-62 x=-0.158 y=0.19 color=#e02818 emit=0.35
+  part lathe pts="0,-0.035;0.12,-0.035;0.135,-0.015;0.135,0.012;0.115,0.03;0.075,0.034;0.07,0.05;0,0.05" roll=-62 x=0 y=0.16 color=#5e6c3c mat=paint
+  part disc r=0.03 h=0.02 roll=-62 x=0.052 y=0.19 color=#e02818 emit=0.35
+  part lathe pts="0,-0.035;0.12,-0.035;0.135,-0.015;0.135,0.012;0.115,0.03;0.075,0.034;0.07,0.05;0,0.05" roll=-62 x=0.21 y=0.16 color=#5e6c3c mat=paint
+  part disc r=0.03 h=0.02 roll=-62 x=0.262 y=0.19 color=#e02818 emit=0.35
+  part lathe pts="0,-0.035;0.12,-0.035;0.135,-0.015;0.135,0.012;0.115,0.03;0.075,0.034;0.07,0.05;0,0.05" roll=-62 x=0.42 y=0.16 color=#5e6c3c mat=paint
+  part disc r=0.03 h=0.02 roll=-62 x=0.472 y=0.19 color=#e02818 emit=0.35
+
+# a landmine on the road; the red light blinks when armed
+model mine_live
+  part lathe pts="0,0;0.40,0;0.42,0.015;0.42,0.055;0.385,0.085;0.30,0.095;0,0.095" ribs=24 rib=0.012 x=0 y=0 z=0 color=#474a34
+  part ring r=0.40 thick=0.022 tall=0.018 emit=0.15 x=0 y=0.075 z=0 color=#d8b024
+  part lathe pts="0.25,0.09;0.25,0.125;0.235,0.14;0.14,0.145;0.13,0.13;0,0.13" x=0 y=0 z=0 color=#474a34
+  part disc r=0.016 h=0.02 seg=6 x=0.33 y=0.1 z=0 color=#8a8d86
+  part disc r=0.016 h=0.02 seg=6 x=0.2333 y=0.1 z=0.2333 color=#8a8d86
+  part disc r=0.016 h=0.02 seg=6 x=2.021e-17 y=0.1 z=0.33 color=#8a8d86
+  part disc r=0.016 h=0.02 seg=6 x=-0.2333 y=0.1 z=0.2333 color=#8a8d86
+  part disc r=0.016 h=0.02 seg=6 x=-0.33 y=0.1 z=4.041e-17 color=#8a8d86
+  part disc r=0.016 h=0.02 seg=6 x=-0.2333 y=0.1 z=-0.2333 color=#8a8d86
+  part disc r=0.016 h=0.02 seg=6 x=-6.062e-17 y=0.1 z=-0.33 color=#8a8d86
+  part disc r=0.016 h=0.02 seg=6 x=0.2333 y=0.1 z=-0.2333 color=#8a8d86
+  part tube pts="0.167,0.13,0.091;0.175,0.2,0.096;0.217,0.26,0.118" r=0.011 n=3 color=#a8aaa4 mat=metal
+  part tube pts="-0.162,0.13,0.099;-0.170,0.2,0.104;-0.211,0.26,0.129" r=0.011 n=3 color=#a8aaa4 mat=metal
+  part tube pts="-0.004,0.13,-0.190;-0.005,0.2,-0.199;-0.006,0.26,-0.247" r=0.011 n=3 color=#a8aaa4 mat=metal
+  part lathe pts="0.09,0.13;0.09,0.165;0.075,0.175;0,0.175" color=#1b1b1e
+  part dome r=0.062 ry=0.06 y=0.17 color=#ff2010 emit=1
+  part tube pts="0.41,0.05,-0.09;0.5,0.04,-0.06;0.5,0.04,0.06;0.41,0.05,0.09" r=0.014 n=4 color=#1b1b1e
+
+# the same, for data without one
+model _mine
+  part disc r=0.42 h=0.1 y=0.05 color=#474a34
+  part light r=0.07 y=0.14 color=#ff2010
+
+# a strip of spikes across the road: a lattice that folds, a crown of nails on every crossing
+model _spikes
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-3 y=0.02 rot=-26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-3 y=0.032 rot=26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-3 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=0 x=-3 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-2.8 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=90 x=-2.8 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-2.8 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=270 x=-2.8 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-2.6 y=0.02 rot=26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-2.6 y=0.032 rot=-26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-2.6 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=47 x=-2.6 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-2.4 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=137 x=-2.4 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-2.4 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=317 x=-2.4 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-2.2 y=0.02 rot=-26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-2.2 y=0.032 rot=26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-2.2 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=94 x=-2.2 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-2 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=184 x=-2 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-2 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=4 x=-2 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-1.8 y=0.02 rot=26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-1.8 y=0.032 rot=-26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-1.8 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=141 x=-1.8 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-1.6 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=231 x=-1.6 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-1.6 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=51 x=-1.6 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-1.4 y=0.02 rot=-26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-1.4 y=0.032 rot=26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-1.4 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=188 x=-1.4 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-1.2 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=278 x=-1.2 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-1.2 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=98 x=-1.2 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-1 y=0.02 rot=26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-1 y=0.032 rot=-26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-1 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=235 x=-1 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-0.8 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=325 x=-0.8 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-0.8 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=145 x=-0.8 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-0.6 y=0.02 rot=-26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-0.6 y=0.032 rot=26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-0.6 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=282 x=-0.6 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-0.4 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=12 x=-0.4 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-0.4 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=192 x=-0.4 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-0.2 y=0.02 rot=26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=-0.2 y=0.032 rot=-26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=-0.2 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=329 x=-0.2 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1.11e-16 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=59 x=1.11e-16 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1.11e-16 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=239 x=1.11e-16 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=0.2 y=0.02 rot=-26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=0.2 y=0.032 rot=26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=0.2 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=16 x=0.2 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=0.4 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=106 x=0.4 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=0.4 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=286 x=0.4 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=0.6 y=0.02 rot=26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=0.6 y=0.032 rot=-26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=0.6 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=63 x=0.6 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=0.8 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=153 x=0.8 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=0.8 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=333 x=0.8 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=1 y=0.02 rot=-26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=1 y=0.032 rot=26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=110 x=1 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1.2 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=200 x=1.2 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1.2 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=20 x=1.2 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=1.4 y=0.02 rot=26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=1.4 y=0.032 rot=-26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1.4 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=157 x=1.4 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1.6 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=247 x=1.6 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1.6 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=67 x=1.6 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=1.8 y=0.02 rot=-26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=1.8 y=0.032 rot=26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=1.8 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=204 x=1.8 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=2 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=294 x=2 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=2 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=114 x=2 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=2.2 y=0.02 rot=26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=2.2 y=0.032 rot=-26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=2.2 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=251 x=2.2 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=2.4 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=341 x=2.4 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=2.4 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=161 x=2.4 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=2.6 y=0.02 rot=-26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=2.6 y=0.032 rot=26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=2.6 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=298 x=2.6 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=2.8 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=28 x=2.8 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=2.8 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=208 x=2.8 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+  part box w=0.44 h=0.018 d=0.035 round=0 x=3 y=0.02 rot=26 color=#33343a
+  part box w=0.44 h=0.018 d=0.035 round=0 x=3 y=0.032 rot=-26 color=#44464e
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=3 y=0.11 z=0 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=345 x=3 y=0.08 z=0 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=3.2 y=0.11 z=0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=75 x=3.2 y=0.08 z=0.1 color=#a8acb6 mat=metal
+  part cone r=0.028 len=0.15 seg=5 pitch=90 x=3.2 y=0.11 z=-0.1 color=#c8ccd4 mat=metal
+  part cone r=0.018 len=0.11 seg=4 pitch=60 rot=255 x=3.2 y=0.08 z=-0.1 color=#a8acb6 mat=metal
+
+# a metre of rope
+model _rope
+  part tube pts="0,0,0;0,0,1" r=0.045 round=0 ribs=5 rib=0.18 color=#c8a868
+
+# a whaler's gun: the harpoon in the barrel, its rope wound on the drum behind
+model _harpoon_gun
+  part lathe pts="0,0;0.17,0;0.17,0.025;0.15,0.04;0.055,0.055;0.05,0.09;0,0.09" z=0.05 color=#3c3f47 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=0.09242 y=0.045 z=0.1414 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=-0.09143 y=0.045 z=0.1424 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=-0.09242 y=0.045 z=-0.04143 color=#6a6e78 mat=metal
+  part disc r=0.014 h=0.02 seg=6 x=0.09143 y=0.045 z=-0.04242 color=#6a6e78 mat=metal
+  part box w=0.24 h=0.04 d=0.74 y=0.1 z=0.03 color=#5a4a34
+  part lathe pts="0.036,-0.92;0.066,-0.92;0.07,-0.9;0.07,-0.84;0.056,-0.82;0.056,-0.4;0.066,-0.39;0.066,-0.34;0.056,-0.33;0.06,-0.05;0.075,-0.03;0.075,0.06;0,0.09" pitch=90 x=0 y=0.25 color=#6a5a3a mat=metal
+  part gun r=0.018 len=0.5 y=0.25 z=-1 color=#6a6e78 mat=metal
+  part lathe pts="0,-1.36;0.03,-1.27;0.055,-1.17;0.045,-1.14;0.018,-1.12;0,-1.12" pitch=90 y=0.25 color=#d2d6dc mat=metal
+  part box w=0.018 h=0.03 d=0.17 round=0 x=0.05 y=0.25 z=-1.1 rot=-24 color=#b8bcc4 mat=metal
+  part box w=0.018 h=0.03 d=0.17 round=0 x=-0.05 y=0.25 z=-1.1 rot=24 color=#b8bcc4 mat=metal
+  part box w=0.05 h=0.24 d=0.09 mirror=1 x=0.14 y=0.2 z=0.3 color=#5a4a34
+  part lathe pts="0,-0.1;0.115,-0.098;0.13,-0.086;0.115,-0.069;0.13,-0.057;0.115,-0.041;0.13,-0.028;0.115,-0.012;0.13,0.000;0.115,0.016;0.13,0.029;0.115,0.045;0.13,0.057;0.115,0.074;0.13,0.086;0.115,0.1;0,0.1" roll=90 crease=80 y=0.22 z=0.3 color=#c8a868
+  part disc r=0.165 h=0.02 roll=90 mirror=1 x=0.11 y=0.22 z=0.3 color=#8a6a3c
+  part tube pts="0.17,0.22,0.3;0.21,0.22,0.3;0.21,0.32,0.36;0.27,0.32,0.36" r=0.013 n=2 color=#6a6e78 mat=metal
+  part tube pts="0.0,0.35,0.26;0.01,0.36,0.05;0.0,0.31,-0.35;0,0.27,-0.94" r=0.014 n=5 color=#c8a868
+
+# the harpoon in flight: a shaft, a forged head, two barbs
+model _harpoon
+  part gun r=0.026 len=1.25 z=0.06 color=#5a4634
+  part gun r=0.034 len=0.12 z=-0.5 color=#6a6e78 mat=metal
+  part gun r=0.034 len=0.07 z=0.62 color=#6a6e78 mat=metal
+  part lathe pts="0,-0.98;0.045,-0.8;0.085,-0.62;0.07,-0.57;0.03,-0.52;0,-0.52" pitch=90 sx=1.4 color=#dce0e6 mat=metal
+  part cone r=0.028 r2=0.006 len=0.3 rot=152 x=0.105 z=-0.44 color=#c8ccd4 mat=metal
+  part cone r=0.028 r2=0.006 len=0.3 rot=208 x=-0.105 z=-0.44 color=#c8ccd4 mat=metal
+  part ring r=0.05 thick=0.012 roll=90 z=0.7 color=#6a6e78 mat=metal
+
+# a funeral wreath with something ticking in it: fir and laurel, blossoms, a ribbon with the sender's regards
+model _wreath
+  part leaves ring=0.5 r=0.16 n=190 size=0.16 seed=5 y=0.06 color=#2c6a30 col2=#5a9a3c
+  part blossom r=0.1114140093700685 n=9 x=0.4587 y=0.2072 z=-0.03813 color=#f4f0e8 col2=#e8c040
+  part blossom r=0.11160488999973507 n=7 x=0.4086 y=0.2072 z=0.2039 color=#d02838 col2=#401010
+  part blossom r=0.12414810978643763 n=9 x=0.1552 y=0.2072 z=0.5068 color=#f4f0e8 col2=#e8c040
+  part blossom r=0.10729555119873004 n=7 x=-0.02791 y=0.2072 z=0.5029 color=#8a3aa8 col2=#f0d060
+  part blossom r=0.10514681492397263 n=9 x=-0.2643 y=0.2072 z=0.3772 color=#f4f0e8 col2=#e8c040
+  part blossom r=0.12557950596123016 n=7 x=-0.5268 y=0.2072 z=0.08032 color=#d02838 col2=#401010
+  part blossom r=0.10843982352683397 n=9 x=-0.4359 y=0.2072 z=-0.1741 color=#f4f0e8 col2=#e8c040
+  part blossom r=0.12723536835070146 n=7 x=-0.3266 y=0.2072 z=-0.4087 color=#8a3aa8 col2=#f0d060
+  part blossom r=0.11865188998833584 n=9 x=-0.01073 y=0.2072 z=-0.4585 color=#f4f0e8 col2=#e8c040
+  part blossom r=0.10388376101130706 n=7 x=0.2322 y=0.2072 z=-0.4435 color=#d02838 col2=#401010
+  part blossom r=0.12999329855454683 n=9 x=0.384 y=0.2072 z=-0.2513 color=#f4f0e8 col2=#e8c040
+  part band pts="0.05,0.24,0.48;0.13,0.2,0.66;0.17,0.06,0.82;0.25,0.03,1.05" w=0.17 side="1,0,-0.2" color=#7a2a96
+  part band pts="-0.05,0.24,0.48;-0.13,0.2,0.66;-0.17,0.06,0.82;-0.25,0.03,1.05" w=0.17 side="1,0,0.2" color=#7a2a96
+  part ring r=0.07 thick=0.03 pitch=60 mirror=1 x=0.09 y=0.27 z=0.47 color=#d8b040 mat=metal
+  part disc r=0.1 h=0.09 y=0.09 color=#c03020
+  part gun r=0.032 len=0.26 mirror=1 x=0 y=0.16 color=#d03424
+  part gun r=0.032 len=0.26 x=0.066 y=0.16 color=#d03424
+  part gun r=0.032 len=0.26 x=-0.066 y=0.16 color=#d03424
+  part box w=0.22 h=0.02 d=0.05 y=0.2 color=#1b1b1e
+  part light r=0.05 y=0.24 color=#ff3010
+  part tube pts="0.06,0.2,0.02;0.12,0.27,0.08;0.02,0.28,0.12;-0.06,0.2,0.06" r=0.008 n=4 color=#e8c030
+
+# a coffin: six sides, mouldings, a stepped lid with a cross, brass handles
+model _coffin
+  part loft pts="-0.200,-0.950;0.200,-0.950;0.400,-0.420;0.270,0.950;-0.270,0.950;-0.400,-0.420" prof="0.03,0;0.03,0.05;0.005,0.07;0,0.32;0.02,0.34;0.02,0.37" y=0 color=#5a2e18 mat=paint
+  part loft pts="-0.200,-0.950;0.200,-0.950;0.400,-0.420;0.270,0.950;-0.270,0.950;-0.400,-0.420" prof="0.045,0.37;0.05,0.4;0.02,0.43;-0.06,0.455;-0.09,0.5;-0.13,0.515" y=0 color=#6e3a1e mat=paint
+  part box w=0.055 h=0.03 d=0.62 y=0.515 z=-0.12 color=#d8a94a mat=metal
+  part box w=0.3 h=0.03 d=0.055 y=0.516 z=-0.25 color=#d8a94a mat=metal
+  part tube pts="0.400,0.220,-0.600;0.450,0.210,-0.590;0.450,0.210,-0.410;0.390,0.220,-0.400" r=0.014 n=2 mirror=1 color=#d8a94a mat=metal
+  part tube pts="0.365,0.220,-0.050;0.415,0.210,-0.040;0.415,0.210,0.140;0.355,0.220,0.150" r=0.014 n=2 mirror=1 color=#d8a94a mat=metal
+  part tube pts="0.320,0.220,0.500;0.370,0.210,0.510;0.370,0.210,0.690;0.310,0.220,0.700" r=0.014 n=2 mirror=1 color=#d8a94a mat=metal
+
+# a coffin on its trolley, rolling away
+model _bier
+  part box w=0.6 h=0.04 d=1.7 y=0.42 color=#c8ccd2 mat=metal
+  part tube pts="0.34,0.45,-0.9;0.34,0.45,0.9" r=0.022 mirror=1 color=#c8ccd2 mat=metal
+  part tube pts="-0.34,0.45,0.9;-0.3,0.55,1.05;0.3,0.55,1.05;0.34,0.45,0.9" r=0.022 n=3 color=#c8ccd2 mat=metal
+  part tube pts="0.3,0.4,-0.62;0.34,0.17,-0.508" r=0.02 mirror=1 color=#c8ccd2 mat=metal
+  part tube pts="0.3,0.4,0.186;0.34,0.2,-0.496" r=0.014 mirror=1 color=#a8acb2 mat=metal
+  part tube pts="0.3,0.4,0.62;0.34,0.17,0.508" r=0.02 mirror=1 color=#c8ccd2 mat=metal
+  part tube pts="0.3,0.4,-0.186;0.34,0.2,0.496" r=0.014 mirror=1 color=#a8acb2 mat=metal
+  part tyre r=0.17 w=0.07 hole=0.7 wear=1 roll=90 mirror=1 x=0.38 y=0.17 z=-0.52 color=#202022
+  part disc r=0.05 h=0.09 roll=90 mirror=1 x=0.38 y=0.17 z=-0.52 color=#c8ccd2 mat=metal
+  part box w=0.02 h=0.24 d=0.018 round=0 mirror=1 x=0.38 y=0.17 z=-0.52 pitch=0 color=#c8ccd2 mat=metal
+  part box w=0.02 h=0.24 d=0.018 round=0 mirror=1 x=0.38 y=0.17 z=-0.52 pitch=60 color=#c8ccd2 mat=metal
+  part box w=0.02 h=0.24 d=0.018 round=0 mirror=1 x=0.38 y=0.17 z=-0.52 pitch=120 color=#c8ccd2 mat=metal
+  part tyre r=0.17 w=0.07 hole=0.7 wear=1 roll=90 mirror=1 x=0.38 y=0.17 z=0.52 color=#202022
+  part disc r=0.05 h=0.09 roll=90 mirror=1 x=0.38 y=0.17 z=0.52 color=#c8ccd2 mat=metal
+  part box w=0.02 h=0.24 d=0.018 round=0 mirror=1 x=0.38 y=0.17 z=0.52 pitch=0 color=#c8ccd2 mat=metal
+  part box w=0.02 h=0.24 d=0.018 round=0 mirror=1 x=0.38 y=0.17 z=0.52 pitch=60 color=#c8ccd2 mat=metal
+  part box w=0.02 h=0.24 d=0.018 round=0 mirror=1 x=0.38 y=0.17 z=0.52 pitch=120 color=#c8ccd2 mat=metal
+  part loft pts="-0.196,-0.931;0.196,-0.931;0.392,-0.412;0.265,0.931;-0.265,0.931;-0.392,-0.412" prof="0.03,0;0.03,0.05;0.005,0.07;0,0.32;0.02,0.34;0.02,0.37" y=0.45 color=#5a2e18 mat=paint
+  part loft pts="-0.196,-0.931;0.196,-0.931;0.392,-0.412;0.265,0.931;-0.265,0.931;-0.392,-0.412" prof="0.045,0.37;0.05,0.4;0.02,0.43;-0.06,0.455;-0.09,0.5;-0.13,0.515" y=0.45 color=#6e3a1e mat=paint
+  part box w=0.055 h=0.03 d=0.62 y=0.965 z=-0.12 color=#d8a94a mat=metal
+  part box w=0.3 h=0.03 d=0.055 y=0.966 z=-0.25 color=#d8a94a mat=metal
+  part tube pts="0.392,0.670,-0.588;0.442,0.660,-0.578;0.442,0.660,-0.402;0.382,0.670,-0.392" r=0.014 n=2 mirror=1 color=#d8a94a mat=metal
+  part tube pts="0.358,0.670,-0.049;0.408,0.660,-0.039;0.408,0.660,0.137;0.348,0.670,0.147" r=0.014 n=2 mirror=1 color=#d8a94a mat=metal
+  part tube pts="0.314,0.670,0.490;0.364,0.660,0.500;0.364,0.660,0.676;0.304,0.670,0.686" r=0.014 n=2 mirror=1 color=#d8a94a mat=metal
+  part leaves r=0.16 ry=0.07 rz=0.26 n=40 size=0.12 y=0.995 z=0.45 color=#2c6a30
+  part blossom r=0.08 n=8 x=0.05 y=1.065 z=0.35 color=#f4f0e8
+  part blossom r=0.08 n=8 x=-0.07 y=1.065 z=0.42 color=#d02838
+  part blossom r=0.08 n=8 x=0.06 y=1.065 z=0.52 color=#f4f0e8
+  part blossom r=0.08 n=8 x=-0.03 y=1.065 z=0.6 color=#d02838
+
+# a rocket: ogive nose, four swept fins, the motor's glow
+model _rocket
+  part lathe pts="0,-0.68;0.03,-0.64;0.065,-0.56;0.09,-0.46;0.095,-0.4;0,-0.4" pitch=90 color=#d02414 mat=paint
+  part lathe pts="0,-0.4;0.095,-0.4;0.095,0.32;0.075,0.4;0,0.4" pitch=90 color=#d8d4c8 mat=paint
+  part ring r=0.096 thick=0.012 pitch=90 z=-0.3 color=#d02414
+  part ring r=0.096 thick=0.012 pitch=90 z=0.1 color=#24262a
+  part loft pts="0.09,0.1;0.24,0.32;0.24,0.44;0.09,0.36" prof="-0.004,-0.012;0,-0.006;0,0.006;-0.004,0.012" roll=45 color=#c42816 mat=paint
+  part loft pts="0.09,0.1;0.24,0.32;0.24,0.44;0.09,0.36" prof="-0.004,-0.012;0,-0.006;0,0.006;-0.004,0.012" roll=135 color=#c42816 mat=paint
+  part loft pts="0.09,0.1;0.24,0.32;0.24,0.44;0.09,0.36" prof="-0.004,-0.012;0,-0.006;0,0.006;-0.004,0.012" roll=225 color=#c42816 mat=paint
+  part loft pts="0.09,0.1;0.24,0.32;0.24,0.44;0.09,0.36" prof="-0.004,-0.012;0,-0.006;0,0.006;-0.004,0.012" roll=315 color=#c42816 mat=paint
+  part lathe pts="0,0.36;0.05,0.38;0.07,0.46;0.05,0.46;0,0.42" pitch=90 color=#50525a mat=metal
+  part cone r=0.05 r2=0 len=0.22 rot=180 z=0.55 color=#ffb040 emit=1
+
+# a drum, for data without one
+model _barrel
+  part lathe pts="0,0;0.42,0;0.45,0.02;0.45,0.05;0.44,0.07;0.44,0.32;0.462,0.345;0.462,0.375;0.44,0.4;0.44,0.62;0.462,0.645;0.462,0.675;0.44,0.7;0.44,0.94;0.45,0.96;0.45,0.985;0.435,0.995;0.42,0.985;0.415,0.96;0,0.96" color=#b02818 mat=paint
+
+# a crate with a bow, for data without the right one
+model _pickup
+  part box w=0.9 h=0.6 d=0.7 y=0.3 color=#d0b040 emit=0.3
+
+# a green money bag tied up, a gold coin on it, two bundles of notes
+model pickup_cash
+  part lathe pts="0,0;0.24,0.0;0.36,0.05;0.45,0.18;0.47,0.34;0.43,0.5;0.32,0.66;0.19,0.77;0.13,0.83;0.125,0.88;0.15,0.95;0.23,1.05;0.25,1.10;0.2,1.09;0.08,1.0;0,0.98" ribs=9 rib=0.045 crease=70 emit=0.3 color=#2fae4a
+  part ring r=0.135 thick=0.035 tall=0.03 emit=0.45 y=0.86 color=#f0c838
+  part tube pts="0.1,0.86,-0.1;0.17,0.8,-0.2;0.14,0.66,-0.33;0.18,0.56,-0.41" r=0.02 n=4 emit=0.4 color=#f0c838
+  part tube pts="0.05,0.86,-0.13;0.04,0.8,-0.24;-0.02,0.7,-0.32;-0.04,0.62,-0.38" r=0.02 n=4 emit=0.4 color=#f0c838
+  part lathe pts="0,0;0.2,0;0.215,0.012;0.215,0.035;0.2,0.045;0.175,0.045;0.17,0.035;0,0.035" pitch=-78 emit=0.55 y=0.42 z=-0.47 color=#f8d040
+  part box w=0.05 h=0.2 d=0.03 round=0.006 pitch=12 y=0.43 z=-0.515 color=#a87410
+  part box w=0.12 h=0.045 d=0.03 round=0.006 pitch=12 y=0.36 z=-0.505 color=#a87410
+  part lathe pts="0,0;0.2,0;0.215,0.012;0.215,0.035;0.2,0.045;0.175,0.045;0.17,0.035;0,0.035" pitch=-78 emit=0.55 rot=180 y=0.42 z=0.47 color=#f8d040
+  part box w=0.05 h=0.2 d=0.03 round=0.006 pitch=12 rot=180 y=0.43 z=0.515 color=#a87410
+  part box w=0.12 h=0.045 d=0.03 round=0.006 pitch=12 rot=180 y=0.36 z=0.505 color=#a87410
+  part box w=0.62 h=0.12 d=0.3 round=0.012 emit=0.35 x=0.66 y=0.06 z=0.12 rot=18 color=#6ad882
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.66 y=0.03 z=0.12 rot=18 color=#2f8a48
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.66 y=0.06 z=0.12 rot=18 color=#2f8a48
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.66 y=0.09 z=0.12 rot=18 color=#2f8a48
+  part box w=0.12 h=0.13 d=0.312 round=0.006 emit=0.35 x=0.66 y=0.06 z=0.12 rot=18 color=#f4f0dc
+  part box w=0.62 h=0.12 d=0.3 round=0.012 emit=0.35 x=0.62 y=0.185 z=0.08 rot=-12 color=#6ad882
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.62 y=0.155 z=0.08 rot=-12 color=#2f8a48
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.62 y=0.185 z=0.08 rot=-12 color=#2f8a48
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.62 y=0.215 z=0.08 rot=-12 color=#2f8a48
+  part box w=0.12 h=0.13 d=0.312 round=0.006 emit=0.35 x=0.62 y=0.185 z=0.08 rot=-12 color=#f4f0dc
+
+# a burial fund's money sack, tied up, a wad of notes and coins beside it: the heist
+model pickup_loot
+  part lathe pts="0,0;0.24,0.0;0.36,0.05;0.45,0.18;0.47,0.34;0.43,0.5;0.32,0.66;0.19,0.77;0.13,0.83;0.125,0.88;0.15,0.95;0.23,1.05;0.25,1.10;0.2,1.09;0.08,1.0;0,0.98" ribs=9 rib=0.045 crease=70 emit=0.24 color=#d8c496
+  part ring r=0.135 thick=0.035 tall=0.03 emit=0.45 y=0.86 color=#b02020
+  part tube pts="0.1,0.86,-0.1;0.17,0.8,-0.2;0.14,0.66,-0.33;0.18,0.56,-0.41" r=0.02 n=4 emit=0.4 color=#b02020
+  part tube pts="0.05,0.86,-0.13;0.04,0.8,-0.24;-0.02,0.7,-0.32;-0.04,0.62,-0.38" r=0.02 n=4 emit=0.4 color=#b02020
+  part box w=0.1 h=0.36 d=0.03 round=0.008 y=0.44 z=-0.475 color=#1a1a1a
+  part box w=0.27 h=0.09 d=0.03 round=0.008 y=0.52 z=-0.47 color=#1a1a1a
+  part box w=0.1 h=0.36 d=0.03 round=0.008 y=0.44 z=0.475 color=#1a1a1a
+  part box w=0.27 h=0.09 d=0.03 round=0.008 y=0.52 z=0.47 color=#1a1a1a
+  part box w=0.62 h=0.12 d=0.3 round=0.012 emit=0.35 x=0.66 y=0.06 z=0.1 rot=20 color=#6ad882
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.66 y=0.03 z=0.1 rot=20 color=#2f8a48
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.66 y=0.06 z=0.1 rot=20 color=#2f8a48
+  part box w=0.626 h=0.004 d=0.306 round=0 x=0.66 y=0.09 z=0.1 rot=20 color=#2f8a48
+  part box w=0.12 h=0.13 d=0.312 round=0.006 emit=0.35 x=0.66 y=0.06 z=0.1 rot=20 color=#f4f0dc
+  part lathe pts="0,-0.018;0.09,-0.018;0.1,-0.01;0.1,0.01;0.09,0.018;0,0.018" emit=0.45 x=0.45 y=0.02 z=-0.42 color=#f8d040
+  part lathe pts="0,-0.018;0.09,-0.018;0.1,-0.01;0.1,0.01;0.09,0.018;0,0.018" emit=0.45 x=0.52 y=0.055 z=-0.36 color=#f8d040
+  part lathe pts="0,-0.018;0.09,-0.018;0.1,-0.01;0.1,0.01;0.09,0.018;0,0.018" emit=0.45 x=0.3 y=0.02 z=-0.55 color=#f8d040
+  part lathe pts="0,-0.018;0.09,-0.018;0.1,-0.01;0.1,0.01;0.09,0.018;0,0.018" emit=0.45 x=-0.5 y=0.02 z=-0.3 color=#f8d040
+
+# a blue cog, a big open-ended spanner across it: repairs
+model pickup_wrench
+  part loft pts="0.380,-0.124;0.394,-0.068;0.527,-0.057;0.527,0.057;0.394,0.068;0.380,0.124;0.359,0.177;0.460,0.264;0.393,0.355;0.279,0.286;0.235,0.324;0.186,0.354;0.217,0.484;0.109,0.519;0.058,0.396;0.000,0.400;-0.058,0.396;-0.109,0.519;-0.217,0.484;-0.186,0.354;-0.235,0.324;-0.279,0.286;-0.393,0.355;-0.460,0.264;-0.359,0.177;-0.380,0.124;-0.394,0.068;-0.527,0.057;-0.527,-0.057;-0.394,-0.068;-0.380,-0.124;-0.359,-0.177;-0.460,-0.264;-0.393,-0.355;-0.279,-0.286;-0.235,-0.324;-0.186,-0.354;-0.217,-0.484;-0.109,-0.519;-0.058,-0.396;-0.000,-0.400;0.058,-0.396;0.109,-0.519;0.217,-0.484;0.186,-0.354;0.235,-0.324;0.279,-0.286;0.393,-0.355;0.460,-0.264;0.359,-0.177" prof="-0.02,-0.08;0,-0.06;0,0.06;-0.02,0.08" pitch=90 emit=0.35 y=0.62 z=0.1 color=#2a6cf0
+  part ring r=0.27 thick=0.025 tall=0.02 pitch=90 emit=0.4 y=0.62 z=0.015 color=#7ab0ff
+  part disc r=0.13 h=0.19 pitch=90 y=0.62 z=0.1 color=#0c1a40
+  part disc r=0.05 h=0.17 pitch=90 x=0.1911 y=0.6791 z=0.1 color=#0c1a40
+  part disc r=0.05 h=0.17 pitch=90 x=0.002832 y=0.82 z=0.1 color=#0c1a40
+  part disc r=0.05 h=0.17 pitch=90 x=-0.1893 y=0.6845 z=0.1 color=#0c1a40
+  part disc r=0.05 h=0.17 pitch=90 x=-0.1198 y=0.4599 z=0.1 color=#0c1a40
+  part disc r=0.05 h=0.17 pitch=90 x=0.1153 y=0.4565 z=0.1 color=#0c1a40
+  part loft pts="-0.620,-0.130;-0.700,-0.050;-0.600,-0.030;-0.545,0.000;-0.600,0.050;-0.720,0.070;-0.650,0.155;-0.520,0.165;-0.420,0.090;-0.340,0.055;0.340,0.045;0.420,0.110;0.540,0.150;0.660,0.090;0.700,-0.020;0.640,-0.130;0.520,-0.160;0.410,-0.100;0.340,-0.050;-0.340,-0.050;-0.420,-0.090;-0.500,-0.140" prof="-0.012,-0.04;0,-0.028;0,0.028;-0.012,0.04" rot=-22 pitch=62 emit=0.3 y=0.36 z=-0.27 color=#c4dcff
+  part disc r=0.075 h=0.09 seg=6 rot=-22 pitch=62 x=0.505 y=0.37 z=-0.46 color=#0c1a40
+
+# a yellow ammunition box, its lid open, cartridges standing in it
+model pickup_ammo
+  part box w=1.0 h=0.46 d=0.54 round=0.03 emit=0.25 y=0.24 color=#e8b818
+  part box w=0.07 h=0.475 d=0.565 round=0.012 emit=0.15 x=-0.36 y=0.24 color=#b88a10
+  part box w=0.07 h=0.475 d=0.565 round=0.012 emit=0.15 x=0.36 y=0.24 color=#b88a10
+  part box w=1.012 h=0.1 d=0.552 round=0.01 y=0.2 color=#1a1a14
+  part box w=0.9 h=0.03 d=0.44 round=0 y=0.465 color=#2a2414
+  part loft pts="-0.51,0;0.51,0;0.51,0.54;-0.51,0.54" corner=0.04 prof="-0.02,0;0,0.02;0,0.06;-0.03,0.08" pitch=-108 emit=0.25 y=0.49 z=0.3 color=#d8a814
+  part tube pts="-0.52,0.3,0;-0.6,0.31,-0.08;-0.6,0.31,0.08;-0.52,0.3,0.02" r=0.018 n=2 mirror=1 color=#1a1a14
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=-0.36 z=-0.12 color=#f0cc70
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=-0.36 z=-0.12 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=-0.24 z=-0.12 color=#e8c060
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=-0.24 z=-0.12 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=-0.12 z=-0.12 color=#f0cc70
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=-0.12 z=-0.12 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=0 z=-0.12 color=#e8c060
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=0 z=-0.12 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=0.12 z=-0.12 color=#f0cc70
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=0.12 z=-0.12 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=0.24 z=-0.12 color=#e8c060
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=0.24 z=-0.12 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=0.36 z=-0.12 color=#f0cc70
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=0.36 z=-0.12 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=-0.36 z=0.08 color=#e8c060
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=-0.36 z=0.08 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=-0.24 z=0.08 color=#f0cc70
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=-0.24 z=0.08 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=-0.12 z=0.08 color=#e8c060
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=-0.12 z=0.08 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=0 z=0.08 color=#f0cc70
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=0 z=0.08 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=0.12 z=0.08 color=#e8c060
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=0.12 z=0.08 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=0.24 z=0.08 color=#f0cc70
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=0.24 z=0.08 color=#d06a2a
+  part lathe pts="0.05,0.42;0.05,0.7;0.034,0.74;0.034,0.77;0.028,0.84;0,0.93" crease=30 emit=0.22 x=0.36 z=0.08 color=#e8c060
+  part lathe pts="0.035,0.765;0.03,0.835;0.016,0.9;0,0.935" emit=0.25 x=0.36 z=0.08 color=#d06a2a
+
+# a blue-white nitro bottle on its bracket: a valve, a gauge, a yellow flash
+model pickup_nitro
+  part lathe pts="0,-0.56;0.12,-0.55;0.22,-0.5;0.28,-0.42;0.3,-0.33;0.3,0.36;0.27,0.45;0.18,0.54;0.09,0.58;0.08,0.64;0,0.64" pitch=90 rot=-90 emit=0.3 y=0.38 color=#e2ecff
+  part lathe pts="0.3,-0.085;0.314,-0.075;0.314,0.075;0.3,0.085" pitch=90 rot=90 emit=0.6 x=-0.24 y=0.38 color=#2a6aff
+  part lathe pts="0.3,-0.085;0.314,-0.075;0.314,0.075;0.3,0.085" pitch=90 rot=90 emit=0.6 x=0.2 y=0.38 color=#2a6aff
+  part gun r=0.06 len=0.14 rot=90 x=0.68 y=0.38 color=#c8b070 mat=metal
+  part disc r=0.035 h=0.12 x=0.7 y=0.47 color=#c8b070 mat=metal
+  part ring r=0.085 thick=0.022 emit=0.35 x=0.7 y=0.55 color=#e02818
+  part box w=0.09 h=0.014 d=0.016 round=0 rot=0 x=0.73 y=0.55 z=0 color=#e02818
+  part box w=0.09 h=0.014 d=0.016 round=0 rot=90 x=0.7 y=0.55 z=0.03 color=#e02818
+  part box w=0.09 h=0.014 d=0.016 round=0 rot=180 x=0.67 y=0.55 z=3.674e-18 color=#e02818
+  part box w=0.09 h=0.014 d=0.016 round=0 rot=270 x=0.7 y=0.55 z=-0.03 color=#e02818
+  part disc r=0.05 h=0.03 pitch=90 x=0.7 y=0.42 z=-0.08 color=#f4f4f0 emit=0.3
+  part loft pts="0.1,-0.24;-0.12,0.03;-0.01,0.03;-0.08,0.25;0.14,-0.04;0.03,-0.04" prof="0,0;0,0.014" emit=0.65 pitch=-38 y=0.6164 z=-0.1847 x=-0.02 color=#ffd020
+  part loft pts="0.1,-0.24;-0.12,0.03;-0.01,0.03;-0.08,0.25;0.14,-0.04;0.03,-0.04" prof="0,0;0,0.014" emit=0.65 pitch=38 y=0.6164 z=0.1847 x=-0.02 color=#ffd020
+  part loft pts="-0.24,0;0.24,0;0.27,0.05;0.22,0.2;-0.22,0.2;-0.27,0.05" prof="-0.005,-0.05;0,-0.045;0,0.045;-0.005,0.05" pitch=-90 rot=90 x=-0.33 y=0 color=#30343a
+  part loft pts="-0.24,0;0.24,0;0.27,0.05;0.22,0.2;-0.22,0.2;-0.27,0.05" prof="-0.005,-0.05;0,-0.045;0,0.045;-0.005,0.05" pitch=-90 rot=90 x=0.33 y=0 color=#30343a
+
+# a pack of two landmines, red triggers, yellow rims
+model pickup_mine
+  part lathe pts="0,0;0.46,0;0.5,0.02;0.5,0.09;0.46,0.13;0.33,0.145;0,0.145" ribs=20 rib=0.012 emit=0.14 x=0 y=0 z=0 color=#5e6c3c
+  part ring r=0.475 thick=0.04 tall=0.034 emit=0.45 x=0 y=0.115 z=0 color=#f0c020
+  part lathe pts="0.29,0.14;0.29,0.17;0.27,0.19;0.16,0.195;0,0.195" emit=0.1 x=0 y=0 z=0 color=#4c5830
+  part dome r=0.12 ry=0.06 emit=0.6 x=0 y=0.19 z=0 color=#e82010
+  part disc r=0.02 h=0.024 seg=6 x=0.385 y=0.145 z=0 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=0.2722 y=0.145 z=0.2722 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=2.357e-17 y=0.145 z=0.385 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=-0.2722 y=0.145 z=0.2722 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=-0.385 y=0.145 z=4.715e-17 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=-0.2722 y=0.145 z=-0.2722 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=-7.072e-17 y=0.145 z=-0.385 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=0.2722 y=0.145 z=-0.2722 color=#a8aaa0
+  part lathe pts="0,0;0.46,0;0.5,0.02;0.5,0.09;0.46,0.13;0.33,0.145;0,0.145" ribs=20 rib=0.012 emit=0.14 x=0.18 y=0.17 z=-0.12 color=#5e6c3c
+  part ring r=0.475 thick=0.04 tall=0.034 emit=0.45 x=0.18 y=0.285 z=-0.12 color=#f0c020
+  part lathe pts="0.29,0.14;0.29,0.17;0.27,0.19;0.16,0.195;0,0.195" emit=0.1 x=0.18 y=0.17 z=-0.12 color=#4c5830
+  part dome r=0.12 ry=0.06 emit=0.6 x=0.18 y=0.36 z=-0.12 color=#e82010
+  part disc r=0.02 h=0.024 seg=6 x=0.565 y=0.315 z=-0.12 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=0.4522 y=0.315 z=0.1522 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=0.18 y=0.315 z=0.265 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=-0.09224 y=0.315 z=0.1522 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=-0.205 y=0.315 z=-0.12 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=-0.09224 y=0.315 z=-0.3922 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=0.18 y=0.315 z=-0.505 color=#a8aaa0
+  part disc r=0.02 h=0.024 seg=6 x=0.4522 y=0.315 z=-0.3922 color=#a8aaa0
+
+# a red-nosed rocket pointing up and ahead
+model pickup_rocket
+  part lathe pts="0,-0.98;0.04,-0.92;0.09,-0.8;0.125,-0.66;0.135,-0.55;0,-0.55" pitch=124.4 emit=0.35 y=0.6 color=#e82818
+  part lathe pts="0,-0.55;0.135,-0.55;0.135,0.44;0.1,0.56;0,0.56" pitch=124.4 emit=0.28 y=0.6 color=#ecebe4
+  part lathe pts="0.135,-0.2;0.142,-0.19;0.142,-0.08;0.135,-0.07" pitch=124.4 emit=0.35 y=0.6 color=#e82818
+  part loft pts="0.12,0.12;0.36,0.4;0.36,0.6;0.12,0.5" prof="-0.006,-0.02;0,-0.012;0,0.012;-0.006,0.02" roll=45 pitch=34.4 emit=0.28 y=0.6 color=#e82818
+  part loft pts="0.12,0.12;0.36,0.4;0.36,0.6;0.12,0.5" prof="-0.006,-0.02;0,-0.012;0,0.012;-0.006,0.02" roll=135 pitch=34.4 emit=0.28 y=0.6 color=#e82818
+  part loft pts="0.12,0.12;0.36,0.4;0.36,0.6;0.12,0.5" prof="-0.006,-0.02;0,-0.012;0,0.012;-0.006,0.02" roll=225 pitch=34.4 emit=0.28 y=0.6 color=#e82818
+  part loft pts="0.12,0.12;0.36,0.4;0.36,0.6;0.12,0.5" prof="-0.006,-0.02;0,-0.012;0,0.012;-0.006,0.02" roll=315 pitch=34.4 emit=0.28 y=0.6 color=#e82818
+  part lathe pts="0,0.52;0.07,0.55;0.095,0.63;0.07,0.63;0,0.58" pitch=124.4 y=0.6 color=#50525a mat=metal
+  part lathe pts="0,0.58;0.07,0.62;0.05,0.72;0,0.86" pitch=124.4 emit=0.9 y=0.6 color=#ffa030
+
+# a small purple coffin with a golden question mark
+model pickup_mystery
+  part loft pts="-0.160,-0.760;0.160,-0.760;0.320,-0.336;0.216,0.760;-0.216,0.760;-0.320,-0.336" prof="0.03,0;0.03,0.05;0.005,0.07;0,0.32;0.02,0.34;0.02,0.37" emit=0.32 y=0 color=#4c1e6a mat=none
+  part loft pts="-0.160,-0.760;0.160,-0.760;0.320,-0.336;0.216,0.760;-0.216,0.760;-0.320,-0.336" prof="0.045,0.37;0.05,0.4;0.02,0.43;-0.06,0.455;-0.09,0.5;-0.13,0.515" emit=0.32 y=0 color=#7a36a8 mat=none
+  part tube pts="-0.13,0.53,-0.32;-0.12,0.53,-0.45;0.0,0.53,-0.51;0.13,0.53,-0.44;0.12,0.53,-0.31;0.02,0.53,-0.22;0,0.53,-0.09" r=0.036 n=4 emit=0.85 color=#ffd040
+  part sphere r=0.05 ry=0.036 emit=0.85 y=0.53 z=0.05 color=#ffd040
+  part tube pts="0.325,0.21,-0.47;0.375,0.2,-0.46;0.375,0.2,-0.3;0.315,0.21,-0.29000000000000004" r=0.016 n=2 mirror=1 emit=0.5 color=#ffd040
+  part tube pts="0.295,0.21,0.010000000000000009;0.345,0.2,0.020000000000000004;0.345,0.2,0.18;0.285,0.21,0.19" r=0.016 n=2 mirror=1 emit=0.5 color=#ffd040
+  part tube pts="0.26,0.21,0.43000000000000005;0.31,0.2,0.44;0.31,0.2,0.6;0.25,0.21,0.61" r=0.016 n=2 mirror=1 emit=0.5 color=#ffd040
+
+# a wreath to pick up (Graves' job): big, its ribbon bright
+model pickup_wreath scale=1.4
+  part leaves ring=0.48 r=0.16 n=190 size=0.16 seed=8 emit=0.22 y=0.12 color=#2c6a30 col2=#5a9a3c
+  part blossom r=0.11280884662463968 n=9 emit=0.22 x=0.4816 y=0.2672 z=0.05554 color=#f8f4f0 col2=#f0c840
+  part blossom r=0.13376342063563643 n=7 emit=0.22 x=0.3728 y=0.2672 z=0.3138 color=#e83040 col2=#501010
+  part blossom r=0.11690205755274234 n=9 emit=0.22 x=0.1508 y=0.2672 z=0.4566 color=#f0c830 col2=#a06010
+  part blossom r=0.1078075418203779 n=7 emit=0.22 x=-0.08185 y=0.2672 z=0.466 color=#f8f4f0 col2=#f0c840
+  part blossom r=0.10355658488660094 n=9 emit=0.22 x=-0.3105 y=0.2672 z=0.4061 color=#e83040 col2=#501010
+  part blossom r=0.11209559561818386 n=7 emit=0.22 x=-0.4482 y=0.2672 z=0.2045 color=#f0c830 col2=#a06010
+  part blossom r=0.1143423575551976 n=9 emit=0.22 x=-0.4563 y=0.2672 z=-0.1394 color=#f8f4f0 col2=#f0c840
+  part blossom r=0.1168606076306637 n=7 emit=0.22 x=-0.238 y=0.2672 z=-0.3814 color=#e83040 col2=#501010
+  part blossom r=0.11194697405854859 n=9 emit=0.22 x=-0.1154 y=0.2672 z=-0.4796 color=#f0c830 col2=#a06010
+  part blossom r=0.1135440805169907 n=7 emit=0.22 x=0.1887 y=0.2672 z=-0.4681 color=#f8f4f0 col2=#f0c840
+  part blossom r=0.10563525979384293 n=9 emit=0.22 x=0.4429 y=0.2672 z=-0.2733 color=#e83040 col2=#501010
+  part band pts="0.05,0.29,0.44;0.13,0.26,0.62;0.17,0.12,0.78;0.24,0.05,0.95" w=0.17 side="1,0,-0.2" emit=0.45 color=#e8d8a0
+  part band pts="-0.05,0.29,0.44;-0.13,0.26,0.62;-0.17,0.12,0.78;-0.24,0.05,0.95" w=0.17 side="1,0,0.2" emit=0.45 color=#e8d8a0

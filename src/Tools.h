@@ -31,6 +31,8 @@ struct Options
 
 /** @brief Reads and checks all data and builds every track; 1 on errors. */
 int toolValidate( const Options &opt );
+/** @brief --bake-crowd OUT LOOKS --lib DIR: the spectators' bodies and clips into crowd.bin (CrowdBake.cpp). */
+int toolBakeCrowd( const Options &opt );
 /** @brief --trackshot NAME FILE: a track's map. */
 int toolTrackshot( const Options &opt );
 /** @brief --trackshots DIR: every track's map. */

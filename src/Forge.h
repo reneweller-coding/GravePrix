@@ -31,25 +31,8 @@ enum MarkE : int
 {
     MARK_NONE = 0,
     MARK_WIND = 1,        ///< bends with the wind, the top most: share = how pliant, uv.y = its height
-    MARK_SEATED = 2,      ///< a seated fan's body: share = how much of the rising it takes (feet 0 .. hips 1)
-    MARK_SEATED_ARM = 3,  ///< a seated fan's arm: share = metres below the shoulder (raised it mirrors)
-    MARK_CALM = 4,        ///< a mourner (or anyone under an umbrella): only sways; share as MARK_SEATED
-    MARK_FLAG = 5,        ///< cloth that flutters: share = how loose, uv.y = its length from the pole
-    MARK_STANDING = 6,    ///< a standing fan's body: hops
-    MARK_STANDING_ARM = 7, ///< a standing fan's arm (as MARK_SEATED_ARM)
-    MARK_SEATED_ARM_DOWN = 8,   ///< a seated body's hanging arm: share = metres below the shoulder; drawn into the
-                                ///< chest as its raised copy comes out
-    MARK_STANDING_ARM_DOWN = 9, ///< the same, standing
-    MARK_SEATED_ARM_UP = 10,    ///< the raised copy of a seated body's arm: share = metres above the shoulder; drawn
-                                ///< out of the chest as the fan cheers
-    MARK_STANDING_ARM_UP = 11   ///< the same, standing
+    MARK_FLAG = 2,        ///< cloth that flutters: share = how loose, uv.y = its length from the pole
 };
-
-/** @return whether a mark's share is a length (scaled with the model) */
-inline bool markIsArm( int kind )
-{
-    return kind == MARK_SEATED_ARM || kind == MARK_STANDING_ARM || ( kind >= MARK_SEATED_ARM_DOWN && kind <= MARK_STANDING_ARM_UP );
-}
 
 /** @brief Gathers flat-shaded triangles into a mesh (the Forge's parts, walls, batched props). */
 struct MeshBuilder
@@ -60,7 +43,6 @@ struct MeshBuilder
     float                      m_noise = 0.06f;   ///< brightness noise per face
     bool                       m_withUv = false;  ///< keep texture coordinates (vert's uv, uv2)
     Vector2                    m_mark = { 0, 0 }, m_mark2 = { 0, 0 };   ///< the uv, uv2 tri() and quad() give
-    float                      m_markShift = 0.0f;   ///< added to the crowd's position along its stand (append)
 
     /** @brief A triangle whose normal points away from 'inside'. */
     void tri( Vector3 a, Vector3 b, Vector3 c, Color col, Vector3 inside );
@@ -79,11 +61,22 @@ struct MeshBuilder
     /** @return the mesh (uploaded if asked) */
     Mesh mesh( bool upload );
     /**
+     * @brief The same with each vertex once and indices to them: round shapes cost a third of the vertices.
+     * @return the uploaded meshes (more than one when 16-bit indices do not reach)
+     */
+    std::vector<Mesh> welded();
+    /**
      * @brief Cuts what was gathered into pieces by where each triangle lies, so that only those near the view are drawn.
      * @param[in] cell  the pieces' size (metres)
      * @return the uploaded pieces with their middle's cell (x, z)
      */
     std::vector<std::pair<std::pair<int, int>, Mesh>> pieces( float cell );
+    /**
+     * @brief The same without making meshes: each triangle goes to the builder of the cell its middle lies in.
+     * @param[in]     cell   the pieces' size (metres)
+     * @param[in,out] parts  a builder for each cell (added to)
+     */
+    void split( float cell, std::map<std::pair<int, int>, MeshBuilder> &parts ) const;
     /** @brief Starts over. */
     void clear();
 };
@@ -95,6 +88,7 @@ struct WheelSpot
     float   m_r = 0.32f, m_w = 0.22f;
     bool    m_front = false;
     Color   m_hub = { 170, 172, 178, 255 };
+    std::string m_style;           ///< which wheel (assets/cars/wheel_<style>.glb; "" the plain one)
 };
 
 /** @brief A light of a prop (a lamp's bulb). */
@@ -111,15 +105,28 @@ struct BannerSpot
     int     m_ad = 0;   ///< 0 the player's sponsor (or Graves & Sons), 1 Graves & Sons' slogan
 };
 
+/** @brief Where a spectator sits or stands on a model (part crowd) and what they are like. */
+struct CrowdSeatSpot
+{
+    Vector3  m_at = { 0, 0, 0 };   ///< the floor under the feet
+    float    m_yaw = 0.0f;         ///< facing: radians, clockwise from above, 0 along -z
+    uint32_t m_seed = 1;           ///< who it is
+    bool     m_seated = false, m_mourner = false, m_umbrella = false, m_flag = false;
+    Color    m_team[4] = {};       ///< the colours they cheer for
+    int      m_teams = 0;
+};
+
 /** @brief A built model. */
 struct ModelMesh
 {
     Mesh                   m_base = {};
     Mesh                   m_head = {};
     Mesh                   m_spin = {};
+    Mesh                   m_panes = {};            ///< a modelled car's windows and lamp covers (drawn last, see-through)
     bool                   m_hasBase = false;
     bool                   m_hasHead = false;
     bool                   m_hasSpin = false;
+    bool                   m_hasPanes = false;
     Vector3                m_pivot = { 0, 0, 0 };   ///< where the head turns
     float                  m_spinSpeed = 90.0f;     ///< degrees a second
     Vector3                m_spinAxis = { 0, 1, 0 }; ///< what the spin group turns round (spin_axis=x|y|z)
@@ -131,7 +138,7 @@ struct ModelMesh
     std::vector<Color>     m_engineColors;
     std::vector<WheelSpot> m_wheels;
     std::vector<LightSpot> m_lights;
-    std::vector<Vector3>   m_crowd;                 ///< the heads of the lively fans (camera flashes at night)
+    std::vector<CrowdSeatSpot> m_crowd;             ///< the spectators on it (part crowd; Crowd.h draws them)
     std::vector<BannerSpot> m_banners;
 };
 
@@ -160,8 +167,13 @@ public:
      */
     static ModelMesh build( const ModelDef &def, bool upload = true, const Paint &paint = Paint() );
 
-    /** @return the wheel: radius 1, width 1 along x, the hub white (tint it) */
-    const Mesh &wheel();
+    /**
+     * @brief The wheel: radius 1, width 1 along x, its outer side at +x, the rim white (tint it).
+     * @param[in] style  a modelled one (assets/cars/wheel_<style>.glb, tools/cars3d/make_wheels.py); "" or a missing one:
+     *                   the plain one
+     * @return the mesh
+     */
+    const Mesh &wheel( const std::string &style = "" );
 
     /** @return a new wheel mesh (as wheel(); the caller owns it) */
     static Mesh buildWheel( bool upload );
@@ -176,11 +188,12 @@ public:
     static const std::string &assetDir();
 
     /**
-     * @brief Where the stands' spectators' bodies are (assets/models/people3d/crowd_*.txt, tools/crowd_templates.py):
-     *        the part crowd builds real bodies from them; without them (or "") its people are boxes.
-     * @param[in] dir  the folder
+     * @brief Where the people are (assets/models/people3d: the crowd's crowd.bin, Crowd.h).
+     * @param[in] dir  the folder ("" none: empty stands)
      */
     static void setPeopleDir( const std::string &dir );
+    /** @return the folder of the people ("" none) */
+    static const std::string &peopleDir();
 
     /** @brief A modelled car's triangles as read (smooth normals as exported), coloured per material. */
     struct Glb
@@ -189,7 +202,18 @@ public:
         std::vector<float>       m_pos, m_nrm;
         std::vector<signed char> m_slot;   ///< 0..2 a paint slot, -1 its own colour
         std::vector<Color>       m_col;    ///< its own colour, alpha = glow
+        std::vector<unsigned char> m_ao;   ///< the soft shadows of its corners (255 none)
+        std::vector<bool>        m_pane;   ///< a window or a lamp's cover
+        bool                     m_open = false;   ///< it has a cabin behind its windows: they are see-through
         float                    m_radius = 0.0f, m_height = 0.0f;
+    };
+
+    /** @brief What of a modelled car goes into a mesh. */
+    enum class GlbPart
+    {
+        ALL,    ///< everything
+        BODY,   ///< all but the panes
+        PANES   ///< the panes alone
     };
 
     /**
@@ -201,13 +225,21 @@ public:
     static bool readGlb( const std::string &file, Glb &out );
 
     /**
+     * @brief A modelled vehicle that models use as a part (part shell), kept once read.
+     * @param[in] name  assets/props/NAME.glb (or assets/cars)
+     * @return its triangles, nullptr if there is none
+     */
+    static const Glb *shell( const std::string &name );
+
+    /**
      * @brief A modelled car's mesh in a driver's colours.
      * @param[in] g       the car as read
      * @param[in] paint   the colours for paint0..2
-     * @param[in] upload  send to the graphics card
-     * @return the mesh (triangles, no indices)
+     * @param[in] upload  send to the graphics card (then with indices: each vertex once)
+     * @param[in] part    which of its triangles
+     * @return the mesh (no indices unless uploaded)
      */
-    static Mesh glbMesh( const Glb &g, const Paint &paint, bool upload );
+    static Mesh glbMesh( const Glb &g, const Paint &paint, bool upload, GlbPart part = GlbPart::ALL );
 
 private:
     /** @return the modelled car of that model, or nullptr */
@@ -217,6 +249,7 @@ private:
     std::map<std::string, Glb>       m_glb;
     Mesh                             m_wheel = {};
     bool                             m_hasWheel = false;
+    std::map<std::string, Mesh>      m_wheels;   ///< the modelled ones by style (no vertices: none such)
 };
 
 }   // namespace grave

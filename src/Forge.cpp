@@ -5,10 +5,15 @@
  */
 #include "Forge.h"
 
+#include "ForgeShapes.h"
+#include "Gpu.h"
+
 #include <external/cgltf.h>   // raylib's copy (its implementation is in raylib's rmodels.c)
 #include <raymath.h>
 
 #include <algorithm>
+#include <array>
+#include <unordered_map>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -88,8 +93,9 @@ void MeshBuilder::append( const Mesh &m, Matrix xf, Color tint )
     // place along its stand gets m_markShift, which tells the stands of a chunk apart (each its own wave).
     bool  marks = m_withUv && m.texcoords && m.texcoords2;
     float scale = Vector3Length( { xf.m0, xf.m1, xf.m2 } );
-    for ( int i = 0; i < m.vertexCount; ++i )
+    for ( int v = 0, n0 = m.indices ? m.triangleCount * 3 : m.vertexCount; v < n0; ++v )
     {
+        int     i = m.indices ? m.indices[v] : v;
         Vector3 p = Vector3Transform( { m.vertices[i * 3], m.vertices[i * 3 + 1], m.vertices[i * 3 + 2] }, xf );
         Vector3 n = { m.normals[i * 3], m.normals[i * 3 + 1], m.normals[i * 3 + 2] };
         n = Vector3Normalize( { nm.m0 * n.x + nm.m4 * n.y + nm.m8 * n.z, nm.m1 * n.x + nm.m5 * n.y + nm.m9 * n.z,
@@ -102,8 +108,6 @@ void MeshBuilder::append( const Mesh &m, Matrix xf, Color tint )
         {
             float   share = m.texcoords[i * 2] - kind, len = m.texcoords[i * 2 + 1] * scale;
             Vector3 at = Vector3Transform( { m.texcoords2[i * 2], 0, m.texcoords2[i * 2 + 1] }, xf );
-            if ( markIsArm( kind ) ) share = std::min( 0.99f, share * scale );
-            if ( kind != MARK_WIND && kind != MARK_FLAG ) len += m_markShift;
             uv = { kind + share, len };
             uv2 = { at.x, at.z };
         }
@@ -134,20 +138,104 @@ Mesh MeshBuilder::mesh( bool upload )
     return m;
 }
 
-std::vector<std::pair<std::pair<int, int>, Mesh>> MeshBuilder::pieces( float cell )
+namespace
 {
-    std::map<std::pair<int, int>, MeshBuilder> parts;
+/** @brief What makes a vertex, word by word: place, normal, colour, marks. */
+using Corner = std::array<uint32_t, 11>;
+struct CornerHash
+{
+    size_t operator()( const Corner &c ) const
+    {
+        uint64_t h = 0x9E3779B97F4A7C15ull;
+        for ( uint32_t w : c ) h = ( h ^ w ) * 0x100000001B3ull, h ^= h >> 29;
+        return (size_t)h;
+    }
+};
+using CornerTable = std::unordered_map<Corner, unsigned short, CornerHash>;
+}   // namespace
+
+std::vector<Mesh> MeshBuilder::welded()
+{
+    std::vector<Mesh> out;
+    const bool        uv = m_withUv && m_uv.size() == (size_t)count() * 2;
+    size_t            at = 0, total = (size_t)count();
+    while ( at < total )
+    {
+        // What makes a vertex: place, normal, colour, marks. The table is cleared for each piece of 65535.
+        CornerTable                 seen;
+        std::vector<unsigned short> idx;
+        std::vector<size_t>         from;
+        Corner                      key = {};
+        for ( ; at + 2 < total && from.size() + 3 <= 65535; at += 3 )
+            for ( size_t i = at; i < at + 3; ++i )
+            {
+                char *k = (char *)key.data();
+                memcpy( k, &m_pos[i * 3], 12 );
+                memcpy( k + 12, &m_nrm[i * 3], 12 );
+                memcpy( k + 24, &m_col[i * 4], 4 );
+                if ( uv )
+                {
+                    memcpy( k + 28, &m_uv[i * 2], 8 );
+                    memcpy( k + 36, &m_uv2[i * 2], 8 );
+                }
+                auto [it, fresh] = seen.emplace( key, (unsigned short)from.size() );
+                if ( fresh ) from.push_back( i );
+                idx.push_back( it->second );
+            }
+        if ( from.empty() ) break;
+        Mesh m = {};
+        m.vertexCount = (int)from.size();
+        m.triangleCount = (int)idx.size() / 3;
+        m.vertices = (float *)MemAlloc( (unsigned)( from.size() * 12 ) );
+        m.normals = (float *)MemAlloc( (unsigned)( from.size() * 12 ) );
+        m.colors = (unsigned char *)MemAlloc( (unsigned)( from.size() * 4 ) );
+        m.indices = (unsigned short *)MemAlloc( (unsigned)( idx.size() * sizeof( unsigned short ) ) );
+        memcpy( m.indices, idx.data(), idx.size() * sizeof( unsigned short ) );
+        if ( uv )
+        {
+            m.texcoords = (float *)MemAlloc( (unsigned)( from.size() * 8 ) );
+            m.texcoords2 = (float *)MemAlloc( (unsigned)( from.size() * 8 ) );
+        }
+        for ( size_t k = 0; k < from.size(); ++k )
+        {
+            memcpy( m.vertices + k * 3, &m_pos[from[k] * 3], 12 );
+            memcpy( m.normals + k * 3, &m_nrm[from[k] * 3], 12 );
+            memcpy( m.colors + k * 4, &m_col[from[k] * 4], 4 );
+            if ( !uv ) continue;
+            memcpy( m.texcoords + k * 2, &m_uv[from[k] * 2], 8 );
+            memcpy( m.texcoords2 + k * 2, &m_uv2[from[k] * 2], 8 );
+        }
+        UploadMesh( &m, false );
+        out.push_back( m );
+    }
+    return out;
+}
+
+void MeshBuilder::split( float cell, std::map<std::pair<int, int>, MeshBuilder> &parts ) const
+{
+    const bool uv = m_withUv && m_uv.size() == (size_t)count() * 2;
     for ( size_t v = 0; v + 2 < m_pos.size() / 3; v += 3 )
     {
         float x = ( m_pos[v * 3] + m_pos[v * 3 + 3] + m_pos[v * 3 + 6] ) / 3.0f;
         float z = ( m_pos[v * 3 + 2] + m_pos[v * 3 + 5] + m_pos[v * 3 + 8] ) / 3.0f;
         MeshBuilder &p = parts[{ (int)std::floor( x / cell ), (int)std::floor( z / cell ) }];
+        p.m_withUv = uv;
         p.m_pos.insert( p.m_pos.end(), m_pos.begin() + (long)( v * 3 ), m_pos.begin() + (long)( v * 3 + 9 ) );
         p.m_nrm.insert( p.m_nrm.end(), m_nrm.begin() + (long)( v * 3 ), m_nrm.begin() + (long)( v * 3 + 9 ) );
         p.m_col.insert( p.m_col.end(), m_col.begin() + (long)( v * 4 ), m_col.begin() + (long)( v * 4 + 12 ) );
+        if ( !uv ) continue;
+        p.m_uv.insert( p.m_uv.end(), m_uv.begin() + (long)( v * 2 ), m_uv.begin() + (long)( v * 2 + 6 ) );
+        p.m_uv2.insert( p.m_uv2.end(), m_uv2.begin() + (long)( v * 2 ), m_uv2.begin() + (long)( v * 2 + 6 ) );
     }
+}
+
+std::vector<std::pair<std::pair<int, int>, Mesh>> MeshBuilder::pieces( float cell )
+{
+    std::map<std::pair<int, int>, MeshBuilder> parts;
+    split( cell, parts );
     std::vector<std::pair<std::pair<int, int>, Mesh>> out;
-    for ( auto &[key, p] : parts ) out.push_back( { key, p.mesh( true ) } );
+    for ( auto &[key, p] : parts )
+        for ( const Mesh &m : p.welded() ) out.push_back( { key, m } );
     return out;
 }
 
@@ -164,26 +252,6 @@ namespace
 {
 
 using MeshB = MeshBuilder;
-
-/** @brief A part's place and turn: applied to its own points. */
-struct Xf
-{
-    Vector3 m_at = { 0, 0, 0 };
-    float   m_yaw = 0.0f;     ///< degrees about y
-    float   m_pitch = 0.0f;   ///< degrees about x
-    float   m_roll = 0.0f;    ///< degrees about z
-    bool    m_flip = false;   ///< mirrored to -x
-
-    Vector3 operator()( Vector3 p ) const
-    {
-        if ( m_roll != 0 ) p = Vector3RotateByAxisAngle( p, { 0, 0, 1 }, m_roll * Deg );
-        if ( m_pitch != 0 ) p = Vector3RotateByAxisAngle( p, { 1, 0, 0 }, m_pitch * Deg );
-        if ( m_yaw != 0 ) p = Vector3RotateByAxisAngle( p, { 0, 1, 0 }, -m_yaw * Deg );
-        p = Vector3Add( p, m_at );
-        if ( m_flip ) p.x = -p.x;
-        return p;
-    }
-};
 
 /** @brief The width of a hull along its length (u = 0 nose .. 1 tail). */
 float hullWidth( const std::string &shape, float u )
@@ -218,107 +286,7 @@ Vector2 superellipse( float a, float round )
     return { ( c < 0 ? -1.0f : 1.0f ) * std::pow( std::fabs( c ), e ), ( s < 0 ? -1.0f : 1.0f ) * std::pow( std::fabs( s ), e ) };
 }
 
-std::string g_peopleDir;   ///< where the stands' bodies are (Forge::setPeopleDir; empty: the old boxes)
-
-/** @brief A spectator's body (tools/crowd_templates.py, Quaternius' CC0 base bodies): positions and smooth normals in
- *         the figure's frame (metres, y up, facing -z, the feet at y = 0), each vertex's body part, triangles. */
-struct CrowdBody
-{
-    std::vector<Vector3> m_pos, m_nrm;
-    std::vector<int>     m_part;   ///< 0 head, 1 torso, 2 upper arm, 3 forearm, 4 hand, 5 hips, 6 thigh, 7 shin, 8 foot
-    std::vector<int>     m_tris;
-    float m_shoulder = 1.41f;      ///< the top of the upper arms
-    float m_headY = 1.56f, m_headZ = 0.0f, m_headTop = 1.75f, m_headR = 0.12f;
-    Vector3 m_joint[2] = { { 0.2f, 1.35f, 0 }, { -0.2f, 1.35f, 0 } };   ///< the shoulder joints (x > 0, x < 0)
-};
-
-/** @return the bodies: male and female, standing and seated (male stand, male sit, female stand, female sit); empty
- *          when they are missing */
-const std::vector<CrowdBody> &crowdBodies()
-{
-    static std::vector<CrowdBody> bodies;
-    static bool                   tried = false;
-    if ( tried || g_peopleDir.empty() ) return bodies;
-    tried = true;
-    for ( const char *name : { "crowd_male_stand", "crowd_male_sit", "crowd_female_stand", "crowd_female_sit" } )
-    {
-        FILE *f = fopen( ( g_peopleDir + "/" + name + ".txt" ).c_str(), "r" );
-        if ( !f )
-        {
-            bodies.clear();
-            return bodies;
-        }
-        CrowdBody b;
-        char      line[256];
-        while ( fgets( line, sizeof( line ), f ) )
-        {
-            Vector3 p, n;
-            int     part = 1, a, c, d;
-            if ( sscanf( line, "v %f %f %f %f %f %f %d", &p.x, &p.y, &p.z, &n.x, &n.y, &n.z, &part ) == 7 )
-            {
-                b.m_pos.push_back( p );
-                b.m_nrm.push_back( n );
-                b.m_part.push_back( part );
-            }
-            else if ( sscanf( line, "t %d %d %d", &a, &c, &d ) == 3 )
-                b.m_tris.insert( b.m_tris.end(), { a, c, d } );
-        }
-        fclose( f );
-        // The hands as fists: the decimated fingers were spikes (raised, they read as thorns), so each hand's vertices
-        // are drawn most of the way to its middle.
-        for ( int side = -1; side <= 1; side += 2 )
-        {
-            Vector3 mid = { 0, 0, 0 };
-            int     nm = 0;
-            for ( size_t i = 0; i < b.m_pos.size(); ++i )
-                if ( b.m_part[i] == 4 && b.m_pos[i].x * side > 0 )
-                {
-                    mid = Vector3Add( mid, b.m_pos[i] );
-                    ++nm;
-                }
-            if ( !nm ) continue;
-            mid = Vector3Scale( mid, 1.0f / nm );
-            for ( size_t i = 0; i < b.m_pos.size(); ++i )
-                if ( b.m_part[i] == 4 && b.m_pos[i].x * side > 0 ) b.m_pos[i] = Vector3Lerp( b.m_pos[i], mid, 0.6f );
-        }
-        // Where the shoulders and the head are (the shader raises the arms above the shoulders; hats sit on the head).
-        float   shoulder = 0, top = 0;
-        Vector3 head = { 0, 0, 0 };
-        int     nh = 0;
-        for ( size_t i = 0; i < b.m_pos.size(); ++i )
-        {
-            if ( b.m_part[i] == 2 ) shoulder = std::max( shoulder, b.m_pos[i].y );
-            if ( b.m_part[i] == 0 )
-            {
-                head = Vector3Add( head, b.m_pos[i] );
-                top = std::max( top, b.m_pos[i].y );
-                ++nh;
-            }
-        }
-        if ( nh ) head = Vector3Scale( head, 1.0f / nh );
-        b.m_shoulder = shoulder;
-        // The shoulder joints: the middle of each upper arm's top, a little below it (the raised arms turn there).
-        for ( int k = 0; k < 2; ++k )
-        {
-            Vector3 sum = { 0, 0, 0 };
-            int     cnt = 0;
-            for ( size_t i = 0; i < b.m_pos.size(); ++i )
-                if ( b.m_part[i] == 2 && b.m_pos[i].y > shoulder - 0.1f && ( k == 0 ) == ( b.m_pos[i].x > 0 ) )
-                {
-                    sum = Vector3Add( sum, b.m_pos[i] );
-                    ++cnt;
-                }
-            if ( cnt ) b.m_joint[k] = Vector3Scale( sum, 1.0f / cnt );
-            b.m_joint[k].y = shoulder - 0.06f;
-        }
-        b.m_headTop = top;
-        b.m_headY = top - 0.12f;
-        b.m_headZ = head.z;
-        b.m_headR = 0.12f;
-        bodies.push_back( b );
-    }
-    return bodies;
-}
+std::string g_peopleDir;   ///< where the crowd's bodies are (Forge::setPeopleDir)
 
 /** @brief Gives the vertices from 'from' on a mark (MarkE): uv.x = kind + share, uv.y, the anchor at. */
 void markFrom( MeshB &mb, int from, int kind, float share, float len, Vector2 at )
@@ -333,410 +301,65 @@ void markFrom( MeshB &mb, int from, int kind, float share, float len, Vector2 at
 }
 
 /**
- * @brief A row of spectators (part crowd, docs/DESIGN.md "Models"): seated and standing fans in their team's
- *        colours and casual clothes, mourners in black, hats, scarves, umbrellas and little flags; built of few
- *        facets (about 75 triangles a person), every vertex marked for the shader's crowd (MarkE).
+ * @brief A row of spectators (part crowd, docs/DESIGN.md "The crowd"): only where each of them sits or stands and
+ *        what they are like; the crowd (Crowd.h) dresses and draws them.
  *
  *        The row runs along x over w metres at the part's place, its people face -z; y = 0 is the floor they stand
  *        on (seated ones sit on a bench 0.42 m high behind it, as on a grandstand's step). n seats, fill of them
  *        taken, seated of the people sitting, mourners of them in black, umbrella and flags shares, team= colours.
- *        The part must not be pitched or rolled (the marks measure heights in the model's y).
+ *        The part must not be pitched or rolled.
  */
-void buildCrowd( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
+void buildCrowd( const Line &p, const Xf &xf, ModelMesh &out )
 {
     int   n = std::clamp( p.integer( "n", 40 ), 1, 400 );
     float w = p.num( "w", 20.0f ), depth = p.num( "d", 0.3f );
     float fill = clampf( p.num( "fill", 0.85f ), 0.0f, 1.0f ), seatedShare = clampf( p.num( "seated", 0.7f ), 0.0f, 1.0f );
     float mourners = clampf( p.num( "mourners", 0.25f ), 0.0f, 1.0f ), umbrellas = clampf( p.num( "umbrella", 0.06f ), 0.0f, 1.0f );
-    float flags = clampf( p.num( "flags", 0.06f ), 0.0f, 1.0f );
-    Rng   r;
-    r.seed( (uint32_t)p.integer( "seed", 7 ) * 7919u + 11u );
-    static const Color skins[] = { { 224, 184, 154, 255 }, { 200, 144, 112, 255 }, { 154, 106, 74, 255 }, { 106, 74, 50, 255 },
-                                   { 240, 204, 176, 255 } };
-    static const Color hairs[] = { { 26, 22, 18, 255 },   { 58, 42, 26, 255 },  { 106, 74, 42, 255 }, { 200, 168, 96, 255 },
-                                   { 150, 150, 150, 255 }, { 138, 58, 26, 255 } };
-    static const Color casual[] = { { 58, 74, 106, 255 },  { 106, 106, 106, 255 }, { 106, 74, 50, 255 }, { 90, 90, 58, 255 },
-                                    { 216, 216, 208, 255 }, { 160, 48, 40, 255 },  { 208, 176, 48, 255 }, { 106, 138, 170, 255 },
-                                    { 58, 106, 74, 255 },   { 122, 58, 106, 255 },  { 200, 96, 32, 255 } };
-    static const Color trousers[] = { { 42, 52, 72, 255 }, { 26, 26, 30, 255 }, { 138, 122, 90, 255 }, { 74, 74, 80, 255 } };
-    static const Color brollies[] = { { 160, 32, 32, 255 }, { 36, 52, 90, 255 }, { 216, 176, 48, 255 }, { 40, 90, 60, 255 },
-                                      { 230, 226, 214, 255 } };
-    std::vector<Color> team;
+    float flags = clampf( p.num( "flags", 0.06f ), 0.0f, 1.0f ), turn = p.num( "turn", 0.3f );
+    uint32_t seed = (uint32_t)p.integer( "seed", 7 );
+    Rng      r;
+    r.seed( seed * 7919u + 11u );
+    CrowdSeatSpot one;
+    std::string   s = p.str( "team", "#8a1818,#e6dcc2,#d8a830,#24345a" );
+    for ( size_t a = 0; a < s.size() && one.m_teams < 4; )
     {
-        std::string s = p.str( "team", "#8a1818,#e6dcc2,#d8a830,#24345a" );
-        size_t      a = 0;
-        while ( a < s.size() )
-        {
-            size_t b = s.find( ',', a );
-            Line   one = parseLine( "c color=" + s.substr( a, b == std::string::npos ? std::string::npos : b - a ) );
-            team.push_back( one.color( "color", { 138, 24, 24, 255 } ) );
-            if ( b == std::string::npos ) break;
-            a = b + 1;
-        }
+        size_t b = s.find( ',', a );
+        Line   q = parseLine( "c color=" + s.substr( a, b == std::string::npos ? std::string::npos : b - a ) );
+        one.m_team[one.m_teams++] = q.color( "color", { 138, 24, 24, 255 } );
+        if ( b == std::string::npos ) break;
+        a = b + 1;
     }
-    const Color black = { 22, 20, 24, 255 }, pick = { 0, 0, 0, 0 };
-    auto any = [&]( const Color *c, int k ) { return c[r.below( k )]; };
-    mb.m_noise = 0.05f;
     for ( int seat = 0; seat < n; ++seat )
     {
         if ( !r.chance( fill ) ) continue;
-        bool  seated = r.chance( seatedShare ), mourner = r.chance( mourners );
-        bool  umbrella = r.chance( mourner ? umbrellas * 2.5f : umbrellas ), flag = !mourner && !umbrella && r.chance( flags );
-        bool  calm = mourner || umbrella;
-        float s = r.range( 0.92f, 1.07f ) * ( r.chance( 0.06f ) ? 0.78f : 1.0f );   // now and then a child
-        float fx = -w * 0.5f + ( seat + 0.5f ) * w / n + r.range( -0.08f, 0.08f );
-        float fz = r.range( -depth, depth ) * 0.5f;
-        float yaw = r.range( -0.3f, 0.3f );
-        // The look: fans in the team's colours (a shirt or a scarf), others casual; mourners black from top to toe.
-        Color skin = any( skins, 5 ), hair = any( hairs, 6 ), legs = any( trousers, 4 );
-        Color coat = r.chance( 0.5f ) ? team[r.below( (int)team.size() )] : any( casual, 11 );
-        Color scarf = r.chance( 0.6f ) ? team[r.below( (int)team.size() )] : coat;
-        int   hat = r.below( 10 );   // 0-3 none, 4-5 cap, 6 beanie, 7 sun hat, 8 bald, 9 hood
-        Color hatColor = r.chance( 0.6f ) ? team[r.below( (int)team.size() )] : any( casual, 11 );
-        if ( mourner )
-        {
-            coat = scaleColor( black, r.range( 0.85f, 1.3f ) );
-            legs = black;
-            scarf = r.chance( 0.3f ) ? Color{ 220, 216, 206, 255 } : coat;   // a white collar
-            hat = r.chance( 0.45f ) ? 10 : r.chance( 0.3f ) ? 11 : 0;          // 10 top hat, 11 veil
-            hatColor = black;
-        }
-        if ( hat == 9 ) hatColor = coat;   // a hood
-        Color brolly = mourner ? scaleColor( black, 0.7f ) : any( brollies, 5 );
-        // The figure's own frame: its feet (or seat) at (fx, 0, fz), facing -z, turned a little.
-        float   cy = std::cos( yaw ), sy = std::sin( yaw );
-        Vector3 base = { fx, 0, fz };
-        auto    P = [&]( Vector3 l ) { return xf( { base.x + l.x * cy - l.z * sy, l.y, base.z + l.x * sy + l.z * cy } ); };
-        Vector3 anchor3 = xf( base );
-        Vector2 at = { anchor3.x, anchor3.z };
-        float   floorY = anchor3.y;
-        // A box of the figure: middle, half sizes, the colour of its sides, its top and its bottom (no bottom: pick).
-        auto box = [&]( Vector3 c, Vector3 h, Color side, Color top, Color bottom, float taper ) {
-            Vector3 v[8];
-            for ( int k = 0; k < 8; ++k )
-            {
-                float t = ( k & 4 ) ? 1.0f - taper : 1.0f;
-                v[k] = P( { c.x + ( ( k & 1 ) ? h.x : -h.x ) * t, c.y + ( ( k & 4 ) ? h.y : -h.y ),
-                            c.z + ( ( k & 2 ) ? h.z : -h.z ) * t } );
-            }
-            Vector3 in = P( c );
-            mb.quad( v[4], v[5], v[7], v[6], top, in );
-            mb.quad( v[0], v[1], v[5], v[4], side, in );
-            mb.quad( v[2], v[3], v[7], v[6], side, in );
-            mb.quad( v[0], v[2], v[6], v[4], side, in );
-            mb.quad( v[1], v[3], v[7], v[5], side, in );
-            if ( bottom.a ) mb.quad( v[0], v[1], v[3], v[2], bottom, in );
-        };
-        // A head of six facets round and a crown: the face to the front, the crown and the back in the hair (or the
-        // hat); a bald head is skin all over.
-        auto head = [&]( Vector3 c, float rad ) {
-            Color   crown = hat == 8 ? skin : ( hat >= 4 && hat != 8 && hat != 10 ) ? hatColor : hat == 10 ? black : hair;
-            Color   back = hat == 8 ? skin : hat == 9 || hat == 11 ? hatColor : hair;
-            Vector3 top = P( { c.x, c.y + rad, c.z } ), in = P( c );
-            for ( int j = 0; j < 6; ++j )
-            {
-                float   a0 = j * Pi / 3, a1 = ( j + 1 ) * Pi / 3, am = ( j + 0.5f ) * Pi / 3;
-                Vector3 u0 = P( { c.x + std::cos( a0 ) * rad * 0.87f, c.y + rad * 0.45f, c.z + std::sin( a0 ) * rad * 0.87f } );
-                Vector3 u1 = P( { c.x + std::cos( a1 ) * rad * 0.87f, c.y + rad * 0.45f, c.z + std::sin( a1 ) * rad * 0.87f } );
-                Vector3 l0 = P( { c.x + std::cos( a0 ) * rad * 0.78f, c.y - rad * 0.62f, c.z + std::sin( a0 ) * rad * 0.78f } );
-                Vector3 l1 = P( { c.x + std::cos( a1 ) * rad * 0.78f, c.y - rad * 0.62f, c.z + std::sin( a1 ) * rad * 0.78f } );
-                mb.tri( top, u0, u1, crown, in );
-                mb.quad( u0, u1, l1, l0, std::sin( am ) > 0.3f ? back : skin, in );   // +z is the back
-            }
-            if ( hat == 4 || hat == 5 )   // a cap's peak
-                box( { c.x, c.y + rad * 0.3f, c.z - rad * 1.05f }, { rad * 0.7f, 0.012f, rad * 0.45f }, hatColor, hatColor, pick, 0 );
-            else if ( hat == 7 )          // a sun hat's brim
-                box( { c.x, c.y + rad * 0.35f, c.z }, { rad * 1.7f, 0.012f, rad * 1.7f }, hatColor, hatColor, pick, 0 );
-            else if ( hat == 10 )         // a top hat
-            {
-                box( { c.x, c.y + rad * 0.45f, c.z }, { rad * 1.35f, 0.012f, rad * 1.35f }, black, black, pick, 0 );
-                box( { c.x, c.y + rad * 1.35f, c.z }, { rad * 0.8f, rad * 0.9f, rad * 0.8f }, black, scaleColor( black, 1.3f ),
-                     pick, 0.06f );
-            }
-        };
-        int   v0 = mb.count(), legsEnd = v0;
-        int   kind = calm ? MARK_CALM : seated ? MARK_SEATED : MARK_STANDING;
-        float shoulder, headY, headZ, along = at.x;
-        const std::vector<CrowdBody> &bodies = crowdBodies();
-        if ( !bodies.empty() && mb.m_withUv )
-        {
-            // A real body (some three hundred triangles, smooth): coloured by its parts, its arms marked by how far
-            // below the shoulder they hang (raised, they mirror above it), its legs by their height when seated. A
-            // flag's holder lifts the flag arm built below instead of the body's right arm.
-            const CrowdBody &b = bodies[( r.chance( 0.5f ) ? 0 : 2 ) + ( seated ? 1 : 0 )];
-            float  sc = s * r.range( 0.97f, 1.03f ), wide = r.range( 1.18f, 1.36f );   // a little stouter: from afar the bodies read thin
-            Color  shoes = scaleColor( legs, 0.55f ), skinS = skin;
-            float  topY = b.m_headTop * sc, headMid = b.m_headY * sc;
-            shoulder = b.m_shoulder * sc;
-            headY = headMid;
-            headZ = b.m_headZ * sc;
-            auto paint = [&]( int i ) {
-                Vector3 q = b.m_pos[(size_t)i];
-                switch ( b.m_part[(size_t)i] )
-                {
-                case 0:
-                {
-                    // The face skin, the back and the crown hair (or the hat's colour, a hood, a veil).
-                    bool back = q.z * sc > headZ + 0.02f, crown = q.y * sc > topY - 0.07f;
-                    if ( hat == 8 ) return skinS;
-                    if ( hat == 9 || hat == 11 ) return back || crown ? hatColor : skinS;
-                    return back || crown ? hair : skinS;
-                }
-                case 1: return q.y * sc > shoulder - 0.06f * sc ? scarf : coat;
-                case 2:
-                case 3: return coat;
-                case 4: return skinS;
-                case 8: return shoes;
-                default: return legs;
-                }
-            };
-            // A triangle of a body; where two colours meet in it, it is cut between them (else they run into each other).
-            struct Corner
-            {
-                Vector3 m_p, m_n;
-                Color   m_c;
-                bool    m_arm;   ///< of an arm, not of the body it grows from
-            };
-            std::vector<bool> ofArm;   // per vertex since v0
-            auto isArm = []( int part ) { return part >= 2 && part <= 4; };
-            auto same = []( Color x, Color y ) { return x.r == y.r && x.g == y.g && x.b == y.b; };
-            auto piece = [&]( const Corner &x, const Corner &y, const Corner &z, Color c ) {
-                for ( const Corner *k : { &x, &y, &z } )
-                {
-                    mb.vert( k->m_p, k->m_n, c );
-                    ofArm.push_back( k->m_arm );
-                }
-            };
-            auto mid = []( const Corner &x, const Corner &y ) {
-                return Corner{ Vector3Lerp( x.m_p, y.m_p, 0.5f ), Vector3Normalize( Vector3Add( x.m_n, y.m_n ) ), x.m_c, x.m_arm || y.m_arm };
-            };
-            auto cut = [&]( const Corner ( &k )[3] ) {
-                for ( int i = 0; i < 3; ++i )
-                {
-                    const Corner &x = k[i], &y = k[( i + 1 ) % 3], &z = k[( i + 2 ) % 3];
-                    if ( !same( y.m_c, z.m_c ) ) continue;
-                    if ( same( x.m_c, y.m_c ) ) return piece( x, y, z, x.m_c );
-                    Corner xy = mid( x, y ), xz = mid( x, z );   // x alone in its colour
-                    piece( x, xy, xz, x.m_c );
-                    piece( xy, y, z, y.m_c );
-                    return piece( xy, z, xz, y.m_c );
-                }
-                piece( k[0], k[1], k[2], k[1].m_c );   // three colours: too small to matter
-            };
-            int armsStart = -1;
-            for ( int pass = 0; pass < 2; ++pass )   // the body first, then its arms (marked apart)
-            {
-                if ( pass == 1 ) armsStart = mb.count();
-                for ( size_t t = 0; t + 2 < b.m_tris.size(); t += 3 )
-                {
-                    // A triangle between the chest and an arm goes with the arm (its chest corners stay where they are).
-                    int own = -1;
-                    for ( int c = 0; c < 3 && own < 0; ++c )
-                        if ( isArm( b.m_part[(size_t)b.m_tris[t + c]] ) ) own = b.m_tris[t + c];
-                    if ( ( own >= 0 ) != ( pass == 1 ) ) continue;
-                    if ( own >= 0 && flag && b.m_pos[(size_t)own].x > 0 ) continue;   // the flag arm replaces it
-                    Corner k[3];
-                    for ( int c = 0; c < 3; ++c )
-                    {
-                        int     i = b.m_tris[t + c];
-                        Vector3 q = b.m_pos[(size_t)i], nq = b.m_nrm[(size_t)i];
-                        Vector3 l = { q.x * sc * wide, q.y * sc, q.z * sc * ( 1.0f + ( wide - 1.0f ) * 0.6f ) };
-                        Vector3 wp = P( l ), wn = Vector3Normalize( Vector3Subtract( P( Vector3Add( l, nq ) ), wp ) );
-                        k[c] = { wp, wn, paint( i ), isArm( b.m_part[(size_t)i] ) };
-                    }
-                    cut( k );
-                }
-            }
-            // The marks: the body takes the hop (a seated one's legs their share by height), the arms their own.
-            markFrom( mb, v0, kind, 0.99f, along, at );
-            for ( int i = v0; i < armsStart; ++i )
-                if ( seated && mb.m_pos[i * 3 + 1] - floorY < 0.56f * s )
-                    mb.m_uv[i * 2] = kind + clampf( ( mb.m_pos[i * 3 + 1] - floorY ) / ( 0.56f * s ), 0.0f, 0.99f );
-            int armKind = calm ? MARK_CALM : seated ? MARK_SEATED_ARM_DOWN : MARK_STANDING_ARM_DOWN;
-            for ( int i = armsStart; i < mb.count(); ++i )
-            {
-                if ( !ofArm[(size_t)( i - v0 )] ) continue;
-                float d = calm ? 0.99f : clampf( shoulder + floorY - mb.m_pos[i * 3 + 1], 0.0f, 0.99f );
-                mb.m_uv[i * 2] = armKind + d;
-            }
-            // The raised arms, built: the standing body's straight arms turned up and a little out about the shoulder
-            // joints (a V). The shader draws the hanging arm into the chest and this one out of it as the fan cheers;
-            // mirroring the hanging arm above the shoulder made thorns of them.
-            if ( !calm )
-            {
-                const CrowdBody &sb = bodies[(size_t)( &b - &bodies[0] ) & ~(size_t)1];   // the same body standing
-                int   upStart = mb.count(), upKind = seated ? MARK_SEATED_ARM_UP : MARK_STANDING_ARM_UP;
-                float th = r.range( 2.35f, 2.75f );
-                // Each arm's axis (shoulder joint to hand): the raised arms a third thicker about it, to read from afar.
-                Vector3 axis[2] = { { 0, -1, 0 }, { 0, -1, 0 } };
-                for ( int k = 0; k < 2; ++k )
-                {
-                    Vector3 hand = { 0, 0, 0 };
-                    int     nh = 0;
-                    for ( size_t i = 0; i < sb.m_pos.size(); ++i )
-                        if ( sb.m_part[i] == 4 && ( k == 0 ) == ( sb.m_pos[i].x > 0 ) )
-                        {
-                            hand = Vector3Add( hand, sb.m_pos[i] );
-                            ++nh;
-                        }
-                    if ( nh ) axis[k] = Vector3Normalize( Vector3Subtract( Vector3Scale( hand, 1.0f / nh ), sb.m_joint[k] ) );
-                }
-                for ( size_t t = 0; t + 2 < sb.m_tris.size(); t += 3 )
-                {
-                    int own = -1;
-                    for ( int c = 0; c < 3 && own < 0; ++c )
-                        if ( isArm( sb.m_part[(size_t)sb.m_tris[t + c]] ) ) own = sb.m_tris[t + c];
-                    if ( own < 0 ) continue;
-                    int side = sb.m_pos[(size_t)own].x > 0 ? 0 : 1;
-                    if ( flag && side == 0 ) continue;   // the flag arm is up already
-                    float a = side == 0 ? th : -th, ca = std::cos( a ), sa = std::sin( a );
-                    Corner k[3];
-                    for ( int c = 0; c < 3; ++c )
-                    {
-                        int     i = sb.m_tris[t + c];
-                        Vector3 rel = Vector3Subtract( sb.m_pos[(size_t)i], sb.m_joint[side] ), nq = sb.m_nrm[(size_t)i];
-                        // A corner on the chest closes the arm at the joint (turned with the arm it stood out as a thorn).
-                        if ( !isArm( sb.m_part[(size_t)i] ) ) rel = { 0, 0, 0 };
-                        float   ax = Vector3DotProduct( rel, axis[side] );
-                        rel = Vector3Add( Vector3Scale( axis[side], ax ),
-                                          Vector3Scale( Vector3Subtract( rel, Vector3Scale( axis[side], ax ) ), 1.35f ) );
-                        Vector3 q = Vector3Add( b.m_joint[side], { rel.x * ca - rel.y * sa, rel.x * sa + rel.y * ca, rel.z } );
-                        nq = { nq.x * ca - nq.y * sa, nq.x * sa + nq.y * ca, nq.z };
-                        Vector3 l = { q.x * sc * wide, q.y * sc, q.z * sc * ( 1.0f + ( wide - 1.0f ) * 0.6f ) };
-                        Vector3 wp = P( l ), wn = Vector3Normalize( Vector3Subtract( P( Vector3Add( l, nq ) ), wp ) );
-                        k[c] = { wp, wn, sb.m_part[(size_t)i] == 4 ? skinS : coat, true };
-                    }
-                    cut( k );
-                }
-                markFrom( mb, upStart, upKind, 0.0f, along, at );
-                for ( int i = upStart; i < mb.count(); ++i )
-                    mb.m_uv[i * 2] = upKind + clampf( mb.m_pos[i * 3 + 1] - ( shoulder + floorY ), 0.0f, 0.99f );
-            }
-            // Hats on the head (a cap's peak, a sun hat, a top hat), the umbrella, the flag: as the boxes' figures.
-            Vector3 hc = { 0, headMid, headZ };
-            float   hr = b.m_headR * sc;
-            int     extras = mb.count();
-            if ( hat == 4 || hat == 5 )
-                box( { hc.x, topY - hr * 0.35f, hc.z - hr * 0.9f }, { hr * 0.75f, 0.012f, hr * 0.55f }, hatColor, hatColor, pick, 0 );
-            if ( hat >= 4 && hat <= 7 && hat != 8 )
-                box( { hc.x, topY - hr * 0.35f, hc.z }, { hr * 1.05f, hr * 0.38f, hr * 1.1f }, hatColor, hatColor, pick, 0.25f );
-            if ( hat == 7 ) box( { hc.x, topY - hr * 0.45f, hc.z }, { hr * 1.8f, 0.012f, hr * 1.8f }, hatColor, hatColor, pick, 0 );
-            if ( hat == 10 )
-            {
-                box( { hc.x, topY - hr * 0.2f, hc.z }, { hr * 1.4f, 0.012f, hr * 1.4f }, black, black, pick, 0 );
-                box( { hc.x, topY + hr * 0.75f, hc.z }, { hr * 0.85f, hr * 0.95f, hr * 0.85f }, black, scaleColor( black, 1.3f ), pick, 0.06f );
-            }
-            if ( umbrella )
-            {
-                Vector3 tip = P( { 0.1f, topY + 0.4f * s, headZ - 0.05f } );
-                for ( int j = 0; j < 8; ++j )
-                {
-                    float a0 = j * Pi / 4, a1 = ( j + 1 ) * Pi / 4;
-                    mb.tri( tip, P( { 0.1f + std::cos( a0 ) * 0.56f, topY + 0.15f * s, headZ - 0.05f + std::sin( a0 ) * 0.56f } ),
-                            P( { 0.1f + std::cos( a1 ) * 0.56f, topY + 0.15f * s, headZ - 0.05f + std::sin( a1 ) * 0.56f } ),
-                            j % 2 ? brolly : scaleColor( brolly, 0.85f ), P( { 0.1f, headMid, headZ } ) );
-                }
-            }
-            markFrom( mb, extras, kind, 0.99f, along, at );
-            if ( flag )
-            {
-                float armZ = headZ - 0.02f, side = 1.0f;
-                int   arms = mb.count();
-                box( { side * 0.27f * s, shoulder + 0.27f * s, armZ }, { 0.05f * s, 0.27f * s, 0.055f * s }, coat, skin, pick, 0 );
-                const Color stick = { 60, 50, 40, 255 };
-                box( { side * 0.28f * s, shoulder + 0.75f * s, armZ }, { 0.012f, 0.32f * s, 0.012f }, stick, stick, pick, 0 );
-                Color   fc = team[r.below( (int)team.size() )];
-                float   fx0 = side * 0.28f * s, fy0 = shoulder + 0.8f * s, fy1 = shoulder + 1.05f * s;
-                Vector3 a = P( { fx0, fy1, armZ } ), bb = P( { fx0 + 0.42f, fy1, armZ } );
-                Vector3 c = P( { fx0 + 0.42f, fy0, armZ } ), d = P( { fx0, fy0, armZ } );
-                mb.quad( a, bb, c, d, fc, P( { side * 0.3f * s + 0.2f, shoulder + 0.9f * s, armZ + 0.3f } ) );
-                markFrom( mb, arms, kind, 0.99f, along, at );
-            }
-            if ( !calm ) out.m_crowd.push_back( P( { 0, headMid, headZ } ) );
-            for ( int i = v0; i < mb.count(); ++i ) mb.m_col[i * 4 + 3] = 0;   // nobody glows
-            continue;
-        }
-        if ( seated )
-        {
-            // On a bench behind its feet: shins down to the floor, thighs forward, the body upright.
-            box( { 0, 0.22f * s, -0.17f }, { 0.16f * s, 0.22f * s, 0.06f }, legs, legs, pick, 0 );
-            box( { 0, 0.49f * s, 0.03f }, { 0.17f * s, 0.07f * s, 0.22f }, legs, legs, pick, 0 );
-            legsEnd = mb.count();
-            shoulder = 1.13f * s;
-            headY = 1.27f * s;
-            headZ = 0.2f;
-            box( { 0, 0.85f * s, 0.22f }, { 0.22f * s, 0.29f * s, 0.13f * s }, coat, scarf, pick, 0.12f );
-        }
-        else
-        {
-            for ( float side : { -1.0f, 1.0f } )
-                box( { side * 0.1f * s, 0.43f * s, 0 }, { 0.075f * s, 0.43f * s, 0.09f * s }, legs, legs, pick, 0 );
-            shoulder = 1.41f * s;
-            headY = 1.56f * s;
-            headZ = 0.0f;
-            box( { 0, 1.12f * s, 0 }, { 0.23f * s, 0.3f * s, 0.13f * s }, coat, scarf, pick, 0.12f );
-        }
-        float armZ = seated ? 0.14f : 0.0f;
-        head( { 0, headY, headZ }, 0.135f * s );
-        if ( umbrella )
-        {
-            // An umbrella over the head: eight panels round a point.
-            Vector3 tip = P( { 0.1f, headY + 0.55f * s, headZ - 0.05f } );
-            for ( int j = 0; j < 8; ++j )
-            {
-                float a0 = j * Pi / 4, a1 = ( j + 1 ) * Pi / 4;
-                mb.tri( tip, P( { 0.1f + std::cos( a0 ) * 0.56f, headY + 0.3f * s, headZ - 0.05f + std::sin( a0 ) * 0.56f } ),
-                        P( { 0.1f + std::cos( a1 ) * 0.56f, headY + 0.3f * s, headZ - 0.05f + std::sin( a1 ) * 0.56f } ),
-                        j % 2 ? brolly : scaleColor( brolly, 0.85f ), P( { 0.1f, headY, headZ } ) );
-            }
-        }
-        int arms = mb.count();
-        // The body takes all of the rising; a seated one's legs their share of it (the feet stay on the floor).
-        markFrom( mb, v0, kind, 0.99f, along, at );
-        for ( int i = v0; i < legsEnd; ++i )
-            mb.m_uv[i * 2] = kind + clampf( ( mb.m_pos[i * 3 + 1] - floorY ) / ( 0.56f * s ), 0.0f, 0.99f );
-        for ( float side : { -1.0f, 1.0f } )
-        {
-            if ( flag && side > 0 )
-            {
-                // A little flag held up high, in the team's colours: the arm stays up, the flag goes with the body.
-                box( { side * 0.29f * s, shoulder + 0.27f * s, armZ }, { 0.055f * s, 0.27f * s, 0.06f * s }, coat, skin, pick, 0 );
-                const Color stick = { 60, 50, 40, 255 };
-                box( { side * 0.3f * s, shoulder + 0.75f * s, armZ }, { 0.012f, 0.32f * s, 0.012f }, stick, stick, pick, 0 );
-                Color   fc = team[r.below( (int)team.size() )];
-                float   fx0 = side * 0.3f * s, fy0 = shoulder + 0.8f * s, fy1 = shoulder + 1.05f * s;
-                Vector3 a = P( { fx0, fy1, armZ } ), b = P( { fx0 + 0.42f, fy1, armZ } );
-                Vector3 c = P( { fx0 + 0.42f, fy0, armZ } ), d = P( { fx0, fy0, armZ } );
-                mb.quad( a, b, c, d, fc, P( { side * 0.3f * s + 0.2f, shoulder + 0.9f * s, armZ + 0.3f } ) );
-                markFrom( mb, arms, kind, 0.99f, along, at );
-                arms = mb.count();
-                continue;
-            }
-            box( { side * 0.3f * s, shoulder - 0.29f * s, armZ }, { 0.06f * s, 0.29f * s, 0.065f * s }, coat, coat, skin, 0 );
-            int armKind = calm ? MARK_CALM : seated ? MARK_SEATED_ARM : MARK_STANDING_ARM;
-            for ( int i = arms; i < mb.count(); ++i )
-            {
-                // An arm's vertex knows how far below the shoulder it hangs: raised, it mirrors above it.
-                float d = calm ? 0.99f : clampf( shoulder + floorY - mb.m_pos[i * 3 + 1], 0.0f, 0.99f );
-                mb.m_uv[i * 2] = armKind + d;
-                mb.m_uv[i * 2 + 1] = along;
-                mb.m_uv2[i * 2] = at.x;
-                mb.m_uv2[i * 2 + 1] = at.y;
-            }
-            arms = mb.count();
-        }
-        if ( !calm ) out.m_crowd.push_back( P( { 0, headY, headZ } ) );
-        for ( int i = v0; i < mb.count(); ++i ) mb.m_col[i * 4 + 3] = 0;   // nobody glows
+        CrowdSeatSpot q = one;
+        q.m_seated = r.chance( seatedShare );
+        q.m_mourner = r.chance( mourners );
+        q.m_umbrella = r.chance( q.m_mourner ? umbrellas * 2.5f : umbrellas );
+        q.m_flag = !q.m_mourner && !q.m_umbrella && r.chance( flags );
+        q.m_seed = seed * 977u + (uint32_t)seat * 13u + 1u;
+        float   yaw = r.range( -turn, turn );
+        Vector3 at = { -w * 0.5f + ( seat + 0.5f ) * w / n + r.range( -0.08f, 0.08f ), 0, r.range( -depth, depth ) * 0.5f };
+        q.m_at = xf( at );
+        Vector3 nose = Vector3Subtract( xf( Vector3Add( at, { std::sin( yaw ), 0, -std::cos( yaw ) } ) ), q.m_at );
+        q.m_yaw = std::atan2( nose.x, -nose.z );
+        out.m_crowd.push_back( q );
     }
 }
 
 /** @brief Builds one part into a builder. */
-void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
+void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out, float scale, bool bevel )
 {
     const std::string &k = p.m_key;
     Color   col = p.color( "color", { 150, 160, 172, 255 } );
     float   emit = clampf( p.num( "emit", 0.0f ), 0.0f, 1.0f );
     col.a = (unsigned char)( emit * 255 );
+    if ( emit <= 0.0f && p.has( "mat" ) )
+    {
+        // What it is made of: it mirrors the sky as a car does (the lit shader's codes in the colour's alpha).
+        std::string mat = p.str( "mat" );
+        col.a = mat == "paint" ? 1 : mat == "glass" ? 2 : mat == "metal" ? 4 : 0;
+    }
     mb.m_noise = p.num( "noise", 0.06f );
     Vector3 center = xf( { 0, 0, 0 } );
     if ( k == "wheel" )
@@ -744,14 +367,16 @@ void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
         // Wheels are drawn on their own (they spin and steer); the model keeps where they are.
         float   r = p.num( "r", 0.32f ), w = p.num( "w", 0.22f );
         Vector3 at = xf( { 0, p.has( "y" ) ? 0.0f : r, 0 } );
-        out.m_wheels.push_back( { at, r, w, p.integer( "front", 0 ) != 0, p.color( "hub", { 170, 172, 178, 255 } ) } );
+        out.m_wheels.push_back( { at, r, w, p.integer( "front", 0 ) != 0, p.color( "hub", { 170, 172, 178, 255 } ),
+                                   p.str( "style" ) } );
         return;
     }
     if ( k == "crowd" )
     {
-        buildCrowd( mb, p, xf, out );
+        buildCrowd( p, xf, out );
         return;
     }
+    if ( buildShape( mb, p, xf, col, scale, bevel ) ) return;
     if ( k == "banner" )
     {
         // A board the renderer prints on, lying in the x-z plane (pitch it up): the text's top towards -z, its left
@@ -772,21 +397,14 @@ void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out )
         Vector3 a = { 0, 0, 0 }, b = { 0, 1, 0 };
         sscanf( p.str( "from", "0,0,0" ).c_str(), "%f,%f,%f", &a.x, &a.y, &a.z );
         sscanf( p.str( "to", "0,1,0" ).c_str(), "%f,%f,%f", &b.x, &b.y, &b.z );
-        float   r = p.num( "r", 0.04f );
-        int     seg = std::clamp( p.integer( "seg", 6 ), 3, 16 );
-        Vector3 d = Vector3Subtract( b, a );
-        if ( Vector3Length( d ) < 1e-5f ) return;
-        Vector3 axis = Vector3Normalize( d );
-        Vector3 u = std::fabs( axis.y ) < 0.9f ? Vector3{ 0, 1, 0 } : Vector3{ 1, 0, 0 };
-        Vector3 s1 = Vector3Normalize( Vector3CrossProduct( axis, u ) ), s2 = Vector3CrossProduct( axis, s1 );
-        Vector3 mid = xf( Vector3Scale( Vector3Add( a, b ), 0.5f ) );
-        for ( int i = 0; i < seg; ++i )
-        {
-            float   a0 = 2 * Pi * i / seg, a1 = 2 * Pi * ( i + 1 ) / seg;
-            Vector3 o0 = Vector3Add( Vector3Scale( s1, std::cos( a0 ) * r ), Vector3Scale( s2, std::sin( a0 ) * r ) );
-            Vector3 o1 = Vector3Add( Vector3Scale( s1, std::cos( a1 ) * r ), Vector3Scale( s2, std::sin( a1 ) * r ) );
-            mb.quad( xf( Vector3Add( a, o0 ) ), xf( Vector3Add( a, o1 ) ), xf( Vector3Add( b, o1 ) ), xf( Vector3Add( b, o0 ) ), col, mid );
-        }
+        Line tube = p;
+        tube.m_key = "tube";
+        char pts[96];
+        snprintf( pts, sizeof pts, "%.4f,%.4f,%.4f;%.4f,%.4f,%.4f", a.x, a.y, a.z, b.x, b.y, b.z );
+        tube.m_kv["pts"] = pts;
+        if ( !p.has( "r" ) ) tube.m_kv["r"] = "0.04";
+        tube.m_kv["round"] = "0";
+        buildShape( mb, tube, xf, col, scale, bevel );
         return;
     }
     if ( k == "body" )
@@ -1157,6 +775,88 @@ void paintLine( Line &l, const Paint &paint )
 
 }   // namespace
 
+namespace
+{
+/**
+ * @brief A modelled vehicle as a part (part shell of=NAME): its paint in color= (col2=), squeezed (sx sy sz), dented
+ * (dent=, metres), rusted or burnt (rust=, soot=, 0..1), without its windows (glass=0) or its lamps lit (lights=1).
+ */
+void buildShell( MeshBuilder &mb, const Line &p, const Xf &xf, const Forge::Glb &g )
+{
+    const Vector3  s = { p.num( "sx", 1.0f ), p.num( "sy", 1.0f ), p.num( "sz", 1.0f ) };
+    const float    dent = p.num( "dent", 0.0f ), rust = p.num( "rust", 0.0f ), soot = p.num( "soot", 0.0f );
+    const float    bend = p.num( "freq", 1.3f );
+    const uint32_t seed = (uint32_t)p.integer( "seed", 1 );
+    const bool     glass = p.integer( "glass", 1 ) != 0, lights = p.integer( "lights", 0 ) != 0;
+    const Color    paint[3] = { p.color( "color", { 120, 40, 36, 255 } ), p.color( "col2", p.color( "color", { 120, 40, 36, 255 } ) ),
+                                p.color( "col3", { 200, 200, 196, 255 } ) };
+    const Color    rusty[2] = { p.color( "rustcol", { 122, 62, 30, 255 } ), { 74, 44, 30, 255 } };
+    auto noise = [&]( Vector3 q, float f, uint32_t k ) { return smoothNoise( Vector3Scale( q, f ), seed + k ) - 0.5f; };
+    auto place = [&]( Vector3 q )
+    {
+        q = { q.x * s.x, q.y * s.y, q.z * s.z };
+        if ( dent <= 0.0f ) return q;
+        Vector3 d = { noise( q, bend, 11 ), noise( q, bend, 23 ) - 0.12f, noise( q, bend, 37 ) };
+        Vector3 e = { noise( q, bend * 3.1f, 41 ), noise( q, bend * 3.1f, 43 ), noise( q, bend * 3.1f, 47 ) };
+        return Vector3Add( q, Vector3Add( Vector3Scale( d, dent * 2.0f ), Vector3Scale( e, dent * 0.7f ) ) );
+    };
+    const bool moved = dent > 0.0f || s.x != 1.0f || s.y != 1.0f || s.z != 1.0f;
+    for ( size_t i = 0; i < g.m_slot.size(); ++i )
+    {
+        const Color &own = g.m_col[i];
+        const bool   isPaint = g.m_slot[i] >= 0;
+        if ( !isPaint && !glass && own.a == 2 ) continue;
+        Vector3 at = { g.m_pos[i * 3], g.m_pos[i * 3 + 1], g.m_pos[i * 3 + 2] };
+        Vector3 n = { g.m_nrm[i * 3], g.m_nrm[i * 3 + 1], g.m_nrm[i * 3 + 2] };
+        Vector3 to = place( at );
+        if ( moved )
+        {
+            // The surface about the point is carried along: two tangents, and the normal across them.
+            Vector3 u = Vector3Normalize( Vector3CrossProduct( n, std::fabs( n.y ) < 0.8f ? Vector3{ 0, 1, 0 } : Vector3{ 1, 0, 0 } ) );
+            Vector3 v = Vector3CrossProduct( n, u );
+            Vector3 a = Vector3Subtract( place( Vector3Add( at, Vector3Scale( u, 0.03f ) ) ), to );
+            Vector3 b = Vector3Subtract( place( Vector3Add( at, Vector3Scale( v, 0.03f ) ) ), to );
+            n = Vector3Normalize( Vector3CrossProduct( a, b ) );
+        }
+        Color         c = isPaint ? paint[g.m_slot[i]] : own;
+        unsigned char alpha = isPaint ? 1 : own.a;
+        if ( alpha == 6 ) alpha = 0;
+        if ( alpha >= 100 && !lights ) alpha = 0, c = scaleColor( c, 0.5f );
+        if ( rust > 0.0f && ( isPaint || alpha == 4 ) )
+        {
+            float r = clampf( ( noise( at, 1.6f, 3 ) + 0.55f * noise( at, 5.5f, 5 ) + rust - 0.42f - 0.12f * at.y ) * 6.0f, 0, 1 );
+            Color q = noise( at, 4.0f, 7 ) > 0.0f ? rusty[0] : rusty[1];
+            c = mixColor( c, q, r );
+            if ( r > 0.4f || rust > 0.6f ) alpha = 0;
+        }
+        if ( soot > 0.0f )
+        {
+            float r = clampf( soot * ( 0.85f + noise( at, 2.3f, 9 ) * 0.9f ), 0, 1 );
+            c = mixColor( c, { 26, 23, 21, 255 }, r );
+            alpha = 0;
+        }
+        int ao = alpha >= 100 ? 255 : g.m_ao[i];
+        mb.vert( xf( to ), xf.turn( n ), { (unsigned char)( c.r * ao / 255 ), (unsigned char)( c.g * ao / 255 ), (unsigned char)( c.b * ao / 255 ), alpha } );
+    }
+}
+}   // namespace
+
+const Forge::Glb *Forge::shell( const std::string &name )
+{
+    static std::map<std::string, Glb> shells;
+    auto it = shells.find( name );
+    if ( it == shells.end() )
+    {
+        Glb &g = shells[name];
+        for ( const char *dir : { "/props/", "/cars/" } )
+            if ( std::error_code ec; !g.m_ok && std::filesystem::exists( assetDir() + dir + name + ".glb", ec ) )
+                g.m_ok = readGlb( assetDir() + dir + name + ".glb", g );
+        if ( !g.m_ok ) TraceLog( LOG_WARNING, "Forge: no shell %s", name.c_str() );
+        it = shells.find( name );
+    }
+    return it->second.m_ok ? &it->second : nullptr;
+}
+
 ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
 {
     ModelMesh out;
@@ -1168,6 +868,11 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
     spin.m_rng.seed( h + 2 );
     for ( MeshB *mb : { &base, &head, &spin } ) mb->m_withUv = true;   // for the marks; dropped when there are none
     float reach = 1.0f;
+    // Boxes get their edges broken on everything up to the size of a car; buildings keep theirs sharp.
+    float span = 0.0f;
+    for ( const Line &p : def.m_parts )
+        span = std::max( span, std::max( { std::fabs( p.num( "x" ) ) + p.num( "w" ) * 0.5f, std::fabs( p.num( "z" ) ) + p.num( "d" ) * 0.5f, p.num( "y" ) + p.num( "h" ) * 0.5f } ) );
+    const bool bevel = span * def.m_scale < 4.6f;
     for ( const Line &part : def.m_parts )
     {
         Line p = part;
@@ -1215,7 +920,12 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
             xf.m_flip = m == 1;
             size_t before = mb.m_pos.size();
             size_t crowd = out.m_crowd.size(), banners = out.m_banners.size();
-            buildPart( mb, p, xf, out );
+            if ( p.m_key == "shell" )
+            {
+                if ( const Glb *g = shell( p.str( "of" ) ) ) buildShell( mb, p, xf, *g );
+            }
+            else
+                buildPart( mb, p, xf, out, def.m_scale, bevel );
             int from = (int)( before / 3 );
             // Parts that move with the wind: group=sway bends (its height is the model's, filled in below),
             // group=flag flutters about its pole (pole=x,z, the model's middle by default).
@@ -1236,13 +946,11 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
                 {
                     int kind = (int)std::floor( mb.m_uv[i * 2] + 1e-4f );
                     if ( kind == MARK_NONE ) continue;
-                    if ( markIsArm( kind ) )
-                        mb.m_uv[i * 2] = kind + std::min( 0.99f, ( mb.m_uv[i * 2] - kind ) * def.m_scale );
                     mb.m_uv[i * 2 + 1] *= def.m_scale;
                     mb.m_uv2[i * 2] *= def.m_scale;
                     mb.m_uv2[i * 2 + 1] *= def.m_scale;
                 }
-            for ( size_t i = crowd; i < out.m_crowd.size(); ++i ) out.m_crowd[i] = Vector3Scale( out.m_crowd[i], def.m_scale );
+            for ( size_t i = crowd; i < out.m_crowd.size(); ++i ) out.m_crowd[i].m_at = Vector3Scale( out.m_crowd[i].m_at, def.m_scale );
             for ( size_t i = banners; i < out.m_banners.size(); ++i )
                 for ( Vector3 &c : out.m_banners[i].m_c ) c = Vector3Scale( c, def.m_scale );
         }
@@ -1258,6 +966,7 @@ ModelMesh Forge::build( const ModelDef &def, bool upload, const Paint &paint )
     for ( MeshB *mb : { &base, &head, &spin } )
         for ( size_t i = 0; i + 2 < mb->m_pos.size(); i += 3 )
             reach = std::max( reach, std::sqrt( mb->m_pos[i] * mb->m_pos[i] + mb->m_pos[i + 2] * mb->m_pos[i + 2] ) );
+    for ( const CrowdSeatSpot &q : out.m_crowd ) reach = std::max( reach, std::hypot( q.m_at.x, q.m_at.z ) + 0.4f );
     // A mirrored triangle turns its winding round; the normals were oriented outwards already, so only the order
     // of the vertices matters to nobody (both sides are drawn).
     out.m_radius = reach;
@@ -1297,6 +1006,41 @@ void freeCpu( Mesh &m )
     m = {};
 }
 
+/** @brief Each vertex once and indices to them (left as it is when 16 bits do not reach). */
+void weld( Mesh &m )
+{
+    CornerTable                 seen;
+    std::vector<unsigned short> idx;
+    std::vector<int>            from;
+    Corner                      key = {};
+    idx.reserve( (size_t)m.vertexCount );
+    seen.reserve( (size_t)m.vertexCount / 3 );
+    for ( int i = 0; i < m.vertexCount; ++i )
+    {
+        memcpy( key.data(), m.vertices + i * 3, 3 * sizeof( float ) );
+        memcpy( key.data() + 3, m.normals + i * 3, 3 * sizeof( float ) );
+        memcpy( key.data() + 6, m.colors + i * 4, 4 );
+        auto it = seen.find( key );
+        if ( it == seen.end() )
+        {
+            if ( from.size() >= 65535 ) return;
+            it = seen.emplace( key, (unsigned short)from.size() ).first;
+            from.push_back( i );
+        }
+        idx.push_back( it->second );
+    }
+    for ( size_t k = 0; k < from.size(); ++k )
+    {
+        memmove( m.vertices + k * 3, m.vertices + from[k] * 3, 3 * sizeof( float ) );
+        memmove( m.normals + k * 3, m.normals + from[k] * 3, 3 * sizeof( float ) );
+        memmove( m.colors + k * 4, m.colors + from[k] * 4, 4 );
+    }
+    m.vertexCount = (int)from.size();
+    m.triangleCount = (int)idx.size() / 3;
+    m.indices = (unsigned short *)MemAlloc( (unsigned)( idx.size() * sizeof( unsigned short ) ) );
+    memcpy( m.indices, idx.data(), idx.size() * sizeof( unsigned short ) );
+}
+
 unsigned char linearToSrgb( float c )
 {
     c = clampf( c, 0.0f, 1.0f );
@@ -1310,6 +1054,7 @@ void Forge::setAssetDir( const std::string &dir ) { g_assetDir = dir; }
 const std::string &Forge::assetDir() { return g_assetDir; }
 
 void Forge::setPeopleDir( const std::string &dir ) { g_peopleDir = dir; }
+const std::string &Forge::peopleDir() { return g_peopleDir; }
 
 bool Forge::readGlb( const std::string &file, Glb &out )
 {
@@ -1330,11 +1075,12 @@ bool Forge::readGlb( const std::string &file, Glb &out )
         {
             const cgltf_primitive &prim = node.mesh->primitives[pi];
             if ( prim.type != cgltf_primitive_type_triangles ) continue;
-            const cgltf_accessor *pos = nullptr, *nrm = nullptr;
+            const cgltf_accessor *pos = nullptr, *nrm = nullptr, *shade = nullptr;
             for ( cgltf_size a = 0; a < prim.attributes_count; ++a )
             {
                 if ( prim.attributes[a].type == cgltf_attribute_type_position ) pos = prim.attributes[a].data;
                 if ( prim.attributes[a].type == cgltf_attribute_type_normal ) nrm = prim.attributes[a].data;
+                if ( prim.attributes[a].type == cgltf_attribute_type_color && !shade ) shade = prim.attributes[a].data;
             }
             if ( !pos || !nrm ) continue;
             // The material: paint0..2 the driver's colours, light* glows (light_dim* less), the rest its colour.
@@ -1351,6 +1097,12 @@ bool Forge::readGlb( const std::string &file, Glb &out )
             if ( name.rfind( "light", 0 ) == 0 ) col.a = name.find( "_dim" ) != std::string::npos ? 150 : 255;
             // What mirrors most, for the lit shader's reflections (an alpha far below any glow).
             if ( name == "glass" ) col.a = 2;
+            const bool baked = name == "bake";
+            bool pane = name == "glass" || name.rfind( "lens", 0 ) == 0;
+            if ( name.rfind( "lens", 0 ) == 0 ) col.a = name.find( "_red" ) != std::string::npos ? 5 : 3;
+            if ( name == "inside" ) out.m_open = true;
+            for ( const char *in : { "bay", "inside", "cloth", "grip", "cage", "curtain" } )   // inside the car: stays when a panel goes
+                if ( name.rfind( in, 0 ) == 0 ) col.a = 6;
             if ( name.rfind( "chrome", 0 ) == 0 || name.rfind( "gilt", 0 ) == 0 || name.rfind( "brass", 0 ) == 0 ) col.a = 4;
             cgltf_size count = prim.indices ? prim.indices->count : pos->count;
             for ( cgltf_size k = 0; k < count; ++k )
@@ -1365,8 +1117,20 @@ bool Forge::readGlb( const std::string &file, Glb &out )
                                                  nm.m2 * q[0] + nm.m6 * q[1] + nm.m10 * q[2] } );
                 out.m_pos.insert( out.m_pos.end(), { v.x, v.y, v.z } );
                 out.m_nrm.insert( out.m_nrm.end(), { nv.x, nv.y, nv.z } );
+                float o[4] = { 1, 1, 1, 1 };
+                if ( shade ) cgltf_accessor_read_float( shade, i, o, 4 );
+                if ( baked )
+                {
+                    // Figures from tools/props3d: every corner has its own colour, as it is; its alpha says what shines.
+                    int code = (int)std::lround( o[3] * 255.0f );
+                    slot = code >= 10 && code <= 12 ? (signed char)( code - 10 ) : (signed char)-1;
+                    col = { (unsigned char)std::lround( o[0] * 255.0f ), (unsigned char)std::lround( o[1] * 255.0f ), (unsigned char)std::lround( o[2] * 255.0f ),
+                            (unsigned char)( code <= 5 ? code : 0 ) };
+                }
                 out.m_slot.push_back( slot );
                 out.m_col.push_back( col );
+                out.m_ao.push_back( !baked ? linearToSrgb( o[0] ) : slot >= 0 ? col.r : (unsigned char)255 );
+                out.m_pane.push_back( pane );
                 out.m_radius = std::max( out.m_radius, std::sqrt( v.x * v.x + v.z * v.z ) );
                 out.m_height = std::max( out.m_height, v.y );
             }
@@ -1376,20 +1140,25 @@ bool Forge::readGlb( const std::string &file, Glb &out )
     return ok && !out.m_pos.empty() && out.m_pos.size() % 9 == 0;
 }
 
-Mesh Forge::glbMesh( const Glb &g, const Paint &paint, bool upload )
+Mesh Forge::glbMesh( const Glb &g, const Paint &paint, bool upload, GlbPart part )
 {
     MeshB mb;
     mb.m_noise = 0.0f;
     size_t n = g.m_slot.size();
-    mb.m_pos = g.m_pos;
-    mb.m_nrm = g.m_nrm;
-    mb.m_col.reserve( n * 4 );
     for ( size_t i = 0; i < n; ++i )
     {
+        if ( part != GlbPart::ALL && g.m_pane[i] != ( part == GlbPart::PANES ) ) continue;
         Color c = g.m_slot[i] >= 0 ? paint.m_c[g.m_slot[i]] : g.m_col[i];
-        mb.m_col.insert( mb.m_col.end(), { c.r, c.g, c.b, g.m_slot[i] >= 0 ? (unsigned char)1 : g.m_col[i].a } );   // 1: paint, the livery goes there
+        int   ao = g.m_col[i].a >= 100 ? 255 : g.m_ao[i];   // (what glows casts off its shadow)
+        mb.vert( { g.m_pos[i * 3], g.m_pos[i * 3 + 1], g.m_pos[i * 3 + 2] }, { g.m_nrm[i * 3], g.m_nrm[i * 3 + 1], g.m_nrm[i * 3 + 2] },
+                 { (unsigned char)( c.r * ao / 255 ), (unsigned char)( c.g * ao / 255 ), (unsigned char)( c.b * ao / 255 ),
+                   g.m_slot[i] >= 0 ? (unsigned char)1 : g.m_col[i].a } );   // 1: paint, the livery goes there
     }
-    return mb.mesh( upload );
+    Mesh m = mb.mesh( false );
+    if ( !upload || !m.vertexCount ) return m;
+    weld( m );
+    UploadMesh( &m, false );
+    return m;
 }
 
 const Forge::Glb *Forge::glb( const std::string &name )
@@ -1400,6 +1169,7 @@ const Forge::Glb *Forge::glb( const std::string &name )
     if ( g_assetDir.empty() ) return nullptr;
     std::string     file = g_assetDir + "/cars/" + name + ".glb";
     std::error_code ec;
+    if ( !std::filesystem::exists( file, ec ) ) file = g_assetDir + "/props/" + name + ".glb";
     if ( !std::filesystem::exists( file, ec ) ) return nullptr;
     g.m_ok = readGlb( file, g );
     if ( !g.m_ok ) TraceLog( LOG_WARNING, "Forge: could not read %s", file.c_str() );
@@ -1408,14 +1178,18 @@ const Forge::Glb *Forge::glb( const std::string &name )
 
 void Forge::clear()
 {
-    if ( m_hasWheel ) UnloadMesh( m_wheel );
+    if ( m_hasWheel ) dropMesh( m_wheel );
     m_hasWheel = false;
     m_glb.clear();
+    for ( auto &[n, w] : m_wheels )
+        if ( w.vertexCount ) dropMesh( w );
+    m_wheels.clear();
     for ( auto &[n, m] : m_cache )
     {
-        if ( m.m_hasBase ) UnloadMesh( m.m_base );
-        if ( m.m_hasHead ) UnloadMesh( m.m_head );
-        if ( m.m_hasSpin ) UnloadMesh( m.m_spin );
+        if ( m.m_hasBase ) dropMesh( m.m_base );
+        if ( m.m_hasHead ) dropMesh( m.m_head );
+        if ( m.m_hasSpin ) dropMesh( m.m_spin );
+        if ( m.m_hasPanes ) dropMesh( m.m_panes );
     }
     m_cache.clear();
 }
@@ -1435,8 +1209,10 @@ const ModelMesh &Forge::get( const Catalog &cat, const std::string &name, const 
     {
         // A modelled car: its body from the GLB, its wheels, exhausts and lights from its parts.
         for ( Mesh *x : { &m.m_base, &m.m_head, &m.m_spin } ) freeCpu( *x );
-        m.m_base = glbMesh( *gl, paint, true );
+        m.m_base = glbMesh( *gl, paint, true, gl->m_open ? GlbPart::BODY : GlbPart::ALL );
         m.m_hasBase = true;
+        if ( gl->m_open ) m.m_panes = glbMesh( *gl, paint, true, GlbPart::PANES );
+        m.m_hasPanes = m.m_panes.vertexCount > 0;
         m.m_hasHead = m.m_hasSpin = false;
         m.m_radius = std::max( m.m_radius, gl->m_radius );
         m.m_height = gl->m_height;
@@ -1444,8 +1220,18 @@ const ModelMesh &Forge::get( const Catalog &cat, const std::string &name, const 
     return m_cache[id] = m;
 }
 
-const Mesh &Forge::wheel()
+const Mesh &Forge::wheel( const std::string &style )
 {
+    if ( !style.empty() )
+    {
+        auto it = m_wheels.find( style );
+        if ( it == m_wheels.end() )
+        {
+            const Glb *g = glb( "wheel_" + style );
+            it = m_wheels.emplace( style, g ? glbMesh( *g, Paint(), true ) : Mesh{} ).first;
+        }
+        if ( it->second.vertexCount ) return it->second;
+    }
     if ( m_hasWheel ) return m_wheel;
     m_wheel = buildWheel( true );
     m_hasWheel = true;

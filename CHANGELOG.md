@@ -2,6 +2,30 @@
 
 ## [Unreleased]
 
+- **All sixteen cars modelled once more, much finer:** real shut lines, lamps with housings and lenses behind clear
+  covers, grilles with depth, see-through panes with seats, dashboard and steering wheel behind them, five kinds of
+  proper wheels. Each keeps its character: curtains and flowers in the hearse, ice cream behind the awning, chequers and
+  organ pipes on the Requiem, a temple on the back of the Mausoleum, arched windows and candles on the Undertaker.
+- **What is behind the panels:** a lost bonnet shows the engine, a lost boot its luggage, a lost door the cabin; the
+  ambulance carries a stretcher, the cash van gold, the ice cream van its freezers. Panels come off along the car's own
+  shut lines and lie on the road as they were painted.
+- **Real people on the stands:** every spectator has a body, a face and clothes of their own: T-shirts and leather
+  jackets, checked shirts, shorts, caps and sun hats, ear defenders, drivers' numbers on their backs. They sit and chat,
+  jump up when the field comes past, clap, cheer, film, wave flags and foam fingers, hold up banners, and now and then a
+  wave runs along the stand. The mourners come in black, with top hats, veils and umbrellas, and stay calm.
+- **Everything by the road rebuilt:** parked cars, vans, tankers, buses and wrecks with real bodies; tyres with treads, dented
+  drums, planked crates; dead trees with twigs, firs with drooping branches, ribbed cacti, layered desert rock, hedges of
+  leaves, snow with lumps in it; statues, gravestones with carved letters, gnomes, skulls, penguins, dogs, alligators and
+  carousel horses in the round.
+- **Weapons and pickups** with worked edges: guns with cooling jackets, rocket pods, mines, the coffin, spanners, crates.
+- **The champions' monsters modelled once more:** lamps behind covers, grilles, cabins with seats behind the glass, chains,
+  hoses, tracks made of links.
+- **Faster again in spite of all that:** what lies outside the picture, or throws no shadow into it, is no longer drawn; the
+  spectators go to the graphics card in one go. On the Steam Deck a picture takes no longer than before, on most tracks
+  less.
+- **Fixed:** wrecks were milky white instead of burnt black (the flash of the last hit never faded); flames no longer cut
+  through the cars they burn on, and lost their square edges.
+
 Eight more ideas:
 
 - **Three new places** with four tracks and an arena each. The *underground*: disused lines lit by little more than your

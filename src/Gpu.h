@@ -1,7 +1,8 @@
 /**
  * @file Gpu.h
  * @brief Small helpers next to raylib for the renderer: remembered uniform locations, the graphics card's own clock per
- *        drawing step (--deckcheck --passes), depth textures that compare by themselves, single-channel float targets.
+ *        drawing step (--deckcheck --passes), depth textures that compare by themselves, single-channel float targets,
+ *        what a pass can see (Sight), so that nothing outside its picture is sent to the card.
  * @author Rene Weller
  */
 #pragma once
@@ -57,6 +58,59 @@ private:
 
 /** @return the one clock */
 GpuClock &gpuClock();
+
+/**
+ * @brief What the pass being drawn can see: the sides of its picture. Whatever lies outside is left out before it
+ *        costs the card a vertex. Without sides (off) everything counts as seen.
+ */
+class Sight
+{
+public:
+    /**
+     * @brief Adds the four sides of a view: from now on only what is inside all sides added is seen.
+     * @param[in] viewProj  the view times the projection
+     * @param[in] sun       not zero: things count as seen when their shadow this way, down to the ground, may be
+     */
+    void add( const Matrix &viewProj, Vector3 sun = { 0, 0, 0 } );
+    /** @brief Everything is seen again. */
+    void off() { m_sides.clear(); }
+    /** @return whether a ball may be in the picture @param[in] at its middle @param[in] r its radius */
+    bool ball( Vector3 at, float r ) const;
+    /** @return whether a box may be in the picture @param[in] lo its lowest corner @param[in] hi its highest */
+    bool box( Vector3 lo, Vector3 hi ) const;
+
+private:
+    struct Side
+    {
+        Vector3 m_n;       ///< to the inside, length 1
+        float   m_d;
+        Vector3 m_sun;     ///< where shadows fall
+    };
+    std::vector<Side> m_sides;
+};
+
+/** @return the one sight */
+Sight &sight();
+
+/**
+ * @brief DrawMesh, unless the mesh lies outside what the pass sees (its ball is taken from its vertices once).
+ * @param[in] m    a mesh whose vertices never change
+ * @param[in] mat  its material
+ * @param[in] xf   where
+ */
+void drawMesh( const Mesh &m, const Material &mat, const Matrix &xf );
+
+/** @brief UnloadMesh, and drawMesh forgets the mesh's ball. @param[in] m the mesh */
+void dropMesh( const Mesh &m );
+
+/**
+ * @brief Fills a vertex buffer with this pass's data in storage of its own: what the card still draws from keeps the old
+ *        one, and nobody waits (writing into a buffer in use stops the card at every draw).
+ * @param[in,out] vbo    the buffer (made when 0)
+ * @param[in]     data   the bytes
+ * @param[in]     bytes  how many
+ */
+void streamBuffer( unsigned &vbo, const void *data, size_t bytes );
 
 /** @brief Lets a depth texture be read with sampler2DShadow: compared and smoothed over four texels by the card. */
 void compareDepth( unsigned texture );

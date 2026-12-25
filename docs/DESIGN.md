@@ -70,8 +70,9 @@ car rustbucket                   <- a block: its type and its name, at the start
 
 ## Models (`data/models/*.txt`)
 
-Cars, props, pickups and wrecks are built in code from parts (the Forge). Flat-shaded facets with a little
-brightness noise; a colour's `emit` says how much it glows.
+Cars, props, pickups and wrecks are built in code from parts (the Forge): round parts with smooth normals and worked
+edges (`ForgeShapes.cpp`), and shells modelled in Blender or grown from distance fields. A little brightness noise; a
+colour's `emit` says how much it glows.
 
 Model space: x right, y up, **-z is the nose / front**. One unit is one metre. The origin is the middle of the
 footprint on the ground (y = 0 is the ground the wheels stand on).
@@ -109,10 +110,25 @@ engines and guns with x ≠ 0 mirror by default).
 | `light` | `r` — a small glowing ball |
 | `ring` | `r thick seg` — a torus about the up axis |
 | `crystal` | `r len seg` — a double pyramid along z |
-| `plate` | `pts="x,z;x,z;..." thick` — a flat outline |
+| `plate` | `pts="x,z;x,z;..." thick round` — a flat outline with worked edges |
+| `lathe` | `pts="r,y;r,y;..." seg crease=40 sx=1 ribs rib=0.1` — a profile turned about the up axis: bottles, drums, urns, wheels; `ribs` flutes it like a column |
+| `tube` | `pts="x,y,z;..." r r2 n=4 seg` — a bent tube through points (`n` steps between two), thinner towards `r2` |
+| `loft` | `pts="x,z;..." prof="inset,y;..." crease=30 corner=0` — an outline through levels: a coffin's lid, a kerb, a car body; `corner` rounds the outline |
+| `band` | `pts="x,y,z;..." w side="x,y,z" n=5` — a flat strap or cloth along points |
+| `tyre` | `r w hole=0.58 wear=0.3` — a tyre with its tread, lying |
+| `rock` | `r rx ry rz rough=0.16 cuts seed split freq=2.3 top=colour cover=0.62 sink strata lift col2` — a boulder: flat cuts, moss or snow (`top`) where it faces up, `strata` bands of `col2` a metre (the desert) |
+| `canvas` | `r=5 r2=0.3 h=2.5 gores=16 sag=0.1 hem=0 col2` — a tent's or a carousel's roof: lengths of cloth in two colours, each hanging between its seams |
+| `leaves` | `r / rx ry rz` or `w h d` or `ring`, `size=0.18 slim=0.42 flat=0.55 col2 core=1` — a clump of leaves round a rough dark core (egg, block for hedges, wreath) |
+| `fir` | `h r snow sag` — tiers of drooping branches |
+| `blossom`, `bag` | a flower (`r cup`), a filled sack (`w h d full creases`) |
+| `shell` | `of=NAME color col2 col3 sx sy sz dent freq rust rustcol soot glass lights seed` — `assets/props/NAME.glb` (or `assets/cars`) as a part: parked cars, wrecks, statues, animals (see "Shells") |
 | `greeble` | `n w d size seed` — random small boxes on an area |
 | `crowd` | `n w d seated fill mourners umbrella flags team="#c,#c,.." seed` — a row of spectators along x over `w` metres, facing -z, standing on y = 0 (the seated ones on a bench 0.42 m high just behind): `n` seats, `fill` of them taken, `seated` of the people sitting, `mourners` of them in black (top hats, veils, black umbrellas), `umbrella` and `flags` the shares holding one, fans in the `team` colours (shirts, scarves, caps) or casual clothes; about 75 triangles a person, every vertex marked for the shader's crowd (see "Life on the stands, wind"). Not pitched or rolled |
 | `banner` | `w h ad=sponsor\|slogan` — a board the renderer prints on, lying in the x-z plane (pitch it onto a roof), the text's top towards -z: the player's sponsor (Graves & Sons when there is none; every other stand Graves & Sons' slogan) or the slogan. No facets of its own |
+
+`mat=paint|glass|metal` on any part (without `emit`) makes it shine like varnish, glass or metal; `round=` sets the width of
+its worked edge. Outlines stand up with `pitch=-90` (z becomes up). What the engine draws itself (guns, gear, pickups, hats)
+lies in `data/models/gear.txt`.
 
 Car colours: `paint` (main), `paint2` (second), `paint3` (trim) are replaced by the driver's colours (the player
 picks theirs; rivals have their own). A car model should use `paint` on most of the body, `paint2` on stripes,
@@ -149,9 +165,45 @@ they are given. Keep a car at about 8,000–12,000 triangles (the game draws the
 
     "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
 
+A description with a `detail` block gets the finer work of `tools/cars3d/detail.py` (all sixteen player cars have one):
+`flare` (the arches' lips pressed out of the skin), `bulges`, `creases` (an edge along the flank), `domes`, `seams`
+(real shut lines), `openings` (recessed grilles, lamps and tails: `slats`, `tubes`, `units`, a `cover` of `lens` or
+`lens_red`), panes with a black `rim` and `inside` (tub, dashboard, seats, `cage`, the roof's lining). Outlines are
+signed distances in one of the views `top` (x, z), `side` (z, y), `front`, `rear` (x, y); the skin is cut along them.
+Soft shadows of the corners are baked into the vertex colours. A GLB with the material `inside` has see-through panes:
+the Forge keeps `glass` and `lens*` in a mesh of their own (`ModelMesh::m_panes`), drawn after the body and not on a
+wreck. Such a car may have about 25,000 to 40,000 triangles: uploaded with indices it costs fewer vertices than an old one of
+12,000. `patches` recolour the skin inside an outline (rust with a brighter edge, a painted disc, a number), `curtains`
+(in `inside`) hang pleated cloth behind the panes.
+
+`kit` writes what every car has from a few numbers, so a description only says what is special about its car: `hood`,
+`boot`, `hatch`, `doors` and `bumper` (their shut lines), `sill`, `handles` (flush, chrome, black, none), `mirror`, `wiper`,
+`fin`, `fuel`, `plates`, `colors` (a door or a lid from another car). It also knows which panels can come off
+(`losses`): six boxes along those shut lines go into `assets/cars/<model>.panels` beside the GLB (half width in front
+and behind, lowest, highest, front, rear, innermost |x|, how far the panes above go along; `kit.loss` corrects single
+ones). Under them `bays` builds what then shows: the engine (`engine: rear`), the boot with something in it, a van's
+hold (`hold`: `stretcher`, `gold`, `freezer`), the beams behind the bumpers, and the cabin its sill and pillars. Materials
+beginning with `bay`, `inside`, `cloth`, `grip`, `cage` or `curtain` lie inside the car: they stay when a panel goes and
+mirror nothing (vertex alpha 6); the door's card goes with the door. The wheels: `style=muscle|alloy|steel|cap|truck` on `part wheel` takes `assets/cars/wheel_<style>.glb`
+(`tools/cars3d/make_wheels.py`; white is tinted with `hub`).
+
 `GravePrix --showroom rustbucket work/show.png [--yaws 240,60]` draws a car on the garage turntable (one view per
 yaw side by side); `--gallery` (no graphics card needed) shows the modelled cars too; `--forge-cars` ignores them
 (for before/after pictures).
+
+### Shells (`assets/props/*.glb`, `tools/cars3d/props.py`, `tools/props3d/`)
+
+`part shell of=NAME` puts a GLB into a model, in its own colours and as rusty, dented or burnt as the line says.
+
+- **Vehicles by the road** (`tools/cars3d/props.py`, descriptions in `specs/props.json`): built like the cars, but 6,000 to
+  8,000 triangles, with their soft shadows baked. `paint0..2` take `color`, `col2`, `col3`; `glass=0` leaves the panes out,
+  `lights=0` puts the lamps out. Wrecks and stacks are the same shells, dented.
+- **Figures** (`tools/props3d/figures.py [PREFIX]`, seconds each, no Blender): statues, gnomes, skulls, the clown's head,
+  the crash dummy, dogs, penguins, birds, rats, alligators, carousel horses. `sdf.py` grows them from capsules, eggs, blocks,
+  turned robes and rings (`Figure`), joins them smoothly, bakes colours and the shade in the folds into the corners and writes
+  a GLB whose material `bake` tells the Forge that the corners hold the colours (alpha: matte, a shine, or a paint slot).
+  A `_far` figure is the coarse one for crowds of them.
+- Still props go into the scene's chunks **welded** (`MeshBuilder::welded`): corners shared, about a third of the vertices.
 
 ## Cars (`data/cars/*.txt`)
 
@@ -312,7 +364,8 @@ gravel 0.72, water 0.7 (and drag), snow 0.6, sand 0.65 (drag), mud 0.55 (drag), 
 Wall styles: `concrete` (jersey barriers), `tires` (stacked tyres), `rail` (steel guardrail), `stone` (old stone
 wall), `iron` (wrought-iron fence on a plinth), `fence` (chain-link), `wood` (planks), `containers`, `sandbags`,
 `snowbank`, `pipes`, `hedge`, `scrap` (piled wrecks), `neon` (city barriers with light strips), `none` (no wall:
-only for crossings; the edge is still solid).
+only for crossings; the edge is still solid). Drawn from the parts above (`Renderer`): tyres with treads, hedges of leaves,
+snow banks with lumps, plastic barriers with fork slots, and for `scrap` pressed car bodies, crumpled and rusty.
 
 ## Tracks (`data/tracks/<venue>.txt`)
 
@@ -505,7 +558,7 @@ it is quiet; a dog at each kennel (and a black one at the estate's gates) runs a
 chain lets it, barking. `Renderer::m_cues` asks the race for the sounds (`SfxE::BIRDS_UP`, `SfxE::DOG_BARK`).
 
 The people themselves are skinned figures (`src/People.cpp`, `src/Skin.cpp` from DARK CONCORDANCE) in real clothes:
-eight looks built by `tools/make_people_mpfb.py` in Blender with MPFB (MakeHuman, CC0): Graves' black suit with
+six looks built by `tools/make_people_mpfb.py` in Blender with MPFB (MakeHuman, CC0): Graves' black suit with
 gloves, Ricky's jacket over jeans, overalls over a T-shirt (marshals, mechanics, workers), a suit (undertakers,
 mourners), a tramp's jacket, a widow's blouse and skirt, fans' T-shirts and jeans. The textures are baked into the
 vertex colours (the brows and the hair laid onto the skin under them), the vertex alpha says what each part is (kept,
@@ -513,8 +566,7 @@ top, legs, hair, skin, reflective tape cut in as its own band); one mesh per loo
 (14,000 for Graves and Ricky), on MPFB's game engine rig with an `A_TPose` clip the retargeting measures from. The
 animation libraries are cut to the clips played by `tools/make_people3d.py` (`assets/models/people3d`). An outfit
 names its look and tints its top, legs, hair and skin keeping the texture's folds (the brightness against the part's
-mean); crowd members get one of four skin tones and hair colours by their clothes' colours, and a look of the other
-sex where there is one (fans, undertaker and widow). Hats and held things are Forge models on the head bone and in the fist
+mean). Hats and held things are Forge models on the head bone and in the fist
 (top hats, caps, a hard hat, the yellow flag, Ricky's microphone, the widow's umbrella). The library's idles stand
 like a fighter (the feet three hip-widths apart, the knees bent, the elbows out, fists), so `People::stand` draws the
 feet in under the hips by IK and raises the body until the knees are nearly straight (the feet flat as the clip had
@@ -522,10 +574,10 @@ them), the free arms hang loosely (`relaxArm`) and the fingers are half way back
 acts are the library's clips with the arms set by IK on top: idle (some fold their arms), cheer, clap, wave, the flag swung overhead, a
 microphone at the mouth, and the dive aside (Death01, then LayToIdle). Skinned on the CPU into a mesh per figure (once
 a frame, the shadow pass reuses it), so the lit and the depth shaders, the contact shadows and the fog need nothing
-new. `fig_*` become an outfit each; the `crowd_*` groups are read for their people (head, torso and legs: where, which
-colours) and drawn as fans or mourners within 50 m of the view, at most 24 skinned figures a picture (the rest stay the
-Forge's); their clock ticks 30 times a second, each figure on its own beat, so each is skinned every other picture. The podium has Graves clapping, Ricky waving with the microphone and talking into it, and six fans; the
-marshals beside a wreck swing the yellow flag. `--oldpeople` draws the Forge's figures instead (for comparisons),
+new. `fig_*` become an outfit each, skinned within 50 m of the view, at most 24 a picture; their clock ticks 30 times a
+second, each figure on its own beat, so each is skinned every other picture. The podium has Graves clapping and Ricky
+waving with the microphone and talking into it; the marshals beside a wreck swing the yellow flag. `--oldpeople` draws
+the Forge's figures instead and leaves the stands empty (for comparisons),
 `--podium FILE` pictures the podium, `--shot ... --near MODEL [N]` looks at a prop by the road.
 
 ## The walls, and how they give
@@ -726,6 +778,18 @@ Frame times on the Steam Deck (`--deckcheck`, 24.12.2026, hidden, five tracks, a
 3.7-4.8 (fast) and 5.9-8.1 (balanced). So the Deck starts in "fine": the work of the old "fast" at full resolution. The game's own benchmark there (1600 x 900,
 fine, no vertical sync): 128 frames a second with the miniature look, the slowest 5 % at 113; before, 67 and 62.
 
+With the new cars, roadside, figures and spectators (25.12.2026, balanced, average): 3.4-4.7 ms; the version before them,
+measured in turn with it, 3.5-5.9 on the same six tracks. At first the new models took 8-10 ms. What brought them back:
+
+- **Only what is seen** (`Sight`, `Gpu.h`): each pass knows the four sides of its picture, the sun's shadow pass also the
+  camera's, with every box stretched along the light down to the ground (whatever cannot throw a shadow into the picture is
+  left out). The scene lies in chunks of 32 m with the box round their real vertices (big props cut up like the walls),
+  and `drawMesh` tests every other mesh by its ball. The picture stays the same, point by point.
+- **Never write into a buffer the card still draws from** (`streamBuffer`): the spectators filled one buffer again for each
+  of eleven bodies, and the card finished everything before each draw; that alone was 4.5 ms. Now all instances of a pass
+  go up once into fresh storage, and each mesh draws its share. The passers-by's skinned vertices the same way.
+- A spectator's shadow follows one bone a vertex instead of four.
+
 ## Seeing the road, and getting back on it
 
 The user (13.11.2026): "Die Kurvensteuerung ist immer noch unterirdisch." One reason was that the bends came into
@@ -805,22 +869,14 @@ frequent lines.
 
 ## Life on the stands, wind
 
-The crowds of the stands and the wind move in the vertex shaders (the lit one and the shadow's: `AnimGlsl` in
-Render.cpp), never per figure on the CPU and never with a draw call of their own. The Forge marks the vertices in their
-texture coordinates (`MarkE` in Forge.h): uv.x = the kind + a share, uv.y = a length, uv2 = the anchor on the ground
-(x, z) the vertex belongs to (a person, a tree, a flag's pole). The marks ride into the baked prop chunks
-(`MeshBuilder::append` moves the anchors with the prop, scales the lengths and gives each stand its own number);
-`Chunk::m_anim` turns the shader's `anim` on for chunks that carry marks (a mesh without texture coordinates reads
-garbage there, so it stays off for everything else). Models without marks keep no texture coordinates.
+The wind moves things in the vertex shaders (the lit one and the shadow's: `AnimGlsl` in Render.cpp), never on the CPU.
+The Forge marks the vertices in their texture coordinates (`MarkE` in Forge.h): uv.x = the kind + a share, uv.y = a
+length, uv2 = the anchor on the ground (x, z) the vertex belongs to (a tree, a flag's pole). The marks ride into the
+baked prop chunks (`MeshBuilder::append` moves the anchors with the prop and scales the lengths); `Chunk::m_anim` turns
+the shader's `anim` on for chunks that carry marks (a mesh without texture coordinates reads garbage there, so it stays
+off for everything else). Models without marks keep no texture coordinates.
 
-- **The crowd** (`part crowd`): the fans sway and breathe; a fast car within ~45 m and they cheer (the eager ones
-  first): the seated stand up, the standing hop, arms go up in a V. The stands' bodies carry each arm twice: hanging
-  (`MARK_*_ARM_DOWN`, share = metres below the shoulder) and built raised, turned up and out about the shoulder joint
-  and a third thicker (`MARK_*_ARM_UP`, share = metres above it); cheering, the shader draws the hanging arm into the
-  chest and the raised one out of it (mirroring the hanging arm above the shoulder made thorns of them; the boxes'
-  figures of `--oldpeople` still mirror). Now and then a wave (la ola) runs along a stand at 11 m/s, each stand on its own clock;
-  mourners and people under umbrellas only sway. `crowdJoy` makes everyone cheer: after a finish (`Renderer::m_joy`,
-  fading over eight seconds) and on the podium. Uniforms: `animTime`, `crowdCars[8]` (x, z, speed), `crowdJoy`, `wind`.
+- **The people** on the stands and in the groups by the road: see "The crowd" below.
 - **Night**: camera flashes from the stands (`Renderer::crowdLife`: a few sprites a second per stand at random fans'
   heads, sixteen a second while a fast car passes).
 - **The finish**: when the winner or the player crosses the line, confetti cannons on both sides of it and eight
@@ -839,8 +895,38 @@ garbage there, so it stays off for everything else). Models without marks keep n
   (`fig_ricky`) at the microphone, confetti and fireworks; its own renderer (`App::m_podium`, 1280 x 256). Not after
   the test drive or a time trial.
 
-The grandstand (`data/models/props_common.txt`): seven steps with benches and a crowd row each (about 22,400
-triangles, 280 people), a canopy over the two back rows carrying the banner, four flags. Its old crowd was 448 boxes.
+The grandstand (`data/models/props_common.txt`): seven steps with benches and a crowd row each (about 290 people), a
+canopy over the two back rows carrying the banner, four flags.
+
+### The crowd
+
+Everybody on the stands, on the podium's steps and in the `crowd_*` groups by the road is a body of their own
+(`Crowd.h`), drawn with GPU instancing; the technique is that of our winter sports game Cold Gold. A model's `part crowd`
+only says where somebody sits or stands and what they are like (`CrowdSeatSpot`): `Crowd::add` seats them when the
+track's props are baked and dresses them by their own seed, so every place has other people.
+
+- **Bodies**: eleven looks (`tools/make_people_mpfb.py`, names `crowd_*`, plus the shipped `suit` and `widow` for the
+  mourners): T-shirt, sweater, checked shirt, leather jacket, overalls; women in T-shirts, shorts, a sweater, a jacket.
+  Each about 2,600 triangles near (taller than 190 pixels), 900 from 62 pixels on and 320 beyond and in the shadows
+  (`Simplify.cpp`, quadric edge collapse over the same vertices). The vertices know what they are (`CrowdRoleE`: shirt,
+  trousers, hair, skin, own colour), the instance brings the colours, a girth and the shirt's pattern: plain, chest band,
+  sleeves, yoke, racing stripes, chequers, hoops, a driver's number, checks, an open jacket (`CrowdFsBody`).
+- **Never** put a number of angular bars into a disc on a shirt or a flag: two of them look like a swastika from afar.
+  The numbers are the game's font, without a disc.
+- **Clips**: 24 of them (`CrowdClip`) as bone matrices in a texture, 72 texels x 740 rows a body at 12 frames a second,
+  the shader blends between the rows and between two clips. Sitting, standing, talking and phoning come from the CC0
+  library, the arms (clapping, cheering, filming, pointing, flags, banners, mourning) are set by IK when they are baked:
+  `GravePrix --bake-crowd assets/models/people3d/crowd.bin LOOKS_DIR --lib LIBRARY_DIR` (`CrowdBake.cpp`; the looks and
+  the whole libraries are not in the repository).
+- **Things**: caps (some back to front), sun hats, beanies, ear defenders, sunglasses, scarves, phones, cameras,
+  binoculars, cups, flags, banners, foam fingers, umbrellas, top hats and veils: meshes of their own (`buildThing`) on
+  four more bones (the crown, the fist along the forearm, the fist upright, the neck). A hat presses the hair flat.
+- **What they do** (`Crowd::update`): sit, chat, lean on their knees; a fast car within some thirty metres and the eager
+  ones are up first, clapping, cheering, filming, waving flags; after a finish and on the podium everybody
+  (`Renderer::m_joy`, fading over eight seconds). Every half a minute or so a wave (la ola) runs along a stand at 11 m/s,
+  each on its own clock. Mourners stay as they are. A group by the road steps back when a car comes close
+  (`Crowd::setGroup`).
+- **Cost**: people outside the picture are left out one by one, a stand is some thirty draw calls whatever its size.
 
 ## Turning props and the ground
 
@@ -860,8 +946,11 @@ puddles. `paintMap` (unit 13) is what is painted or worn on the road: the rubber
 advertisements (they keep clear of the start and the ramps, no centre dashes in them), and the ground of side ways.
 
 Cars lose six panels (`PanelCount`, `PanelOff` the armour at which each goes, `World::losePanel` picks the one nearest to
-the hit). The shader cuts the panel out of the body by the car's box, the body once more a little smaller and black
-shows the inside, and the piece lies on the road as debris.
+the hit). The shader cuts the panel out of the body by the car's own boxes (`Renderer::panelBoxes`, from
+`assets/cars/<model>.panels`), the engine, the cabin and the load show, and the piece lies on the road as debris. A
+vehicle without that file uses shares of its size, and the body once more a little smaller and black shows the inside.
+`--shot ... --panels BITS` takes them off from the start (1 front, 2 rear bumper, 4 bonnet, 8 and 16 doors, 32 boot),
+`--car` takes a list for the whole field.
 
 ## What the headlights throw (`Renderer::lampShadows`)
 
@@ -978,7 +1067,10 @@ wrecked the lap the player is on becomes the last.
 Measured with `--careersim --duels` (18 duels each, normal difficulty; `--fight` drives like somebody who wants to shoot
 it): before, the champion lost 0-17 % of its armour and the player won 91-100 %. Now a driver who only races wins 37-83 %
 and one who fights 88-100 %, in 60-100 % of the duels its last stage is reached (Petra's tanker 40 %). Pictures:
-`--shot ... --boss CAR --stage N [--fall SECONDS]`. The models come from `tools/cars3d/bosses.py`.
+`--shot ... --boss CAR --stage N [--fall SECONDS]`. The models come from `tools/cars3d/bosses.py [PREFIX]`: it writes
+`specs/bosses.json` and `data/models/bosses.txt` (never edit those) and builds the GLBs. Their bodies have the player cars'
+finer work (lamps behind covers, grilles, shut lines, a cabin behind the panes) with `"whole": true` in `detail`: nothing
+comes off them but their stages, so they need no bays and no `.panels`.
 
 ## Two in one car (`World::gunner`, `Input::gunner`)
 

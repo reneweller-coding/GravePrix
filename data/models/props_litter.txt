@@ -1,8 +1,9 @@
 # Litter by the road (written by tools/props_litter.py): small, flat, readable from above.
 
 model tire_single
-  part ring r=0.34 thick=0.15 y=0.08 roll=90 color=#1a1a1c seg=12
-  part disc r=0.17 h=0.04 y=0.06 color=#5a5a5e seg=8
+  part tyre r=0.42 w=0.25 seg=22 wear=0.5 y=0.125 pitch=2 color=#262628
+  part disc r=0.2 h=0.015 y=0.01 color=#17171a
+  part leaves r=0.12 ry=0.2 n=16 size=0.2 core=0 flat=0.1 x=0.36 y=0.06 z=0.24 color=#5a7a36
 
 model hubcap
   part disc r=0.22 h=0.04 y=0.03 color=#c8ccd4 seg=10
@@ -23,28 +24,52 @@ model newspaper
   part box w=0.44 h=0.02 d=0.32 x=0.3 y=0.03 z=0.2 rot=-35 color=#c8c2b0
 
 model trash_bag
-  part dome r=0.38 ry=0.42 color=#141416 seg=8
-  part dome r=0.3 ry=0.34 x=0.5 z=0.2 color=#1a1a1e seg=8
-  part box w=0.06 h=0.12 d=0.06 y=0.45 color=#141416
+  part bag w=0.760 h=0.665 d=0.703 full=0.2 creases=0.34 seg=18 seed=3 x=0 y=0.304 z=0 rot=150 color=#1c1c20 mat=glass
+  part lathe pts="0.038,0;0.019,0.038;0.061,0.114;0.030,0.099" ribs=6 rib=0.25 seg=12 x=0 y=0.608 z=0 color=#1c1c20
+  part ring r=0.034 thick=0.013 x=0 y=0.6422 z=0 color=#c03020
+  part bag w=0.640 h=0.560 d=0.592 full=0.2 creases=0.34 seg=18 seed=6 x=0.55 y=0.256 z=0.2 rot=300 color=#22222a mat=glass
+  part lathe pts="0.032,0;0.016,0.032;0.051,0.096;0.026,0.083" ribs=6 rib=0.25 seg=12 x=0.55 y=0.512 z=0.2 color=#22222a
+  part ring r=0.029 thick=0.011 x=0.55 y=0.5408 z=0.2 color=#c03020
 
 model bones_small
-  part box w=0.6 h=0.06 d=0.08 y=0.04 rot=30 color=#e0d8c4
-  part box w=0.5 h=0.06 d=0.08 x=0.2 y=0.04 z=0.3 rot=-50 color=#e0d8c4
-  part sphere r=0.14 x=-0.3 y=0.12 z=0.2 color=#e8e0cc
+  part shell of=skull_bone rot=35 pitch=-12 x=-0.28 y=0.17 z=0.2
+  part lathe pts="0.000,-0.329;0.048,-0.313;0.054,-0.281;0.029,-0.230;0.024,0.000;0.029,0.230;0.054,0.281;0.048,0.313;0.000,0.329" sx=0.8 pitch=90 rot=30 seg=9 x=0 y=0.05 z=0 color=#dcd2ba
+  part lathe pts="0.000,-0.277;0.045,-0.262;0.051,-0.232;0.027,-0.184;0.022,0.000;0.027,0.184;0.051,0.232;0.045,0.262;0.000,0.277" sx=0.8 pitch=96 rot=-50 seg=9 x=0.2 y=0.09 z=0.28 color=#dcd2ba
+  part lathe pts="0.000,-0.233;0.039,-0.220;0.044,-0.194;0.023,-0.153;0.019,0.000;0.023,0.153;0.044,0.194;0.039,0.220;0.000,0.233" sx=0.8 pitch=90 rot=80 seg=9 x=0.12 y=0.045 z=-0.3 color=#dcd2ba
+  part tube pts="0.35,0.02,-0.18;0.42,0.17,-0.05;0.36,0.1,0.14" r=0.014 r2=0.008 n=3 seg=5 round=0 color=#d2c8ae
+  part tube pts="0.42,0.02,-0.18;0.49,0.17,-0.05;0.43,0.1,0.14" r=0.014 r2=0.008 n=3 seg=5 round=0 color=#d2c8ae
+  part tube pts="0.49,0.02,-0.18;0.56,0.17,-0.05;0.50,0.1,0.14" r=0.014 r2=0.008 n=3 seg=5 round=0 color=#d2c8ae
+  part tube pts="0.56,0.02,-0.18;0.63,0.17,-0.05;0.57,0.1,0.14" r=0.014 r2=0.008 n=3 seg=5 round=0 color=#d2c8ae
 
 model flowers sway=0.6
-  part disc r=0.22 h=0.1 y=0.05 color=#3a5a2a seg=8
-  part sphere r=0.07 x=0.08 y=0.16 color=#c02040
-  part sphere r=0.07 x=-0.08 y=0.15 z=0.06 color=#e0d040
-  part sphere r=0.07 y=0.17 z=-0.08 color=#f0f0f0
+  part leaves n=46 rx=0.24 ry=0.09 rz=0.24 size=0.16 slim=0.3 flat=0.35 core=0 y=0.05 color=#3a6a2a col2=#5a8a3a
+  part tube pts="0.030,0,0.000;0.050,0.245,0.000" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.71 col2=#e8c840 pitch=6 x=0.05 y=0.2452 z=0 color=#c02040
+  part tube pts="-0.032,0,0.029;-0.053,0.241,0.049" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.32 col2=#e8c840 pitch=-16 x=-0.05309 y=0.2415 z=0.04863 color=#e8d850
+  part tube pts="0.005,0,-0.056;0.008,0.230,-0.094" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.54 col2=#e8c840 pitch=23 x=0.008225 y=0.2295 z=-0.09364 color=#f0f0f0
+  part tube pts="0.042,0,0.055;0.071,0.238,0.092" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.46 col2=#e8c840 pitch=-24 x=0.07057 y=0.2382 z=0.09207 color=#c02040
+  part tube pts="-0.082,0,-0.014;-0.136,0.183,-0.024" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.70 col2=#e8c840 pitch=21 x=-0.1359 y=0.1827 z=-0.02406 color=#e8d850
+  part tube pts="0.081,0,-0.052;0.135,0.255,-0.086" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.76 col2=#e8c840 pitch=9 x=0.135 y=0.2547 z=-0.08585 color=#f0f0f0
+  part tube pts="-0.028,0,0.105;-0.047,0.232,0.176" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.40 col2=#e8c840 pitch=10 x=-0.04729 y=0.2318 z=0.1757 color=#c02040
+  part tube pts="-0.056,0,-0.109;-0.094,0.234,-0.181" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.66 col2=#e8c840 pitch=17 x=-0.09398 y=0.2339 z=-0.1811 color=#e8d850
+  part tube pts="0.127,0,0.047;0.212,0.246,0.078" r=0.006 seg=3 round=0 color=#3a5a2a
+  part blossom r=0.055 n=6 cup=0.64 col2=#e8c840 pitch=2 x=0.2123 y=0.2464 z=0.07759 color=#f0f0f0
 
 model rock_small
-  part dome r=0.55 ry=0.35 color=#7a7268 seg=7
-  part dome r=0.3 ry=0.22 x=0.5 z=0.3 color=#6a645a seg=6
+  part rock r=0.56 ry=0.4 rough=0.25 sink=0.3 split=2 seed=4 y=0.08 color=#7a7268
+  part rock r=0.31 ry=0.24 rough=0.25 sink=0.18 split=1 seed=8 x=0.52 y=0.05 z=0.3 color=#6a645a
+  part rock r=0.13 split=1 seed=2 x=-0.5 y=0.06 z=0.4 color=#746c60
 
 model sandbag
-  part box w=0.9 h=0.25 d=0.5 y=0.13 taper=0.2 color=#8a7a5a
-  part box w=0.9 h=0.25 d=0.5 x=0.5 y=0.13 z=0.55 rot=20 taper=0.2 color=#7a6a4a
+  part bag w=0.86 h=0.27 d=0.5 full=0.5 creases=0.16 y=0.13 color=#8a7a5a
+  part bag w=0.86 h=0.27 d=0.5 full=0.5 creases=0.16 seed=8 x=0.5 y=0.13 z=0.55 rot=20 color=#7a6a4a
 
 model pipe_short
   part disc r=0.22 h=2.2 y=0.22 pitch=90 rot=30 color=#7a7a80 seg=10

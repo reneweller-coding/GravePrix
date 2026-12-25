@@ -266,33 +266,27 @@ model piece_snowheap
 
 # the proving ground's test tyre for quarry trucks, its axle along z
 model piece_tyre
-  part ring r=2.35 thick=0.85 pitch=90 seg=22 color=#1c1c1e
-  part ring r=2.35 thick=0.7 z=0.45 pitch=90 seg=22 color=#1c1c1e
-  part ring r=2.35 thick=0.7 z=-0.45 pitch=90 seg=22 color=#1c1c1e
-  part disc r=1.7 h=1.0 pitch=90 seg=18 color=#d0a020
-  part disc r=0.6 h=1.2 pitch=90 seg=10 color=#3a3a3c
-  part box w=0.34 h=0.3 d=1.9 x=3.100 y=0.000 roll=-90.0 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=2.974 y=0.873 roll=-73.6 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=2.608 y=1.676 roll=-57.3 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=2.030 y=2.343 roll=-40.9 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=1.288 y=2.820 roll=-24.5 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=0.441 y=3.068 roll=-8.2 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-0.441 y=3.068 roll=8.2 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-1.288 y=2.820 roll=24.5 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-2.030 y=2.343 roll=40.9 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-2.608 y=1.676 roll=57.3 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-2.974 y=0.873 roll=73.6 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-3.100 y=0.000 roll=90.0 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-2.974 y=-0.873 roll=106.4 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-2.608 y=-1.676 roll=122.7 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-2.030 y=-2.343 roll=139.1 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-1.288 y=-2.820 roll=155.5 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=-0.441 y=-3.068 roll=171.8 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=0.441 y=-3.068 roll=188.2 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=1.288 y=-2.820 roll=204.5 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=2.030 y=-2.343 roll=220.9 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=2.608 y=-1.676 roll=237.3 color=#141416
-  part box w=0.34 h=0.3 d=1.9 x=2.974 y=-0.873 roll=253.6 color=#141416
+  part tyre r=3.2 w=2.0 hole=0.56 wear=0 pitch=90 seg=44  color=#1c1c1e
+  part lathe pts="1.82,-0.72;1.86,-0.6;1.7,-0.5;1.62,0.1;0.8,0.3;0.6,0.16;0.55,-0.2;0.35,-0.3;0,-0.3" pitch=90 color=#d8a822 mat=paint
+  part lathe pts="1.82,0.72;1.86,0.6;1.7,0.5;1.62,0.35;0,0.35" pitch=90 color=#b88c18 mat=paint
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=0.98 y=0 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=0.8487 y=0.49 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=0.49 y=0.8487 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=6.001e-17 y=0.98 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=-0.49 y=0.8487 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=-0.8487 y=0.49 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=-0.98 y=1.2e-16 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=-0.8487 y=-0.49 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=-0.49 y=-0.8487 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=-1.8e-16 y=-0.98 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=0.49 y=-0.8487 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.07 h=0.12 pitch=90 seg=6 x=0.8487 y=-0.49 z=0.27 color=#5a5a5e mat=metal
+  part disc r=0.17 h=0.06 pitch=90 x=1.3 y=0 z=0.2 color=#2a2418
+  part disc r=0.17 h=0.06 pitch=90 x=0.65 y=1.126 z=0.2 color=#2a2418
+  part disc r=0.17 h=0.06 pitch=90 x=-0.65 y=1.126 z=0.2 color=#2a2418
+  part disc r=0.17 h=0.06 pitch=90 x=-1.3 y=1.592e-16 z=0.2 color=#2a2418
+  part disc r=0.17 h=0.06 pitch=90 x=-0.65 y=-1.126 z=0.2 color=#2a2418
+  part disc r=0.17 h=0.06 pitch=90 x=0.65 y=-1.126 z=0.2 color=#2a2418
 
 # the frame it was tested on
 model piece_tyre_stand
