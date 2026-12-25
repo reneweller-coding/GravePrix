@@ -9,6 +9,9 @@
 - **Cars roll over:** a mine right under the sill, a ram into the side, a train, a jump landed across: over it goes, sparks
   and glass at every touch, and one sees axles, shaft and a rusty exhaust. Who still races comes down on its wheels and
   drives on (the stands love it); wrecks stay on their roof or their side until the airship fetches them.
+- **Procession, three against three:** a new kind of race. Your side protects the hearse of Graves & Sons, the others stop
+  it; at half time it is the other way round. Whose hearse gets further wins, there is no clock, and who is wrecked comes
+  back from the airship behind the procession. In the career and in the quick race, also for two players.
 - **Upgrades you can see:** the engine brings pipes along the sills, scoops on the bonnet and stubs out of the wings (vans
   get stacks), the tyres grow wide under flared arches, armour comes as riveted plates, slats over the windows, a bull bar
   and skirts, the ram plate as a plough. On your car and on every rival's, in the race and in the garage, where the next

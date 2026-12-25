@@ -69,6 +69,7 @@ struct SimResult
 ModeE  g_mode = ModeE::RACE;   ///< --mode last|heist: the tracks (not the arenas) in that mode
 int    g_place[8] = {};        ///< what the places did: planes, engine blasts, power cuts, ice broken, cars in the water, panels, rows opened, roofs
 int    g_heist[4] = {};        ///< --mode heist: sacks lost by the truck, sacks caught, trucks cracked, the winners' sacks
+double g_cortege[9] = {};     ///< --mode cortege: shares of the way summed, hearses that arrived, races, won by the first side, wrecks, seconds, how far the nearest attacker and guard are, steps
 int    g_assist = 0;       ///< --assist [LEVEL]: every car with the driving assist (1 when no level is given)
 float  g_hands = 0.0f;     ///< --hands: every car driven by a person's hands (World::hands)
 float  g_novice = 0.0f;    ///< --novice: every car with a beginner's misjudged corners
@@ -96,7 +97,15 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
         s.m_flatOut = g_flatOut;
     }
     if ( g_mode == ModeE::HEIST && !t.m_arena ) field.insert( field.begin(), moneyTruck() );
-    w.init( t, field, t.m_arena ? ModeE::DERBY : g_mode, difficulty, seed );
+    Track own;
+    if ( g_mode == ModeE::CORTEGE && !t.m_arena )
+    {
+        int me = (int)( seed % field.size() );
+        field = processionField( field, me );
+        own = t;
+        own.m_laps = processionLaps( *t.m_def );
+    }
+    w.init( own.m_laps && !own.m_s.empty() ? own : t, field, t.m_arena ? ModeE::DERBY : g_mode, difficulty, seed );
     std::vector<CarInput> none( field.size() );
     SimResult             r;
     std::vector<float>    lastReverse( field.size(), 0 ), cutSince( field.size(), -1.0f );
@@ -104,6 +113,14 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
     while ( w.m_phase != World::PhaseE::DONE && w.m_time < limit )
     {
         w.step( none );
+        if ( w.m_mode == ModeE::CORTEGE && w.m_breakTime < 0 && w.m_phase == World::PhaseE::RACE )
+        {
+            const Car &h = w.m_cars[(size_t)w.m_truck];
+            float      near[2] = { 200, 200 };
+            for ( const Car &c : w.m_cars )
+                if ( &c != &h && c.racing() ) near[c.m_setup.m_team == w.m_guard] = std::min( near[c.m_setup.m_team == w.m_guard], len( sub( c.m_pos, h.m_pos ) ) );
+            g_cortege[6] += near[0], g_cortege[7] += near[1], g_cortege[8] += 1;
+        }
         for ( size_t i = 0; i < w.m_cars.size(); ++i )
         {
             const Car &c = w.m_cars[i];
@@ -170,7 +187,20 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
     for ( int k = 0; k < 6; ++k ) g_dmg[k] += w.m_dmgBy[k];
     r.m_timeout = w.m_phase != World::PhaseE::DONE;
     r.m_time = w.m_time;
-    if ( w.m_truck >= 0 )
+    if ( w.m_mode == ModeE::CORTEGE )
+    {
+        for ( int h = 0; h < 2; ++h )
+        {
+            g_cortege[0] += w.m_share[h];
+            g_cortege[1] += w.m_share[h] >= 1.0f ? 1 : 0;
+        }
+        g_cortege[2] += 1;
+        g_cortege[3] += w.m_teamWon == 1 ? 1 : 0;
+        for ( const Car &c : w.m_cars ) g_cortege[4] += c.m_wrecks;
+        g_cortege[5] += w.m_time;
+        if ( verbose ) printf( "  first half %.0f%% (%.0f%% left), second half %.0f%% (%.0f%% left), side %d wins\n", w.m_share[0] * 100, w.m_left[0] * 100, w.m_share[1] * 100, w.m_left[1] * 100, w.m_teamWon );
+    }
+    else if ( w.m_truck >= 0 )
     {
         const Car &truck = w.m_cars[(size_t)w.m_truck];
         g_heist[0] += truck.m_loot;
@@ -223,7 +253,8 @@ int toolSim( const Options &opt )
     if ( opt.value( "--without" ).find( "tumble" ) != std::string::npos ) World::s_without |= World::NO_TUMBLE;
     if ( opt.value( "--without" ).find( "pieces" ) != std::string::npos ) World::s_without |= World::NO_PIECES;
     World::s_without |= cutsMode == "always" ? World::ALL_CUTS : cutsMode == "never" ? World::NO_CUTS : 0;
-    g_mode = mode == "last" ? ModeE::LAST : mode == "heist" ? ModeE::HEIST : ModeE::RACE;
+    g_mode = mode == "last" ? ModeE::LAST : mode == "heist" ? ModeE::HEIST : mode == "cortege" ? ModeE::CORTEGE : ModeE::RACE;
+    if ( g_mode == ModeE::CORTEGE && opt.has( "--level" ) ) World::s_hearse = opt.num( "--level", World::s_hearse );
     g_assist = opt.has( "--assist" ) ? std::clamp( (int)opt.num( "--assist", 1.0f ), 0, 2 ) : 0;
     g_hands = (float)opt.num( "--hands", 0.0f );
     g_novice = (float)opt.num( "--novice", 0.0f );
@@ -296,6 +327,9 @@ int toolSim( const Options &opt )
         printf( "%s\n", fail ? "  FAILED" : "" );
         if ( fail ) ++bad;
     }
+    if ( g_cortege[2] > 1 )
+        printf( "processions: the hearse got %.0f%% of the way, %.0f%% arrived, the first side won %.0f%%, %.1f wrecks and %.0f s a race; nearest attacker %.0f m, guard %.0f m\n", g_cortege[0] / g_cortege[2] * 50, g_cortege[1] / g_cortege[2] * 50,
+                g_cortege[3] / g_cortege[2] * 100, g_cortege[4] / g_cortege[2], g_cortege[5] / g_cortege[2], g_cortege[6] / g_cortege[8], g_cortege[7] / g_cortege[8] );
     if ( names.size() > 1 )
         if ( g_mode == ModeE::HEIST )
             printf( "heist: sacks lost %d caught %d, trucks cracked %d, winners' sacks %d\n", g_heist[0], g_heist[1], g_heist[2], g_heist[3] );

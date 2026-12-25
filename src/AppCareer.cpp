@@ -319,14 +319,14 @@ void App::offers()
         if ( i == sel ) ui::highlight( { r.x, r.y, r.width, 70 * k }, m_time );
         float y = r.y + 16 * k;
         ui::text( o.m_job != JobE::NONE ? T( "Auftrag von Graves" ) : o.m_mode == ModeE::DERBY ? T( "Derby" ) : o.m_mode == ModeE::LAST ? T( "Der Letzte geht" )
-                  : o.m_mode == ModeE::HEIST ? T( "Sterbekasse" ) : T( TierNames[o.m_tier] ), r.x + 24 * k, y, 40,
+                  : o.m_mode == ModeE::HEIST ? T( "Sterbekasse" ) : o.m_mode == ModeE::CORTEGE ? T( "Trauerzug" ) : T( TierNames[o.m_tier] ), r.x + 24 * k, y, 40,
                   i == sel ? ui::Ink : ui::Gold );
         y += 70 * k;
         ui::text( td ? td->m_title.get() : o.m_track, r.x + 24 * k, y, 34, ui::Ink );
         y += 44 * k;
         ui::text( ( vd ? vd->m_title.get() : "" ) + ( o.m_reverse ? T( "  ·  rückwärts" ) : "" ), r.x + 24 * k, y, 24, ui::Dim );
         y += 40 * k;
-        if ( o.m_mode != ModeE::DERBY ) ui::text( tf( "%d Runden", o.m_laps ), r.x + 24 * k, y, 28, ui::Ink );
+        if ( o.m_mode != ModeE::DERBY ) ui::text( o.m_mode == ModeE::CORTEGE ? tf( T( "zwei Halbzeiten zu %d Runden" ), o.m_laps ) : tf( "%d Runden", o.m_laps ), r.x + 24 * k, y, 28, ui::Ink );
         if ( vd && m_career.dayPasses( o ) )
             ui::text( vd->dawns() ? T( "in den Morgen hinein" ) : T( "in die Nacht hinein" ), r.x + r.width - 24 * k, y + 3 * k, 24, ui::Accent, ui::AlignE::RIGHT );
         y += 44 * k;
@@ -335,7 +335,7 @@ void App::offers()
         y += 38 * k;
         ui::text( T( "Startgeld: " ) + formatMoney( m_career.fee( o ) ), r.x + 24 * k, y, 28, m_career.fee( o ) > m_career.m_money ? ui::Warn : ui::Ink );
         y += 54 * k;
-        if ( o.m_mode == ModeE::LAST || o.m_mode == ModeE::HEIST )
+        if ( o.m_mode == ModeE::LAST || o.m_mode == ModeE::HEIST || o.m_mode == ModeE::CORTEGE )
         {
             for ( const std::string &l : ui::wrap( T( modeRule( o.m_mode ) ), r.width - 48 * k, 24 ) )
             {

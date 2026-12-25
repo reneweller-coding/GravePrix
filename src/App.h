@@ -32,6 +32,7 @@ enum class ScreenE : int
 };
 
 /** @return a mode's rule in a sentence (the text's key) */
+Color sideColor( int team );   ///< a side's colour in the display (ModeE::CORTEGE)
 const char *modeRule( ModeE m );
 
 /** @brief The game. */
@@ -167,6 +168,8 @@ private:
     void tableScreen();
     void graveyard();
     void saveCareer();
+    void processionHud( int player, Rectangle r, bool small );   ///< ModeE::CORTEGE: the task, the hearse's way and armour
+    void processionPanel();                                      ///< .. and who does what, on the grid and in the break
     void carCard( Rectangle r, const CarSetup *next = nullptr );   ///< the player's car; next: as it would look with the upgrade chosen
 
     // AppAwards.cpp: the epitaphs, the crypt, the test drive.
@@ -342,6 +345,8 @@ private:
     std::vector<std::string> m_testWords;
     size_t                   m_testAt = 0;
     int                      m_testWait = 0;
+    /** @return whether an app test only waits: then the scene is drawn every tenth frame (each step still runs) */
+    bool testIdle() const { return m_test && ( m_testRace ? m_testFrames % 10 != 0 : m_testWait > 2 && m_testWait % 10 != 0 ); }
     int                      m_testFrames = 0;
     int                      m_testFails = 0;
     bool                     m_testRace = false;
@@ -445,7 +450,7 @@ private:
     bool m_qReverse = false;
     bool m_qDay = false;      ///< quick race: the day passes
     bool m_dayRuns = false;   ///< it passes in this race (Renderer::passDay)
-    int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 daily challenge, 5 the last one goes, 6 the heist
+    int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 daily challenge, 5 the last one goes, 6 the heist, 7 the procession
     uint32_t m_qSeed = 1;           ///< the random track's number
     int      m_tour = 0;            ///< the endless tournament's round (0: none running)
     uint32_t m_tourSeed = 1;

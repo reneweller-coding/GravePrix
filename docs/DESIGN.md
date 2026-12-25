@@ -1106,6 +1106,23 @@ without (`--without tumble`). The renderer lifts the car so that its lowest corn
 (data/models/gear.txt) at the height of the car's own floor. `--trackshot ... --tip SECONDS [1 wreck, 2 over its nose, 3 on
 its roof, 4 on its side]` shows it.
 
+## Procession, three against three (`src/Cortege.cpp`)
+
+`ModeE::CORTEGE`: `processionField()` splits an ordinary field of six into two sides (`CarSetup::m_team`, 1 Graves & Sons
+with the player, 2 Prunk & Pomp) so that both weigh about the same, and puts `processionHearse()` in front. The side
+`World::m_guard` guards the hearse (`World::m_truck`), the other stops it, for `processionLaps()` laps (some two
+kilometres). A half ends when the hearse arrives or is wrecked; after a break of 4.5 s `secondHalf()` swaps the sides and
+puts everybody on the grid again within the same World. The hearse that gets further wins (`m_share`), if both arrive the
+one with more armour left (`m_left`); in the second half it is over as soon as the first one's mark is passed. There is no
+clock. Wrecks are lifted off after a second and dropped behind the hearse again (`comeBack()`), whole, with the gear they
+had left. Weapons, mines and rams do nothing to one's own side (`World::mates`).
+
+The guards keep 9, 20 and 31 m behind the hearse and steer into the way of the nearest attacker, the attackers 8 to 18 m,
+on its lane. Its armour is `World::s_hearse` (0.36) times the mean of the field, so it holds as long in every league.
+Measured over 72 tracks and four fields: it gets some 85 % of the way, arrives in six halves of ten, a race takes a good
+two minutes (`--simall --mode cortege [--level SHARE]`). In the career one offer in nine is a procession; a side shares its
+places (1-3 or 4-6), prizes and points, wrecks bring half the bounty and nobody dies.
+
 ## Upgrades on the car (`src/Kits.cpp`)
 
 `kitLook()` turns a `CarSetup` into three stages each for engine, tyres and armour (levels 1-2, 3-4, 5-6; plating counts

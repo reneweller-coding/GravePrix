@@ -226,7 +226,13 @@ int toolShot( const Options &opt )
     }
     std::string mode = opt.value( "--mode" ), weapon = opt.value( "--weapon" );
     if ( mode == "heist" ) field.insert( field.begin(), moneyTruck() );
-    world.init( t, field, t.m_arena ? ModeE::DERBY : mode == "heist" ? ModeE::HEIST : mode == "last" ? ModeE::LAST : ModeE::RACE, 2, 11 );
+    if ( mode == "cortege" )
+    {
+        field.resize( 6 );
+        int me = 0;
+        field = processionField( field, me );
+    }
+    world.init( t, field, t.m_arena ? ModeE::DERBY : mode == "heist" ? ModeE::HEIST : mode == "cortege" ? ModeE::CORTEGE : mode == "last" ? ModeE::LAST : ModeE::RACE, 2, 11 );
     float seconds = opt.num( "--time", 6.0f );
     // --boss CAR [--stage N] [--fall SECONDS]: a champion's monster among them in its N-th stage, which it reaches that
     // long before the picture.
@@ -272,7 +278,7 @@ int toolShot( const Options &opt )
                                 add( c.m_pos, mul( headingDir( n * 0.785f + i ), 2.0f ) ) );
             }
         // --mode heist: the money truck hit hard, its sacks fly.
-        if ( world.m_truck >= 0 && k == (int)( ( seconds - 0.9f ) * 60 ) )
+        if ( world.m_mode == ModeE::HEIST && world.m_truck >= 0 && k == (int)( ( seconds - 0.9f ) * 60 ) )
             for ( int n = 0; n < 5; ++n ) world.hurt( world.m_truck, world.m_cars[(size_t)world.m_truck].m_maxHp * 0.08f, world.m_cars[(size_t)world.m_truck].m_pos );
         // --weapon harpoon|wreath|coffin: the leader and a car set behind it, the gear at work between them.
         if ( !weapon.empty() && k == (int)( ( seconds - ( weapon == "coffin" ? 0.12f : 0.7f ) ) * 60 ) && world.m_cars.size() > 1 )

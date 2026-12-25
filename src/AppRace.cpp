@@ -32,7 +32,7 @@ const char *const FrontNames[(int)FrontE::COUNT] = { "Raketen", "Harpunen", "Tra
 /** @return how many are still in it: the elimination race's cars less the ones who are out, a heist's without the truck */
 int stillIn( const World &w, int n )
 {
-    if ( w.m_mode == ModeE::HEIST ) return n - 1;
+    if ( w.m_mode == ModeE::HEIST || w.m_mode == ModeE::CORTEGE ) return n - 1;
     if ( w.m_mode != ModeE::LAST ) return n;
     int in = 0;
     for ( const Car &c : w.m_cars ) in += c.m_wrecked || c.m_collected ? 0 : 1;
@@ -52,6 +52,7 @@ std::string announcerLine( const std::string &event, const std::string &name, ui
     const CharacterDef *c = g_data.character( "announcer" );
     if ( !c ) return "";
     std::string s = c->line( event, pick );
+    for ( const char *who = "{player}"; s.find( who ) != std::string::npos; ) s.replace( s.find( who ), 8, name );
     for ( size_t p = s.find( "{name}" ); p != std::string::npos; p = s.find( "{name}" ) ) s.replace( p, 6, name );
     return s;
 }
@@ -120,12 +121,15 @@ void drawBend( Rectangle box, float head, float turn, Color c, float thick )
 
 }   // namespace
 
+Color sideColor( int team ) { return team == 1 ? Color{ 214, 172, 74, 255 } : Color{ 164, 104, 222, 255 }; }
+
 const char *modeRule( ModeE m )
 {
     switch ( m )
     {
     case ModeE::LAST: return "Ab der zweiten Runde holt Graves' Luftschiff jeden ab, der als Letzter über die Linie fährt. Wer übrig bleibt, gewinnt.";
     case ModeE::HEIST: return "Der Geldtransport der Sterbekasse fährt vorneweg. Jeder Treffer kostet ihn Geldsäcke. Wer die meisten einsammelt, gewinnt.";
+    case ModeE::CORTEGE: return "Drei gegen drei. Eine Seite beschützt ihren Leichenwagen, die andere hält ihn auf, zur Halbzeit wird getauscht. Wessen Leichenwagen weiter kommt, gewinnt. Wracks setzt das Luftschiff wieder ab.";
     case ModeE::DERBY: return "Der Letzte, der fährt, gewinnt";
     default: return "";
     }
@@ -517,8 +521,8 @@ void App::race( float dt )
     {
         // Two players: side by side, a dark seam between them.
         float W = (float)GetScreenWidth(), H = (float)GetScreenHeight();
-        m_view.render( m_world, m_cam );
-        m_view2.render( m_world, m_cam2 );
+        if ( !testIdle() ) m_view.render( m_world, m_cam );
+        if ( !testIdle() ) m_view2.render( m_world, m_cam2 );
         const Texture2D &a = m_view.texture(), &b = m_view2.texture();
         DrawTexturePro( a, { 0, 0, (float)a.width, (float)-a.height }, { 0, 0, W * 0.5f, H }, { 0, 0 }, 0, WHITE );
         DrawTexturePro( b, { 0, 0, (float)b.width, (float)-b.height }, { W * 0.5f, 0, W * 0.5f, H }, { 0, 0 }, 0, WHITE );
@@ -532,7 +536,7 @@ void App::race( float dt )
         photoMode( dt );
         return;
     }
-    m_view.render( m_world, m_cam );
+    if ( !testIdle() ) m_view.render( m_world, m_cam );
     const Texture2D &t = m_view.texture();
     DrawTexturePro( t, { 0, 0, (float)t.width, (float)-t.height }, { 0, 0, (float)GetScreenWidth(), (float)GetScreenHeight() }, { 0, 0 }, 0, WHITE );
     raceHud();
@@ -733,6 +737,7 @@ void App::raceStep()
             close = alive <= 3;
         }
         else if ( m_mode == ModeE::HEIST ) close = m_world.m_crackTime >= 0;
+        else if ( m_mode == ModeE::CORTEGE ) close = m_world.m_half == 1 && m_world.m_share[1] > 0.5f * m_world.m_share[0];
         else if ( m_mode == ModeE::RACE && me.m_place <= 3 && me.m_lap >= 1 )
             for ( const Car &c : m_world.m_cars )
                 if ( &c != &me && !c.m_wrecked && std::fabs( c.m_dist - me.m_dist ) < 22.0f ) close = true;
@@ -890,7 +895,7 @@ void App::raceEvents()
             {
                 announce( "player_wrecked", victim.m_setup.m_driver );
                 m_center = T( "VERSCHROTTET" );
-                m_centerTime = 3.5f;
+                m_centerTime = m_mode == ModeE::CORTEGE ? 2.0f : 3.5f;
                 m_rumbleLow = 1.2f;
                 if ( e.m_other >= 0 )
                     if ( const RivalDef *d = g_data.rival( m_world.m_cars[e.m_other].m_setup.m_rival ) )
@@ -900,7 +905,7 @@ void App::raceEvents()
             {
                 announce( "wreck", victim.m_setup.m_driver );
                 // In the career a rival may not climb out: the band plays, the last words are said.
-                if ( m_inCareer && !victim.m_setup.m_rival.empty() && m_career.dies( victim.m_setup.m_rival, e.m_other == m_player ) )
+                if ( m_inCareer && m_mode != ModeE::CORTEGE && !victim.m_setup.m_rival.empty() && m_career.dies( victim.m_setup.m_rival, e.m_other == m_player ) )
                 {
                     m_audio.play( SfxE::FUNERAL_MARCH, 0, 0.8f );
                     m_audio.duck( 5.5f, 0.75f );
@@ -1197,7 +1202,7 @@ void App::raceEvents()
             if ( mine )
             {
                 m_audio.play( SfxE::FINISH, 0, 0.9f );
-                m_center = e.m_kind == 1 ? T( "SIEG!" ) : tf( "ZIEL  ·  Platz %d", e.m_kind );
+                m_center = e.m_kind == 1 ? T( "SIEG!" ) : m_mode == ModeE::CORTEGE ? T( "VERLOREN" ) : tf( "ZIEL  ·  Platz %d", e.m_kind );
                 m_centerTime = 4.0f;
                 bool said = false;
                 if ( e.m_kind == 1 && m_mode == ModeE::RACE )
@@ -1235,6 +1240,37 @@ void App::raceEvents()
             }
             break;
         }
+        case EvE::HALF:
+            if ( e.m_kind == 2 )
+            {
+                // The second grid: the cameras go there at once.
+                const Car &c = m_world.m_cars[m_player];
+                m_cam.m_focus = m_camCar = m_camAnchor = c.m_pos;
+                m_camLead = { 0, 0 };
+                if ( m_player2 >= 0 )
+                {
+                    m_cam2.m_focus = m_camCar2 = m_camAnchor2 = m_world.m_cars[m_player2].m_pos;
+                    m_camLead2 = { 0, 0 };
+                }
+                m_centerTime = 0.0f;
+                break;
+            }
+            m_audio.play( SfxE::BELL, 0, 0.9f );
+            announce( e.m_kind == 1 ? "hearse_safe" : "hearse_stopped", "" );
+            if ( m_world.m_teamWon )
+            {
+                m_center = m_world.m_teamWon == me.m_setup.m_team ? T( "SIEG!" ) : T( "VERLOREN" );   // (also for whoever hangs on the hook just now)
+                m_centerTime = 4.0f;
+            }
+            break;
+        case EvE::BACK:
+            play( SfxE::CREAK, e.m_pos, 0.9f );
+            if ( mine )
+            {
+                m_center = T( "ZURÜCK IM ZUG" );
+                m_centerTime = 1.4f;
+            }
+            break;
         case EvE::LOOT:
             if ( e.m_kind == 0 )
             {
@@ -1595,10 +1631,10 @@ void App::raceHud()
             Vector2 p = m_view.project( { c.m_pos.x, 2.6f, c.m_pos.y } );
             p = { p.x * sx, p.y * sy };
             if ( p.x < 0 || p.y < 0 || p.x > GetScreenWidth() || p.y > GetScreenHeight() ) continue;
-            std::string tag = m_mode == ModeE::DERBY ? c.m_setup.m_driver : std::to_string( c.m_place ) + "  " + c.m_setup.m_driver;
+            std::string tag = m_mode == ModeE::DERBY || m_mode == ModeE::CORTEGE ? c.m_setup.m_driver : std::to_string( c.m_place ) + "  " + c.m_setup.m_driver;
             float       w = ui::width( tag, 20 ) + 14 * ui::k();
-            DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), w, 26 * ui::k() }, { 0, 0, 0, 150 } );
-            DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), 4 * ui::k(), 26 * ui::k() }, c.m_setup.m_paint.m_c[0] );
+            DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), w, 26 * ui::k() }, m_mode == ModeE::CORTEGE ? Fade( mixColor( sideColor( c.m_setup.m_team ), BLACK, 0.55f ), 0.78f ) : Color{ 0, 0, 0, 150 } );
+            DrawRectangleRec( { p.x - w * 0.5f, p.y - 30 * ui::k(), ( m_mode == ModeE::CORTEGE ? 6 : 4 ) * ui::k(), 26 * ui::k() }, m_mode == ModeE::CORTEGE ? sideColor( c.m_setup.m_team ) : c.m_setup.m_paint.m_c[0] );
             ui::text( tag, p.x, p.y - 29 * ui::k(), 20, ui::Ink, ui::AlignE::CENTER );
         }
     }
@@ -1634,9 +1670,9 @@ void App::raceHud()
         const Car &c = m_world.m_cars[m_jobCar];
         Vector2    p = m_view.project( { c.m_pos.x, 3.0f, c.m_pos.y } );
         p = { p.x * sx, p.y * sy };
-        std::string tag = m_mode == ModeE::HEIST ? T( "STERBEKASSE" ) : m_offer.m_job == JobE::DEBTOR ? T( "SCHULDNER" ) : T( "LEICHENWAGEN" );
+        std::string tag = m_mode == ModeE::CORTEGE ? T( "LEICHENWAGEN" ) : m_mode == ModeE::HEIST ? T( "STERBEKASSE" ) : m_offer.m_job == JobE::DEBTOR ? T( "SCHULDNER" ) : T( "LEICHENWAGEN" );
         float       w = ui::width( tag, 22 ) + 16 * ui::k();
-        DrawRectangleRec( { p.x - w * 0.5f, p.y - 34 * ui::k(), w, 28 * ui::k() }, { 120, 20, 16, 200 } );
+        DrawRectangleRec( { p.x - w * 0.5f, p.y - 34 * ui::k(), w, 28 * ui::k() }, m_mode == ModeE::CORTEGE ? Fade( mixColor( sideColor( m_world.m_guard ), BLACK, 0.4f ), 0.85f ) : Color{ 120, 20, 16, 200 } );
         ui::text( tag, p.x, p.y - 33 * ui::k(), 22, ui::Ink, ui::AlignE::CENTER );
     }
     if ( m_player2 >= 0 )
@@ -1649,6 +1685,7 @@ void App::raceHud()
         // Shared: the map at the top in the middle, the countdown, the announcer.
         float size = 210 * k;
         miniMap( { W * 0.5f - size * 0.5f, 14 * k, size, size } );
+        if ( m_mode == ModeE::CORTEGE ) processionPanel();
         if ( m_centerTime > 0 && !m_center.empty() )
         {
             float a = std::min( 1.0f, m_centerTime * 2.0f );
@@ -1666,7 +1703,63 @@ void App::raceHud()
     }
     ui::setScale( m_set.m_hud );
     raceHudPanels();
+    if ( m_mode == ModeE::CORTEGE ) processionPanel();
     ui::setScale( 1.0f );
+}
+
+void App::processionHud( int player, Rectangle r, bool small )
+{
+    // What this side has to do now, how far the hearse is, the mark of the first half on its way, its armour.
+    float        k = ui::k(), s = small ? 0.8f : 1.0f;
+    const World &w = m_world;
+    if ( w.m_truck < 0 ) return;
+    const Car &me = w.m_cars[(size_t)player], &h = w.m_cars[(size_t)w.m_truck];
+    bool       guard = me.m_setup.m_team == w.m_guard;
+    ui::text( guard ? T( "BESCHÜTZEN" ) : T( "AUFHALTEN" ), r.x + 18 * k, r.y + 8 * k, 38 * s, guard ? ui::Good : ui::Warn );
+    ui::text( tf( "Halbzeit %d/2", w.m_half + 1 ), r.x + r.width - 18 * k, r.y + 14 * k, 24 * s, ui::Gold, ui::AlignE::RIGHT );
+    float     share = w.m_share[w.m_half], y = r.y + 62 * k * s, x = r.x + 18 * k, wide = r.width - 36 * k;
+    Rectangle bar = { x, y, wide, 20 * k * s };
+    ui::bar( bar, share, sideColor( w.m_guard ) );
+    if ( w.m_half == 1 && w.m_share[0] < 1.0f )
+    {
+        float at = bar.x + bar.width * w.m_share[0];
+        DrawRectangleRec( { at - 2 * k, bar.y - 6 * k, 4 * k, bar.height + 12 * k }, ui::Ink );
+    }
+    ui::text( tf( "%d %%", (int)( share * 100 ) ), bar.x + bar.width * 0.5f, bar.y - 3 * k, 20 * s, ui::Ink, ui::AlignE::CENTER );
+    y += 32 * k * s;
+    float gap = h.m_dist - me.m_dist;
+    std::string where = me.m_gone || std::fabs( gap ) < 45.0f ? std::string( T( "Panzerung" ) ) : gap > 0 ? tf( "%d m voraus", (int)gap ) : tf( "%d m hinter dir", (int)-gap );
+    ui::text( where, x, y, 22 * s, std::fabs( gap ) < 45.0f ? ui::Dim : ui::Gold );
+    float left = h.m_maxHp > 0 ? h.m_hp / h.m_maxHp : 0;
+    ui::bar( { x + 190 * k * s, y + 5 * k, wide - 190 * k * s, 16 * k * s }, left, left < 0.3f ? ui::Warn : ui::Ink );
+}
+
+void App::processionPanel()
+{
+    // On the grid and in the break: who does what now.
+    const World &w = m_world;
+    bool         start = w.m_phase == World::PhaseE::COUNTDOWN, pause = w.m_breakTime >= 0 && !w.m_teamWon;
+    if ( ( !start && !pause ) || m_flight >= 0 ) return;
+    float       k = ui::k(), W = (float)GetScreenWidth(), wide = 900 * k;
+    int         mine = m_world.m_cars[(size_t)m_player].m_setup.m_team, next = pause ? 3 - w.m_guard : w.m_guard;
+    std::string head = w.m_half == 1 || pause ? T( "HALBZEIT" ) : T( "TRAUERZUG" ), first;
+    if ( w.m_half == 1 || pause )
+        first = w.m_share[0] >= 1.0f ? tf( T( "Der Leichenwagen von %s ist angekommen, mit %d %% Panzerung." ), sideName( 1 ), (int)std::lround( w.m_left[0] * 100 ) )
+                                     : tf( T( "Der Leichenwagen von %s kam %d %% weit." ), sideName( 1 ), (int)( w.m_share[0] * 100 ) );
+    std::string now = next == mine ? tf( T( "Beschützt den Leichenwagen von %s!" ), sideName( next ) )
+                                   : tf( T( "Haltet den Leichenwagen von %s auf!" ), sideName( next ) );
+    float     high = ( first.empty() ? 132 : 172 ) * k;
+    Rectangle r = { ( W - wide ) * 0.5f, GetScreenHeight() * 0.13f, wide, high };
+    ui::panel( r, 0.78f, sideColor( next ) );
+    float y = r.y + 12 * k;
+    ui::text( head, W * 0.5f, y, 48, sideColor( next ), ui::AlignE::CENTER );
+    y += 62 * k;
+    if ( !first.empty() )
+    {
+        ui::text( first, W * 0.5f, y, 27, ui::Ink, ui::AlignE::CENTER );
+        y += 40 * k;
+    }
+    ui::text( now, W * 0.5f, y, 32, next == mine ? ui::Good : ui::Warn, ui::AlignE::CENTER );
 }
 
 void App::splitHud( int player, Rectangle area )
@@ -1686,6 +1779,7 @@ void App::splitHud( int player, Rectangle area )
         for ( const Car &c : m_world.m_cars ) alive += c.m_wrecked ? 0 : 1;
         ui::text( tf( "Noch %d", alive ), top.x + 16 * k, top.y + 38 * k, 56, ui::Ink );
     }
+    else if ( m_mode == ModeE::CORTEGE ) processionHud( player, { top.x, top.y + 28 * k, top.width, top.height - 28 * k }, true );
     else
     {
         ui::text( m_mode == ModeE::HEIST ? tf( "Säcke: %d", me.m_loot ) : tf( "%d/%d", me.m_place, stillIn( m_world, n ) ), top.x + 16 * k, top.y + 34 * k,
@@ -1810,6 +1904,7 @@ void App::raceHudPanels()
         ui::text( tf( "Noch %d", alive ), top.x + 20 * k, top.y + 10 * k, 64, ui::Ink );
         ui::text( T( "Der Letzte, der fährt, gewinnt" ), top.x + 20 * k, top.y + 90 * k, 24, ui::Dim );
     }
+    else if ( m_mode == ModeE::CORTEGE ) processionHud( m_player, top, false );
     else
     {
         ui::text( m_tutorialOn ? T( "Probefahrt" ) : m_mode == ModeE::TRIAL ? T( "Zeitfahren" )
@@ -1848,8 +1943,8 @@ void App::raceHudPanels()
         bool       isMe = order[p] == m_player;
         if ( order[p] == m_world.m_truck ) continue;
         Color      col = c.m_wrecked || c.m_collected ? Color{ 110, 90, 90, 255 } : isMe ? ui::Gold : ui::Ink;
-        DrawRectangle( (int)( 24 * k ), (int)y, (int)( 8 * k ), (int)( 26 * k ), c.m_setup.m_paint.m_c[0] );
-        std::string name = std::to_string( p + 1 ) + "  " + c.m_setup.m_driver + ( c.m_wrecked ? "  †" : c.m_collected ? "  \xE2\x86\x91" : m_mode == ModeE::HEIST ? "  ·  " + std::to_string( c.m_loot ) : std::string() );
+        DrawRectangle( (int)( 24 * k ), (int)y, (int)( 8 * k ), (int)( 26 * k ), m_mode == ModeE::CORTEGE ? sideColor( c.m_setup.m_team ) : c.m_setup.m_paint.m_c[0] );
+        std::string name = ( m_mode == ModeE::CORTEGE ? std::string() : std::to_string( p + 1 ) + "  " ) + c.m_setup.m_driver + ( c.m_wrecked ? "  †" : c.m_collected ? "  \xE2\x86\x91" : m_mode == ModeE::HEIST ? "  ·  " + std::to_string( c.m_loot ) : std::string() );
         ui::text( name, 40 * k, y, 24, col );
         y += 30 * k;
     }
@@ -2403,6 +2498,14 @@ void App::endRace()
             l.m_player = o[p] == m_player || o[p] == p2;
             l.m_time = c.m_finished ? c.m_finishTime : 0.0f;
             l.m_wrecks = c.m_wrecks;
+            if ( m_mode == ModeE::CORTEGE )
+            {
+                // The sides share their places (given up: the others' win).
+                l.m_team = c.m_setup.m_team;
+                l.m_place = l.m_team == ( m_world.m_teamWon ? m_world.m_teamWon : 2 ) ? 1 : 4;
+                l.m_wrecked = false;
+                l.m_time = 0;
+            }
             if ( l.m_player ) m_report.m_place = l.m_place;
             m_report.m_lines.push_back( l );
         }
@@ -2580,13 +2683,17 @@ void App::results()
         schoolResults();
         return;
     }
+    auto hearseGot = [&]( int h ) {
+        return m_world.m_share[h] >= 1.0f ? tf( T( "am Ziel (%d %% Panzerung)" ), (int)std::lround( m_world.m_left[h] * 100 ) ) : tf( "%d m", (int)std::ceil( m_world.m_share[h] * m_track.m_length * m_world.m_laps ) );
+    };
     if ( m_tutorialOn )
         header( m_tutStep >= 8 ? T( "Probefahrt bestanden" ) : T( "Probefahrt abgebrochen" ),
                 m_tutStep >= 8 ? T( "Graves & Sons stellen dir einen Führerschein aus. Auf Probe, versteht sich." )
                                : T( "Kein Führerschein heute. Der Hof bleibt offen." ) );
     else
-        header( m_report.m_place == 1 ? T( "Sieg!" ) : m_mode == ModeE::LAST && !m_report.m_wrecked ? tf( "Abgeholt  ·  Platz %d", m_report.m_place ) : m_report.m_wrecked ? T( "Verschrottet" ) : tf( "Platz %d", m_report.m_place ),
-                g_data.track( m_trackName ) ? g_data.track( m_trackName )->m_title.get() : m_trackName );
+        header( m_mode == ModeE::CORTEGE ? ( m_report.m_place == 1 ? T( "Sieg für Graves & Sons!" ) : T( "Prunk & Pomp gewinnt" ) ) : m_report.m_place == 1 ? T( "Sieg!" ) : m_mode == ModeE::LAST && !m_report.m_wrecked ? tf( "Abgeholt  ·  Platz %d", m_report.m_place ) : m_report.m_wrecked ? T( "Verschrottet" ) : tf( "Platz %d", m_report.m_place ),
+                ( g_data.track( m_trackName ) ? g_data.track( m_trackName )->m_title.get() : m_trackName ) +
+                    ( m_mode == ModeE::CORTEGE ? "  ·  " + tf( T( "Leichenwagen: %s gegen %s" ), hearseGot( 0 ).c_str(), hearseGot( 1 ).c_str() ) : std::string() ) );
     moneyBox();
     Rectangle r = { 70 * k, 200 * k, 1100 * k, 620 * k };
     ui::panel( r );
@@ -2594,7 +2701,7 @@ void App::results()
     ui::text( T( "Platz" ), r.x + 20 * k, y, 24, ui::Dim );
     ui::text( T( "Fahrer" ), r.x + 120 * k, y, 24, ui::Dim );
     ui::text( T( "Wagen" ), r.x + 500 * k, y, 24, ui::Dim );
-    ui::text( T( "Zeit" ), r.x + 760 * k, y, 24, ui::Dim );
+    ui::text( m_mode == ModeE::CORTEGE ? T( "Seite" ) : T( "Zeit" ), r.x + 760 * k, y, 24, ui::Dim );
     if ( m_inCareer && !m_tutorialOn ) ui::text( T( "Preis / Punkte" ), r.x + r.width - 20 * k, y, 24, ui::Dim, ui::AlignE::RIGHT );
     y += 44 * k;
     for ( const ResultLine &l : m_report.m_lines )
@@ -2604,7 +2711,8 @@ void App::results()
         ui::text( l.m_name + ( l.m_died ? T( "  † verstorben" ) : "" ), r.x + 120 * k, y, 32, l.m_died ? ui::Warn : c );
         ui::text( l.m_car, r.x + 500 * k, y, 28, c );
         ui::text( l.m_wrecked ? std::string( T( "Wrack" ) ) : l.m_collected ? std::string( T( "Abgeholt" ) )
-                  : m_mode == ModeE::HEIST ? tf( l.m_loot == 1 ? "%d Sack" : "%d Säcke", l.m_loot ) : std::string( clock( l.m_time ) ), r.x + 760 * k, y, 28, c );
+                  : m_mode == ModeE::HEIST ? tf( l.m_loot == 1 ? "%d Sack" : "%d Säcke", l.m_loot ) : l.m_team ? std::string( sideName( l.m_team ) ) : std::string( clock( l.m_time ) ), r.x + 760 * k, y, 28,
+                  l.m_team ? sideColor( l.m_team ) : c );
         if ( m_inCareer && !m_tutorialOn ) ui::text( formatMoney( l.m_prize ) + ( l.m_points ? tf( "  ·  %d P", l.m_points ) : "" ), r.x + r.width - 20 * k, y, 28, c, ui::AlignE::RIGHT );
         y += 48 * k;
     }

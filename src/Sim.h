@@ -28,6 +28,7 @@ enum class ModeE : int
     TRIAL,      ///< alone against the clock
     LAST,       ///< "Der Letzte wird abgeholt": whoever crosses the line last is hooked up by Graves' airship
     HEIST,      ///< "Sterbekasse": the money truck loses sacks when hit; the most sacks win
+    CORTEGE,    ///< "Trauerzug": three guard a hearse, three stop it, then the other way round (Cortege.cpp)
 };
 
 /** @brief What a driver does in a step. */
@@ -94,6 +95,7 @@ struct CarSetup
     bool        m_flatOut = false; ///< a driver who never lifts for a bend, only steers (the brake help's test)
     float       m_pace = 1.0f;     ///< a computer driver's engine: its league's share (LeagueDef::m_pace)
     bool        m_escort = false;  ///< Graves' hearse in an escort job: the rivals go for it
+    int         m_team = 0;        ///< ModeE::CORTEGE: 1 Graves & Sons (the player's), 2 Prunk & Pomp; 0 none
     std::string m_likes = "mine";
 };
 
@@ -225,6 +227,7 @@ struct Car
     int   m_wrecks = 0;            ///< cars it wrecked
     int   m_shots = 0, m_hits = 0;
     float m_damage = 0.0f;         ///< damage taken
+    float m_dealt = 0.0f;          ///< and damage done to others
     int   m_cash = 0;              ///< cash picked up
     float m_draft = 0.0f;          ///< 0..1: in another car's slipstream (less drag: a higher top speed, more pull)
     // The applause (humans and the player's car): the stands pay for a show at the finish, a wreck loses it all.
@@ -331,6 +334,8 @@ enum class EvE : int
     STAGE,     ///< a champion's monster loses a stage: m_kind the new one (1, 2), m_other who did it
     BREAK,     ///< a panel bursts: m_kind what it is made of (BreakSpot::MatE), m_other which, m_power 1 the first of its row, 2 a roof
     ICE,       ///< m_kind 0 a crack (m_car which place), 1 it breaks, 2 m_car goes in; m_power how wide
+    HALF,      ///< ModeE::CORTEGE: the hearse was stopped (m_kind 0) or arrived (1), m_power how far it got; 2 the second half's grid
+    BACK,      ///< ModeE::CORTEGE: the airship puts m_car down again
     TUMBLE,    ///< m_car rolls over: m_kind 0 it begins (m_power how hard it is thrown), 1 it touches the ground, 2 it ends
     LOOT,      ///< m_kind 0 a sack falls off the truck, 1 m_car takes one, 2 the truck is cracked, 3 it is home safe
     COUNT
@@ -515,6 +520,7 @@ public:
      *         a side way taken every lap (--cuts always). */
     enum WithoutE : int { NO_DRAFT = 1, NO_NEW_GEAR = 2, NO_CUTS = 4, NO_RAMPS = 8, ALL_CUTS = 16, NO_PIECES = 32, NO_WHEELS = 64, NO_TUMBLE = 128 };
     static inline int s_without = 0;
+    static inline float s_hearse = 0.36f;    ///< a procession: the hearse's armour, in cars of its field (--mode cortege --level N tries others)
     static constexpr int   Sacks = 12;         ///< a heist: sacks the truck loses on the way to a wreck
     static constexpr int   SacksBurst = 5;     ///< a heist: sacks that burst out of the wreck
     /** @return the sacks lying on the road (a heist) */
@@ -545,7 +551,19 @@ public:
     const Track          *m_track = nullptr;
     ModeE                 m_mode = ModeE::RACE;
     int                   m_round = 2;     ///< ModeE::LAST: the lap that decides next (the first one sorts the field)
-    int                   m_truck = -1;    ///< ModeE::HEIST: the money truck
+    int                   m_truck = -1;    ///< ModeE::HEIST: the money truck; ModeE::CORTEGE: the hearse
+    // ModeE::CORTEGE (Cortege.cpp)
+    int                   m_half = 0;                ///< 0 the first half, 1 the second
+    size_t                m_truckChasers = 5;        ///< ModeE::HEIST: how many are after the truck
+    int                   m_guard = 1;               ///< the team that guards the hearse now
+    float                 m_share[2] = { 0, 0 };     ///< how far the hearse got in each half, 0..1
+    float                 m_left[2] = { 0, 0 };      ///< and with how much armour, if it arrived
+    float                 m_breakTime = -1.0f;       ///< seconds of the break at half time (< 0: none)
+    int                   m_teamWon = 0;             ///< who has won (0: still open)
+    /** @return whether two cars are on the same side (their weapons and rams do nothing to each other) */
+    bool                  mates( int a, int b ) const;
+    /** @return the hearse's colours, by whose it is */
+    static Paint          hearsePaint( int team );
     float                 m_crackTime = -1.0f;   ///< ModeE::HEIST: when the truck was wrecked (< 0: not yet)
     int                   m_difficulty = 2;
     PhaseE                m_phase = PhaseE::COUNTDOWN;
@@ -592,6 +610,13 @@ public:
     int                   m_source = 5;         ///< what the next damage() comes from
 
 private:
+    Car  prepare( const CarSetup &s, int i, Vector2 at, float head );   ///< a car as it comes to the race
+    float fieldArmor() const;                       ///< the mean armour of the cars round the hearse
+    void cortege();                                 ///< ModeE::CORTEGE's rules
+    void secondHalf();
+    void renew( int i, Vector2 at, float head );    ///< a wreck whole again, with what it did so far
+    void comeBack( int i );
+    std::vector<std::pair<Vector2, float>> cortegeGrid() const;
     void stepCar( int i, const CarInput &in );
     void physics( Car &c, const CarInput &in, float dt );
     void walls( Car &c, int i );

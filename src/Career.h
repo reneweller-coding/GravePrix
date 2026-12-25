@@ -116,6 +116,24 @@ constexpr float SackShare = 0.15f;   ///< what a sack from the money truck is wo
 /** @return the money truck of a heist (ModeE::HEIST): it goes first in the field */
 CarSetup moneyTruck();
 
+/** @return the hearse of a procession (ModeE::CORTEGE), its side set by World */
+CarSetup processionHearse();
+
+/**
+ * @brief Two sides out of an ordinary field of six, and the hearse in front.
+ * @param[in]     field    the drivers
+ * @param[in,out] player   who the player is (moves up by one)
+ * @param[in]     second   the second player (-1 none): on the player's side
+ * @return the seven cars
+ */
+std::vector<CarSetup> processionField( std::vector<CarSetup> field, int &player, int second = -1 );
+
+/** @return how many laps the hearse has to go in each half: some two kilometres */
+int processionLaps( const TrackDef &t );
+
+/** @return a side's name (1 Graves & Sons, 2 Prunk & Pomp) */
+const char *sideName( int team );
+
 /** @brief One line of a race's result. */
 struct ResultLine
 {
@@ -124,6 +142,7 @@ struct ResultLine
     bool        m_wrecked = false, m_player = false, m_died = false;
     bool        m_collected = false;   ///< the last one of a lap (ModeE::LAST)
     int         m_loot = 0;            ///< sacks (ModeE::HEIST)
+    int         m_team = 0;            ///< the side (ModeE::CORTEGE)
     float       m_time = 0.0f;
 };
 
