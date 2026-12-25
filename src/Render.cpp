@@ -121,6 +121,9 @@ void main()
 }
 )";
 
+/// What a vertex shader with the lamps' loops begins with (see COUNTED).
+const char *VertexHead = "#version 330\n#define COUNTED( n ) ( ( n ) + int( gl_VertexID < -1 ) )\n";
+
 // The lighting both the models and the ground use: the sun with its shadow, the sky, the lamps and fires, the
 // headlights, and the fog that thickens away from where the camera looks.
 const char *LightGlsl = R"(
@@ -131,6 +134,11 @@ uniform vec3 camPos;
 uniform vec3 fogColor;
 uniform float fogDensity;
 uniform vec2 focus;
+// How often a loop runs. Mesa builds a vertex shader anew for every new value of a uniform that ends a loop (up to 220 ms on
+// the Steam Deck, in the middle of a race): there it must not look like one (COUNTED in the vertex shaders).
+#ifndef COUNTED
+#define COUNTED( n ) ( n )
+#endif
 uniform int lightCount;
 uniform vec4 lightPos[24];
 uniform vec4 lightCol[24];
@@ -216,7 +224,7 @@ vec3 lighting( vec3 p, vec3 n, vec3 albedo, float spec, float rough )
     vec3 h = normalize( l + v );
     col += sunColor * pow( max( dot( n, h ), 0.0 ), rough ) * spec * sd;
     col += albedo * spillAt( p, n ) * ao;
-    for ( int i = 0; i < lightCount; ++i )
+    for ( int i = 0; i < COUNTED( lightCount ); ++i )
     {
         vec3 L = lightPos[i].xyz - p;
         float d2 = dot( L, L );
@@ -236,7 +244,7 @@ vec3 lighting( vec3 p, vec3 n, vec3 albedo, float spec, float rough )
         vec3 lc = lightCol[i].rgb * lightCol[i].a * att;
         col += albedo * lc * nl + lc * pow( max( dot( n, normalize( Ld + v ) ), 0.0 ), rough ) * spec;
     }
-    for ( int i = 0; i < spotCount; ++i )
+    for ( int i = 0; i < COUNTED( spotCount ); ++i )
     {
         vec3 L = spotPos[i].xyz - p;
         float d = length( L );
@@ -1682,8 +1690,8 @@ void makeShared()
         l.m_wind = GetShaderLocation( s, "wind" );
     }
     g.m_sprite = LoadShaderFromMemory( nullptr, SpriteFs );
-    g.m_smoke = LoadShaderFromMemory( ( std::string( "#version 330\n" ) + LightGlsl + fireVs() ).c_str(), fireFs() );
-    g.m_plants = LoadShaderFromMemory( ( std::string( "#version 330\n" ) + LightGlsl + Growth::vs() ).c_str(), Growth::fs() );
+    g.m_smoke = LoadShaderFromMemory( ( std::string( VertexHead ) + LightGlsl + fireVs() ).c_str(), fireFs() );
+    g.m_plants = LoadShaderFromMemory( ( std::string( VertexHead ) + LightGlsl + Growth::vs() ).c_str(), Growth::fs() );
     g.m_prefilter = LoadShaderFromMemory( nullptr, PrefilterFs );
     g.m_down = LoadShaderFromMemory( nullptr, DownFs );
     g.m_up = LoadShaderFromMemory( nullptr, UpFs );
@@ -2216,6 +2224,14 @@ void Renderer::setTrack( const Track &t, bool dayRuns )
     m_marks.assign( m_quality == 0 ? 3000 : 6000, Mark{ { 0, 0 }, { 0, 0 }, 0, 0, BLANK } );
     m_markNext = 0;
     m_hasScene = true;
+    m_fieldBuilt = false;
+    // What would else hold up the race when it first comes into view: the passers-by's bodies are read, and the driver
+    // finishes the plants' shader at its first use (0.15 s each on the Steam Deck).
+    if ( !m_people.empty() ) people().ready();
+    BeginTextureMode( m_hdr );
+    sight().off();
+    m_growth.draw( g.m_plants, {} );
+    EndTextureMode();
 }
 
 void Renderer::buildGround()
@@ -6514,6 +6530,9 @@ void Renderer::render( const World &w, const View &v )
         const Car &c = w.m_cars[i];
         if ( !c.m_st ) livery( (int)i, *c.m_def, c.m_setup.m_paint, c.m_setup.m_paint.m_tally + c.m_wrecks, (int)i == m_stickerCar || (int)i == m_roofCoffin || c.m_setup.m_gunner > 0 );
     }
+    if ( !m_fieldBuilt )
+        for ( const Car &c : w.m_cars ) g.m_forge.get( g_data, c.model(), c.m_setup.m_paint );
+    m_fieldBuilt = true;
     if ( ( m_bannerDirty || !m_paintTex.id ) && !m_roadAds.empty() ) buildPaint();
     if ( m_bannerDirty && !m_banners.empty() ) buildBanners();
     setAnimUniforms();

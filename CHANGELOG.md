@@ -22,6 +22,8 @@
 - **A real workshop:** the paddock and the garage are a room now. Your car stands on Lazarus' lift as the last race left it,
   with every panel it lost, and whoever you hired is there: Gertie welds at the rear wheel, Walt is on the telephone, Colin
   sells from the crate, Ruth cleans her rifle beside the dog. The car turns to the part you are about to buy.
+- **No more hitches on the Steam Deck:** two to four times a race the picture stood still for up to a quarter of a second,
+  mostly at the first shot or explosion. Everything is now made ready while the track loads.
 - **The picture keeps up:** in heavy moments the game draws it a little smaller and goes back to full size right after.
   "Saves the battery" (Options > Picture) keeps it smaller while the Steam Deck runs without its charger and lets the menus
   run at 30 frames a second. In our measurements the Deck's chip then draws about 1 watt less in a race.

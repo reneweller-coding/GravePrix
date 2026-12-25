@@ -148,6 +148,7 @@ int toolDeckCheck( const Options &opt )
             world.init( t, field, t.m_arena ? ModeE::DERBY : ModeE::RACE, 2, 11 );
             std::vector<CarInput> none( field.size() );
             std::vector<double>   cpu, frame;
+            std::vector<std::string> told;   // the events of each picture
             if ( opt.has( "--passes" ) ) gpuClock().enable( true );
             using Clock = std::chrono::steady_clock;
             for ( int f = 0; f < frames + 60; ++f )
@@ -177,6 +178,9 @@ int toolDeckCheck( const Options &opt )
                 if ( f < 60 ) continue;   // the first second: shaders and chunks being made
                 cpu.push_back( std::chrono::duration<double, std::milli>( t1 - t0 ).count() );
                 frame.push_back( std::chrono::duration<double, std::milli>( t2 - t0 ).count() );
+                std::string what;
+                for ( const Event &e : world.m_events ) what += " " + std::to_string( (int)e.m_type ) + "/" + std::to_string( e.m_kind );
+                told.push_back( what );
             }
             auto stat = []( std::vector<double> v ) {
                 std::sort( v.begin(), v.end() );
@@ -186,6 +190,13 @@ int toolDeckCheck( const Options &opt )
             };
             auto c = stat( cpu ), fr = stat( frame );
             printf( "%-16s %7d  %6.2f / %6.2f    %6.2f / %6.2f   card %6.2f\n", name.c_str(), q, c.first, c.second, fr.first, fr.second, gpu / frames );
+            // The five longest ones: number, whole time and the processor's share (a hitch is something made late).
+            std::vector<size_t> order( frame.size() );
+            for ( size_t k = 0; k < order.size(); ++k ) order[k] = k;
+            std::sort( order.begin(), order.end(), [&]( size_t a, size_t b ) { return frame[a] > frame[b]; } );
+            printf( "    longest:" );
+            for ( size_t k = 0; k < std::min<size_t>( 5, order.size() ); ++k ) printf( "  #%d %.1f (%.1f)%s", (int)order[k], frame[order[k]], cpu[order[k]], order[k] > 0 ? ( " [" + told[order[k] - 1] + " |" + told[order[k]] + " ]" ).c_str() : "" );
+            printf( "\n" );
             if ( adapt ) printf( "    size %.2f on average, %d changes, %.1f %% late, now %.1f\n", shares / frames, changes, 100.0 * late / frames, PictureSize::share( size.level() ) );
             if ( opt.has( "--passes" ) )
             {

@@ -804,6 +804,16 @@ measured in turn with it, 3.5-5.9 on the same six tracks. At first the new model
   go up once into fresh storage, and each mesh draws its share. The passers-by's skinned vertices the same way.
 - A spectator's shadow follows one bone a vertex instead of four.
 
+**Single pictures that hang** (25.12.2026). The average said nothing about them: on the Deck two to four pictures of every race
+took 100-270 ms. `--deckcheck` now also lists the five longest ones with what happened in them. Afterwards the longest of 1500
+pictures took 17.0 ms on five tracks at 60 a second. What it was:
+
+- Mesa builds a *vertex* shader anew for every new value of a uniform that ends a loop: the plants' shader (all its light is
+  summed at the corners) for each new number of lamps, headlights and shock waves. `COUNTED( n )` (Render.cpp, `VertexHead`)
+  makes the number look like something else in the vertex shaders. New loops there over a uniform need it too.
+- What is made at first sight is made while the track loads (the end of `Renderer::setTrack`, `m_fieldBuilt`): the
+  passers-by's bodies, the plants' shader, the models of all cars of the field.
+
 ## Seeing the road, and getting back on it
 
 The user (13.11.2026): "Die Kurvensteuerung ist immer noch unterirdisch." One reason was that the bends came into

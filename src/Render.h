@@ -353,6 +353,7 @@ private:
     Vector3                 m_sunDir = { -0.4f, -0.8f, -0.3f };
     Mesh                    m_ground = {}, m_road = {};
     bool                    m_hasScene = false;
+    bool     m_fieldBuilt = false;   ///< the cars of this race have their models (else the first sight of one costs 20-30 ms)
     std::vector<Chunk>      m_chunks;
     std::vector<Mesh>       m_spills;      ///< per Track::m_pieces: what runs over the road (its middle at the origin)
     std::vector<StaticLight> m_lamps;
