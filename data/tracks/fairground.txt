@@ -4,6 +4,8 @@ track fair_lastride
   title "Die Letzte Fahrt" title_en "The Last Ride"
   venue fairground
   landmark mark_fair_coaster
+  motif own_measure
+  say "HOLD ON TO NOTHING"
   laps 5
   width 17
   shoulder 3
@@ -74,6 +76,8 @@ track fair_laughdeath
   title "Zum Totlachen" title_en "Laughed to Death"
   venue fairground
   landmark mark_fair_octopus
+  motif own_jackbox
+  say "DIE LAUGHING"
   laps 5
   width 14
   shoulder 3
@@ -149,6 +153,8 @@ track fair_ghosttrain
   title "Geisterbahn ohne Wiederkehr" title_en "Ghost Train, No Return"
   venue fairground
   landmark mark_fair_pirate
+  motif own_spook
+  say "NO REFUNDS, NO RETURN"
   laps 6
   width 15
   shoulder 3
@@ -202,6 +208,8 @@ track fair_freeride
   title "Freifahrt ins Jenseits" title_en "Free Ride to the Hereafter"
   venue fairground
   landmark mark_fair_chairs
+  motif own_horse
+  say "FREE RIDE, ONE WAY"
   laps 5
   width 16
   shoulder 3
@@ -255,6 +263,7 @@ track fair_freeride
 track fair_bumper
   title "Autoscooter des Jüngsten Gerichts" title_en "Bumper Cars of Judgement Day"
   venue fairground
+  landmark arena_dodgems
   arena 1
   laps 1
   width 18

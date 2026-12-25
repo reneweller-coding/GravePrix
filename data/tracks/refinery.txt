@@ -7,6 +7,8 @@ track ref_oelung
   title "Letzte Ölung" title_en "The Last Oiling"
   venue refinery
   landmark mark_ref_blowout
+  motif own_oiling
+  say "OIL AND PRAY"
   laps 4
   width 14
   shoulder 3
@@ -70,6 +72,8 @@ track ref_rohr
   title "Rohrkrepierer" title_en "Backfire Bends"
   venue refinery
   landmark mark_ref_eyes
+  motif own_knot
+  say "STAND BACK"
   laps 6
   width 11
   shoulder 2
@@ -139,6 +143,8 @@ track ref_feuer
   title "Feuerbestattung" title_en "Cremation Eight"
   venue refinery
   landmark mark_ref_towers
+  motif own_cremation
+  say "WELL DONE"
   laps 6
   width 13
   shoulder 3
@@ -191,6 +197,8 @@ track ref_fackel
   title "Abfackelmeile" title_en "Burn-Off Mile"
   venue refinery
   landmark mark_ref_columns
+  motif own_match
+  say "NO NAKED FLAMES"
   laps 5
   width 18
   shoulder 4
@@ -253,6 +261,7 @@ track ref_fackel
 track ref_kessel
   title "Kesselschlacht" title_en "Boiler Room Brawl"
   venue refinery
+  landmark arena_boiler
   arena 1
   laps 1
   width 18

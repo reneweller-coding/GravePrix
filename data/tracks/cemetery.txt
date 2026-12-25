@@ -7,6 +7,8 @@ track cem_overcoat
   title "Holzpyjama" title_en "Wooden Overcoat"
   venue cemetery
   landmark mark_cem_showroom
+  motif own_overcoat
+  say "MADE TO MEASURE"
   laps 4
   width 15
   shoulder 3
@@ -74,6 +76,8 @@ track cem_plot
   title "Doppelgrab" title_en "Double Plot"
   venue cemetery
   landmark mark_cem_urns
+  motif own_plot
+  say "ROOM FOR TWO"
   laps 5
   width 15
   shoulder 3
@@ -125,6 +129,8 @@ track cem_slalom
   title "Grabsteinslalom" title_en "Headstone Slalom"
   venue cemetery
   landmark mark_cem_angel
+  motif own_slalom
+  say "MIND THE GRAVES"
   laps 5
   width 14
   shoulder 3
@@ -185,6 +191,8 @@ track cem_cross
   title "Kreuz und Quer" title_en "Criss-Cross Crypts"
   venue cemetery
   landmark mark_cem_crematorium
+  motif own_cross
+  say "PICK A CRYPT"
   laps 3
   width 14
   shoulder 2.5

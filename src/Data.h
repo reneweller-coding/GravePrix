@@ -206,6 +206,7 @@ struct SceneDef
     float                   m_wide = 0.0f, m_deep = 0.0f;   ///< its box: metres along its front, away from it
     float                   m_tall = 6.0f;    ///< its height (a tall one must not hide the road)
     bool                    m_over = false;   ///< it spans the road: z = 0 is the middle of the road
+    bool                    m_centre = false;   ///< it stands inside the lap, where most room is (the arenas')
 };
 
 /** @brief The kinds of plants beside a road (Growth.cpp). */
@@ -258,6 +259,8 @@ struct VenueDef
     bool        m_mourners = false;   ///< a funeral on foot walks beside its roads
     float       m_density = 1.0f;
     std::string m_music, m_ambience;
+    std::string m_gantry;                              ///< the model over its start lines ("" the plain one)
+    Color       m_gantryBack = { 232, 230, 224, 255 }, m_gantryInk = { 18, 18, 20, 255 };   ///< the track's name on it
     bool        m_indoor = false;   ///< underground: no sky, no birds, no wind, no airship, and the day does not pass
     /** @return whether a race in which the day passes goes from the night into the morning here (else into the night) */
     bool        dawns() const { return m_time == "night" || m_time == "dawn" || m_weather == "storm"; }
@@ -306,6 +309,8 @@ struct TrackDef
     bool                    m_shortcuts = true, m_ramps = true;   ///< the track may look for a side way and ramps
     bool                    m_piece = true;                       ///< and for a place where something breaks
     std::vector<std::string> m_marks;                             ///< its landmarks (scenes with "mark 1")
+    std::string             m_motif;                              ///< the small thing that is this track's own, all round the lap
+    std::string             m_say;                                ///< what the place painted on the road ("" the venue's)
     std::string             m_house;                              ///< what stands over its side way ("crypt"; "" the venue's)
     std::string             m_where;
     std::string             m_weatherTo;      ///< the weather turns to (rain, fog) ...

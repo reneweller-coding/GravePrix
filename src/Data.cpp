@@ -342,6 +342,12 @@ void readVenue( const Block &b, VenueDef &v, std::vector<std::string> &warnings 
         else if ( k == "density" ) v.m_density = l.argNum( 0, 1.0f );
         else if ( k == "indoor" ) v.m_indoor = l.argNum( 0, 1 ) != 0;
         else if ( k == "music" ) v.m_music = l.arg( 0 );
+        else if ( k == "gantry" )
+        {
+            v.m_gantry = l.arg( 0 );
+            v.m_gantryBack = l.color( "back", v.m_gantryBack );
+            v.m_gantryInk = l.color( "ink", v.m_gantryInk );
+        }
         else if ( k == "ambience" ) v.m_ambience = l.arg( 0 );
         else if ( k != "title" && k != "title_en" && k != "desc" && k != "desc_en" && k != "league" )
             v.m_extra.push_back( l );
@@ -362,6 +368,7 @@ void readScene( const Block &b, SceneDef &s, std::vector<std::string> &warnings 
     s.m_extra = (int)p.num( "extra", 0 );
     s.m_tall = p.num( "tall", 6.0f );
     s.m_over = p.num( "over", 0 ) != 0;
+    s.m_centre = p.num( "centre", 0 ) != 0;
     for ( const Line &l : b.m_lines )
     {
         const std::string &k = l.m_key;
@@ -450,6 +457,8 @@ void readTrack( const Block &b, TrackDef &t, std::vector<std::string> &errors )
         else if ( k == "piece" ) t.m_piece = l.argNum( 0, 1 ) != 0;
         else if ( k == "landmark" ) t.m_marks.push_back( l.arg( 0 ) );
         else if ( k == "house" ) t.m_house = l.arg( 0 );
+        else if ( k == "motif" ) t.m_motif = l.arg( 0 );
+        else if ( k == "say" ) t.m_say = l.arg( 0 );
         else if ( k == "pickup" || k == "hazard" || k == "obstacle" || k == "patch" || k == "prop" || k == "row" ||
                   k == "place" || k == "lamps" || k == "bridge" || k == "train" || k == "drawbridge" || k == "rockfall" ||
                   k == "gate" || k == "plane" || k == "blast" || k == "blackout" )
@@ -962,6 +971,7 @@ void Catalog::check()
                 m_warnings.push_back( l.where() + ": no model \"" + l.str( "model" ) + "\"" );
         }
         if ( !t.m_house.empty() && t.m_house != "crypt" ) m_errors.push_back( t.m_where + ": no house \"" + t.m_house + "\" (crypt)" );
+        if ( !t.m_motif.empty() && !m_models.count( t.m_motif ) ) m_errors.push_back( t.m_where + ": no motif model \"" + t.m_motif + "\"" );
         for ( const std::string &m : t.m_marks )
             if ( auto sc = m_scenes.find( m ); sc == m_scenes.end() || !sc->second.m_mark || sc->second.m_venue != t.m_venue )
                 m_errors.push_back( t.m_where + ": no landmark \"" + m + "\" for " + t.m_venue );
@@ -970,6 +980,7 @@ void Catalog::check()
     {
         for ( const auto &pr : v.m_litter )
             if ( !m_models.count( pr.first ) ) m_warnings.push_back( "venue " + n + ": no litter model \"" + pr.first + "\"" );
+        if ( !v.m_gantry.empty() && !m_models.count( v.m_gantry ) ) m_errors.push_back( "venue " + n + ": no gantry model \"" + v.m_gantry + "\"" );
         for ( const auto &pr : v.m_loose )
             if ( !m_models.count( pr.first ) ) m_warnings.push_back( "venue " + n + ": no loose model \"" + pr.first + "\"" );
         for ( const auto &pr : v.m_smash )

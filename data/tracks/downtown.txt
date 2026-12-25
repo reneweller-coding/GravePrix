@@ -7,6 +7,8 @@ track dwn_welle
   title "Rote Welle" title_en "The Red Wave"
   venue downtown
   landmark mark_dwn_site
+  motif own_redwave
+  say "RED MEANS GO"
   laps 4
   width 16
   shoulder 2
@@ -94,6 +96,8 @@ track dwn_ueber
   title "Überführung" title_en "Passing Over"
   venue downtown
   landmark mark_dwn_elrail
+  motif own_passing
+  say "LOOK BOTH WAYS"
   laps 5
   weather rain lap=2
   width 14
@@ -172,6 +176,8 @@ track dwn_gasse
   title "Gassenhauer" title_en "Dead End Alleys"
   venue downtown
   landmark mark_dwn_fountain
+  motif own_deadend
+  say "NO WAY OUT"
   laps 6
   width 11
   shoulder 2
@@ -238,6 +244,8 @@ track dwn_schmaus
   title "Leichenschmaus-Allee" title_en "Wake Avenue"
   venue downtown
   landmark mark_dwn_store
+  motif own_wakedish
+  say "TODAY: ROADKILL"
   laps 5
   width 16
   shoulder 2
@@ -296,6 +304,7 @@ track dwn_schmaus
 track dwn_park
   title "Dauerparker" title_en "Permanent Parking"
   venue downtown
+  landmark arena_parking
   arena 1
   laps 1
   width 18

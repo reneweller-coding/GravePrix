@@ -7,6 +7,8 @@ track junk_squeeze
   title "Die Letzte Presse" title_en "The Last Squeeze"
   venue junkyard
   landmark mark_junk_robot
+  motif own_squeeze
+  say "SQUEEZE HARDER"
   laps 5
   width 15
   shoulder 3
@@ -65,6 +67,8 @@ track junk_writeoff
   title "Totalschaden-Acht" title_en "Write-Off Eight"
   venue junkyard
   landmark mark_junk_furnace
+  motif own_writeoff
+  say "TOTAL LOSS"
   laps 5
   width 14
   shoulder 3
@@ -116,6 +120,8 @@ track junk_tetanus
   title "Tetanusgasse" title_en "Tetanus Alley"
   venue junkyard
   landmark mark_junk_buses
+  motif own_tetanus
+  say "GOT YOUR SHOT?"
   laps 5
   width 15
   shoulder 2
@@ -170,6 +176,8 @@ track junk_scrappage
   title "Abwrackprämie" title_en "Scrappage Bonus"
   venue junkyard
   landmark mark_junk_shredder
+  motif own_scrappage
+  say "BEST PRICE PAID"
   laps 4
   width 16
   shoulder 3

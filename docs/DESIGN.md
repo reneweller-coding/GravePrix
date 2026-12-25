@@ -124,7 +124,7 @@ engines and guns with x ≠ 0 mirror by default).
 | `shell` | `of=NAME color col2 col3 sx sy sz dent freq rust rustcol soot glass lights seed` — `assets/props/NAME.glb` (or `assets/cars`) as a part: parked cars, wrecks, statues, animals (see "Shells") |
 | `greeble` | `n w d size seed` — random small boxes on an area |
 | `crowd` | `n w d seated fill mourners umbrella flags team="#c,#c,.." seed` — a row of spectators along x over `w` metres, facing -z, standing on y = 0 (the seated ones on a bench 0.42 m high just behind): `n` seats, `fill` of them taken, `seated` of the people sitting, `mourners` of them in black (top hats, veils, black umbrellas), `umbrella` and `flags` the shares holding one, fans in the `team` colours (shirts, scarves, caps) or casual clothes; about 75 triangles a person, every vertex marked for the shader's crowd (see "Life on the stands, wind"). Not pitched or rolled |
-| `banner` | `w h ad=sponsor\|slogan` — a board the renderer prints on, lying in the x-z plane (pitch it onto a roof), the text's top towards -z: the player's sponsor (Graves & Sons when there is none; every other stand Graves & Sons' slogan) or the slogan. No facets of its own |
+| `banner` | `w h ad=sponsor\|slogan\|title\|say` — a board the renderer prints on, lying in the x-z plane (pitch it onto a roof), the text's top towards -z: the player's sponsor (Graves & Sons when there is none; every other stand Graves & Sons' slogan) or the slogan; the track's name in the venue's colours; what the track has to say. No facets of its own |
 
 `mat=paint|glass|metal` on any part (without `emit`) makes it shine like varnish, glass or metal; `round=` sets the width of
 its worked edge. Outlines stand up with `pitch=-90` (z becomes up). What the engine draws itself (guns, gear, pickups, hats)
@@ -362,6 +362,7 @@ venue cemetery
   loose wood_cross*3 bin                 # what stands on the shoulders and is knocked over
   smash market_flowers*3 bee_hive*2      # the larger ones that go to pieces, one every 55-110 m
   mourners 1                             # a funeral on foot walks beside the road
+  gantry gantry_cemetery back=#1a2028 ink=#d8e8c0   # its own arch over the start, the colours of the name on it
   music cemetery             # assets/music/<name>.ogg (several pieces: cemetery, cemetery_2 ...)
   ambience cemetery          # the background loop (Audio)
 ```
@@ -425,6 +426,8 @@ travel). Outside the road, `side=left|right|both` and `off=` metres beyond the w
 - **Crossings** (figure eights) are allowed where the path crosses itself at more than 35°; mark one of the two
   passes with `bridge` (drawn as a bridge; still a flat crossing for the cars). Elsewhere two parts of the track must
   stay apart: centre lines at least (width + 2 shoulders + 6 m) apart.
+- `motif MODEL`: the track's own small thing, set up all round the lap; `say "TEXT"`: what it has painted on its road
+  (English, like all writing on the road). See "Landmarks".
 - `reverse 1` in a track's block lets the career offer it the other way round as well; `mirror 1` mirrored.
 - Lengths 600–1800 m; tight hairpins r ≥ 12, ordinary corners r 20–60, sweepers r 80+.
 
@@ -932,8 +935,8 @@ off for everything else). Models without marks keep no texture coordinates.
   heads, sixteen a second while a fast car passes).
 - **The finish**: when the winner or the player crosses the line, confetti cannons on both sides of it and eight
   fireworks from behind them (`Renderer::celebrate`; confetti lies where it lands).
-- **Banners** (`part banner`): `Renderer::buildBanners` prints the sponsor's name and Graves & Sons' slogan
-  (`setSlogan`) into a texture of two rows; they are drawn unlit, fading into the fog, the text turned so it reads from
+- **Banners** (`part banner`): `Renderer::buildBanners` prints the sponsor's name, Graves & Sons' slogan
+  (`setSlogan`), the track's name and its saying into a texture of four rows; they are drawn unlit, fading into the fog, the text turned so it reads from
   the camera's side.
 - **Wind**: `model <name> sway=0..1` bends the whole model, the top most (how pliant: reeds 1, cypresses 0.35, dead
   trees 0.15), and parts with `group=sway` (`sway=` on the part) alone; `group=flag` cloth flutters about its pole
@@ -1460,14 +1463,31 @@ car, pump jacks, the combine) and stand N times by each of its tracks. `Track::m
 race knows of changes: along the lap it looks for ground free of road, side ways, rails, runways, water and whatever
 breaks, turns the front to the south, where the camera looks from, prefers the road's north side, and clears the props
 there. `python tools/props_marks.py [venue ...]` writes `data/models/marks_<venue>.txt`, `data/scenes/marks_<venue>.txt`
-and the tracks' `landmark` lines. `--shot TRACK out.png --time 9 --mark 0` looks at it (1, 2 ...: the moving ones).
+and the tracks' `landmark` lines. `--shot TRACK out.png --time 9 --mark 0` looks at it (1, 2 ...: the moving ones;
+`--mark MODEL 2`: the third of that name).
+
+What else makes a track its own:
+
+- **The arch over the start** (`tools/marks/gantries*.py`): `place start_gantry` puts up the venue's `gantry`. Its
+  `banner ad=title` carries the track's name in the player's language, in capitals; it is read from +z, where one comes
+  from. The feet stand 14.4 m from the middle; `Track::marks` clears the props round them.
+- **The motif** (`tools/marks/motifs*.py`, `own( track, "SAYING", "model" )`): 3 to 5 m wide, bold enough to be read from
+  above, most of them moving. `Track::marks` treats it as a scene, sets it up 1.6 times as large (twice behind the
+  harbour's walls of containers) and looks for room for one every 105 m or so (5 to 14 a
+  lap). Random and built tracks borrow one of their venue's. `--validate` warns when a track has room for fewer than
+  three, or none for its landmark.
+- **The middle of an arena** (`tools/marks/arenas*.py`): a scene with `mark 1` and `centre 1` stands inside the lap, near the
+  southern road where the field is large, its front to the camera.
+- **Words on the road** (`Renderer::placeRoadAds`): the track's name 9 m behind the line, after that by turns its saying,
+  what the player had painted, and GRAVES & SONS.
 
 ## Moving props (`src/Motion.cpp`, `src/RenderMoves.cpp`)
 
 Parts with `group=NAME` move by the model's line `move NAME ...`: `speed` (degrees a second about `axis` at `at`),
 `swing` and `nod` (to and fro by degrees, or metres along `dir`, in `period` seconds), time tables `turn` `slide` `run`
 (`"seconds:value,..."`), a `path` with `cars` things `gap` metres apart at `v` metres a second (`fall`: faster downhill;
-`open`: not closed; `flat`: it does not nose up and down), `show` (when it is there at all), `on=GROUP` hung on another,
+`open`: not closed; `flat`: it does not nose up and down), `show` (when it is there at all: `"from:to,..."` in seconds of
+the time table; with nothing else to give the table a length, `period` does), `on=GROUP` hung on another,
 `phase` 0..1 later. A `vent` part smokes, steams, burns, sprays or sparks (`src/RenderMoves.cpp`), at certain moments
 with `when`. They are drawn apart from the baked props, only near the view, and never touch a car.
 

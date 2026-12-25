@@ -7,6 +7,8 @@ track pas_serpentin
   title "Serpentinen ins Jenseits" title_en "Switchbacks to the Beyond"
   venue pass
   landmark mark_pas_dam
+  motif own_serpent
+  say "HISSING BENDS"
   laps 4
   width 12
   shoulder 3
@@ -76,6 +78,8 @@ track pas_frost
   title "Gefrierbrand" title_en "Freezer Burn"
   venue pass
   landmark mark_pas_hotel
+  motif own_frozen
+  say "BRING A COAT"
   laps 6
   width 13
   shoulder 3
@@ -133,6 +137,8 @@ track pas_sarg
   title "Schneewittchensarg" title_en "Glass Coffin Run"
   venue pass
   landmark mark_pas_glasscoffin
+  motif own_apple
+  say "DO NOT EAT THE APPLE"
   laps 4
   width 15
   shoulder 3
@@ -191,6 +197,8 @@ track pas_abgang
   title "Kalter Abgang" title_en "Cold Departure"
   venue pass
   landmark mark_pas_skijump
+  motif own_skis
+  say "SKI SCHOOL: CLOSED"
   laps 5
   width 18
   shoulder 4
@@ -254,6 +262,7 @@ track pas_abgang
 track pas_eis
   title "Tiefkühltruhe" title_en "The Deep Freeze"
   venue pass
+  landmark arena_freezer
   arena 1
   laps 1
   width 18

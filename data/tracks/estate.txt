@@ -4,6 +4,8 @@ track est_finale
   title "Testamentseröffnung" title_en "The Reading of the Will"
   venue estate
   landmark mark_est_rider
+  motif own_will
+  say "READ THE SMALL PRINT"
   laps 5
   width 18
   shoulder 3
@@ -101,6 +103,8 @@ track est_vault
   title "Gruft mit Aussicht" title_en "Vault with a View"
   venue estate
   landmark mark_est_observatory
+  motif own_lookout
+  say "MIND THE DROP"
   house crypt
   laps 6
   width 15
@@ -161,6 +165,8 @@ track est_disinherit
   title "Enterbt" title_en "Cut Out of the Will"
   venue estate
   landmark mark_est_chess
+  motif own_cutout
+  say "YOU GET NOTHING"
   laps 4
   width 16
   shoulder 3
@@ -216,6 +222,7 @@ track est_disinherit
 track est_wake
   title "Leichenschmaus" title_en "The Wake"
   venue estate
+  landmark arena_wake
   arena 1
   laps 1
   width 18

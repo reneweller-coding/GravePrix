@@ -202,6 +202,8 @@ Tips
 - Bins, cones, crates, grave crosses and snowmen stand on the shoulders. Knock them flying; a hydrant spouts.
 - Market stalls, portable lavatories, trolleys, ice cream carts, washing lines and bee hives are worth applause. The
   sheet comes off your bonnet by itself. The bees lose interest after a while.
+- Every venue has its own arch over the start with the track's name on it, every track its own oddity beside the road
+  and every arena something in the middle one should not drive into. The road has things to say, too.
 - Every track has a landmark of its own, and on the cemetery a funeral is on its way. Do try not to disturb it.
 - The dead do not always rest: on the cemetery's tracks and at the final, the last rivals to die race along as
   ghosts. They cannot hurt you. They still talk.

@@ -159,7 +159,9 @@ void Track::place( const TrackDef &def, const Catalog &cat )
         {
             Vector2 p = { l.num( "x" ), l.num( "z" ) };
             if ( m_mirror ) p.x = 2 * def.m_start.x - p.x;
-            m_props.push_back( { it.m_what, p, ( m_mirror ? -1.0f : 1.0f ) * l.num( "rot", 0 ), l.num( "scale", 1.0f ) } );
+            // The arch over the line is the venue's own.
+            const std::string &what = it.m_what == "start_gantry" && m_venue && cat.model( m_venue->m_gantry ) ? m_venue->m_gantry : it.m_what;
+            m_props.push_back( { what, p, ( m_mirror ? -1.0f : 1.0f ) * l.num( "rot", 0 ), l.num( "scale", 1.0f ) } );
         }
         else if ( it.m_type == "bridge" )
         {

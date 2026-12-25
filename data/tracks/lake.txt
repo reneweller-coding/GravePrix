@@ -6,6 +6,8 @@ track lak_eisangeln
   title "Eisangeln" title_en "Gone Fishing"
   venue lake
   landmark mark_lak_whale
+  motif own_snowangler
+  say "SOMETHING IS BITING"
   laps 4
   width 14
   shoulder 3.5
@@ -47,6 +49,8 @@ track lak_spiegelglatt
   title "Spiegelglatt" title_en "Smooth as Glass"
   venue lake
   landmark mark_lak_palace
+  motif own_pirouette
+  say "SCORE: 0.3"
   laps 4
   width 15
   shoulder 3.5
@@ -86,6 +90,8 @@ track lak_seerunde
   title "Große Seerunde" title_en "Round the Lake"
   venue lake
   landmark mark_lak_icebreaker
+  motif own_swan
+  say "KEEP PEDALLING"
   laps 3
   width 16
   shoulder 4
@@ -127,6 +133,8 @@ track lak_tauwetter
   title "Tauwetter" title_en "The Thaw"
   venue lake
   landmark mark_lak_bus
+  motif own_melting
+  say "THIN ICE"
   laps 4
   width 14
   shoulder 3.5
@@ -169,6 +177,7 @@ track lak_tauwetter
 track lak_loch
   title "Loch im Eis" title_en "Hole in the Ice"
   venue lake
+  landmark arena_pike
   arena 1
   laps 1
   width 21
