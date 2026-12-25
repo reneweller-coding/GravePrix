@@ -179,14 +179,41 @@ model penguin scale=1.25
 
 # the morning's catch
 model fish_crate
-  part box w=1 h=0.36 d=0.7 y=0.18 color=#8a6a42
-  part box w=0.9 h=0.04 d=0.6 y=0.36 color=#dfeef6
-  part sphere r=0.07 rz=0.24 x=-0.32 y=0.42 z=-0.109 rot=6 color=#a8b8c0 seg=6
-  part sphere r=0.07 rz=0.24 x=-0.19 y=0.42 z=-0.038 rot=30 color=#8aa0b0 seg=6
-  part sphere r=0.07 rz=0.24 x=-0.06 y=0.42 z=0.092 rot=12 color=#a8b8c0 seg=6
-  part sphere r=0.07 rz=0.24 x=0.07 y=0.42 z=0.065 rot=-22 color=#8aa0b0 seg=6
-  part sphere r=0.07 rz=0.24 x=0.2 y=0.42 z=-0.041 rot=14 color=#8aa0b0 seg=6
-  part sphere r=0.07 rz=0.24 x=0.33 y=0.42 z=-0.006 rot=-24 color=#c08a70 seg=6
+  part box w=1.0 h=0.1 d=0.025 round=0 y=0.07 z=0.34 color=#795d3a
+  part box w=0.025 h=0.1 d=0.66 round=0 x=0.49 y=0.07 color=#7c5f3b
+  part box w=1.0 h=0.1 d=0.025 round=0 y=0.19 z=0.34 color=#795d3a
+  part box w=0.025 h=0.1 d=0.66 round=0 x=0.49 y=0.19 color=#775c39
+  part box w=1.0 h=0.1 d=0.025 round=0 y=0.31 z=0.34 color=#795d3a
+  part box w=0.025 h=0.1 d=0.66 round=0 x=0.49 y=0.31 color=#735937
+  part box w=0.06 h=0.36 d=0.05 x=-0.46 y=0.18 z=0.31 color=#5c4426
+  part box w=0.06 h=0.36 d=0.05 x=0.46 y=0.18 z=0.31 color=#5c4426
+  part box w=1.0 h=0.1 d=0.025 round=0 y=0.07 z=-0.34 color=#795d3a
+  part box w=0.025 h=0.1 d=0.66 round=0 x=-0.49 y=0.07 color=#7c5f3b
+  part box w=1.0 h=0.1 d=0.025 round=0 y=0.19 z=-0.34 color=#795d3a
+  part box w=0.025 h=0.1 d=0.66 round=0 x=-0.49 y=0.19 color=#775c39
+  part box w=1.0 h=0.1 d=0.025 round=0 y=0.31 z=-0.34 color=#795d3a
+  part box w=0.025 h=0.1 d=0.66 round=0 x=-0.49 y=0.31 color=#735937
+  part box w=0.06 h=0.36 d=0.05 x=-0.46 y=0.18 z=-0.31 color=#5c4426
+  part box w=0.06 h=0.36 d=0.05 x=0.46 y=0.18 z=-0.31 color=#5c4426
+  part bag w=0.94 h=0.2 d=0.64 full=0.75 creases=0.2 seg=16 y=0.27 color=#dfeef6 mat=glass
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=-0.38 y=0.4 z=-0.0394 rot=31 color=#c08a70 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=-0.4753 y=0.4 z=0.1192 rot=31 color=#86614e
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=-0.285 y=0.4 z=0.05768 rot=-34 color=#c08a70 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=-0.1815 y=0.4 z=0.2111 rot=-34 color=#86614e
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=-0.19 y=0.4 z=-0.0247 rot=-33 color=#8aa0b0 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=-0.08924 y=0.4 z=0.1305 rot=-33 color=#61707b
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=-0.095 y=0.4 z=0.02671 rot=-28 color=#c08a70 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=-0.008148 y=0.4 z=0.1901 rot=-28 color=#86614e
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=0 y=0.4 z=-0.02942 rot=24 color=#c08a70 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=-0.07525 y=0.4 z=0.1396 rot=24 color=#86614e
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=0.095 y=0.4 z=0.04761 rot=0 color=#a8b8c0 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=0.095 y=0.4 z=0.2326 rot=0 color=#768186
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=0.19 y=0.4 z=0.09097 rot=-28 color=#a8b8c0 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=0.2769 y=0.4 z=0.2543 rot=-28 color=#768186
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=0.285 y=0.4 z=-0.04978 rot=12 color=#9ab0b8 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=0.2465 y=0.4 z=0.1312 rot=12 color=#6c7b81
+  part lathe pts="0,-0.24;0.03,-0.21;0.062,-0.12;0.068,-0.04;0.05,0.08;0.016,0.18;0.01,0.2" pitch=90 sx=0.62 seg=10 x=0.38 y=0.4 z=0.01853 rot=3 color=#c08a70 mat=paint
+  part loft pts="0,0;0.055,0.09;0,0.06;-0.055,0.09" prof="0,-0.004;0,0.004" x=0.3703 y=0.4 z=0.2033 rot=3 color=#86614e
 
 # the ghost ship in the ice, its deck and stump
 model piece_ship

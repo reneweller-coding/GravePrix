@@ -7,6 +7,7 @@
 #include "Render.h"
 
 #include "Crowd.h"
+#include "ForgeShapes.h"
 #include "People.h"
 #include "Ui.h"
 
@@ -245,7 +246,7 @@ uniform vec4 panelC[6];    // each panel's box: its middle, how much wider it ge
 uniform vec3 panelH[6];    // half its size
 uniform vec4 carBox;       // half width, roof height, half length, where the bonnet ends (z)
 // The reflections on paint and glass (docs/DESIGN.md "Paint, glass and the wet road").
-uniform float gloss;       // 0 none .. 1 polished
+uniform float gloss;       // 0 none .. 1 polished; below zero: only parts that say what they are made of (props)
 uniform vec3 envTop;       // the sky overhead
 uniform vec3 envSide;      // what stands around
 uniform vec3 envLampA;     // the lights over the road: they glide across the roof as the car passes under them
@@ -342,7 +343,8 @@ void main()
         float soot = smoothstep( 0.40, 0.75, blot( lp * 1.6 + 7.7 ) ) * dent;
         albedo *= 1.0 - soot * 0.65;
     }
-    float em = fragColor.a, shine = gloss, sp = specular;
+    float em = fragColor.a, shine = abs( gloss ), sp = specular;
+    bool  prop = gloss < 0.0;   // things by the road: only what says so mirrors anything
     if ( em < 0.5 && dot( scars, vec4( 1.0 ) ) > 0.01 )
     {
         // Scratches: long lines along the flanks, across nose and tail, down to the bare metal.
@@ -383,14 +385,14 @@ void main()
         return;
     }
     col += fragColor.rgb * em * emitBoost;
-    if ( shine > 0.0 && em < 0.5 )
+    float code = em * 255.0;
+    if ( shine > 0.0 && em < 0.5 && ( !prop || ( code > 0.5 && code < 5.5 ) ) )
     {
-        float code = em * 255.0;
-        float how = inner ? 0.05 : code > 3.5 ? 0.75 : code > 1.5 ? 0.4 : painted ? coat.x : 0.12;
+        float how = inner ? 0.05 : code > 3.5 ? 0.75 : code > 1.5 ? 0.4 : painted ? ( prop ? 0.17 : coat.x ) : 0.12;
         vec3  v = normalize( camPos - fragPos );
         float edge = pow( 1.0 - max( dot( n, v ), 0.0 ), 4.0 );
         vec3  env = mirrored( fragPos, n, v );
-        if ( ( code > 3.5 && !inner ) || ( painted && coat.z > 0.5 ) ) env *= albedo * 1.6;
+        if ( ( code > 3.5 && !inner ) || ( painted && !prop && coat.z > 0.5 ) ) env *= albedo * 1.6;
         // What is mirrored takes the place of a part of the paint's own light: the colour stays deep.
         float k = shine * ( how + ( 1.0 - how ) * 0.4 * edge );
         col = col * ( 1.0 - ( code > 3.5 && !inner ? 1.15 : 0.7 ) * k ) + env * k;   // (metal has next to no colour of its own light)
@@ -1312,26 +1314,13 @@ bool carriesPod( const Car &c )
     return false;
 }
 
-/** @brief The models the engine needs itself (guns, gear, stand-ins for pickups). */
+/** @brief How strongly the things by the road mirror the sky where their parts say what they are made of (mat=). */
+constexpr float PropGloss = -0.8f;
+
+/** @brief The models the engine needs itself (hats and what the figures hold; guns and gear: data/models/gear.txt). */
 void builtins()
 {
     const char *defs[][9] = {
-        { "_gun_mg", "box w=0.26 h=0.16 d=0.55 y=0.08 color=#2a2a30", "gun r=0.05 len=0.8 y=0.1 z=-0.55 color=#18181c", nullptr },
-        { "_gun_twinmg", "box w=0.5 h=0.16 d=0.55 y=0.08 color=#2a2a30", "gun r=0.05 len=0.8 x=0.14 y=0.1 z=-0.55 color=#18181c mirror=1", nullptr },
-        { "_gun_cannon", "box w=0.4 h=0.26 d=0.8 y=0.13 color=#3a3a32", "gun r=0.1 len=1.2 y=0.16 z=-0.8 color=#202018", "disc r=0.14 h=0.1 y=0.16 z=-1.4 pitch=90 color=#151510", nullptr },
-        { "_gun_flamer", "box w=0.34 h=0.22 d=0.6 y=0.11 color=#4a3a2a", "gun r=0.07 len=0.7 y=0.12 z=-0.5 color=#202020", "cone r=0.12 r2=0.06 len=0.2 y=0.12 z=-0.95 color=#ff8030 emit=0.6", "disc r=0.18 h=0.5 y=0.25 z=0.15 pitch=90 color=#aa3020", nullptr },
-        { "_pod", "box w=0.6 h=0.28 d=0.8 y=0.14 color=#3a3f38", "disc r=0.07 h=0.04 x=0.14 y=0.2 z=-0.41 pitch=90 color=#ff5030 emit=0.5 mirror=1", "disc r=0.07 h=0.04 x=0.14 y=0.08 z=-0.41 pitch=90 color=#ff5030 emit=0.5 mirror=1", nullptr },
-        { "_rack", "box w=1.1 h=0.14 d=0.32 y=0.07 color=#2a2a2a", "disc r=0.12 h=0.06 x=0.3 y=0.15 color=#4a4a3a mirror=1", "disc r=0.12 h=0.06 y=0.15 color=#4a4a3a", nullptr },
-        { "_mine", "disc r=0.42 h=0.12 y=0.06 color=#3a3a34 seg=10", "disc r=0.26 h=0.08 y=0.14 color=#4a4a40 seg=8", "light r=0.07 y=0.22 color=#ff2010", nullptr },
-        { "_spikes", "box w=6.4 h=0.05 d=0.35 y=0.03 color=#2a2a2a", "greeble n=40 w=6.2 d=0.3 y=0.06 size=0.1 seed=3 color=#9a9aa0", nullptr },
-        { "_rope", "box w=0.09 h=0.09 d=1.0 z=0.5 color=#c8a868", nullptr },
-        { "_harpoon_gun", "box w=0.34 h=0.2 d=0.7 y=0.1 color=#4a4438", "gun r=0.055 len=0.9 y=0.24 z=-0.5 color=#2a2a2e", "cone r=0.07 len=0.22 y=0.24 z=-1.0 color=#c8ccd2", "disc r=0.17 h=0.34 y=0.2 z=0.32 roll=90 seg=12 color=#8a6a3c", "disc r=0.2 h=0.04 x=0.19 y=0.2 z=0.32 roll=90 seg=12 color=#b89030 mirror=1", nullptr },
-        { "_harpoon", "box w=0.06 h=0.06 d=1.3 color=#5a4a34", "cone r=0.13 len=0.34 z=-0.78 color=#d2d6dc", "box w=0.34 h=0.04 d=0.07 z=-0.56 yaw=22 color=#b8bcc4", "box w=0.34 h=0.04 d=0.07 z=-0.56 yaw=-22 color=#b8bcc4", nullptr },
-        { "_wreath", "ring r=0.52 thick=0.17 color=#1f4a24", "ring r=0.52 thick=0.1 y=0.1 color=#3a7a34", "greeble n=16 w=1.2 d=1.2 y=0.16 size=0.13 seed=5 color=#e8e4dc", "box w=0.2 h=0.03 d=0.9 y=0.17 z=0.62 color=#6a2a86", "box w=0.7 h=0.04 d=0.16 y=0.2 color=#d8b040", "light r=0.08 y=0.24 color=#ff3010", nullptr },
-        { "_bier", "box w=0.78 h=0.4 d=1.95 y=0.72 taper=0.15 color=#5a321c", "box w=0.8 h=0.07 d=1.98 y=0.95 color=#7a4626", "box w=0.09 h=0.03 d=0.7 y=1.0 z=-0.2 color=#d8b860 emit=0.25", "box w=0.44 h=0.03 d=0.09 y=1.0 z=-0.36 color=#d8b860 emit=0.25", "box w=0.06 h=0.1 d=1.8 x=0.36 y=0.46 color=#c8ccd2 mirror=1", "disc r=0.17 h=0.1 x=0.4 y=0.17 z=0.7 roll=90 seg=10 color=#1c1c1e mirror=1", "disc r=0.17 h=0.1 x=0.4 y=0.17 z=-0.7 roll=90 seg=10 color=#1c1c1e mirror=1", nullptr },
-        { "_rocket", "hull len=0.95 wid=0.2 hgt=0.2 shape=cigar color=#c8c0b0", "cone r=0.1 len=0.25 z=-0.55 color=#c02010", "fin h=0.15 root=0.25 tip=0.1 sweep=0.1 z=0.35 thick=0.02 color=#404040", nullptr },
-        { "_barrel", "disc r=0.45 h=1.0 y=0.5 seg=12 color=#b02818", "disc r=0.46 h=0.12 y=0.7 seg=12 color=#e0c020", "disc r=0.46 h=0.06 y=0.2 seg=12 color=#801810", nullptr },
-        { "_pickup", "box w=1.1 h=0.6 d=0.7 y=0.3 color=#d0b040 emit=0.3", nullptr },
         { "_p3_tophat", "disc r=0.165 h=0.018 y=-0.045 seg=12 color=#101012", "disc r=0.098 h=0.2 y=0.06 seg=12 color=#121214", "disc r=0.1 h=0.03 y=-0.02 seg=12 color=#3a1414", nullptr },
         { "_p3_cap", "dome r=0.104 ry=0.075 y=-0.07 seg=10 color=#e06a10", "box w=0.15 h=0.012 d=0.09 y=-0.066 z=0.12 color=#c05a0c", nullptr },
         { "_p3_cap_red", "dome r=0.104 ry=0.075 y=-0.07 seg=10 color=#c02020", "box w=0.15 h=0.012 d=0.09 y=-0.066 z=0.12 color=#a01818", nullptr },
@@ -1340,7 +1329,6 @@ void builtins()
         { "_p3_widowhat", "disc r=0.2 h=0.012 y=-0.05 seg=14 color=#0e0e10", "disc r=0.1 h=0.08 y=-0.005 seg=12 color=#121214", "cone r=0.2 len=0.16 pitch=90 y=-0.05 seg=14 color=#1a1a1e", nullptr },
         { "_p3_mic", "disc r=0.017 h=0.17 y=0.06 seg=6 color=#1c1c1e", "sphere r=0.036 y=0.16 color=#3a3a3e", "disc r=0.022 h=0.025 y=0.13 seg=6 color=#d8b040 emit=0.2", nullptr },
         { "_p3_umbrella", "box w=0.022 h=1.3 d=0.022 y=0.43 color=#202020", "cone r=0.62 len=0.3 pitch=-90 seg=10 y=1.07 color=#0e0e10", nullptr },
-        { "_coffin", "box w=0.8 h=0.45 d=1.9 y=0.23 taper=0.15 color=#4a2a18", "box w=0.82 h=0.06 d=1.92 y=0.48 color=#6a3a20", "box w=0.08 h=0.02 d=0.6 y=0.52 z=-0.2 color=#d0b060 emit=0.3", "box w=0.4 h=0.02 d=0.08 y=0.52 z=-0.35 color=#d0b060 emit=0.3", nullptr },
     };
     for ( auto &d : defs )
     {
@@ -2153,20 +2141,15 @@ void Renderer::buildWalls()
                 along( 0.78f, [&]( Vector2 at, Vector2, float hd ) {
                     int  stack = 2 + ( k % 3 == 0 ? 1 : 0 );
                     bool paint = ( k / 3 ) % 4 == 0;
+                    static const Line one = parseLine( "tyre r=0.375 w=0.255 tread=0 under=0 seg=12" );
                     for ( int h = 0; h < stack; ++h )
                     {
-                        Color c = paint && h == stack - 1 ? Color{ 200, 40, 30, 0 } : Color{ 30, 30, 32, 0 };
-                        for ( int sgm = 0; sgm < 6; ++sgm )
-                        {
-                            float a0 = sgm * Pi / 3, a1 = ( sgm + 1 ) * Pi / 3;
-                            Vector3 c0 = { at.x, 0.13f + h * 0.26f, at.y };
-                            Vector3 q0 = { at.x + std::cos( a0 ) * 0.36f, c0.y - 0.12f, at.y + std::sin( a0 ) * 0.36f };
-                            Vector3 q1 = { at.x + std::cos( a1 ) * 0.36f, c0.y - 0.12f, at.y + std::sin( a1 ) * 0.36f };
-                            Vector3 q2 = { q1.x, c0.y + 0.12f, q1.z }, q3 = { q0.x, c0.y + 0.12f, q0.z };
-                            mb.quad( q0, q1, q2, q3, c, c0 );
-                            Vector3 top = { at.x, c0.y + 0.12f, at.y };
-                            mb.tri( top, q3, q2, { 18, 18, 20, 0 }, { at.x, c0.y - 1, at.y } );
-                        }
+                        // Each a hand's breadth off the one below, none exactly level.
+                        Xf xf;
+                        xf.m_at = { at.x + rng.range( -0.03f, 0.03f ), 0.13f + h * 0.255f, at.y + rng.range( -0.03f, 0.03f ) };
+                        xf.m_yaw = rng.range( 0, 360 );
+                        xf.m_pitch = rng.range( -1.6f, 1.6f );
+                        buildShape( mb, one, xf, paint && h == stack - 1 ? Color{ 200, 40, 30, 0 } : scaleColor( { 34, 34, 36, 0 }, rng.range( 0.8f, 1.25f ) ), 1.0f, false );
                     }
                     ++k;
                     (void)hd;
@@ -2182,7 +2165,11 @@ void Renderer::buildWalls()
                         float   shift = ( h % 2 ) * 0.3f;
                         Vector2 dir = headingDir( hd );
                         q = add( q, mul( dir, shift ) );
-                        mb.box( { q.x, 0.15f + h * 0.28f, q.y }, { 0.32f, 0.14f, 0.3f }, hd, scaleColor( { 150, 132, 96, 0 }, rng.range( 0.85f, 1.1f ) ), 0.25f );
+                        static const Line one = parseLine( "bag w=0.66 h=0.29 d=0.62 full=0.55 seg=10 creases=0.12" );
+                        Xf                xf;
+                        xf.m_at = { q.x, 0.145f + h * 0.27f, q.y };
+                        xf.m_yaw = hd / Deg + 90.0f + rng.range( -5, 5 );
+                        buildShape( mb, one, xf, scaleColor( { 150, 132, 96, 0 }, rng.range( 0.85f, 1.1f ) ), 1.0f, false );
                     }
                     ++k;
                 } );
@@ -2831,7 +2818,7 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
             setVec4( g.m_lit, "tint", { ws.m_hub.r / 255.0f * k, ws.m_hub.g / 255.0f * k, ws.m_hub.b / 255.0f * k, 0 } );
             drawWheel( ws, g.m_litMat, xf );
         }
-        setFloat( g.m_lit, "gloss", 0.0f );
+        setFloat( g.m_lit, "gloss", PropGloss );
         if ( pc.m_wreck && m_rng.chance( dt * 6.0f ) )
             puff( { stepX[i], top + 1.2f, 0.3f }, 1, 0.6f, 0.8f, { 40, 38, 36, 200 }, { 50, 48, 46, 0 }, 2.5f, T_SMOKE, false );
     }
@@ -3676,7 +3663,7 @@ void Renderer::drawDebris( bool shadow )
             if ( !shadow )
             {
                 setInt( g.m_lit, "partOnly", 0 );
-                setFloat( g.m_lit, "gloss", 0.0f );
+                setFloat( g.m_lit, "gloss", PropGloss );
                 setFloat( g.m_lit, "dent", 0.0f );
             }
             continue;
@@ -4538,7 +4525,7 @@ void Renderer::paintUniforms()
     const VenueDef *v = m_venue;
     setInt( g.m_lit, "partLost", 0 );
     setInt( g.m_lit, "partOnly", 0 );
-    setFloat( g.m_lit, "gloss", 0.0f );
+    setFloat( g.m_lit, "gloss", PropGloss );
     Vector3 sky = v ? Vector3Scale( v3( v->m_ambient ), 1.1f + v->m_ambientPower ) : Vector3{ 0.5f, 0.55f, 0.65f };
     Vector3 side = v ? Vector3Scale( v3( v->m_groundColor ), lerpf( 0.7f, 0.25f, m_night ) ) : Vector3{ 0.12f, 0.12f, 0.14f };
     Vector3 lampA = { 0.9f, 0.88f, 0.82f }, lampB = lampA;
@@ -5048,7 +5035,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         if ( !c.m_wrecked && c.m_panels ) setPanels( *c.m_def, true );   // (a lost door takes its window along)
         if ( !c.m_wrecked ) drawPanes( m, base );   // (a wreck's are shot out)
         setFloat( g.m_lit, "dent", 0.0f );
-        setFloat( g.m_lit, "gloss", 0.0f );
+        setFloat( g.m_lit, "gloss", PropGloss );
         setVec4( g.m_lit, "grime", { 0, 0, 0, 0 } );
         setVec4( g.m_lit, "scars", { 0, 0, 0, 0 } );
         wearLivery( -1, *c.m_def, c.m_setup.m_paint, 0 );
@@ -5075,7 +5062,7 @@ void Renderer::drawCar( const World &w, int i, bool shadow )
         }
         drawWheel( ws, mat, base, -c.m_wheelTurn, steer );
     }
-    if ( !shadow ) setFloat( g.m_lit, "gloss", 0.0f );
+    if ( !shadow ) setFloat( g.m_lit, "gloss", PropGloss );
     // The gun on the bonnet, the rocket pod on the roof, the mine rack at the back.
     if ( !shadow ) setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
     std::string gunModel = c.m_gun->m_kind == "flame" ? "_gun_flamer" : c.m_gun->m_kind == "shell" ? "_gun_cannon"
@@ -5859,7 +5846,7 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
         setVec4( g.m_lit, "tint", { ws.m_hub.r / 255.0f, ws.m_hub.g / 255.0f, ws.m_hub.b / 255.0f, 0 } );
         drawWheel( ws, g.m_litMat, xf );
     }
-    setFloat( g.m_lit, "gloss", 0.0f );
+    setFloat( g.m_lit, "gloss", PropGloss );
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
     // A floor that fades out.
     rlDrawRenderBatchActive();

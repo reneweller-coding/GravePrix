@@ -1,8 +1,9 @@
 # Litter by the road (written by tools/props_litter.py): small, flat, readable from above.
 
 model tire_single
-  part ring r=0.34 thick=0.15 y=0.08 roll=90 color=#1a1a1c seg=12
-  part disc r=0.17 h=0.04 y=0.06 color=#5a5a5e seg=8
+  part tyre r=0.42 w=0.25 seg=22 wear=0.5 y=0.125 pitch=2 color=#262628
+  part disc r=0.2 h=0.015 y=0.01 color=#17171a
+  part leaves r=0.12 ry=0.2 n=16 size=0.2 core=0 flat=0.1 x=0.36 y=0.06 z=0.24 color=#5a7a36
 
 model hubcap
   part disc r=0.22 h=0.04 y=0.03 color=#c8ccd4 seg=10
@@ -23,9 +24,12 @@ model newspaper
   part box w=0.44 h=0.02 d=0.32 x=0.3 y=0.03 z=0.2 rot=-35 color=#c8c2b0
 
 model trash_bag
-  part dome r=0.38 ry=0.42 color=#141416 seg=8
-  part dome r=0.3 ry=0.34 x=0.5 z=0.2 color=#1a1a1e seg=8
-  part box w=0.06 h=0.12 d=0.06 y=0.45 color=#141416
+  part bag w=0.760 h=0.665 d=0.703 full=0.2 creases=0.34 seg=18 seed=3 x=0 y=0.304 z=0 rot=150 color=#1c1c20 mat=glass
+  part lathe pts="0.038,0;0.019,0.038;0.061,0.114;0.030,0.099" ribs=6 rib=0.25 seg=12 x=0 y=0.608 z=0 color=#1c1c20
+  part ring r=0.034 thick=0.013 x=0 y=0.6422 z=0 color=#c03020
+  part bag w=0.640 h=0.560 d=0.592 full=0.2 creases=0.34 seg=18 seed=6 x=0.55 y=0.256 z=0.2 rot=300 color=#22222a mat=glass
+  part lathe pts="0.032,0;0.016,0.032;0.051,0.096;0.026,0.083" ribs=6 rib=0.25 seg=12 x=0.55 y=0.512 z=0.2 color=#22222a
+  part ring r=0.029 thick=0.011 x=0.55 y=0.5408 z=0.2 color=#c03020
 
 model bones_small
   part box w=0.6 h=0.06 d=0.08 y=0.04 rot=30 color=#e0d8c4
@@ -43,8 +47,8 @@ model rock_small
   part dome r=0.3 ry=0.22 x=0.5 z=0.3 color=#6a645a seg=6
 
 model sandbag
-  part box w=0.9 h=0.25 d=0.5 y=0.13 taper=0.2 color=#8a7a5a
-  part box w=0.9 h=0.25 d=0.5 x=0.5 y=0.13 z=0.55 rot=20 taper=0.2 color=#7a6a4a
+  part bag w=0.86 h=0.27 d=0.5 full=0.5 creases=0.16 y=0.13 color=#8a7a5a
+  part bag w=0.86 h=0.27 d=0.5 full=0.5 creases=0.16 seed=8 x=0.5 y=0.13 z=0.55 rot=20 color=#7a6a4a
 
 model pipe_short
   part disc r=0.22 h=2.2 y=0.22 pitch=90 rot=30 color=#7a7a80 seg=10

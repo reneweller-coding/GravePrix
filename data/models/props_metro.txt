@@ -246,10 +246,64 @@ model signal_metro lamp=1
 
 # a drum of cable
 model cable_drum
-  part disc r=0.9 h=0.1 x=-0.5 y=0.9 roll=90 color=#8a6a42 seg=14
-  part disc r=0.9 h=0.1 x=0.5 y=0.9 roll=90 color=#8a6a42 seg=14
-  part disc r=0.6 h=0.9 y=0.9 roll=90 color=#20242a seg=12
-  part disc r=0.14 h=1.2 y=0.9 roll=90 color=#3a3a3a seg=8
+  part disc r=0.9 h=0.05 roll=90 seg=30 round=0.01 x=0.5 y=0.9 color=#8a6a42
+  part box w=0.054 h=1.095 d=0.012 round=0 x=0.5 y=0.9 z=-0.7 color=#3a2a18
+  part box w=0.052 h=1.052 d=0.17 round=0 x=0.501 y=0.9 z=-0.6 color=#997649
+  part box w=0.054 h=1.470 d=0.012 round=0 x=0.5 y=0.9 z=-0.5 color=#3a2a18
+  part box w=0.052 h=1.411 d=0.17 round=0 x=0.501 y=0.9 z=-0.4 color=#977448
+  part box w=0.054 h=1.673 d=0.012 round=0 x=0.5 y=0.9 z=-0.3 color=#3a2a18
+  part box w=0.052 h=1.606 d=0.17 round=0 x=0.501 y=0.9 z=-0.2 color=#83653f
+  part box w=0.054 h=1.766 d=0.012 round=0 x=0.5 y=0.9 z=-0.1 color=#3a2a18
+  part box w=0.052 h=1.696 d=0.17 round=0 x=0.501 y=0.9 z=1.388e-16 color=#866740
+  part box w=0.054 h=1.766 d=0.012 round=0 x=0.5 y=0.9 z=0.1 color=#3a2a18
+  part box w=0.052 h=1.696 d=0.17 round=0 x=0.501 y=0.9 z=0.2 color=#896941
+  part box w=0.054 h=1.673 d=0.012 round=0 x=0.5 y=0.9 z=0.3 color=#3a2a18
+  part box w=0.052 h=1.606 d=0.17 round=0 x=0.501 y=0.9 z=0.4 color=#8d6d44
+  part box w=0.054 h=1.470 d=0.012 round=0 x=0.5 y=0.9 z=0.5 color=#3a2a18
+  part box w=0.052 h=1.411 d=0.17 round=0 x=0.501 y=0.9 z=0.6 color=#8b6b43
+  part box w=0.054 h=1.095 d=0.012 round=0 x=0.5 y=0.9 z=0.7 color=#3a2a18
+  part box w=0.052 h=1.052 d=0.17 round=0 x=0.501 y=0.9 z=0.6 color=#8a6a42
+  part box w=0.05 h=0.16 d=1.5 x=0.55 y=0.9 color=#6a5030
+  part box w=0.05 h=1.5 d=0.16 x=0.55 y=0.9 color=#6a5030
+  part disc r=0.16 h=0.03 roll=90 x=0.58 y=0.9 color=#5a5a5e mat=metal
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=0.58 y=1.4 z=0 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=0.58 y=1.254 z=0.3536 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=0.58 y=0.9 z=0.5 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=0.58 y=0.5464 z=0.3536 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=0.58 y=0.4 z=6.123e-17 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=0.58 y=0.5464 z=-0.3536 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=0.58 y=0.9 z=-0.5 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=0.58 y=1.254 z=-0.3536 color=#8a8a8e
+  part disc r=0.9 h=0.05 roll=90 seg=30 round=0.01 x=-0.5 y=0.9 color=#8a6a42
+  part box w=0.054 h=1.095 d=0.012 round=0 x=-0.5 y=0.9 z=-0.7 color=#3a2a18
+  part box w=0.052 h=1.052 d=0.17 round=0 x=-0.501 y=0.9 z=-0.6 color=#8c6c43
+  part box w=0.054 h=1.470 d=0.012 round=0 x=-0.5 y=0.9 z=-0.5 color=#3a2a18
+  part box w=0.052 h=1.411 d=0.17 round=0 x=-0.501 y=0.9 z=-0.4 color=#987549
+  part box w=0.054 h=1.673 d=0.012 round=0 x=-0.5 y=0.9 z=-0.3 color=#3a2a18
+  part box w=0.052 h=1.606 d=0.17 round=0 x=-0.501 y=0.9 z=-0.2 color=#886941
+  part box w=0.054 h=1.766 d=0.012 round=0 x=-0.5 y=0.9 z=-0.1 color=#3a2a18
+  part box w=0.052 h=1.696 d=0.17 round=0 x=-0.501 y=0.9 z=1.388e-16 color=#856640
+  part box w=0.054 h=1.766 d=0.012 round=0 x=-0.5 y=0.9 z=0.1 color=#3a2a18
+  part box w=0.052 h=1.696 d=0.17 round=0 x=-0.501 y=0.9 z=0.2 color=#906f45
+  part box w=0.054 h=1.673 d=0.012 round=0 x=-0.5 y=0.9 z=0.3 color=#3a2a18
+  part box w=0.052 h=1.606 d=0.17 round=0 x=-0.501 y=0.9 z=0.4 color=#7e613c
+  part box w=0.054 h=1.470 d=0.012 round=0 x=-0.5 y=0.9 z=0.5 color=#3a2a18
+  part box w=0.052 h=1.411 d=0.17 round=0 x=-0.501 y=0.9 z=0.6 color=#81633d
+  part box w=0.054 h=1.095 d=0.012 round=0 x=-0.5 y=0.9 z=0.7 color=#3a2a18
+  part box w=0.052 h=1.052 d=0.17 round=0 x=-0.501 y=0.9 z=0.6 color=#9a764a
+  part box w=0.05 h=0.16 d=1.5 x=-0.55 y=0.9 color=#6a5030
+  part box w=0.05 h=1.5 d=0.16 x=-0.55 y=0.9 color=#6a5030
+  part disc r=0.16 h=0.03 roll=90 x=-0.58 y=0.9 color=#5a5a5e mat=metal
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=-0.58 y=1.4 z=0 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=-0.58 y=1.254 z=0.3536 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=-0.58 y=0.9 z=0.5 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=-0.58 y=0.5464 z=0.3536 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=-0.58 y=0.4 z=6.123e-17 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=-0.58 y=0.5464 z=-0.3536 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=-0.58 y=0.9 z=-0.5 color=#8a8a8e
+  part disc r=0.02 h=0.03 roll=90 seg=6 x=-0.58 y=1.254 z=-0.3536 color=#8a8a8e
+  part lathe pts="0.585,-0.460;0.625,-0.418;0.585,-0.376;0.625,-0.335;0.585,-0.293;0.625,-0.251;0.585,-0.209;0.625,-0.167;0.585,-0.125;0.625,-0.084;0.585,-0.042;0.625,0.000;0.585,0.042;0.625,0.084;0.585,0.125;0.625,0.167;0.585,0.209;0.625,0.251;0.585,0.293;0.625,0.335;0.585,0.376;0.625,0.418;0.585,0.460" roll=90 crease=80 seg=26 y=0.9 color=#25292f
+  part tube pts="-0.2,0.31,-0.3;-0.18,0.05,-0.75;-0.1,0.035,-1.15;0.15,0.035,-1.35" r=0.035 n=5 color=#25292f
 
 # spare rails and sleepers
 model rail_stack

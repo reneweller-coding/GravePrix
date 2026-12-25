@@ -316,10 +316,19 @@ model taxi_sign lamp=1
 
 # somebody will miss it
 model suitcase scale=1.25
-  part box w=0.75 h=0.5 d=0.26 y=0.25 color=#8a3a2a
-  part box w=0.77 h=0.06 d=0.28 y=0.25 color=#5a241a
-  part box w=0.22 h=0.08 d=0.06 y=0.54 color=#2a2a2c
-  part box w=0.16 h=0.12 d=0.28 x=0.2 y=0.36 color=#e0d8b0
+  part loft pts="-0.375,-0.13;0.375,-0.13;0.375,0.13;-0.375,0.13" corner=0.05 prof="-0.02,0;0,0.02;0,0.48;-0.02,0.5" color=#8a3a2a mat=paint
+  part box w=0.756 h=0.5 d=0.014 round=0 y=0.25 color=#3a1810
+  part bag w=0.1 h=0.1 d=0.272 full=0.7 seg=10 creases=0 x=-0.34 y=0.04 color=#5a241a
+  part bag w=0.1 h=0.1 d=0.272 full=0.7 seg=10 creases=0 x=-0.34 y=0.46 color=#5a241a
+  part bag w=0.1 h=0.1 d=0.272 full=0.7 seg=10 creases=0 x=0.34 y=0.04 color=#5a241a
+  part bag w=0.1 h=0.1 d=0.272 full=0.7 seg=10 creases=0 x=0.34 y=0.46 color=#5a241a
+  part box w=0.05 h=0.506 d=0.27 round=0.004 x=-0.2 y=0.25 color=#5a3a20
+  part box w=0.07 h=0.04 d=0.012 x=-0.2 y=0.4 z=-0.136 color=#d8a94a mat=metal
+  part box w=0.05 h=0.506 d=0.27 round=0.004 x=0.2 y=0.25 color=#5a3a20
+  part box w=0.07 h=0.04 d=0.012 x=0.2 y=0.4 z=-0.136 color=#d8a94a mat=metal
+  part tube pts="-0.09,0.5,0;-0.08,0.56,0;0.08,0.56,0;0.09,0.5,0" r=0.018 n=3 color=#2a2a2c
+  part box w=0.14 h=0.1 d=0.266 round=0 x=0.05 y=0.2 rot=0 color=#e0d8b0
+  part disc r=0.05 h=0.268 pitch=90 x=-0.08 y=0.33 color=#d8a020
 
 # an engine on its test stand: it blows over the road when it runs (mover blast)
 model jet_test lamp=1

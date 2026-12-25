@@ -62,35 +62,8 @@ model tank_trap
 
 # a 6 m sandbag wall, three courses
 model sandbag_wall
-  part box w=0.6 h=0.3 d=0.42 x=-2.7 y=0.15 color=#9a8a64 rot=-3.167 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-2.1 y=0.15 color=#8a7a58 rot=2.655 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-1.5 y=0.15 color=#9a8a64 rot=-4.14 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-0.9 y=0.15 color=#a89870 rot=-5.762 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-0.3 y=0.15 color=#9a8a64 rot=5.015 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=0.3 y=0.15 color=#a89870 rot=-3.337 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=0.9 y=0.15 color=#9a8a64 rot=-1.677 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=1.5 y=0.15 color=#8a7a58 rot=3.922 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=2.1 y=0.15 color=#9a8a64 rot=-3.427 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=2.7 y=0.15 color=#8a7a58 rot=3.947 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-2.4 y=0.43 z=0.03 color=#9a8a64 rot=3.605 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-1.8 y=0.43 z=0.03 color=#8a7a58 rot=-4.022 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-1.2 y=0.43 z=0.03 color=#a89870 rot=1.524 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-0.6 y=0.43 z=0.03 color=#8a7a58 rot=5.531 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=0 y=0.43 z=0.03 color=#a89870 rot=-4.959 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=0.6 y=0.43 z=0.03 color=#8a7a58 rot=-1.951 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=1.2 y=0.43 z=0.03 color=#9a8a64 rot=0.071 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=1.8 y=0.43 z=0.03 color=#8a7a58 rot=-3.032 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=2.4 y=0.43 z=0.03 color=#a89870 rot=-4.928 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-2.7 y=0.71 z=0.06 color=#9a8a64 rot=4.086 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-2.1 y=0.71 z=0.06 color=#a89870 rot=4.906 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-1.5 y=0.71 z=0.06 color=#8a7a58 rot=2.459 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-0.9 y=0.71 z=0.06 color=#a89870 rot=4.177 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=-0.3 y=0.71 z=0.06 color=#8a7a58 rot=-3.658 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=0.3 y=0.71 z=0.06 color=#8a7a58 rot=1.187 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=0.9 y=0.71 z=0.06 color=#9a8a64 rot=-0.584 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=1.5 y=0.71 z=0.06 color=#9a8a64 rot=-2.339 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=2.1 y=0.71 z=0.06 color=#8a7a58 rot=-5.027 taper=0.25
-  part box w=0.6 h=0.3 d=0.42 x=2.7 y=0.71 z=0.06 color=#8a7a58 rot=1.516 taper=0.25
+
+
 
 # a 10 m watchtower: braced legs, a cabin, a searchlight
 model watchtower

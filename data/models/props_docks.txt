@@ -244,11 +244,17 @@ model crane_harbor
 
 # a mooring bollard with a rope, its cap painted yellow
 model bollard
-  part box w=0.72 h=0.08 d=0.72 y=0.04 color=#3a3a3c
-  part disc r=0.25 r2=0.22 h=0.56 y=0.36 seg=10 color=#2a2a2c
-  part disc r=0.34 r2=0.37 h=0.15 y=0.695 seg=10 color=#e8b818 emit=0.1
-  part ring r=0.28 thick=0.045 y=0.42 color=#b0986a seg=10
-  part gun r=0.045 len=0.945 x=0.6 y=0.225 z=0.35 pitch=-24.39 rot=125.54 seg=5 color=#b0986a
+  part loft pts="-0.36,-0.36;0.36,-0.36;0.36,0.36;-0.36,0.36" corner=0.08 prof="-0.01,0;0,0.015;0,0.05;-0.03,0.075" color=#4a4a4e
+  part disc r=0.035 h=0.04 seg=6 x=0.2828 y=0.09 z=0.2828 color=#6a6a6e mat=metal
+  part disc r=0.035 h=0.04 seg=6 x=-0.2828 y=0.09 z=0.2828 color=#6a6a6e mat=metal
+  part disc r=0.035 h=0.04 seg=6 x=-0.2828 y=0.09 z=-0.2828 color=#6a6a6e mat=metal
+  part disc r=0.035 h=0.04 seg=6 x=0.2828 y=0.09 z=-0.2828 color=#6a6a6e mat=metal
+  part lathe pts="0.29,0.07;0.25,0.11;0.225,0.2;0.21,0.42;0.22,0.54;0.26,0.6;0.34,0.63" color=#2e2e32 mat=paint
+  part lathe pts="0.33,0.62;0.375,0.65;0.385,0.7;0.36,0.755;0.27,0.785;0,0.8" emit=0.06 color=#e8b818
+  part ring r=0.235 thick=0.042 y=0.25 color=#9e895f pitch=-3
+  part ring r=0.235 thick=0.042 y=0.32 color=#ac9568 pitch=0
+  part ring r=0.235 thick=0.042 y=0.39 color=#bba170 pitch=3
+  part tube pts="0.22,0.3,0.08;0.42,0.22,0.22;0.62,0.08,0.36;0.95,0.045,0.6;1.1,0.045,0.95" r=0.042 n=5 ribs=5 rib=0.12 color=#b0986a
 
 # a 38 x 22 m dockside warehouse: roll-up doors, a loading dock, the line's red band
 model warehouse lamp=1
@@ -403,14 +409,160 @@ model ship_hull
 
 # extra: stacked wooden pallets, one leaning
 model pallet_stack
-  part box w=1.2 h=0.14 d=1 y=0.07 color=#8a7048 rot=-5
-  part box w=1.2 h=0.14 d=1 y=0.22 color=#9a8058 rot=2
-  part box w=1.2 h=0.14 d=1 y=0.37 color=#8a7048 rot=-2
-  part box w=1.2 h=0.14 d=1 y=0.52 color=#9a8058 rot=5
-  part box w=1.2 h=0.14 d=1 y=0.67 color=#8a7048 rot=1
-  part box w=1.2 h=0.14 d=1 y=0.82 color=#9a8058 rot=-3
-  part box w=1.2 h=0.14 d=1 y=0.97 color=#8a7048 rot=4
-  part box w=1.2 h=1 d=0.14 x=0.1 y=0.5 z=0.68 color=#8a7048 pitch=-14
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.4981 y=0.133 z=0.04358 color=#8c7249 rot=-5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.2989 y=0.133 z=0.02615 color=#92774c rot=-5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.09962 y=0.133 z=0.008716 color=#95794e rot=-5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.09962 y=0.133 z=-0.008716 color=#9c7f51 rot=-5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.2989 y=0.133 z=-0.02615 color=#92774c rot=-5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.4981 y=0.133 z=-0.04358 color=#9b7e51 rot=-5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.03922 y=0.111 z=-0.4483 color=#6e5a3a rot=-5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.03922 y=0.011 z=-0.4483 color=#614e32 rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5722 y=0.061 z=-0.4017 color=#56452d rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.03922 y=0.061 z=-0.4483 color=#56452d rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.4937 y=0.061 z=-0.4949 color=#56452d rot=-5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.111 z=0 color=#6e5a3a rot=-5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.011 z=0 color=#614e32 rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.533 y=0.061 z=0.04663 color=#56452d rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.061 z=0 color=#56452d rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.533 y=0.061 z=-0.04663 color=#56452d rot=-5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.03922 y=0.111 z=0.4483 color=#6e5a3a rot=-5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.03922 y=0.011 z=0.4483 color=#614e32 rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.4937 y=0.061 z=0.4949 color=#56452d rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.03922 y=0.061 z=0.4483 color=#56452d rot=-5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5722 y=0.061 z=0.4017 color=#56452d rot=-5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.4997 y=0.283 z=-0.01745 color=#977e56 rot=2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.2998 y=0.283 z=-0.01047 color=#a78b5f rot=2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.09994 y=0.283 z=-0.00349 color=#af9164 rot=2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.09994 y=0.283 z=0.00349 color=#8b734f rot=2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.2998 y=0.283 z=0.01047 color=#a4895e rot=2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.4997 y=0.283 z=0.01745 color=#a1865c rot=2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.0157 y=0.261 z=-0.4497 color=#7b6646 rot=2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.0157 y=0.161 z=-0.4497 color=#6c5a3e rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.519 y=0.211 z=-0.4684 color=#5f4f37 rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.0157 y=0.211 z=-0.4497 color=#5f4f37 rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5504 y=0.211 z=-0.4311 color=#5f4f37 rot=2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.261 z=0 color=#7b6646 rot=2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.161 z=0 color=#6c5a3e rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5347 y=0.211 z=-0.01867 color=#5f4f37 rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.211 z=0 color=#5f4f37 rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5347 y=0.211 z=0.01867 color=#5f4f37 rot=2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.0157 y=0.261 z=0.4497 color=#7b6646 rot=2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.0157 y=0.161 z=0.4497 color=#6c5a3e rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5504 y=0.211 z=0.4311 color=#5f4f37 rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.0157 y=0.211 z=0.4497 color=#5f4f37 rot=2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.519 y=0.211 z=0.4684 color=#5f4f37 rot=2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.4997 y=0.433 z=0.01745 color=#745e3c rot=-2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.2998 y=0.433 z=0.01047 color=#755f3d rot=-2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.09994 y=0.433 z=0.00349 color=#8b7149 rot=-2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.09994 y=0.433 z=-0.00349 color=#77613e rot=-2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.2998 y=0.433 z=-0.01047 color=#755f3d rot=-2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.4997 y=0.433 z=-0.01745 color=#856c45 rot=-2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.0157 y=0.411 z=-0.4497 color=#6e5a3a rot=-2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.0157 y=0.311 z=-0.4497 color=#614e32 rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5504 y=0.361 z=-0.4311 color=#56452d rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.0157 y=0.361 z=-0.4497 color=#56452d rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.519 y=0.361 z=-0.4684 color=#56452d rot=-2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.411 z=0 color=#6e5a3a rot=-2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.311 z=0 color=#614e32 rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5347 y=0.361 z=0.01867 color=#56452d rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.361 z=0 color=#56452d rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5347 y=0.361 z=-0.01867 color=#56452d rot=-2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.0157 y=0.411 z=0.4497 color=#6e5a3a rot=-2
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.0157 y=0.311 z=0.4497 color=#614e32 rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.519 y=0.361 z=0.4684 color=#56452d rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.0157 y=0.361 z=0.4497 color=#56452d rot=-2
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5504 y=0.361 z=0.4311 color=#56452d rot=-2
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.4981 y=0.583 z=-0.04358 color=#7f6948 rot=5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.2989 y=0.583 z=-0.02615 color=#917953 rot=5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.09962 y=0.583 z=-0.008716 color=#816b4a rot=5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.09962 y=0.583 z=0.008716 color=#a4885e rot=5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.2989 y=0.583 z=0.02615 color=#977d56 rot=5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.4981 y=0.583 z=0.04358 color=#7e6948 rot=5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.03922 y=0.561 z=-0.4483 color=#7b6646 rot=5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.03922 y=0.461 z=-0.4483 color=#6c5a3e rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.4937 y=0.511 z=-0.4949 color=#5f4f37 rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.03922 y=0.511 z=-0.4483 color=#5f4f37 rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5722 y=0.511 z=-0.4017 color=#5f4f37 rot=5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.561 z=0 color=#7b6646 rot=5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.461 z=0 color=#6c5a3e rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.533 y=0.511 z=-0.04663 color=#5f4f37 rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.511 z=0 color=#5f4f37 rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.533 y=0.511 z=0.04663 color=#5f4f37 rot=5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.03922 y=0.561 z=0.4483 color=#7b6646 rot=5
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.03922 y=0.461 z=0.4483 color=#6c5a3e rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5722 y=0.511 z=0.4017 color=#5f4f37 rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.03922 y=0.511 z=0.4483 color=#5f4f37 rot=5
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.4937 y=0.511 z=0.4949 color=#5f4f37 rot=5
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.4999 y=0.733 z=-0.008726 color=#866d46 rot=1
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.3 y=0.733 z=-0.005236 color=#896f48 rot=1
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.09998 y=0.733 z=-0.001745 color=#96794e rot=1
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.09998 y=0.733 z=0.001745 color=#7e6642 rot=1
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.3 y=0.733 z=0.005236 color=#7e6642 rot=1
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.4999 y=0.733 z=0.008726 color=#90754b rot=1
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.007854 y=0.711 z=-0.4499 color=#6e5a3a rot=1
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.007854 y=0.611 z=-0.4499 color=#614e32 rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5271 y=0.661 z=-0.4593 color=#56452d rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.007854 y=0.661 z=-0.4499 color=#56452d rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5428 y=0.661 z=-0.4406 color=#56452d rot=1
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.711 z=0 color=#6e5a3a rot=1
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.611 z=0 color=#614e32 rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5349 y=0.661 z=-0.009337 color=#56452d rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.661 z=0 color=#56452d rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5349 y=0.661 z=0.009337 color=#56452d rot=1
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.007854 y=0.711 z=0.4499 color=#6e5a3a rot=1
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.007854 y=0.611 z=0.4499 color=#614e32 rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5428 y=0.661 z=0.4406 color=#56452d rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.007854 y=0.661 z=0.4499 color=#56452d rot=1
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5271 y=0.661 z=0.4593 color=#56452d rot=1
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.4993 y=0.883 z=0.02617 color=#7f6a49 rot=-3
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.2996 y=0.883 z=0.0157 color=#9b8159 rot=-3
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.09986 y=0.883 z=0.005234 color=#b19365 rot=-3
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.09986 y=0.883 z=-0.005234 color=#8e7651 rot=-3
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.2996 y=0.883 z=-0.0157 color=#997f57 rot=-3
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.4993 y=0.883 z=-0.02617 color=#8f7752 rot=-3
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.02355 y=0.861 z=-0.4494 color=#7b6646 rot=-3
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.02355 y=0.761 z=-0.4494 color=#6c5a3e rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5578 y=0.811 z=-0.4214 color=#5f4f37 rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.02355 y=0.811 z=-0.4494 color=#5f4f37 rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5107 y=0.811 z=-0.4774 color=#5f4f37 rot=-3
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.861 z=0 color=#7b6646 rot=-3
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.761 z=0 color=#6c5a3e rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5343 y=0.811 z=0.028 color=#5f4f37 rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.811 z=0 color=#5f4f37 rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5343 y=0.811 z=-0.028 color=#5f4f37 rot=-3
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.02355 y=0.861 z=0.4494 color=#7b6646 rot=-3
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.02355 y=0.761 z=0.4494 color=#6c5a3e rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5107 y=0.811 z=0.4774 color=#5f4f37 rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.02355 y=0.811 z=0.4494 color=#5f4f37 rot=-3
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5578 y=0.811 z=0.4214 color=#5f4f37 rot=-3
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.4988 y=1.033 z=-0.03488 color=#9a7d51 rot=4
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.2993 y=1.033 z=-0.02093 color=#866d46 rot=4
+  part box w=0.144 h=0.022 d=1.000 round=0 x=-0.09976 y=1.033 z=-0.006976 color=#8a7048 rot=4
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.09976 y=1.033 z=0.006976 color=#7f6743 rot=4
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.2993 y=1.033 z=0.02093 color=#745e3c rot=4
+  part box w=0.144 h=0.022 d=1.000 round=0 x=0.4988 y=1.033 z=0.03488 color=#806843 rot=4
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.03139 y=1.011 z=-0.4489 color=#6e5a3a rot=4
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0.03139 y=0.911 z=-0.4489 color=#614e32 rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5023 y=0.961 z=-0.4862 color=#56452d rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.03139 y=0.961 z=-0.4489 color=#56452d rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5651 y=0.961 z=-0.4116 color=#56452d rot=4
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=1.011 z=0 color=#6e5a3a rot=4
+  part box w=1.200 h=0.022 d=0.100 round=0 x=0 y=0.911 z=0 color=#614e32 rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5337 y=0.961 z=-0.03732 color=#56452d rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.961 z=0 color=#56452d rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5337 y=0.961 z=0.03732 color=#56452d rot=4
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.03139 y=1.011 z=0.4489 color=#6e5a3a rot=4
+  part box w=1.200 h=0.022 d=0.100 round=0 x=-0.03139 y=0.911 z=0.4489 color=#614e32 rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.5651 y=0.961 z=0.4116 color=#56452d rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-0.03139 y=0.961 z=0.4489 color=#56452d rot=4
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0.5023 y=0.961 z=0.4862 color=#56452d rot=4
+  part box w=1.2 h=1 d=0.03 round=0 x=0.1 y=0.5 z=0.72 pitch=-14 color=#5a4a30
+  part box w=1.2 h=0.12 d=0.03 round=0 x=0.1 y=0.07 z=0.62 pitch=-14 color=#836d4b
+  part box w=1.2 h=0.12 d=0.03 round=0 x=0.1 y=0.24 z=0.6625 pitch=-14 color=#8b734f
+  part box w=1.2 h=0.12 d=0.03 round=0 x=0.1 y=0.41 z=0.705 pitch=-14 color=#927a54
+  part box w=1.2 h=0.12 d=0.03 round=0 x=0.1 y=0.58 z=0.7475 pitch=-14 color=#9a8058
+  part box w=1.2 h=0.12 d=0.03 round=0 x=0.1 y=0.75 z=0.79 pitch=-14 color=#836d4b
+  part box w=1.2 h=0.12 d=0.03 round=0 x=0.1 y=0.92 z=0.8325 pitch=-14 color=#8b734f
 
 # extra: a red channel buoy hauled ashore, its lamp still blinking
 model buoy

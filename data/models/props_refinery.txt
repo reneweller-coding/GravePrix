@@ -125,45 +125,57 @@ model flare_stack lamp=1
 
 # a pallet of drums, two lying on top, a few loose
 model barrel_stack
-  part box w=2.3 h=0.14 d=1.5 y=0.07 color=#7a6448
-  part disc r=0.33 h=0.94 x=-0.7 y=0.61 z=-0.36 seg=10 color=#2c4a66
-  part disc r=0.345 h=0.04 x=-0.7 y=0.46 z=-0.36 seg=10 color=#1a1a1a
-  part disc r=0.345 h=0.04 x=-0.7 y=0.78 z=-0.36 seg=10 color=#1a1a1a
-  part disc r=0.05 h=0.03 x=-0.55 y=1.095 z=-0.36 seg=5 color=#9a9a96
-  part disc r=0.33 h=0.94 x=-0.7 y=0.61 z=0.36 seg=10 color=#8a2a1a
-  part disc r=0.345 h=0.04 x=-0.7 y=0.46 z=0.36 seg=10 color=#1a1a1a
-  part disc r=0.345 h=0.04 x=-0.7 y=0.78 z=0.36 seg=10 color=#1a1a1a
-  part disc r=0.05 h=0.03 x=-0.55 y=1.095 z=0.36 seg=5 color=#9a9a96
-  part disc r=0.33 h=0.94 y=0.61 z=-0.36 seg=10 color=#2a2a2c
-  part disc r=0.345 h=0.04 y=0.46 z=-0.36 seg=10 color=#1a1a1a
-  part disc r=0.345 h=0.04 y=0.78 z=-0.36 seg=10 color=#1a1a1a
-  part disc r=0.05 h=0.03 x=0.15 y=1.095 z=-0.36 seg=5 color=#9a9a96
-  part disc r=0.33 h=0.94 y=0.61 z=0.36 seg=10 color=#8a6a20
-  part disc r=0.345 h=0.04 y=0.46 z=0.36 seg=10 color=#1a1a1a
-  part disc r=0.345 h=0.04 y=0.78 z=0.36 seg=10 color=#1a1a1a
-  part disc r=0.05 h=0.03 x=0.15 y=1.095 z=0.36 seg=5 color=#9a9a96
-  part disc r=0.33 h=0.94 x=0.7 y=0.61 z=-0.36 seg=10 color=#3a5a3a
-  part disc r=0.345 h=0.04 x=0.7 y=0.46 z=-0.36 seg=10 color=#1a1a1a
-  part disc r=0.345 h=0.04 x=0.7 y=0.78 z=-0.36 seg=10 color=#1a1a1a
-  part disc r=0.05 h=0.03 x=0.85 y=1.095 z=-0.36 seg=5 color=#9a9a96
-  part disc r=0.33 h=0.94 x=0.7 y=0.61 z=0.36 seg=10 color=#2c4a66
-  part disc r=0.345 h=0.04 x=0.7 y=0.46 z=0.36 seg=10 color=#1a1a1a
-  part disc r=0.345 h=0.04 x=0.7 y=0.78 z=0.36 seg=10 color=#1a1a1a
-  part disc r=0.05 h=0.03 x=0.85 y=1.095 z=0.36 seg=5 color=#9a9a96
-  part gun r=0.33 len=0.94 x=-0.35 y=1.41 rot=180 seg=10 color=#8a6a20
-  part gun r=0.345 len=0.04 x=-0.35 y=1.41 z=-0.15 rot=90 seg=10 color=#1a1a1a
-  part gun r=0.345 len=0.04 x=-0.35 y=1.41 z=0.15 rot=90 seg=10 color=#1a1a1a
-  part gun r=0.33 len=0.94 x=0.35 y=1.41 rot=180 seg=10 color=#8a2a1a
-  part gun r=0.345 len=0.04 x=0.35 y=1.41 z=-0.15 rot=90 seg=10 color=#1a1a1a
-  part gun r=0.345 len=0.04 x=0.35 y=1.41 z=0.15 rot=90 seg=10 color=#1a1a1a
-  part disc r=0.33 h=0.94 x=1.6 y=0.47 z=0.6 seg=10 color=#2a2a2c
-  part disc r=0.345 h=0.04 x=1.6 y=0.32 z=0.6 seg=10 color=#1a1a1a
-  part disc r=0.345 h=0.04 x=1.6 y=0.64 z=0.6 seg=10 color=#1a1a1a
-  part disc r=0.05 h=0.03 x=1.75 y=0.955 z=0.6 seg=5 color=#9a9a96
-  part gun r=0.33 len=0.94 x=1.5 y=0.33 z=-0.7 rot=120 seg=10 color=#2c4a66
-  part gun r=0.345 len=0.04 x=1.37 y=0.33 z=-0.775 rot=90 seg=10 color=#1a1a1a
-  part gun r=0.345 len=0.04 x=1.63 y=0.33 z=-0.625 rot=90 seg=10 color=#1a1a1a
-  part plate pts="-0.6,-0.4;0.4,-0.7;1,0;0.2,0.6;-0.7,0.3" thick=0.02 x=1.6 y=0.02 z=-0.9 color=#0a0a0c
+  part box w=0.151 h=0.022 d=1.500 round=0 x=-1.045 y=0.133 z=0 color=#977f5c rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=-0.8364 y=0.133 z=0 color=#937c59 rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=-0.6273 y=0.133 z=0 color=#836e50 rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=-0.4182 y=0.133 z=0 color=#7b674b rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=-0.2091 y=0.133 z=0 color=#877252 rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=0 y=0.133 z=0 color=#826d4f rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=0.2091 y=0.133 z=0 color=#947d5a rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=0.4182 y=0.133 z=0 color=#7d694c rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=0.6273 y=0.133 z=0 color=#857051 rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=0.8364 y=0.133 z=0 color=#8b7454 rot=0
+  part box w=0.151 h=0.022 d=1.500 round=0 x=1.045 y=0.133 z=0 color=#9a825e rot=0
+  part box w=2.300 h=0.022 d=0.100 round=0 x=0 y=0.111 z=-0.7 color=#6e5d43 rot=0
+  part box w=2.300 h=0.022 d=0.100 round=0 x=0 y=0.011 z=-0.7 color=#61513b rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-1.085 y=0.061 z=-0.7 color=#564834 rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.061 z=-0.7 color=#564834 rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=1.085 y=0.061 z=-0.7 color=#564834 rot=0
+  part box w=2.300 h=0.022 d=0.100 round=0 x=0 y=0.111 z=0 color=#6e5d43 rot=0
+  part box w=2.300 h=0.022 d=0.100 round=0 x=0 y=0.011 z=0 color=#61513b rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-1.085 y=0.061 z=0 color=#564834 rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.061 z=0 color=#564834 rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=1.085 y=0.061 z=0 color=#564834 rot=0
+  part box w=2.300 h=0.022 d=0.100 round=0 x=0 y=0.111 z=0.7 color=#6e5d43 rot=0
+  part box w=2.300 h=0.022 d=0.100 round=0 x=0 y=0.011 z=0.7 color=#61513b rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=-1.085 y=0.061 z=0.7 color=#564834 rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=0 y=0.061 z=0.7 color=#564834 rot=0
+  part box w=0.130 h=0.078 d=0.100 round=0 x=1.085 y=0.061 z=0.7 color=#564834 rot=0
+  part lathe pts="0.000,0.000;0.310,0.000;0.335,0.015;0.335,0.035;0.325,0.050;0.325,0.280;0.342,0.300;0.342,0.325;0.325,0.345;0.325,0.600;0.342,0.620;0.342,0.645;0.325,0.665;0.325,0.885;0.336,0.900;0.336,0.930;0.322,0.940;0.312,0.925;0.308,0.905;0.000,0.905" seg=14 x=-0.7 y=0.145 z=-0.36 color=#2c4a66 mat=paint
+  part disc r=0.045 h=0.035 seg=8 x=-0.597 y=1.061 z=-0.1886 color=#9a9a96 mat=metal
+  part disc r=0.028 h=0.035 seg=8 x=-0.8082 y=1.061 z=-0.54 color=#9a9a96 mat=metal
+  part lathe pts="0.000,0.000;0.310,0.000;0.335,0.015;0.335,0.035;0.325,0.050;0.325,0.280;0.342,0.300;0.342,0.325;0.325,0.345;0.325,0.600;0.342,0.620;0.342,0.645;0.325,0.665;0.325,0.885;0.336,0.900;0.336,0.930;0.322,0.940;0.312,0.925;0.308,0.905;0.000,0.905" seg=14 x=-0.7 y=0.145 z=0.36 color=#8a2a1a mat=paint
+  part disc r=0.045 h=0.035 seg=8 x=-0.8923 y=1.061 z=0.3049 color=#9a9a96 mat=metal
+  part disc r=0.028 h=0.035 seg=8 x=-0.4981 y=1.061 z=0.4179 color=#9a9a96 mat=metal
+  part lathe pts="0.000,0.000;0.310,0.000;0.335,0.015;0.335,0.035;0.325,0.050;0.325,0.280;0.342,0.300;0.342,0.325;0.325,0.345;0.325,0.600;0.342,0.620;0.342,0.645;0.325,0.665;0.325,0.885;0.336,0.900;0.336,0.930;0.322,0.940;0.312,0.925;0.308,0.905;0.000,0.905" seg=14 x=0 y=0.145 z=-0.36 color=#3a3a3e mat=paint
+  part disc r=0.045 h=0.035 seg=8 x=0.1732 y=1.061 z=-0.26 color=#9a9a96 mat=metal
+  part disc r=0.028 h=0.035 seg=8 x=-0.1819 y=1.061 z=-0.465 color=#9a9a96 mat=metal
+  part lathe pts="0.000,0.000;0.310,0.000;0.335,0.015;0.335,0.035;0.325,0.050;0.325,0.280;0.342,0.300;0.342,0.325;0.325,0.345;0.325,0.600;0.342,0.620;0.342,0.645;0.325,0.665;0.325,0.885;0.336,0.900;0.336,0.930;0.322,0.940;0.312,0.925;0.308,0.905;0.000,0.905" seg=14 x=0 y=0.145 z=0.36 color=#9a7624 mat=paint
+  part disc r=0.045 h=0.035 seg=8 x=-0.05513 y=1.061 z=0.5523 color=#9a9a96 mat=metal
+  part disc r=0.028 h=0.035 seg=8 x=0.05788 y=1.061 z=0.1581 color=#9a9a96 mat=metal
+  part lathe pts="0.000,0.000;0.310,0.000;0.335,0.015;0.335,0.035;0.325,0.050;0.325,0.280;0.342,0.300;0.342,0.325;0.325,0.345;0.325,0.600;0.342,0.620;0.342,0.645;0.325,0.665;0.325,0.885;0.336,0.900;0.336,0.930;0.322,0.940;0.312,0.925;0.308,0.905;0.000,0.905" seg=14 x=0.7 y=0.145 z=-0.36 color=#3a5a3a mat=paint
+  part disc r=0.045 h=0.035 seg=8 x=0.6653 y=1.061 z=-0.163 color=#9a9a96 mat=metal
+  part disc r=0.028 h=0.035 seg=8 x=0.7365 y=1.061 z=-0.5668 color=#9a9a96 mat=metal
+  part lathe pts="0.000,0.000;0.310,0.000;0.335,0.015;0.335,0.035;0.325,0.050;0.325,0.280;0.342,0.300;0.342,0.325;0.325,0.345;0.325,0.600;0.342,0.620;0.342,0.645;0.325,0.665;0.325,0.885;0.336,0.900;0.336,0.930;0.322,0.940;0.312,0.925;0.308,0.905;0.000,0.905" seg=14 x=0.7 y=0.145 z=0.36 color=#2c4a66 mat=paint
+  part disc r=0.045 h=0.035 seg=8 x=0.6251 y=1.061 z=0.5454 color=#9a9a96 mat=metal
+  part disc r=0.028 h=0.035 seg=8 x=0.7787 y=1.061 z=0.1653 color=#9a9a96 mat=metal
+  part lathe pts="0.000,-0.470;0.310,-0.470;0.335,-0.455;0.335,-0.435;0.325,-0.420;0.325,-0.190;0.342,-0.170;0.342,-0.145;0.325,-0.125;0.325,0.130;0.342,0.150;0.342,0.175;0.325,0.195;0.325,0.415;0.336,0.430;0.336,0.460;0.322,0.470;0.312,0.455;0.308,0.435;0.000,0.435" seg=16 pitch=90 rot=2 x=-0.35 y=1.43 z=0 color=#9a7624 mat=paint
+  part lathe pts="0.000,-0.470;0.310,-0.470;0.335,-0.455;0.335,-0.435;0.325,-0.420;0.325,-0.190;0.342,-0.170;0.342,-0.145;0.325,-0.125;0.325,0.130;0.342,0.150;0.342,0.175;0.325,0.195;0.325,0.415;0.336,0.430;0.336,0.460;0.322,0.470;0.312,0.455;0.308,0.435;0.000,0.435" seg=16 pitch=90 rot=-3 x=0.35 y=1.43 z=0 color=#8a2a1a mat=paint
+  part lathe pts="0.000,0.000;0.310,0.000;0.335,0.015;0.335,0.035;0.325,0.050;0.325,0.280;0.342,0.300;0.342,0.325;0.325,0.345;0.325,0.600;0.342,0.620;0.342,0.645;0.325,0.665;0.325,0.885;0.336,0.900;0.336,0.930;0.322,0.940;0.312,0.925;0.308,0.905;0.000,0.905" seg=16 x=1.6 y=0 z=0.6 color=#3a3a3e mat=paint
+  part disc r=0.045 h=0.035 seg=8 x=1.788 y=0.9165 z=0.6684 color=#9a9a96 mat=metal
+  part disc r=0.028 h=0.035 seg=8 x=1.403 y=0.9165 z=0.5282 color=#9a9a96 mat=metal
+  part lathe pts="0.000,-0.470;0.310,-0.470;0.335,-0.455;0.335,-0.435;0.325,-0.420;0.325,-0.190;0.342,-0.170;0.342,-0.145;0.325,-0.125;0.325,0.130;0.342,0.150;0.342,0.175;0.325,0.195;0.325,0.415;0.336,0.430;0.336,0.460;0.322,0.470;0.312,0.455;0.308,0.435;0.000,0.435" seg=16 pitch=90 rot=120 x=1.5 y=0.335 z=-0.7 color=#2c4a66 mat=paint
+  part loft pts="-0.6,-0.4;0.1,-0.62;0.6,-0.3;1,0;0.62,0.42;0.2,0.6;-0.3,0.5;-0.7,0.3" corner=0.2 prof="0,0;-0.02,0.018" x=1.6 z=-0.9 color=#0a0a0c mat=glass
 
 # a manifold valve: two pipes out of the ground, a red handwheel, guard posts
 model valve

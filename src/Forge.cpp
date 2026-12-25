@@ -268,6 +268,12 @@ void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out, float sc
     Color   col = p.color( "color", { 150, 160, 172, 255 } );
     float   emit = clampf( p.num( "emit", 0.0f ), 0.0f, 1.0f );
     col.a = (unsigned char)( emit * 255 );
+    if ( emit <= 0.0f && p.has( "mat" ) )
+    {
+        // What it is made of: it mirrors the sky as a car does (the lit shader's codes in the colour's alpha).
+        std::string mat = p.str( "mat" );
+        col.a = mat == "paint" ? 1 : mat == "glass" ? 2 : mat == "metal" ? 4 : 0;
+    }
     mb.m_noise = p.num( "noise", 0.06f );
     Vector3 center = xf( { 0, 0, 0 } );
     if ( k == "wheel" )

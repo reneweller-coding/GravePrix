@@ -342,28 +342,33 @@ void tube( const Skin &s, const Line &p, const std::vector<Vector3> &way, float 
 }
 
 /**
- * @brief A tyre lying on its side about y: r its radius, w its width, hole= the rim's opening (0.6 r), tread blocks and
- *        grooves; wear= how far they are down (0 new .. 1 bald). Its colour is the rubber's.
+ * @brief A tyre lying on its side about y: r its radius, w its width, hole= the rim's opening (0.58 r), tread blocks
+ *        and grooves; wear= how far they are down (0 new .. 1 bald); tread=0 for one seen from afar (a third of the
+ *        triangles), under=0 without its lower wall (it lies on something). Its colour is the rubber's.
  */
 void tyre( const Skin &s, const Line &p, Color col, float scale )
 {
     float r = p.num( "r", 0.44f ), w = p.num( "w", 0.26f ), h = p.num( "hole", 0.58f ) * r, wear = clampf( p.num( "wear", 0.3f ), 0, 1 );
-    int   seg = std::max( 20, roundSegs( p, r, scale ) );
-    float y = w * 0.5f, deep = 0.028f * ( 1.0f - 0.7f * wear );
-    // Bead, bulging wall, shoulder: once for each side; between them the tread.
-    std::vector<Vector2> wall = { { h * 0.96f, 0.0f }, { h, y * 0.80f }, { h + 0.12f * ( r - h ), y * 0.96f }, { h + 0.5f * ( r - h ), y * 1.04f }, { h + 0.82f * ( r - h ), y * 0.96f }, { r - deep * 0.6f, y * 0.74f } };
+    bool  plain = !p.integer( "tread", 1 ), under = p.integer( "under", 1 ) != 0;
+    int   seg = plain ? p.integer( "seg", 14 ) : std::max( 20, roundSegs( p, r, scale ) );
+    float y = w * 0.5f, deep = 0.028f * ( 1.0f - 0.7f * wear ), g = r - h;
     Color dark = shaded( col, 0.62f );
-    for ( int side = 0; side < 2; ++side )
+    if ( plain )
     {
-        std::vector<Vector2> q = wall;
-        if ( side )
-        {
-            for ( Vector2 &v : q ) v.y = -v.y;
-            std::reverse( q.begin(), q.end() );
-        }
-        // (Going up the wall the outside is on the right only where the radius grows inwards: turn it round.)
-        std::vector<Vector2> t( q.rbegin(), q.rend() );
-        lathe( s, side ? t : t, seg, col, 60.0f );
+        // From the hole over the wall and the tread; the tread's blocks are only shades.
+        std::vector<Vector2> up = { { r - g * 0.02f, y * 0.62f }, { h + 0.62f * g, y * 1.02f }, { h + 0.15f * g, y * 0.94f }, { h, y * 0.55f }, { h, -y } }, lo = { { h, -y * 0.55f }, { h + 0.15f * g, -y * 0.94f }, { h + 0.62f * g, -y * 1.02f }, { r - g * 0.02f, -y * 0.62f } };
+        lathe( s, up, seg, col, 75.0f );
+        if ( under ) lathe( s, lo, seg, col, 75.0f );
+        lathe( s, { { r - g * 0.02f, -y * 0.62f }, { r, 0 }, { r - g * 0.02f, y * 0.62f } }, seg, shaded( col, 0.85f ), 75.0f, seg / 2, 0.012f );
+        return;
+    }
+    // Bead, bulging wall, shoulder: once for each side; between them the tread.
+    std::vector<Vector2> wall = { { h * 0.96f, 0.0f }, { h, y * 0.80f }, { h + 0.12f * g, y * 0.96f }, { h + 0.5f * g, y * 1.04f }, { h + 0.82f * g, y * 0.96f }, { r - deep * 0.6f, y * 0.74f } };
+    lathe( s, { wall.rbegin(), wall.rend() }, seg, col, 60.0f );
+    if ( under )
+    {
+        for ( Vector2 &v : wall ) v.y = -v.y;
+        lathe( s, wall, seg, col, 60.0f );
     }
     // The tread: blocks round about, a groove along the middle, notches between them.
     const float rows[4] = { -0.72f, -0.06f, 0.06f, 0.72f };
@@ -389,13 +394,14 @@ void tyre( const Skin &s, const Line &p, Color col, float scale )
 }
 
 /**
- * @brief Foliage: n leaves on the skin of an egg (r, ry, rz) or of a box (w, h, d), each a small bent blade of size=;
+ * @brief Foliage: n leaves on the skin of an egg (r, ry, rz), of a box (w, h, d) or of a wreath (ring= its radius, r its
+ *        thickness, lying about y), each a small bent blade of size=;
  *        core=0 leaves out the dark body inside; flat= how much they lie along the skin (0..1); col2= a second colour.
  */
 void leaves( const Skin &s, const Line &p, Color col )
 {
     bool     box = p.has( "w" );
-    float    r = p.num( "r", 1.0f );
+    float    r = p.num( "r", 1.0f ), ring = p.num( "ring", 0.0f );
     Vector3  h = box ? Vector3{ p.num( "w", 1 ) * 0.5f, p.num( "h", 1 ) * 0.5f, p.num( "d", 1 ) * 0.5f } : Vector3{ p.num( "rx", r ), p.num( "ry", r ), p.num( "rz", r ) };
     uint32_t seed = (uint32_t)p.integer( "seed", 5 );
     int      n = std::clamp( p.integer( "n", 160 ), 1, 3000 );
@@ -407,7 +413,16 @@ void leaves( const Skin &s, const Line &p, Color col )
     if ( p.integer( "core", 1 ) )
     {
         Color dark = shaded( col, 0.42f );
-        if ( box )
+        if ( ring > 0 )
+        {
+            auto P = [&]( int i, int j ) {
+                float a = 2 * Pi * i / 14, b = 2 * Pi * j / 5, q = r * 0.84f;
+                return s.at( { std::cos( a ) * ( ring + std::cos( b ) * q ), std::sin( b ) * q, std::sin( a ) * ( ring + std::cos( b ) * q ) }, { std::cos( a ) * std::cos( b ), std::sin( b ), std::sin( a ) * std::cos( b ) }, dark );
+            };
+            for ( int i = 0; i < 14; ++i )
+                for ( int j = 0; j < 5; ++j ) s.quad( P( i, j ), P( i + 1, j ), P( i + 1, j + 1 ), P( i, j + 1 ) );
+        }
+        else if ( box )
         {
             Vector3 q = Vector3Scale( h, 0.90f );
             for ( int a = 0; a < 3; ++a )
@@ -456,6 +471,12 @@ void leaves( const Skin &s, const Line &p, Color col )
         }
         float   deep = 1.0f - 0.12f * rng.unit() * rng.unit();
         Vector3 pos = { at.x * h.x * deep, at.y * h.y * deep, at.z * h.z * deep };
+        if ( ring > 0 )
+        {
+            float a = rng.range( 0, 2 * Pi ), b = rng.range( 0, 2 * Pi );
+            at = out = { std::cos( a ) * std::cos( b ), std::sin( b ), std::sin( a ) * std::cos( b ) };
+            pos = { std::cos( a ) * ring + out.x * r * deep, out.y * r * deep, std::sin( a ) * ring + out.z * r * deep };
+        }
         // The blade lies between along the skin and straight out of it, its tip a little down.
         Vector3 any = Vector3Normalize( { rng.range( -1, 1 ), rng.range( -1, 0.6f ), rng.range( -1, 1 ) } );
         Vector3 along = Vector3Normalize( Vector3Subtract( any, Vector3Scale( out, Vector3DotProduct( any, out ) ) ) );
@@ -560,6 +581,179 @@ void softBox( const Skin &s, const Vector3 v[8], Color col, float b )
         for ( int a = 0; a < 6 && n < 3; ++a )
             if ( has[a][k] ) q[n++] = s.at( in[a][k], nor[a], col );
         if ( n == 3 ) s.tri( q[0], q[1], q[2] );
+    }
+}
+
+/** @brief A blossom facing up: n petals of col round a heart of col2, r wide; cup= how far they stand up. */
+void blossom( const Skin &s, const Line &p, Color col )
+{
+    float r = p.num( "r", 0.08f ), cup = p.num( "cup", 0.45f );
+    int   n = std::clamp( p.integer( "n", 6 ), 3, 14 );
+    Color heart = p.color( "col2", { 232, 190, 60, 255 } ), root = shaded( col, 0.70f );
+    heart.a = col.a;
+    for ( int k = 0; k < n; ++k )
+    {
+        float a = 2 * Pi * k / n, w = 0.92f * Pi / n;
+        auto  P = [&]( float t, float d, float y, Color c ) { return s.at( { std::cos( a + d ) * r * t, r * y, std::sin( a + d ) * r * t }, { std::cos( a + d ) * -cup, 1.0f, std::sin( a + d ) * -cup }, c ); };
+        Pt q0 = P( 0.10f, 0, 0, root ), q1 = P( 0.68f, -w, cup * 0.62f, col ), q2 = P( 1.0f, 0, cup * 0.80f, shaded( col, 1.08f ) ), q3 = P( 0.68f, w, cup * 0.62f, col );
+        s.tri( q0, q1, q2 );
+        s.tri( q0, q2, q3 );
+    }
+    lathe( s, { { r * 0.26f, r * 0.04f }, { r * 0.20f, r * 0.24f }, { 0.0f, r * 0.30f } }, 6, heart, 80.0f );
+}
+
+/**
+ * @brief A filled bag: w, h, d its size, full= how square (0.3 slack .. 0.8 a brick), seam=1 a hem along its ends,
+ *        creases= how crumpled it is; lying on y = -h / 2.
+ */
+void bag( const Skin &s, const Line &p, Color col, float scale )
+{
+    Vector3 h = { p.num( "w", 0.6f ) * 0.5f, p.num( "h", 0.28f ) * 0.5f, p.num( "d", 0.4f ) * 0.5f };
+    float   e = 1.0f - clampf( p.num( "full", 0.5f ), 0, 0.9f ), creases = p.num( "creases", 0.10f );
+    int     seg = p.has( "seg" ) ? std::clamp( p.integer( "seg" ), 6, 32 ) : std::clamp( roundSegs( p, std::max( h.x, h.z ), scale ), 10, 20 ), rings = std::max( 4, seg / 2 );
+    uint32_t seed = (uint32_t)p.integer( "seed", 3 );
+    auto     pw = []( float v, float k ) { return ( v < 0 ? -1.0f : 1.0f ) * std::pow( std::fabs( v ), k ); };
+    auto     P = [&]( int i, int j ) {
+        float   v = Pi * ( (float)i / rings - 0.5f ), u = 2 * Pi * ( j % seg ) / seg, cv = std::cos( v ), sv = std::sin( v ), cu = std::cos( u ), su = std::sin( u );
+        Vector3 d = { pw( cv, e ) * pw( cu, e ), pw( sv, 0.75f ), pw( cv, e ) * pw( su, e ) };
+        Vector3 n = { pw( cv, 2 - e ) * pw( cu, 2 - e ) / h.x, pw( sv, 1.25f ) / h.y, pw( cv, 2 - e ) * pw( su, 2 - e ) / h.z };
+        if ( Vector3LengthSqr( n ) < 1e-6f ) n = d;
+        float a = noise3( { d.x * 2.6f + 9.0f, d.y * 2.6f + 5.0f, d.z * 2.6f + 7.0f }, seed ) - 0.5f, b = noise3( { d.x * 6.0f + 3.0f, d.y * 5.0f + 8.0f, d.z * 6.0f + 4.0f }, seed + 7 ) - 0.5f;
+        float k = 1.0f + creases * ( a * 1.6f + b * 0.8f );
+        n = Vector3Add( Vector3Normalize( n ), Vector3Scale( { a * 1.4f + b, 0, b * 1.4f - a }, creases * 1.6f ) );
+        return s.at( { d.x * h.x * k, d.y * h.y * ( d.y < 0 ? 1.0f : k ), d.z * h.z * k }, n, shaded( col, 0.90f + 0.14f * sv + 0.5f * creases * ( a + b ) ) );
+    };
+    for ( int i = 0; i < rings; ++i )
+        for ( int j = 0; j < seg; ++j ) s.quad( P( i, j ), P( i, j + 1 ), P( i + 1, j + 1 ), P( i + 1, j ) );
+    if ( p.integer( "seam", 0 ) )
+        for ( float d : { -1.0f, 1.0f } )
+        {
+            Color c = shaded( col, 0.8f );
+            Pt    q[4] = { s.at( { d * h.x * 0.94f, h.y * 0.14f, -h.z * 0.62f }, { 0, 1, 0 }, c ), s.at( { d * h.x * 0.94f, h.y * 0.14f, h.z * 0.62f }, { 0, 1, 0 }, c ), s.at( { d * h.x * 1.16f, -h.y * 0.12f, h.z * 0.70f }, { 0, 1, 0 }, c ), s.at( { d * h.x * 1.16f, -h.y * 0.12f, -h.z * 0.70f }, { 0, 1, 0 }, c ) };
+            s.quad( q[0], q[1], q[2], q[3] );
+        }
+}
+
+/** @brief A ribbon along a curve, w wide, lying across it (side= the way its width runs, level across the curve without). */
+void band( const Skin &s, const Line &p, const std::vector<Vector3> &way, Color col )
+{
+    float   w = p.num( "w", 0.1f ) * 0.5f;
+    Vector3 side = { 0, 0, 0 };
+    bool    given = p.has( "side" ) && sscanf( p.str( "side" ).c_str(), "%f,%f,%f", &side.x, &side.y, &side.z ) == 3;
+    std::vector<Pt> l, r;
+    for ( size_t k = 0; k < way.size(); ++k )
+    {
+        Vector3 d = Vector3Normalize( Vector3Subtract( way[std::min( k + 1, way.size() - 1 )], way[k > 0 ? k - 1 : 0] ) );
+        if ( !given )
+        {
+            Vector3 x = Vector3CrossProduct( d, { 0, 1, 0 } );
+            if ( Vector3Length( x ) > 0.05f ) side = Vector3Normalize( x );
+            else if ( k == 0 ) side = { 1, 0, 0 };
+        }
+        Vector3 q = Vector3Normalize( side ), n = Vector3CrossProduct( q, d );
+        if ( n.y < 0 ) n = Vector3Negate( n );
+        l.push_back( s.at( Vector3Subtract( way[k], Vector3Scale( q, w ) ), n, col ) );
+        r.push_back( s.at( Vector3Add( way[k], Vector3Scale( q, w ) ), n, col ) );
+    }
+    for ( size_t k = 0; k + 1 < way.size(); ++k ) s.quad( l[k], r[k], r[k + 1], l[k + 1] );
+}
+
+/**
+ * @brief A flat outline (x, z) carried up through levels, each (how far it is drawn out, height): coffins, tombstones,
+ *        plinths, lids. Its sides keep their corners where they turn by more than 40 degrees, the levels by crease.
+ * @param[in] corner  rounds the outline's corners off with this radius
+ */
+void loft( const Skin &s, std::vector<Vector2> o, const std::vector<Vector2> &lev, Color col, float crease, float corner )
+{
+    float area = 0;
+    for ( size_t i = 0; i < o.size(); ++i )
+    {
+        Vector2 a = o[i], b = o[( i + 1 ) % o.size()];
+        area += a.x * b.y - b.x * a.y;
+    }
+    if ( area < 0 ) std::reverse( o.begin(), o.end() );
+    if ( corner > 0 )
+    {
+        std::vector<Vector2> q;
+        for ( size_t i = 0; i < o.size(); ++i )
+        {
+            Vector2 a = o[( i + o.size() - 1 ) % o.size()], b = o[i], c = o[( i + 1 ) % o.size()];
+            Vector2 u = sub( a, b ), v = sub( c, b );
+            float   lu = std::max( 1e-5f, len( u ) ), lv = std::max( 1e-5f, len( v ) );
+            u = mul( u, 1 / lu ), v = mul( v, 1 / lv );
+            if ( u.x * v.x + u.y * v.y < -0.82f )   // hardly a corner
+            {
+                q.push_back( b );
+                continue;
+            }
+            float r = std::min( { corner, lu * 0.48f, lv * 0.48f } );
+            for ( int k = 0; k <= 4; ++k )
+            {
+                float   t = k / 4.0f;   // (a parabola through the two feet: near enough to an arc)
+                Vector2 p0 = add( b, mul( u, r ) ), p1 = add( b, mul( v, r ) );
+                q.push_back( add( add( mul( p0, ( 1 - t ) * ( 1 - t ) ), mul( b, 2 * t * ( 1 - t ) ) ), mul( p1, t * t ) ) );
+            }
+        }
+        o = q;
+    }
+    const size_t n = o.size(), m = lev.size();
+    if ( n < 3 || m < 2 ) return;
+    std::vector<Vector2> side( n ), out( n );   // each edge's outside, each corner's way out
+    for ( size_t i = 0; i < n; ++i )
+    {
+        Vector2 d = sub( o[( i + 1 ) % n], o[i] );
+        float   l = std::max( 1e-6f, len( d ) );
+        side[i] = { d.y / l, -d.x / l };
+    }
+    for ( size_t i = 0; i < n; ++i )
+    {
+        Vector2 a = side[( i + n - 1 ) % n], b = side[i], q = add( a, b );
+        float   k = std::max( 0.35f, 1.0f + a.x * b.x + a.y * b.y );
+        out[i] = mul( q, 1.0f / k );
+    }
+    std::vector<Vector2> slope( m - 1 );   // each level's normal: outwards, up
+    for ( size_t k = 0; k + 1 < m; ++k )
+    {
+        Vector2 d = sub( lev[k + 1], lev[k] );
+        float   l = std::max( 1e-6f, len( d ) );
+        slope[k] = { d.y / l, -d.x / l };
+    }
+    const float edge = std::cos( crease * Deg );
+    auto        soft = [&]( size_t a, size_t b ) {
+        if ( slope[a].x * slope[b].x + slope[a].y * slope[b].y < edge ) return slope[a];
+        Vector2 q = add( slope[a], slope[b] );
+        return mul( q, 1.0f / std::max( 1e-6f, len( q ) ) );
+    };
+    auto flank = [&]( size_t i, size_t with ) {
+        if ( side[i].x * side[with].x + side[i].y * side[with].y < 0.77f ) return side[i];
+        Vector2 q = add( side[i], side[with] );
+        return mul( q, 1.0f / std::max( 1e-6f, len( q ) ) );
+    };
+    auto P = [&]( size_t i, Vector2 l, Vector2 sl, Vector2 fl ) {
+        Vector2 q = add( o[i], mul( out[i], l.x ) );
+        return s.at( { q.x, l.y, q.y }, { fl.x * sl.x, sl.y, fl.y * sl.x }, col );
+    };
+    for ( size_t k = 0; k + 1 < m; ++k )
+    {
+        Vector2 n0 = k > 0 ? soft( k, k - 1 ) : slope[k], n1 = k + 2 < m ? soft( k, k + 1 ) : slope[k];
+        for ( size_t i = 0; i < n; ++i )
+        {
+            size_t  j = ( i + 1 ) % n;
+            Vector2 f0 = flank( i, ( i + n - 1 ) % n ), f1 = flank( i, j );
+            s.quad( P( i, lev[k], n0, f0 ), P( j, lev[k], n0, f1 ), P( j, lev[k + 1], n1, f1 ), P( i, lev[k + 1], n1, f0 ) );
+        }
+    }
+    for ( int end = 0; end < 2; ++end )
+    {
+        Vector2 l = end ? lev.back() : lev.front(), mid = { 0, 0 };
+        float   up = end ? 1.0f : -1.0f;
+        for ( const Vector2 &q : o ) mid = add( mid, mul( q, 1.0f / n ) );
+        Pt c = s.at( { mid.x, l.y, mid.y }, { 0, up, 0 }, col );
+        for ( size_t i = 0; i < n; ++i )
+        {
+            Vector2 a = add( o[i], mul( out[i], l.x ) ), b = add( o[( i + 1 ) % n], mul( out[( i + 1 ) % n], l.x ) );
+            s.tri( c, s.at( { a.x, l.y, a.y }, { 0, up, 0 }, col ), s.at( { b.x, l.y, b.y }, { 0, up, 0 }, col ) );
+        }
     }
 }
 
@@ -681,6 +875,36 @@ bool buildShape( MeshBuilder &mb, const Line &p, const Xf &xf, Color col, float 
     {
         float r = p.num( "r", 0.05f );
         tube( s, p, curve( points( p.str( "pts" ), true ), p.integer( "n", 4 ) ), r, p.num( "r2", r ), roundSegs( p, std::max( r, p.num( "r2", r ) ), scale ), c );
+        return true;
+    }
+    if ( k == "plate" || k == "loft" )
+    {
+        std::vector<Vector2> o, lev;
+        for ( const Vector3 &v : points( p.str( "pts" ), false ) ) o.push_back( { v.x, v.y } );
+        if ( k == "loft" )
+            for ( const Vector3 &v : points( p.str( "prof", "0,0;0,1" ), false ) ) lev.push_back( { v.x, v.y } );
+        else
+        {
+            float t = p.num( "thick", 2.0f ), b = p.num( "round", bevel && t * scale >= 0.04f ? std::min( 0.020f, t * 0.2f ) : 0.0f );
+            if ( b <= 0 && !p.has( "corner" ) ) return false;
+            lev = { { -b, -t * 0.5f }, { 0, -t * 0.5f + b }, { 0, t * 0.5f - b }, { -b, t * 0.5f } };
+        }
+        loft( s, o, lev, c, p.num( "crease", 30.0f ), p.num( "corner", 0.0f ) );
+        return true;
+    }
+    if ( k == "bag" )
+    {
+        bag( s, p, c, scale );
+        return true;
+    }
+    if ( k == "blossom" )
+    {
+        blossom( s, p, c );
+        return true;
+    }
+    if ( k == "band" )
+    {
+        band( s, p, curve( points( p.str( "pts" ), true ), p.integer( "n", 5 ) ), c );
         return true;
     }
     if ( k == "tyre" )

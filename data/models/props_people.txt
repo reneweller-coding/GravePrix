@@ -93,16 +93,92 @@ model crowd_mourners
 
 # an oil drum with a fire in it
 model fire_barrel
-  part disc r=0.3 h=0.9 seg=10 color=#5a3a26 x=0.00 y=0.45 z=0.00
-  part disc r=0.26 h=0.06 seg=10 color=#ff7020 emit=1 x=0.00 y=0.92 z=0.00
-  part light r=0.1 color=#ff8030 x=0.00 y=1.20 z=0.00
+  part lathe pts="0.250,0.000;0.295,0.015;0.300,0.040;0.290,0.050;0.290,0.270;0.306,0.290;0.306,0.310;0.290,0.330;0.290,0.570;0.306,0.590;0.306,0.610;0.290,0.630;0.290,0.860;0.300,0.880;0.295,0.900;0.275,0.880;0.270,0.700" seg=18 noise=0.14 color=#6a4028
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=0.292 y=0.16 z=0 rot=90 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=0.1821 y=0.21 z=0.2283 rot=141.4 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.06498 y=0.16 z=0.2847 rot=192.9 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.2631 y=0.21 z=0.1267 rot=244.3 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.2631 y=0.16 z=-0.1267 rot=295.7 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.06498 y=0.21 z=-0.2847 rot=347.1 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=0.1821 y=0.16 z=-0.2283 rot=398.6 color=#ff8020
+  part disc r=0.265 h=0.05 seg=14 emit=0.9 y=0.78 color=#ff7020
+  part gun r=0.03 len=0.5 seg=6 pitch=-60 rot=0 x=0.05 y=0.86 z=0 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-55 rot=137 x=-0.05162 y=0.86 z=0.04728 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-50 rot=275 x=0.007875 y=0.86 z=-0.08965 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-45 rot=412 x=0.06692 y=0.86 z=0.0873 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-40 rot=550 x=-0.128 y=0.86 z=-0.02266 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-35 rot=687 x=0.1266 y=0.86 z=-0.08049 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-30 rot=825 x=-0.04417 y=0.86 z=0.1642 color=#2a1a12
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.29;0,0.42" seg=7 emit=0.9 x=0 y=0.84 z=0 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.20;0,0.29" seg=7 emit=1 x=0.05473 y=0.84 z=0.09542 color=#ff6a18
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.22;0,0.32" seg=7 emit=0.9 x=-0.05553 y=0.84 z=0.09495 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.18;0,0.26" seg=7 emit=1 x=-0.11 y=0.84 z=-0.0009248 color=#ff6a18
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.20;0,0.29" seg=7 emit=0.9 x=-0.05393 y=0.84 z=-0.09587 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.22;0,0.32" seg=7 emit=1 x=0.05633 y=0.84 z=-0.09448 color=#ff6a18
 
 
 # two tramps at a fire barrel
 model tramps_fire
-  part disc r=0.3 h=0.9 seg=10 color=#5a3a26 x=0.00 y=0.45 z=0.00
-  part disc r=0.26 h=0.06 seg=10 color=#ff7020 emit=1 x=0.00 y=0.92 z=0.00
-  part light r=0.1 color=#ff8030 x=0.00 y=1.20 z=0.00
+  part lathe pts="0.250,0.000;0.295,0.015;0.300,0.040;0.290,0.050;0.290,0.270;0.306,0.290;0.306,0.310;0.290,0.330;0.290,0.570;0.306,0.590;0.306,0.610;0.290,0.630;0.290,0.860;0.300,0.880;0.295,0.900;0.275,0.880;0.270,0.700" seg=18 noise=0.14 color=#6a4028
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=0.292 y=0.16 z=0 rot=90 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=0.1821 y=0.21 z=0.2283 rot=141.4 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.06498 y=0.16 z=0.2847 rot=192.9 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.2631 y=0.21 z=0.1267 rot=244.3 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.2631 y=0.16 z=-0.1267 rot=295.7 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.06498 y=0.21 z=-0.2847 rot=347.1 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=0.1821 y=0.16 z=-0.2283 rot=398.6 color=#ff8020
+  part disc r=0.265 h=0.05 seg=14 emit=0.9 y=0.78 color=#ff7020
+  part gun r=0.03 len=0.5 seg=6 pitch=-60 rot=0 x=0.05 y=0.86 z=0 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-55 rot=137 x=-0.05162 y=0.86 z=0.04728 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-50 rot=275 x=0.007875 y=0.86 z=-0.08965 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-45 rot=412 x=0.06692 y=0.86 z=0.0873 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-40 rot=550 x=-0.128 y=0.86 z=-0.02266 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-35 rot=687 x=0.1266 y=0.86 z=-0.08049 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-30 rot=825 x=-0.04417 y=0.86 z=0.1642 color=#2a1a12
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.29;0,0.42" seg=7 emit=0.9 x=0 y=0.84 z=0 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.20;0,0.29" seg=7 emit=1 x=0.05473 y=0.84 z=0.09542 color=#ff6a18
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.22;0,0.32" seg=7 emit=0.9 x=-0.05553 y=0.84 z=0.09495 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.18;0,0.26" seg=7 emit=1 x=-0.11 y=0.84 z=-0.0009248 color=#ff6a18
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.20;0,0.29" seg=7 emit=0.9 x=-0.05393 y=0.84 z=-0.09587 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.22;0,0.32" seg=7 emit=1 x=0.05633 y=0.84 z=-0.09448 color=#ff6a18
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.06498 y=0.16 z=0.2847 rot=192.9 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.2631 y=0.21 z=0.1267 rot=244.3 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.2631 y=0.16 z=-0.1267 rot=295.7 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.06498 y=0.21 z=-0.2847 rot=347.1 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=0.1821 y=0.16 z=-0.2283 rot=398.6 color=#ff8020
+  part disc r=0.265 h=0.05 seg=14 emit=0.9 y=0.78 color=#ff7020
+  part gun r=0.03 len=0.5 seg=6 pitch=-60 rot=0 x=0.05 y=0.86 z=0 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-55 rot=137 x=-0.05162 y=0.86 z=0.04728 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-50 rot=275 x=0.007875 y=0.86 z=-0.08965 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-45 rot=412 x=0.06692 y=0.86 z=0.0873 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-40 rot=550 x=-0.128 y=0.86 z=-0.02266 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-35 rot=687 x=0.1266 y=0.86 z=-0.08049 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-30 rot=825 x=-0.04417 y=0.86 z=0.1642 color=#2a1a12
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.29;0,0.42" seg=7 emit=0.9 x=0 y=0.84 z=0 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.20;0,0.29" seg=7 emit=1 x=0.05473 y=0.84 z=0.09542 color=#ff6a18
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.22;0,0.32" seg=7 emit=0.9 x=-0.05553 y=0.84 z=0.09495 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.18;0,0.26" seg=7 emit=1 x=-0.11 y=0.84 z=-0.0009248 color=#ff6a18
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.20;0,0.29" seg=7 emit=0.9 x=-0.05393 y=0.84 z=-0.09587 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.22;0,0.32" seg=7 emit=1 x=0.05633 y=0.84 z=-0.09448 color=#ff6a18
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.06498 y=0.16 z=0.2847 rot=192.9 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.2631 y=0.21 z=0.1267 rot=244.3 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.2631 y=0.16 z=-0.1267 rot=295.7 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=-0.06498 y=0.21 z=-0.2847 rot=347.1 color=#ff8020
+  part bag w=0.1 h=0.07 d=0.02 full=0.6 seg=8 emit=0.8 x=0.1821 y=0.16 z=-0.2283 rot=398.6 color=#ff8020
+  part disc r=0.265 h=0.05 seg=14 emit=0.9 y=0.78 color=#ff7020
+  part gun r=0.03 len=0.5 seg=6 pitch=-60 rot=0 x=0.05 y=0.86 z=0 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-55 rot=137 x=-0.05162 y=0.86 z=0.04728 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-50 rot=275 x=0.007875 y=0.86 z=-0.08965 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-45 rot=412 x=0.06692 y=0.86 z=0.0873 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-40 rot=550 x=-0.128 y=0.86 z=-0.02266 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-35 rot=687 x=0.1266 y=0.86 z=-0.08049 color=#2a1a12
+  part gun r=0.03 len=0.5 seg=6 pitch=-30 rot=825 x=-0.04417 y=0.86 z=0.1642 color=#2a1a12
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.29;0,0.42" seg=7 emit=0.9 x=0 y=0.84 z=0 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.20;0,0.29" seg=7 emit=1 x=0.05473 y=0.84 z=0.09542 color=#ff6a18
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.22;0,0.32" seg=7 emit=0.9 x=-0.05553 y=0.84 z=0.09495 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.18;0,0.26" seg=7 emit=1 x=-0.11 y=0.84 z=-0.0009248 color=#ff6a18
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.20;0,0.29" seg=7 emit=0.9 x=-0.05393 y=0.84 z=-0.09587 color=#ffb040
+  part lathe pts="0,0;0.07,0.05;0.075,0.12;0.04,0.22;0,0.32" seg=7 emit=1 x=0.05633 y=0.84 z=-0.09448 color=#ff6a18
   part box w=0.15 h=0.86 d=0.18 color=#3a3226 x=0.79 y=0.43 z=0.30 rot=-110
   part box w=0.15 h=0.86 d=0.18 color=#3a3226 x=0.71 y=0.43 z=0.10 rot=-110
   part box w=0.48 h=0.62 d=0.28 taper=0.15 color=#5a4a32 x=0.75 y=1.17 z=0.20 rot=-110
