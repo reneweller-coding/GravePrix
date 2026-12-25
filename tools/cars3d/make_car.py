@@ -2,7 +2,7 @@
 instead of the Forge's parts (src/Forge.cpp, assets/cars/<model>.glb).
 
     "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
-    ... -- car_rustbucket --spec tools/cars3d/cars.json --out assets/cars/car_rustbucket.glb [--blend work/cars3d/rust.blend]
+    ... -- car_rustbucket --spec tools/cars3d/cars.json --out assets/cars/car_rustbucket.glb [--blend work/cars3d/rust.blend] [--draft]
 
 Everything is built in game space (x right, y up, -z the nose, metres, y = 0 the ground) and turned into Blender's
 z-up frame at the end, so the glTF exporter's y-up conversion brings it back unchanged. The body is a loft of rounded
@@ -182,7 +182,7 @@ class Body:
 
     def half_width(self, z):
         b, L, W = self.b, self.L, self.W
-        hw = W * 0.5
+        hw = W * 0.5 + (detail.line_at(b["wide"], z) if "wide" in b else 0.0)
         front, rear = -L * 0.5 + b["corner_front"], L * 0.5 - b["corner_rear"]
         if z < front:
             t = min(1.0, (front - z) / b["corner_front"])
@@ -226,7 +226,7 @@ class Body:
         zs = [-L / 2 + L * i / self.b["rings"] for i in range(self.b["rings"] + 1)]
         for d in (0.015, 0.06, 0.14):
             zs += [-L / 2 + d, L / 2 - d]
-        zs += extra
+        zs += extra + self.b.get("rings_at", [])
         zs = sorted(set(round(z, 4) for z in zs if -L / 2 <= z <= L / 2))
         out = []
         for z in zs:
@@ -270,7 +270,7 @@ class ModernBody(Body):
         for k in range(n):
             a = -math.pi / 2 + 2 * math.pi * k / n
             c, s = math.cos(a), math.sin(a)
-            nn = b["n_low"] if s < 0 else b["n_up"]
+            nn = b["n_low"] if s < 0 else b["n_up"] if not isinstance(b["n_up"], list) else detail.line_at(b["n_up"], z)
             qx = math.copysign(abs(c) ** (2.0 / nn), c)
             qy = math.copysign(abs(s) ** (2.0 / nn), s)
             if s < 0:
@@ -279,6 +279,9 @@ class ModernBody(Body):
             else:
                 y = belt + qy * (top - belt)
                 x = qx * w * (1 - tg * qy ** 0.75)
+                for f in b.get("fenders", []):   # wings standing out of a low deck (a Le Mans car): inner edge, middle, length, height
+                    k = math.exp(-(abs(z - f["z"]) / f["len"]) ** 2.6) * detail.smoothstep(f["x"][0], f["x"][1], abs(x))
+                    y += f["h"] * k * qy ** 0.5
             pts.append((x, y))
         return pts
 
@@ -471,8 +474,8 @@ def cutters(spec, mats):
             seg = 44 if "detail" in spec else 28
             res = bmesh.ops.create_cone(B.bm, cap_ends=True, cap_tris=False, segments=seg, radius1=R, radius2=R,
                                         depth=0.9)
-            # Along x, from |x| = 0.42 outwards.
-            m = Matrix.Translation((sx * (0.42 + 0.45), wh["r"], z)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
+            # Along x, from |x| = 0.42 outwards (or from "in").
+            m = Matrix.Translation((sx * (wh.get("in", 0.42) + 0.45), wh["r"], z)) @ Matrix.Rotation(math.pi / 2, 4, "Y")
             bmesh.ops.transform(B.bm, matrix=m, verts=res["verts"])
             for f in B.bm.faces:
                 f.material_index = mi
@@ -572,6 +575,8 @@ def paint_regions(spec, ob, mats, rng):
     regions = spec.get("regions", [])
     shut = spec.get("shutlines")
     noise = {}
+    if regions and "detail" in spec:
+        detail.plane_cuts(ob, regions, keep)
     if regions:
         cut_along(ob, lambda c, n: region_of(regions, noise, rng, c, n), keep)
     panes = keep if "detail" in spec else {well}
@@ -730,7 +735,7 @@ def part_lamp(B, p):
 
 def part_cyl(p):
     bm = bmesh.new()
-    bmesh.ops.create_cone(bm, cap_ends=True, segments=16, radius1=p["r"], radius2=p["r"], depth=p["h"])
+    bmesh.ops.create_cone(bm, cap_ends=True, segments=p.get("seg", 16), radius1=p["r"], radius2=p["r"], depth=p["h"])
     axis = p.get("axis", "y")
     if axis == "y":
         bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(math.pi / 2, 3, "X"), verts=bm.verts[:])
@@ -743,6 +748,8 @@ def part_cyl(p):
 def part_sphere(p):
     bm = bmesh.new()
     bmesh.ops.create_uvsphere(bm, u_segments=14, v_segments=9, radius=p["r"])
+    if "scale" in p:
+        bmesh.ops.scale(bm, vec=p["scale"], verts=bm.verts[:])
     return bm
 
 
@@ -773,9 +780,11 @@ def part_lathe(p):
             if len(quad) >= 3:
                 bm.faces.new(quad)
     for ring in (rings[0], rings[-1]):
-        if len(ring) > 1:
+        if len(ring) > 1 and not p.get("open"):
             bm.faces.new(ring)
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    if p.get("inner"):   # a bowl, seen from inside
+        bmesh.ops.reverse_faces(bm, faces=bm.faces[:])
     axis = p.get("axis", "z")
     if axis == "y":
         bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(-math.pi / 2, 3, "X"), verts=bm.verts[:])
@@ -788,13 +797,89 @@ def part_poly(p):
     """A flat plate: points (z, y) in the side plane, 'thick' along x."""
     bm = bmesh.new()
     t = p.get("thick", 0.03) * 0.5
-    a = [bm.verts.new((-t, y, z)) for z, y in p["pts"]]
-    b = [bm.verts.new((t, y, z)) for z, y in p["pts"]]
+    pts = round_corners(p["pts"], p["round"]) if "round" in p else p["pts"]
+    a = [bm.verts.new((-t, y, z)) for z, y in pts]
+    b = [bm.verts.new((t, y, z)) for z, y in pts]
     n = len(a)
     bm.faces.new(a)
     bm.faces.new(list(reversed(b)))
     for i in range(n):
         bm.faces.new((a[i], a[(i + 1) % n], b[(i + 1) % n], b[i]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def round_corners(pts, r, steps=4):
+    """A closed polygon with its corners rounded by quadratic curves."""
+    out = []
+    for i, q in enumerate(pts):
+        p0, p1, p2 = Vector(pts[i - 1]), Vector(q), Vector(pts[(i + 1) % len(pts)])
+        a = p1 + (p0 - p1).normalized() * min(r, (p0 - p1).length * 0.49)
+        b = p1 + (p2 - p1).normalized() * min(r, (p2 - p1).length * 0.49)
+        for k in range(steps + 1):
+            t = k / steps
+            out.append(tuple(a * (1 - t) ** 2 + p1 * 2 * t * (1 - t) + b * t * t))
+    return out
+
+
+def part_sheet(p):
+    """A bent plate across the car: its profile (z, y) drawn from x[0] to x[1], "thick", with slanting stripes in the
+    second material ("stripe": width, slope)."""
+    bm = bmesh.new()
+    prof = [Vector(q) for q in p["profile"]]
+    x0, x1 = p["x"]
+    w, slope = p.get("stripe", [x1 - x0, 0.0])
+    run = [0.0]
+    for a, b in zip(prof, prof[1:]):
+        run.append(run[-1] + (b - a).length)
+    n0 = int(math.floor((x0 - slope * run[-1]) / w)) - 1
+    cols = range(n0, n0 + int((x1 - x0 + abs(slope) * run[-1]) / w) + 4)
+    t = p.get("thick", 0.03)
+
+    def at(i, x, back):
+        a, b = prof[max(0, i - 1)], prof[min(len(prof) - 1, i + 1)]
+        d = (b - a).normalized()
+        q = prof[i] + Vector((d.y, -d.x)) * (t if back else 0.0)
+        return (x, q.y, q.x)
+    for k in cols:
+        for i in range(len(prof) - 1):
+            xs = [max(x0, min(x1, (k + e) * w + slope * run[j])) for j, e in ((i, 0), (i, 1), (i + 1, 1), (i + 1, 0))]
+            ring = []
+            for x, j in zip(xs, (i, i, i + 1, i + 1)):
+                q = at(j, x, False)
+                if q not in ring:
+                    ring.append(q)
+            if len(ring) >= 3 and max(xs) - min(xs) > 1e-5:
+                f = bm.faces.new([bm.verts.new(q) for q in ring])
+                f.material_index = k % 2 if "stripe" in p else 0
+    m = len(prof)
+    front, back = [[[bm.verts.new(at(i, x, b)) for i in range(m)] for x in (x0, x1)] for b in (False, True)]
+    for i in range(m - 1):
+        bm.faces.new((back[0][i], back[0][i + 1], back[1][i + 1], back[1][i]))
+        for s in (0, 1):
+            bm.faces.new((front[s][i], front[s][i + 1], back[s][i + 1], back[s][i]))
+    for i in (0, m - 1):
+        bm.faces.new((front[0][i], front[1][i], back[1][i], back[0][i]))
+    bmesh.ops.remove_doubles(bm, verts=bm.verts[:], dist=0.0002)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+    return bm
+
+
+def part_ring(p):
+    """A flat frame: the outline points (across, up) as a ribbon "w" wide and "h" thick, facing along "axis" (x or z)."""
+    bm = bmesh.new()
+    pts = round_corners(p["pts"], p.get("round", 0.03))
+    w, h, side = p.get("w", 0.012), p.get("h", 0.008), p.get("axis", "x") == "x"
+    r = p.get("round", 0.03)
+    inner = round_corners(detail.shrink(p["pts"], w), max(0.002, r - w) if w > 0 else r - w) if len(p["pts"]) < 6 else detail.shrink(pts, w)
+
+    def at(q, t):
+        return (t, q[1], q[0]) if side else (q[0], q[1], t)
+    rows = [[bm.verts.new(at(q, t)) for q in ring] for ring, t in ((pts, -h), (pts, h), (inner, h), (inner, -h))]
+    n = len(pts)
+    for a, b in ((0, 1), (1, 2), (2, 3)):
+        for k in range(n):
+            bm.faces.new((rows[a][k], rows[a][(k + 1) % n], rows[b][(k + 1) % n], rows[b][k]))
     bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
     return bm
 
@@ -905,6 +990,15 @@ def build_parts(spec, body, B):
         mats = [p["mat"]]
         if kind == "lamp":
             mats = ["chrome", p["mat"]]
+        if kind == "sheet" and "mat2" in p:
+            mats = [p["mat"], p["mat2"][0]]
+            B.slot(*p["mat2"])
+        if kind == "tube" and ("hug" in p or "smooth" in p):   # along the flank, the first number its distance from the skin
+            q = [(body.side_x(y, z) + x if p.get("hug") else x, y, z) for x, y, z in p["pts"]]
+            if "smooth" in p:
+                ks = [i / p["smooth"] for i in range((len(q) - 1) * p["smooth"] + 1)]
+                q = [tuple(catmull([(i, c[a]) for i, c in enumerate(q)], k) for a in range(3)) for k in ks]
+            p = {**p, "pts": q}
         idx = [B.slot(m, p.get("color") if m == p["mat"] else None) for m in mats]
         for mirror in ((False, True) if p.get("mirror") else (False,)):
             if kind == "box":
@@ -929,6 +1023,10 @@ def build_parts(spec, body, B):
                 bm = part_poly(p)
             elif kind == "lathe":
                 bm = part_lathe(p)
+            elif kind == "sheet":
+                bm = part_sheet(p)
+            elif kind == "ring":
+                bm = part_ring(p)
             else:
                 raise SystemExit("unknown part kind " + kind)
             at = Vector(p.get("at", (0, p.get("y", 0), 0)))
@@ -937,7 +1035,7 @@ def build_parts(spec, body, B):
             if kind in ("tube", "band"):
                 at = Vector((0, 0, 0))
             if p.get("sidebody"):
-                at.x = body.side_x(at.y, at.z) + p["size"][0] * 0.2
+                at.x = (body.side_x(at.y, at.z) + p.get("proud", p["size"][0] * 0.2 if "size" in p else 0.0)) * p.get("sx", 1)
             xf = Matrix.Translation(at) @ rot_matrix(p.get("yaw", 0), p.get("pitch", 0), p.get("roll", 0))
             if kind == "bar":
                 # The bar's points are absolute in plan; turn about its middle.
@@ -956,7 +1054,7 @@ def build_parts(spec, body, B):
             B.bm.from_mesh(tmp)
             B.bm.faces.ensure_lookup_table()
             for f in B.bm.faces[n0:]:
-                f.material_index = idx[min(f.material_index, len(idx) - 1)] if kind == "lamp" else idx[0]
+                f.material_index = idx[min(f.material_index, len(idx) - 1)] if kind in ("lamp", "sheet") else idx[0]
             bpy.data.meshes.remove(tmp)
 
 
@@ -1021,12 +1119,14 @@ def export(name, out, blend, obs, mats, shaded=False):
     turn = Matrix.Rotation(math.pi / 2, 4, "X")
     tris = 0
     for ob in obs:
+        ob.data.validate()
         ob.data.transform(turn)
         bm = bmesh.new()
         bm.from_mesh(ob.data)
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
         bm.to_mesh(ob.data)
         bm.free()
+        ob.data.validate()
         tris += len(ob.data.polygons)
         print("  %-8s %5d" % (ob.name, len(ob.data.polygons)))
     print("%s: %d triangles, %d materials" % (name, tris, len(mats.mats)))
@@ -1088,7 +1188,8 @@ def main():
     apply_boolean(body_ob, cutters(spec, mats))
     det = spec.get("detail")
     if det:
-        detail.shape(body_ob, spec, {[m.name for m in body_ob.data.materials].index("well")})
+        detail.expand(spec, body, body.side_x)
+        detail.shape(body_ob, spec, {[m.name for m in body_ob.data.materials].index("well")}, material_slots(body_ob, mats)[0])
         tree = detail.surface(body_ob)
         body.side_x = lambda y, z: detail.side_x(tree, y, z)
     if modern and "glass" in spec:
@@ -1100,11 +1201,14 @@ def main():
         slot, names = material_slots(body_ob, mats)
         well = names.index("well")
         F, G, I = Builder(mats), Builder(mats), Builder(mats)
+        detail.patches(body_ob, spec, slot, {well} | {names.index(k) for k in ("glass", "trim") if k in names})
         detail.openings(body_ob, spec, slot, {well}, F, tree)
+        detail.plates(spec, F, tree)
         slot("glass")
         detail.seams(body_ob, spec, slot, {well} | {names.index(k) for k in ("glass", "trim", "pit") if k in names})
         detail.cabin(body_ob, spec, body, I, tree)
         detail.panes(body_ob, spec, slot, names, G)
+        detail.tidy(body_ob, spec)
         extra_obs = [F.object("fittings", 40), G.object("glass", 60), I.object("inside", 45)]
     smooth(body_ob.data, spec["body"].get("smooth", 38))
     if det:
@@ -1139,7 +1243,7 @@ def main():
 
     obs = [o for o in (body_ob, lips, cabin, parts) if o] + decals + extra_obs
     if det:
-        detail.shade(obs, spec, det.get("rays", 40))
+        detail.shade(obs, spec, 10 if "--draft" in argv else det.get("rays", 40))   # a draft's shadows are coarse, but quick
     export(name, out, blend, obs, mats, bool(det))
 
 

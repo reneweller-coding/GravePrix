@@ -7,6 +7,7 @@ Every outline is a signed distance (negative inside) in one of four views: "top"
 """
 import math
 import random
+from array import array
 
 import bmesh
 import bpy
@@ -67,6 +68,13 @@ def outline(d, wheels=None):
     facing = d.get("facing", 0.12)
     mirror = d.get("mirror", False)
     only = d.get("sx", 0)
+    box = None   # far outside of it the exact distance does not matter
+    if poly:
+        us, vs = [q[0] for q in d["poly"]], [q[1] for q in d["poly"]]
+        box = (min(us) - 0.12, max(us) + 0.12, min(vs) - 0.12, max(vs) + 0.12)
+    elif "circle" in d:
+        u, v, cr = d["circle"]
+        box = (u - 1.6 * cr - 0.1, u + 1.6 * cr + 0.1, v - 1.6 * cr - 0.1, v + 1.6 * cr + 0.1)
 
     def f(c, n):
         if view == "top":
@@ -83,11 +91,20 @@ def outline(d, wheels=None):
             p = (abs(c.x) if mirror else c.x, c.y)
         if "z" in d and not (d["z"][0] <= c.z <= d["z"][1]):
             return FAR
+        if box and not (box[0] < p[0] < box[1] and box[2] < p[1] < box[3]):
+            return 0.1
         if "circle" in d:
             cx, cy, cr = d["circle"]
             v = math.hypot(p[0] - cx, p[1] - cy) - cr
+            if "ragged" in d:   # a patch of rust: no two edges alike
+                a, k = math.atan2(p[1] - cy, p[0] - cx), d.get("seed", 1)
+                v += cr * d["ragged"] * (0.5 * math.sin(2 * a + k) + 0.32 * math.sin(5 * a + 2.3 * k) + 0.2 * math.sin(11 * a + 4.1 * k)
+                                         + 0.14 * math.sin(23 * a + 7.7 * k))
         elif "line" in d:
             v = p[1] - line_at(d["line"], p[0])
+            if "ragged" in d:
+                k = d.get("seed", 1)
+                v += d["ragged"] * (0.5 * math.sin(7 * p[0] + k) + 0.3 * math.sin(17 * p[0] + 2 * k) + 0.2 * math.sin(41 * p[0] + 3 * k))
         else:
             v = poly_distance(p, poly) - r
         if wheels and view == "side" and d.get("arches", True):
@@ -95,6 +112,137 @@ def outline(d, wheels=None):
                 v = max(v, wheels["r"] + wheels["gap"] + d.get("clear", 0.07) - math.hypot(c.z - z, c.y - wheels["r"]))
         return v
     return f
+
+
+# --------------------------------------------------------------------------------------------------------------- kit
+
+
+def expand(spec, body, side):
+    """The key "kit": what every car has, from a few numbers: shut lines of bonnet, boot or tailgate, doors and bumpers,
+    the fuel flap, handles, mirrors, wipers, an aerial. side(y, z) is the skin's half width."""
+    det = spec["detail"]
+    kit = det.get("kit")
+    if not kit:
+        return
+    wh, g, b = spec["wheels"], spec["glass"], body.b
+    seams, parts = det.setdefault("seams", []), spec.setdefault("parts", [])
+
+    def belt(z):
+        return line_at(b["belt"], z)
+
+    def top(z):
+        return line_at(b["top"], z)
+
+    def lid(d, nose):   # bonnet, boot: along the plan's corner, a little inside the flank
+        (z0, z1), k, m = d["z"], d.get("k", 0.81), 7
+        rim = [[round(k * min(body.half_width(z0 + (z1 - z0) * i / m), d.get("wide", 9)), 4), round(z0 + (z1 - z0) * i / m, 4)] for i in range(m + 1)]
+        first, last = rim[0][1], rim[-1][1]
+        bow = d.get("bow", 0.06)   # the edge at the windscreen follows its curve
+        if nose:
+            return [[-1.0, first], *rim, [-1.0, last + bow * 2]]
+        return [[-1.0, first], *rim, [-1.0, last]]
+    named = {}
+    if "hood" in kit:
+        seams.append({"view": "top", "mirror": True, "facing": 0.2, "round": kit["hood"].get("round", 0.05), "poly": lid(kit["hood"], True)})
+        named["hood"] = seams[-1]
+    if "boot" in kit:
+        seams.append({"view": "top", "mirror": True, "facing": 0.2, "round": kit["boot"].get("round", 0.05), "poly": lid(kit["boot"], False)})
+        named["boot"] = seams[-1]
+    if "hatch" in kit:   # [[half width, height], ...] from the bumper up to the roof
+        h = kit["hatch"]
+        seams.append({"view": "rear", "mirror": True, "facing": 0.10, "round": 0.05, "poly": [[-1.0, h[0][1]], *h, [-1.0, h[-1][1]]]})
+        named["hatch"] = seams[-1]
+    sill = kit.get("sill", 0.27)
+    for i, (z0, z1) in enumerate(kit.get("doors", [])):   # up to the belt: above it the panes' black frame is the edge
+        y0, y1 = belt(z0), belt(z1)
+        poly = [[z0 + 0.03, sill], [z0, (sill + y0) / 2], [z0 + 0.02, y0 - 0.01], [z1, y1 - 0.01]]
+        poly += [[z1, (sill + y1) / 2], [z1 - 0.03, sill]]
+        seams.append({"view": "side", "round": 0.012, "poly": [[round(u, 4), round(v, 4)] for u, v in poly]})
+        named["door%d" % i] = seams[-1]
+        hy, hz = y1 - kit.get("handle_down", 0.10), z1 - 0.15
+        style = kit.get("handles", "flush")
+        if style != "none":
+            parts.append({"kind": "box", "mat": "handle", "color": "#0e0e10", "at": [0.0, hy, hz], "size": [0.012, 0.036, 0.17], "sidebody": True, "bevel": 0.005, "mirror": True})
+            parts.append({"kind": "box", "mat": "chrome" if style == "chrome" else "trim" if style == "black" else spec["paint"]["body"], "at": [0.0, hy + 0.002, hz],
+                          "size": [0.034, 0.018, 0.155], "sidebody": True, "bevel": 0.007, "segments": 2, "mirror": True})
+    R = wh["r"] + wh["gap"]
+
+    def in_arch(z, y):   # half the arch's opening at that height
+        return math.sqrt(max(0.0, R * R - (y - wh["r"]) ** 2))
+    if "bumper" in kit:
+        yf, yr = kit["bumper"]
+        L = spec["len"] / 2
+        zf, zr = min(wh["z"]), max(wh["z"])
+        if yf:
+            e = zf - in_arch(zf, yf + 0.05) + 0.025
+            seams.append({"view": "side", "facing": -1, "arches": False, "z": [-L - 0.2, e], "line": [[-L, yf], [(e - L) / 2, yf + 0.01], [e, yf + 0.05]]})
+            named["bumper_front"] = seams[-1]
+        if yr:
+            e = zr + in_arch(zr, yr) - 0.025
+            seams.append({"view": "side", "facing": -1, "arches": False, "z": [e, L + 0.2], "line": [[e, yr], [L, yr + kit.get("bumper_rise", 0.02)]]})
+            named["bumper_rear"] = seams[-1]
+    for c in kit.get("colors", []):   # a lid or a door from another car
+        d = {k: v for k, v in named[c["of"]].items() if k != "w"}
+        if "rise" in c:   # over the seam at the belt, up to the pane
+            hi = max(p[1] for p in d["poly"])
+            d["poly"] = [[u, v + c["rise"] if v > hi - 0.12 else v] for u, v in d["poly"]]
+        det.setdefault("patches", []).insert(0, {**d, "grid": False, **{k: v for k, v in c.items() if k not in ("of", "rise")}})
+    if "fuel" in kit:
+        z, y, sx = kit["fuel"]
+        zw, clear = min(wh["z"], key=lambda q: abs(q - z)), R + det.get("flare", {}).get("w", 0.07) + 0.075
+        while math.hypot(z - zw, y - wh["r"]) < clear:   # not in the arch's flare
+            z += 0.01 if z >= zw else -0.01
+        seams.append({"view": "side", "sx": sx, "arches": False, "circle": [z, y, 0.058], "w": 0.003})
+    if "mirror" in kit:
+        m = kit["mirror"]
+        z = m["z"]
+        y = belt(z) + m.get("up", 0.10)
+        x = side(belt(z), z)
+        mat, big = m.get("mat", spec["paint"]["body"]), m.get("size", [0.17, 0.105, 0.09])
+        cx = x + 0.045 + big[0] / 2
+        col = {"color": m["color"]} if "color" in m else {}
+        parts.append({"kind": "tube", "mat": "trim", "color": "#121214", "pts": [[x - 0.03, belt(z) + 0.02, z + 0.01], [x + 0.05, y - big[1] * 0.30, z - 0.01], [cx, y - big[1] * 0.35, z - 0.01]],
+                      "r": 0.013, "sides": 6, "mirror": True})
+        parts.append({"kind": "box", "mat": mat, **col, "at": [cx, y, z], "size": big, "yaw": -8, "bevel": min(big) * 0.38, "segments": 3, "mirror": True})
+        parts.append({"kind": "box", "mat": "chrome", "at": [cx, y, z + big[2] * 0.5 + 0.001], "size": [big[0] * 0.80, big[1] * 0.72, 0.006], "yaw": -8, "bevel": 0.002, "mirror": True})
+    if "wiper" in kit:
+        z = g["from"] + 0.035
+        slope = math.degrees(math.atan2(top(z + 0.06) - top(z - 0.02), 0.08))
+        w = kit["wiper"]
+        for x in (-w * 0.52, w * 0.52):
+            parts.append({"kind": "box", "mat": "wiper", "color": "#0c0c0e", "at": [x - 0.02, top(z) + 0.008, z], "size": [w, 0.010, 0.018], "yaw": 6, "pitch": -slope})
+    if "fin" in kit:   # the aerial's shark fin
+        z = kit["fin"]
+        parts.append({"kind": "poly", "mat": spec["paint"]["roof"], "at": [0, top(z) - 0.012, z], "thick": 0.034, "pts": [[-0.10, 0.0], [0.02, 0.062], [0.055, 0.066], [0.07, 0.0]]})
+    if "plates" in kit:   # [front height, rear height] on the skin; a recess for the rear one
+        yf, yr = kit["plates"]
+        if yr:
+            w = kit.get("plate_well", 0.29)
+            det.setdefault("openings", []).append({"name": "plate", "view": "rear", "mirror": True, "round": 0.02, "poly": [[-1.0, yr - 0.068], [w, yr - 0.068], [w + 0.015, yr + 0.068],
+                                                   [-1.0, yr + 0.068]], "depth": 0.022, "floor": ["plate_well", "#1a1a1c"], "wall": [spec["paint"]["body"]], "plate": True})
+        if yf:
+            det.setdefault("on_skin", []).append({"end": -1, "y": yf})
+        if yr:
+            det.setdefault("on_skin", []).append({"end": 1, "y": yr, "in": 0.012})
+
+
+def plates(spec, B, tree):
+    """Number plates where the skin is."""
+    mi = B.slot("plate", "#d8d4c4")
+    ink = B.slot("plate_ink", "#1c2230")
+    rng = random.Random(spec.get("seed", 1))
+    for d in spec["detail"].get("on_skin", []):
+        s, y = d["end"], d["y"]
+        hit = tree.ray_cast(Vector((0, y, s * 5)), Vector((0, 0, -s)))
+        if not hit[0]:
+            continue
+        z = hit[0].z + s * (0.007 - d.get("in", 0.0))
+        soft_box(B, mi, (0, y, z), (0.46, 0.102, 0.010), 0, 0.004, 1)
+        x = -0.17
+        while x < 0.18:   # its writing, from afar
+            w = rng.choice((0.028, 0.034, 0.040))
+            soft_box(B, ink, (x + w / 2, y, z + s * 0.0055), (w, 0.056, 0.003), 0, 0.001, 1)
+            x += w + (0.05 if rng.random() < 0.25 else 0.014)
 
 
 # ----------------------------------------------------------------------------------------------------------- cutting
@@ -166,6 +314,93 @@ def cut_level(bm, fn, level, skip=()):
     return on
 
 
+def grid(bm, d, skip, size=0.04, inside=False):
+    """Cuts the skin near an outline into cells of about "size", so that the outline has faces fine enough to run through
+    (inside: the whole of it, for what is to bend)."""
+    f, view = outline(d), d["view"]
+    pts = d.get("poly") or [(d["circle"][0] + a * d["circle"][2] * 1.4, d["circle"][1] + b * d["circle"][2] * 1.4) for a in (-1, 1) for b in (-1, 1)]
+    us, vs = [q[0] for q in pts], [q[1] for q in pts]
+    u0, u1, v0, v1 = max(min(us), -1.0 if view == "side" else 0.0 if d.get("mirror") else -1.0) - size, max(us) + size, min(vs) - size, max(vs) + size
+    if view == "side":
+        u0 = min(us) - size
+    axes = {"top": (Vector((1, 0, 0)), Vector((0, 0, 1))), "side": (Vector((0, 0, 1)), Vector((0, 1, 0)))}.get(view, (Vector((1, 0, 0)), Vector((0, 1, 0))))
+    planes = []
+    for ax, a, b, two in ((axes[0], u0, u1, d.get("mirror", False) and view != "side"), (axes[1], v0, v1, False)):
+        n = max(1, int((b - a) / size))
+        for i in range(n + 1):
+            t = a + (b - a) * i / n
+            planes.append((ax, t))
+            if two and t > 0:
+                planes.append((ax, -t))
+    def close(x):
+        v = [f(x.calc_center_median(), x.normal)] + [f(w.co, x.normal) for w in x.verts]
+        v = min(v) if inside else min(v, key=abs)
+        return v < size * 1.6 and (inside or v > -size * 1.6)
+    pool = {x for x in bm.faces if x.material_index not in skip and close(x)}
+    for ax, t in planes:
+        k = 0 if ax.x else 1 if ax.y else 2
+        near = []
+        for x in pool:
+            q = [v.co[k] for v in x.verts]
+            if min(q) < t - 0.002 and max(q) > t + 0.002:
+                near.append(x)
+        if not near:
+            continue
+        geom = near + list({e for x in near for e in x.edges}) + list({v for x in near for v in x.verts})
+        ret = bmesh.ops.bisect_plane(bm, geom=geom, dist=0.0008, plane_co=ax * t, plane_no=ax)
+        new = {x for x in ret["geom"] if isinstance(x, bmesh.types.BMFace)}
+        for x in new:
+            x.normal_update()
+        pool = {x for x in pool | new if x.is_valid}
+        pool = {x for x in pool if x not in new or close(x)}
+    bm.normal_update()
+
+
+def plane_cuts(ob, regions, skip):
+    """The straight edges of the coloured regions, cut before their faces are told apart."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.normal_update()
+    for r in regions:
+        for key, ax in (("x", Vector((1, 0, 0))), ("y", Vector((0, 1, 0))), ("z", Vector((0, 0, 1)))):
+            if key == "y" and "ragged" in r:
+                continue
+            for t in r.get(key, []):
+                near = []
+                for x in bm.faces:
+                    if x.material_index in skip or ("up" in r and x.normal.y < r["up"] - 0.25) or ("side" in r and abs(x.normal.x) < r["side"] - 0.25):
+                        continue
+                    q = [v.co.dot(ax) for v in x.verts]
+                    if min(q) < t - 0.002 and max(q) > t + 0.002 and all(max(v.co[i] for v in x.verts) > r[k][0] - 0.01 and min(v.co[i] for v in x.verts) < r[k][1] + 0.01
+                                                                         for i, k in enumerate("xyz") if k in r):
+                        near.append(x)
+                if near:
+                    geom = near + list({e for x in near for e in x.edges}) + list({v for x in near for v in x.verts})
+                    bmesh.ops.bisect_plane(bm, geom=geom, dist=0.0008, plane_co=ax * t, plane_no=ax)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def across(f, view):
+    """The distance measured along the skin instead of in the view (a line on a slope would get broad)."""
+    axes = {"top": (0, 2), "side": (2, 1)}.get(view, (0, 1))
+
+    def g(c, n):
+        v = f(c, n)
+        if abs(v) > 0.05:
+            return v
+        d = [0.0, 0.0, 0.0]
+        for k in axes:
+            q = c.copy()
+            q[k] += 0.001
+            w = f(q, n)
+            d[k] = (w - v) / 0.001 if abs(w) < 1 else 0.0
+        d = Vector(d)
+        t = (d - n * d.dot(n)).length
+        return v / max(0.2, min(1.0, t))
+    return g
+
+
 def sharpen(bm, on):
     for v in on:
         if not v.is_valid:
@@ -187,7 +422,7 @@ def smoothstep(a, b, x):
 # ------------------------------------------------------------------------------------------------------ pressed sheet
 
 
-def shape(ob, spec, skip):
+def shape(ob, spec, skip, slot=None):
     """Bulges, creases, domes and the arches' flares: the skin cut where the sheet bends, then moved."""
     det, wh = spec["detail"], spec["wheels"]
     bm = bmesh.new()
@@ -196,12 +431,15 @@ def shape(ob, spec, skip):
     # Nose and tail are caps with long thin faces: a grid of cuts gives them something to bend and cut along.
     for k in range(-3, 4):
         cut_level(bm, lambda c, n: c.x if abs(n.z) > 0.6 else FAR, k * 0.22, skip)
-    for k in range(9):
-        cut_level(bm, lambda c, n: c.y if abs(n.z) > 0.6 else FAR, 0.26 + k * 0.07, skip)
+    tall = max(p[1] for p in spec["body"]["top"][-3:])
+    for k in range(9 if tall < 1.3 else int((tall - 0.26) / 0.14)):
+        cut_level(bm, lambda c, n: c.y if abs(n.z) > 0.6 else FAR, 0.26 + k * (0.07 if tall < 1.3 else 0.14), skip)
     for b in det.get("bulges", []):   # soft: a haunch, a hip
         bm.normal_update()
         for v in bm.verts:
             c = v.co
+            if b.get("sx", 0) * c.x < 0:
+                continue
             if b.get("axis", "x") == "x":
                 k = math.exp(-((c.z - b["at"][0]) / b["r"][0]) ** 2 - ((c.y - b["at"][1]) / b["r"][1]) ** 2)
                 w = smoothstep(0.15, 0.5, abs(c.x))
@@ -229,6 +467,7 @@ def shape(ob, spec, skip):
     for d in det.get("domes", []):   # a raised (or sunk) panel: a power dome, a roof's channel
         f = outline(d)
         w = d.get("slope", 0.03)
+        grid(bm, d, skip, 0.05)
         on = cut_level(bm, f, 0.0, skip)
         on2 = cut_level(bm, f, -w, skip)
         if d.get("sharp", True):
@@ -236,7 +475,7 @@ def shape(ob, spec, skip):
             sharpen(bm, on2)
         bm.normal_update()
         for v in [v for v in bm.verts if f(v.co, v.normal) < 0]:
-            v.co.y += d["h"] * smoothstep(0, w, -f(v.co, v.normal))
+            v.co.y += d["h"] * max(0.0, min(1.0, -f(v.co, v.normal) / w))   # an even slope: the grid's points on it lie flat
     fl = det.get("flare", {"h": 0.025, "w": 0.07})
     R = wh["r"] + wh["gap"]
     for z in wh["z"]:
@@ -250,8 +489,14 @@ def shape(ob, spec, skip):
                 continue
             t = math.hypot(c.z - z, c.y - wh["r"]) - R
             if -0.004 < t < fl["w"]:
-                k = 1.0 if t < 0.023 else 1 - smoothstep(0.022, fl["w"], t)
+                k = 1.0 if t < 0.023 else 1 - (t - 0.022) / (fl["w"] - 0.022)   # an even slope: every point the other cuts left lies on it
                 c.x += math.copysign(fl["h"] * k * smoothstep(0.10, 0.3, c.y), c.x)
+        if "mat" in fl:   # arches in black plastic
+            mi = slot(*fl["mat"])
+            for x in bm.faces:
+                c = x.calc_center_median()
+                if x.material_index not in skip and abs(c.x) > 0.45 and math.hypot(c.z - z, c.y - wh["r"]) - R < fl["w"] and abs(x.normal.x) > 0.12:
+                    x.material_index = mi
     bm.normal_update()
     low = [f for f in bm.faces if f.normal.y < -0.93 and f.material_index not in skip]
     if low:
@@ -273,6 +518,51 @@ def side_x(tree, y, z):
     return hit[0].x if hit[0] else 0.8
 
 
+def patches(ob, spec, slot, skip):
+    """Another colour on the skin inside an outline: rust with its brighter edge, a painted disc, a sticker."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    for d in spec["detail"].get("patches", []):
+        for k, (mat, color) in enumerate([d["mat"]] + ([d["core"]] if "core" in d else [])):
+            f = outline(d)
+            level = -k * d.get("edge", 0.02)
+            if k == 0 and ("circle" in d or "poly" in d and "of" not in d) and d.get("grid", True):
+                grid(bm, d, skip, min(0.04, d["circle"][2] * 0.22) if "circle" in d else d.get("grid", 0.05), "circle" in d)
+            cut_level(bm, f, level, skip)
+            mi = slot(mat, color) if color else slot(mat)
+            for face in bm.faces:
+                if face.material_index not in skip and f(face.calc_center_median(), face.normal) < level:
+                    face.material_index = mi
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
+def tidy(ob, spec, angle=1.6):
+    """Joins faces that lie in one plane again (what the grids left over), within one colour."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    lay = crease_layer(bm)
+    keep = {e for e in bm.edges if e[lay]}
+    es = [e for e in bm.edges if e not in keep]
+    vs = [v for v in bm.verts if not any(e in keep for e in v.link_edges)]
+    bmesh.ops.dissolve_limit(bm, angle_limit=math.radians(angle), verts=vs, edges=es, use_dissolve_boundaries=False, delimit={"MATERIAL"})
+    # Cells of a hand or two: a shadow baked into a corner must not run across the whole door.
+    size = spec["detail"].get("cell", 0.24)
+    for k in range(3):
+        ax = Vector([1.0 if i == k else 0.0 for i in range(3)])
+        for i in range(-13, 14):
+            t = i * size + size * 0.37
+            near = []
+            for x in bm.faces:
+                q = [v.co[k] for v in x.verts]
+                if min(q) < t - 0.03 and max(q) > t + 0.03 and max(q) - min(q) > size * 1.2:
+                    near.append(x)
+            if near:
+                bmesh.ops.bisect_plane(bm, geom=near + list({e for x in near for e in x.edges}) + list({v for x in near for v in x.verts}), dist=0.002, plane_co=ax * t, plane_no=ax)
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 # ----------------------------------------------------------------------------------------------------- shut lines etc.
 
 
@@ -282,7 +572,7 @@ def seams(ob, spec, slot, skip):
     bm.from_mesh(ob.data)
     mi = slot("shut", spec["detail"].get("shut", "#060607"))
     for d in spec["detail"].get("seams", []):
-        f = outline(d, spec["wheels"])
+        f = across(outline(d, spec["wheels"]), d["view"])
         w = d.get("w", 0.0045)
         cut_level(bm, f, -w, skip)
         cut_level(bm, f, w, skip)
@@ -303,6 +593,7 @@ def openings(ob, spec, slot, skip, B, tree):
     bm.from_mesh(ob.data)
     for d in spec["detail"].get("openings", []):
         f = outline(d)
+        grid(bm, d, skip, d.get("grid", 0.035))
         on = cut_level(bm, f, 0.0, skip)
         sharpen(bm, on)
         faces = [x for x in bm.faces if x.material_index not in skip and f(x.calc_center_median(), x.normal) < 0
@@ -311,6 +602,12 @@ def openings(ob, spec, slot, skip, B, tree):
         if not faces:
             print("  opening without a face:", d.get("name", d["view"]))
             continue
+        if "bezel" in d:
+            r, mat = d["bezel"][0], d["bezel"][1:]
+            fs = set(faces)
+            edge = [e for x in faces for e in x.edges if sum(1 for o in e.link_faces if o in fs) == 1]
+            for ring in chains(edge):
+                pipe(B, B.slot(*mat), [v.co + v.normal * r * 0.25 for v in ring], r, 6, True)
         into = Vector(d.get("into", {"front": (0, 0, 1), "rear": (0, 0, -1), "top": (0, -1, 0)}.get(d["view"], (0, 0, 0))))
         cover = [[v.co.copy() for v in x.verts] for x in faces] if "cover" in d else []
         ret = bmesh.ops.extrude_face_region(bm, geom=faces)
@@ -349,6 +646,26 @@ def openings(ob, spec, slot, skip, B, tree):
     bm.normal_update()
     bm.to_mesh(ob.data)
     bm.free()
+
+
+def chains(edges):
+    """Closed rings of vertices along edges."""
+    todo, out = set(edges), []
+    while todo:
+        e = todo.pop()
+        ring = [e.verts[0], e.verts[1]]
+        while True:
+            nxt = next((x for x in ring[-1].link_edges if x in todo), None)
+            if not nxt:
+                break
+            todo.discard(nxt)
+            v = nxt.other_vert(ring[-1])
+            if v is ring[0]:
+                break
+            ring.append(v)
+        if len(ring) > 3:
+            out.append([v for i, v in enumerate(ring) if i == 0 or (v.co - ring[i - 1].co).length > 0.003])
+    return out
 
 
 def fill(d, f, B, tree):
@@ -484,7 +801,7 @@ def panes(ob, spec, slot, names, B):
                 for f in g:
                     f.material_index = back
         # The rim: what lies within a finger's breadth of the panes' edge.
-        rim, wide = slot("rim", "#050506"), spec["detail"].get("rim", 0.022)
+        rim, wide = slot(*spec["detail"].get("rim_mat", ["rim", "#050506"])), spec["detail"].get("rim", 0.022)
         pts = []
         for e in bm.edges:
             k = sum(1 for f in e.link_faces if f.material_index == gi)
@@ -605,6 +922,14 @@ def cabin(ob, spec, body, B, tree):
         d = u * math.cos(a) + v * math.sin(a)
         e = ax.cross(d) * 0.018
         B.bm.faces.new([B.bm.verts.new(q) for q in (c - e, c + e, c + d * R + e, c + d * R - e)]).material_index = grip
+    if "wall" in it:   # what closes the cab of a van
+        z = it["wall"]
+        yt = under(0, z)
+        ys = [floor + (yt - 0.10 - floor) * i / 9 for i in range(10)]
+        half = [(side_x(tree, y, z) - 0.03, y) for y in ys]
+        half.append((half[-1][0] * 0.80, yt))
+        B.bm.faces.new([B.bm.verts.new((x, y, z)) for x, y in half] + [B.bm.verts.new((-x, y, z)) for x, y in reversed(half)]).material_index = dark
+    curtains(B, it, tree, belt, lambda z: line_at(body.b["top"], z))
     # Seats.
     for x in (-0.38, 0.38) if it.get("front", 2) == 2 else (sx,):
         seat(B, cloth, x, seats, floor, under)
@@ -646,17 +971,49 @@ def cabin(ob, spec, body, B, tree):
             pass
 
 
-def pipe(B, mi, pts, r, sides=6):
+def pipe(B, mi, pts, r, sides=6, closed=False):
     pts = [Vector(p) for p in pts]
-    rings = []
+    rings, n = [], len(pts)
     for i, p in enumerate(pts):
-        t = (pts[min(len(pts) - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
+        t = (pts[(i + 1) % n] - pts[i - 1] if closed else pts[min(n - 1, i + 1)] - pts[max(0, i - 1)]).normalized()
         a = t.cross(Vector((0, 0, 1)) if abs(t.z) < 0.9 else Vector((0, 1, 0))).normalized()
         b = t.cross(a)
         rings.append([B.bm.verts.new(p + (a * math.cos(2 * math.pi * k / sides) + b * math.sin(2 * math.pi * k / sides)) * r) for k in range(sides)])
-    for r0, r1 in zip(rings, rings[1:]):
+    for r0, r1 in zip(rings, rings[1:] + (rings[:1] if closed else [])):
+        if not closed or r1 is not rings[0]:
+            shift = 0
+        else:   # the last ring may have turned against the first
+            shift = min(range(sides), key=lambda q: (r0[0].co - r1[q].co).length)
         for k in range(sides):
-            B.bm.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1) % sides], r1[k])).material_index = mi
+            B.bm.faces.new((r0[k], r0[(k + 1) % sides], r1[(k + 1 + shift) % sides], r1[(k + shift) % sides])).material_index = mi
+
+
+def curtains(B, it, tree, belt, top):
+    """Pleated cloth behind the side panes, its lower half gathered to the pillars when "tied"."""
+    for c in it.get("curtains", []):
+        mi = B.slot("curtain", c.get("color", "#3a1a30"))
+        a, b = c["z"]
+        n, m = max(8, int((b - a) / 0.014)), 7
+        for sx in (-1, 1):
+            grid = []
+            for j in range(m + 1):
+                row = []
+                for i in range(n + 1):
+                    t = i / n
+                    z = a + (b - a) * t
+                    y0, y1 = belt(z) - 0.02, top(z) - c.get("under", 0.11)
+                    y = y0 + (y1 - y0) * j / m
+                    if c.get("tied"):   # drawn aside: the cloth narrows towards its ribbon
+                        k = 1 - 0.72 * math.exp(-((j / m - 0.30) / 0.30) ** 2)
+                        z = a + (b - a) * (t * k * 0.5 if t < 0.5 else 1 - (1 - t) * k * 0.5)
+                    x = side_x(tree, y, z) - 0.045 - 0.011 * math.sin(i * 2 * math.pi / 5)
+                    row.append(B.bm.verts.new((sx * x, y, z)))
+                grid.append(row)
+            for r0, r1 in zip(grid, grid[1:]):
+                for k in range(n):
+                    if c.get("tied") and k == n // 2:
+                        continue
+                    B.bm.faces.new((r0[k], r0[k + 1], r1[k + 1], r1[k])).material_index = mi
 
 
 # ------------------------------------------------------------------------------------------------------- soft shadows
@@ -692,17 +1049,24 @@ def shade(obs, spec, rays=40, reach=0.55):
             dirs.append(d.normalized())
     for ob in obs:
         me = ob.data
+        lift = 0.024 if ob is obs[0] else 0.004   # the skin: plates and letters on it cast no shadow across a panel
         lay = me.color_attributes.new("AO", "BYTE_COLOR", "CORNER")
-        cache = {}
-        normals = me.corner_normals
-        for li, loop in enumerate(me.loops):
-            n = Vector(normals[li].vector)
-            key = (loop.vertex_index, round(n.x * 6), round(n.y * 6), round(n.z * 6))
-            if key not in cache:
-                o = me.vertices[loop.vertex_index].co + n * 0.004
+        cache, n = {}, len(me.loops)
+        vi, no, co = array("i", [0]) * n, array("f", [0.0]) * (3 * n), array("f", [0.0]) * (3 * len(me.vertices))
+        me.loops.foreach_get("vertex_index", vi)
+        me.corner_normals.foreach_get("vector", no)
+        me.vertices.foreach_get("co", co)
+        out = array("f", [1.0]) * (4 * n)
+        for li in range(n):
+            i, nx, ny, nz = vi[li], no[3 * li], no[3 * li + 1], no[3 * li + 2]
+            key = (i, round(nx * 6), round(ny * 6), round(nz * 6))
+            a = cache.get(key)
+            if a is None:
+                nn = Vector((nx, ny, nz))
+                o = Vector((co[3 * i], co[3 * i + 1], co[3 * i + 2])) + nn * lift
                 tot = got = 0.0
                 for d in dirs:
-                    c = d.dot(n)
+                    c = d.dot(nn)
                     if c < 0:
                         d, c = -d, -c
                     if c < 0.08:
@@ -711,8 +1075,8 @@ def shade(obs, spec, rays=40, reach=0.55):
                     tot += c
                     hit = tree.ray_cast(o, d, reach)
                     got += c * (1.0 if hit[0] is None else min(1.0, (hit[3] / reach)) ** 0.8)
-                cache[key] = max(0.0, min(1.0, got / tot if tot else 1.0))
-            a = cache[key]
-            a = 0.18 + 0.82 * min(1.0, a * 1.12)
-            lay.data[li].color_srgb = (a, a, a, 1.0)
+                a = max(0.0, min(1.0, got / tot if tot else 1.0))
+                a = cache[key] = 0.18 + 0.82 * min(1.0, a * 1.12)
+            out[4 * li] = out[4 * li + 1] = out[4 * li + 2] = a
+        lay.data.foreach_set("color_srgb", out)
         me.color_attributes.active_color = lay
