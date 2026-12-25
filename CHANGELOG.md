@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- **A landmark for every track:** each of the 55 race tracks has one large thing that stands nowhere else: a submarine in
+  the harbour, a robot of old cars that waves, an airship at its mast, a whale's bones in the ice, a station clock with a
+  reaper for a cuckoo, a chessboard of heirs and hearses at Graves' house. You know where you are.
+- **Things that move beside the road:** the harbour crane swings its containers, the magnet drops a car into the press,
+  cable cars cross the pass, pump jacks nod, windmills turn, the Reaper mows with a combine. On the cemetery a funeral
+  walks along the wall by torchlight. When you come past they drop the coffin and run, and somebody sits up.
+- **Small things to run over:** market stalls, portable lavatories, shopping trolleys, ice cream carts, round bales, washing
+  lines and bee hives stand on the shoulders. Each goes to pieces in its own way and the stands love it: melons roll
+  across the road, a sheet stays on your bonnet, the bees come after you.
 - **Sound as big as the picture:** engines cut out for a moment as the next gear goes in and bang as they take hold again,
   a tuned one breathes more freely, pops on the overrun and from its third level on whistles through a turbo. The
   underground rings, the houses downtown throw every shot back, the pass and the frozen lake answer late and softly.

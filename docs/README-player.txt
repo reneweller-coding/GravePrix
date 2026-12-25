@@ -200,6 +200,9 @@ Tips
 - Sabotage on the black market leaves a rival's car half broken for the next race. Do not get caught.
 - The loan shark is patient. Until he is not.
 - Bins, cones, crates, grave crosses and snowmen stand on the shoulders. Knock them flying; a hydrant spouts.
+- Market stalls, portable lavatories, trolleys, ice cream carts, washing lines and bee hives are worth applause. The
+  sheet comes off your bonnet by itself. The bees lose interest after a while.
+- Every track has a landmark of its own, and on the cemetery a funeral is on its way. Do try not to disturb it.
 - The dead do not always rest: on the cemetery's tracks and at the final, the last rivals to die race along as
   ghosts. They cannot hurt you. They still talk.
 - Sign a sponsor and their name goes on your roof.

@@ -359,6 +359,9 @@ venue cemetery
   props gravestone*8 cypress*2 crypt angel lamp_old  # props scattered beside the track (*n: weight)
   density 1.0                # how many of them
   litter flowers*4 wreath gravestone*2   # small things in a band 1-9 m beyond the road's edge
+  loose wood_cross*3 bin                 # what stands on the shoulders and is knocked over
+  smash market_flowers*3 bee_hive*2      # the larger ones that go to pieces, one every 55-110 m
+  mourners 1                             # a funeral on foot walks beside the road
   music cemetery             # assets/music/<name>.ogg (several pieces: cemetery, cemetery_2 ...)
   ambience cemetery          # the background loop (Audio)
 ```
@@ -553,6 +556,30 @@ start, the clockwork, a pickup or an obstacle), sometimes two or three together.
 a car or a bullet or a blast knocks them flying, they tip over (tumbleweeds and tyres roll, snowmen burst, hydrants
 break and spout for a while), slide to a stop and stay; the car loses 1.5 % of its speed. `EvE::LOOSE` tells the
 sound and the pictures.
+
+**What goes to pieces.** A model with a `smash` line (`SmashDef` in Data.h; `data/models/smash.txt`, written by
+`tools/props_smash.py`) falls apart in a way of its own:
+
+```
+model market_stall scale=1.2
+  smash kind=smashes r=1.55 d=1.05 h=2.6 points=35 slow=0.965 shed="chk_plank*3;ball_melon*5" dust="#c8483a:14:chip" spill="#7a1c18" sound=wood say="Marktlücke" say_en="Gap in the market"
+```
+
+`kind` is `tips`, `rolls`, `bursts`, `spouts`, `smashes` (gone, or `left=MODEL` stays, tipped over) or `wheels` (it
+rolls off the way it was hit and falls over at a wall). `shed` names the pieces that fly (a model called `ball_...`
+rolls on after it has landed), `dust` puffs (`#colour:how many:smoke|soft|chip`), `spill` a puddle, `sound` one of the
+mixtures in `AppRace.cpp`, `points` the applause (`StyleE::SMASHED`, called by `say`), `slow` what is left of the car's
+speed, `r d h` its size (`d`: half its depth, its front to the road). `stick=MODEL` wraps itself round the car's nose
+for three seconds, `bees=1` sends a swarm after the car for seven. The pictures are `src/RenderSmash.cpp`. A venue's
+`smash` list says which it has: `Track::smashable` puts one up every 55-110 m where the shoulder has room, and one of
+the four things across each side way is one of them. `--shot TRACK out.png --time 5 --knock MODEL 0.3` drives the leader
+into the first one 0.3 s before the picture; `--simall` counts what was run over.
+
+**The funeral on foot** (`src/RenderWalk.cpp`; a venue with `mourners 1`, the cemetery): `Track::mourners` looks for 48 m
+of free verge and keeps the closed way in `Track::m_walk`; an undertaker, four bearers with the coffin, the widow and
+the mourners with torches walk it. A fast car within 17 m, and they drop the coffin and run; the lid slides off and the
+dead man sits up to see who it was. When it has been quiet for two and a half seconds they come back, shut the lid and
+walk on. Pictures only. `--walk 0` looks at them, `--walk 1.5` drives a car past 1.5 s before the picture.
 
 The estate got its garden (`tools/props_estate_v2.py`, eight more scenes): a hedge maze, the pool with a hearse gone
 in nose first, a greenhouse, a gazebo, a weeping angel, topiary skulls and an army of garden gnomes.
@@ -1413,6 +1440,28 @@ scene cemetery_funeral
 People (`data/models/props_people.txt`, written by `tools/props_people.py`): marshal, mechanic, worker, undertaker,
 tramp, widow, crowds of spectators and mourners, a fire barrel; scenes are written by `tools/make_scenes.py` (the
 junkyard by hand).
+
+A scene may also have `box WIDE DEEP` (its ground instead of a circle), `tall` metres, `over 1` (it spans the road).
+
+## Landmarks (`src/Marks.cpp`, `tools/marks/<venue>.py`)
+
+Every race track has one large thing no other has: the robot of old cars at the Squeeze, a whale's bones in the ice, the
+station clock with a reaper for a cuckoo ... A scene with `mark 1` is one; a track names its own with `landmark NAME` (random and built tracks
+get one of the venue's). Scenes with `extra N` are what moves in a venue (the harbour crane, the scrap magnet, the cable
+car, pump jacks, the combine) and stand N times by each of its tracks. `Track::marks` places them last, so nothing the
+race knows of changes: along the lap it looks for ground free of road, side ways, rails, runways, water and whatever
+breaks, turns the front to the south, where the camera looks from, prefers the road's north side, and clears the props
+there. `python tools/props_marks.py [venue ...]` writes `data/models/marks_<venue>.txt`, `data/scenes/marks_<venue>.txt`
+and the tracks' `landmark` lines. `--shot TRACK out.png --time 9 --mark 0` looks at it (1, 2 ...: the moving ones).
+
+## Moving props (`src/Motion.cpp`, `src/RenderMoves.cpp`)
+
+Parts with `group=NAME` move by the model's line `move NAME ...`: `speed` (degrees a second about `axis` at `at`),
+`swing` and `nod` (to and fro by degrees, or metres along `dir`, in `period` seconds), time tables `turn` `slide` `run`
+(`"seconds:value,..."`), a `path` with `cars` things `gap` metres apart at `v` metres a second (`fall`: faster downhill;
+`open`: not closed; `flat`: it does not nose up and down), `show` (when it is there at all), `on=GROUP` hung on another,
+`phase` 0..1 later. A `vent` part smokes, steams, burns, sprays or sparks (`src/RenderMoves.cpp`), at certain moments
+with `when`. They are drawn apart from the baked props, only near the view, and never touch a car.
 
 ## Prop catalogue
 
