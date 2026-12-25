@@ -75,8 +75,8 @@ SmartScreen may warn once ("More info", "Run anyway").
 - **Straight through the wall:** sheds, barns, greenhouses and hoardings burst when you are fast enough, and leave a
   shortcut open for everybody.
 - **Races into the night** or into the sunrise: in some the day passes while you drive, lamps and headlights flicker on.
-- **Damage you drive:** panels fly, a heavy blow costs a wheel, and the car limps on in a shower of sparks. Mud, snow
-  and soot collect on the paint until the rain washes them off.
+- **Damage you drive:** panels fly and bare the engine, the seats and the load, a heavy blow costs a wheel, and the car
+  limps on in a shower of sparks. Mud, snow and soot collect on the paint until the rain washes them off.
 - **Your own colours:** a paint shop with patterns, numbers, emblems and finishes, and a stroke on the door for every
   wreck.
 - **Jobs for Graves:** carry a coffin on the roof without losing it, wreck a debtor, see the firm's hearse home

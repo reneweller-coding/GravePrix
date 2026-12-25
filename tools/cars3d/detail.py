@@ -537,6 +537,49 @@ def patches(ob, spec, slot, skip):
     bm.free()
 
 
+def clean(ob, names, small=0.07):
+    """What the cuts left over: crumbs of a shut line or of a pane's rim lying on their own in the paint take its colour."""
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    paint = {i for i, n in enumerate(names) if n.startswith("paint")}
+    crumbs = {names.index(k) for k in ("shut", "rim") if k in names}
+
+    def extent(vs):
+        return max(max(v.co[k] for v in vs) - min(v.co[k] for v in vs) for k in range(3))
+
+    def around(edges, own=()):
+        """The paint that borders on these edges the longest."""
+        have = {}
+        for e in edges:
+            for o in e.link_faces:
+                if o not in own and o.material_index in paint:
+                    have[o.material_index] = have.get(o.material_index, 0) + e.calc_length()
+        return max(have, key=have.get) if have else None
+    turned = 0
+    for mi in sorted(crumbs):
+        todo = {f for f in bm.faces if f.material_index == mi}
+        while todo:
+            grp, stack = set(), [todo.pop()]
+            grp.add(stack[0])
+            while stack:
+                for v in stack.pop().verts:   # by corners too: a groove may hang together by points only
+                    for o in v.link_faces:
+                        if o in todo:
+                            todo.discard(o)
+                            grp.add(o)
+                            stack.append(o)
+            if extent([v for f in grp for v in f.verts]) < small:
+                to = around({e for f in grp for e in f.edges}, grp)
+                if to is not None:
+                    turned += 1
+                    for f in grp:
+                        f.material_index = to
+    print("  crumbs painted over:", turned)
+    bm.normal_update()
+    bm.to_mesh(ob.data)
+    bm.free()
+
+
 def tidy(ob, spec, angle=1.6):
     """Joins faces that lie in one plane again (what the grids left over), within one colour."""
     bm = bmesh.new()
@@ -988,11 +1031,14 @@ def cabin(ob, spec, body, B, tree):
         vs = []
         for i in p.vertices:
             if i not in verts:
-                w = me.vertices[i]
-                verts[i] = B.bm.verts.new(w.co - w.normal * 0.02)
+                # Inwards by the skin as it was before the cuts: where they crowd, a vertex's own normal may point
+                # anywhere, and the lining would come out through the paint.
+                co = me.vertices[i].co
+                n = sum((q[1] for q in tree.find_nearest_range(co, 0.06)), Vector())
+                verts[i] = B.bm.verts.new(co - (n.normalized() if n.length > 0.1 else me.vertices[i].normal) * 0.02)
             vs.append(verts[i])
         try:
-            B.bm.faces.new(vs).material_index = dark
+            B.bm.faces.new(vs[::-1]).material_index = dark   # (seen from inside)
         except ValueError:
             pass
 

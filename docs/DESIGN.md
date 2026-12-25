@@ -149,15 +149,26 @@ they are given. Keep a car at about 8,000–12,000 triangles (the game draws the
 
     "C:/Program Files/Blender Foundation/Blender 5.3/blender.exe" -b --python-exit-code 1 -P tools/cars3d/make_car.py -- car_rustbucket
 
-A description with a `detail` block gets the finer work of `tools/cars3d/detail.py` (first car: the Widowmaker):
+A description with a `detail` block gets the finer work of `tools/cars3d/detail.py` (all sixteen player cars have one):
 `flare` (the arches' lips pressed out of the skin), `bulges`, `creases` (an edge along the flank), `domes`, `seams`
 (real shut lines), `openings` (recessed grilles, lamps and tails: `slats`, `tubes`, `units`, a `cover` of `lens` or
 `lens_red`), panes with a black `rim` and `inside` (tub, dashboard, seats, `cage`, the roof's lining). Outlines are
 signed distances in one of the views `top` (x, z), `side` (z, y), `front`, `rear` (x, y); the skin is cut along them.
 Soft shadows of the corners are baked into the vertex colours. A GLB with the material `inside` has see-through panes:
 the Forge keeps `glass` and `lens*` in a mesh of their own (`ModelMesh::m_panes`), drawn after the body and not on a
-wreck. Such a car may have about 27,000 triangles: uploaded with indices it costs fewer vertices than an old one of
-12,000. The wheels: `style=muscle|alloy|steel|cap|truck` on `part wheel` takes `assets/cars/wheel_<style>.glb`
+wreck. Such a car may have about 25,000 to 40,000 triangles: uploaded with indices it costs fewer vertices than an old one of
+12,000. `patches` recolour the skin inside an outline (rust with a brighter edge, a painted disc, a number), `curtains`
+(in `inside`) hang pleated cloth behind the panes.
+
+`kit` writes what every car has from a few numbers, so a description only says what is special about its car: `hood`,
+`boot`, `hatch`, `doors` and `bumper` (their shut lines), `sill`, `handles` (flush, chrome, black, none), `mirror`, `wiper`,
+`fin`, `fuel`, `plates`, `colors` (a door or a lid from another car). It also knows which panels can come off
+(`losses`): six boxes along those shut lines go into `assets/cars/<model>.panels` beside the GLB (half width in front
+and behind, lowest, highest, front, rear, innermost |x|, how far the panes above go along; `kit.loss` corrects single
+ones). Under them `bays` builds what then shows: the engine (`engine: rear`), the boot with something in it, a van's
+hold (`hold`: `stretcher`, `gold`, `freezer`), the beams behind the bumpers, and the cabin its sill and pillars. Materials
+beginning with `bay`, `inside`, `cloth`, `grip`, `cage` or `curtain` lie inside the car: they stay when a panel goes and
+mirror nothing (vertex alpha 6); the door's card goes with the door. The wheels: `style=muscle|alloy|steel|cap|truck` on `part wheel` takes `assets/cars/wheel_<style>.glb`
 (`tools/cars3d/make_wheels.py`; white is tinted with `hub`).
 
 `GravePrix --showroom rustbucket work/show.png [--yaws 240,60]` draws a car on the garage turntable (one view per
@@ -871,8 +882,11 @@ puddles. `paintMap` (unit 13) is what is painted or worn on the road: the rubber
 advertisements (they keep clear of the start and the ramps, no centre dashes in them), and the ground of side ways.
 
 Cars lose six panels (`PanelCount`, `PanelOff` the armour at which each goes, `World::losePanel` picks the one nearest to
-the hit). The shader cuts the panel out of the body by the car's box, the body once more a little smaller and black
-shows the inside, and the piece lies on the road as debris.
+the hit). The shader cuts the panel out of the body by the car's own boxes (`Renderer::panelBoxes`, from
+`assets/cars/<model>.panels`), the engine, the cabin and the load show, and the piece lies on the road as debris. A
+vehicle without that file uses shares of its size, and the body once more a little smaller and black shows the inside.
+`--shot ... --panels BITS` takes them off from the start (1 front, 2 rear bumper, 4 bonnet, 8 and 16 doors, 32 boot),
+`--car` takes a list for the whole field.
 
 ## What the headlights throw (`Renderer::lampShadows`)
 

@@ -1209,6 +1209,7 @@ def main():
         detail.cabin(body_ob, spec, body, I, tree)
         detail.bays(spec, body, K, tree)
         detail.panes(body_ob, spec, slot, names, G)
+        detail.clean(body_ob, names)
         detail.tidy(body_ob, spec)
         extra_obs = [F.object("fittings", 40), G.object("glass", 60), I.object("inside", 45)]
         hidden = K.object("bays", 40)

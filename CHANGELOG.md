@@ -2,6 +2,15 @@
 
 ## [Unreleased]
 
+- **All sixteen cars modelled once more, much finer:** real shut lines, lamps with housings and lenses behind clear
+  covers, grilles with depth, see-through panes with seats, dashboard and steering wheel behind them, five kinds of
+  proper wheels. Each keeps its character: curtains and flowers in the hearse, ice cream behind the awning, chequers and
+  organ pipes on the Requiem, a temple on the back of the Mausoleum, arched windows and candles on the Undertaker.
+- **What is behind the panels:** a lost bonnet shows the engine, a lost boot its luggage, a lost door the cabin; the
+  ambulance carries a stretcher, the cash van gold, the ice cream van its freezers. Panels come off along the car's own
+  shut lines and lie on the road as they were painted.
+- **Fixed:** wrecks were milky white instead of burnt black (the flash of the last hit never faded).
+
 Eight more ideas:
 
 - **Three new places** with four tracks and an arena each. The *underground*: disused lines lit by little more than your

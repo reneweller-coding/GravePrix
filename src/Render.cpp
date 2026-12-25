@@ -5968,10 +5968,13 @@ void Renderer::showroom( const std::string &model, const Paint &paint, float yaw
         setVec4( g.m_lit, "carBox", carBox( *def ) );
         wearLivery( 0, *def, paint, 0.9f );
     }
+    if ( def && panelBoxes( *def ).m_own ) rlEnableBackfaceCulling();   // a cabin with its lining, as on the road
     if ( m.m_hasBase ) DrawMesh( m.m_base, g.m_litMat, xf );
     if ( m.m_hasHead ) DrawMesh( m.m_head, g.m_litMat, xf );
     if ( m.m_hasSpin ) DrawMesh( m.m_spin, g.m_litMat, xf );
     drawPanes( m, xf );
+    rlDrawRenderBatchActive();
+    rlDisableBackfaceCulling();
     if ( def ) wearLivery( -1, *def, paint, 0 );
     for ( const WheelSpot &ws : m.m_wheels )
     {
