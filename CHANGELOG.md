@@ -1,6 +1,12 @@
 # Changelog
 
-## [Unreleased]
+## [1.2.0] – 2026-12-26
+
+The big one: a face of its own for every track, three new places, new kinds of race, walls to drive through, a crew with
+troubles, a track builder, two players in one car, and a picture drawn anew from the road up. Your savegames of 1.1.0 go
+on.
+
+### The tracks and what stands beside them
 
 - **A landmark for every track:** each of the 55 race tracks has one large thing that stands nowhere else: a submarine in
   the harbour, a robot of old cars that waves, an airship at its mast, a whale's bones in the ice, a station clock with a
@@ -22,6 +28,8 @@
 - **A crypt to drive through:** on Double Plot and at the Vault with a View a family crypt stands over the side way, with a
   copper dome, fire bowls and a sign: DEAD END. It is not. Aim for the rotten door, not for the stone beside it. The bats
   leave, four stone coffins stay (or not), and the one on the trolley comes along, sitting up.
+### New ways to race, and what you hear and see of it
+
 - **Sound as big as the picture:** engines cut out for a moment as the next gear goes in and bang as they take hold again,
   a tuned one breathes more freely, pops on the overrun and from its third level on whistles through a turbo. The
   underground rings, the houses downtown throw every shot back, the pass and the frozen lake answer late and softly.
@@ -42,11 +50,13 @@
 - **A real workshop:** the paddock and the garage are a room now. Your car stands on Lazarus' lift as the last race left it,
   with every panel it lost, and whoever you hired is there: Gertie welds at the rear wheel, Walt is on the telephone, Colin
   sells from the crate, Ruth cleans her rifle beside the dog. The car turns to the part you are about to buy.
-- **No more hitches on the Steam Deck:** two to four times a race the picture stood still for up to a quarter of a second,
-  mostly at the first shot or explosion. Everything is now made ready while the track loads.
+- **No hitches on the Steam Deck:** everything is made ready while the track loads, so the picture does not stop at the
+  first shot or the first explosion.
 - **The picture keeps up:** in heavy moments the game draws it a little smaller and goes back to full size right after.
   "Saves the battery" (Options > Picture) keeps it smaller while the Steam Deck runs without its charger and lets the menus
   run at 30 frames a second. In our measurements the Deck's chip then draws about 1 watt less in a race.
+### The picture
+
 - **Roads you can feel:** tar with stones in it, cobbles, gravel, sand ripples, mud and snow, each lit from the side by sun
   and headlights; cracks closed with tar, holes, manholes, drains, kerbs, and what drifts onto the road from its edge.
 - **Fire and explosions with a body:** balls of fire that swell, tear open and turn to soot, smoke lit by everything near it,
@@ -79,7 +89,7 @@
   drums, planked crates; dead trees with twigs, firs with drooping branches, ribbed cacti, layered desert rock, hedges of
   leaves, snow with lumps in it; statues, gravestones with carved letters, gnomes, skulls, penguins, dogs, alligators and
   carousel horses in the round.
-- **The last twenty things built of plain boxes** are gone too: the grandstand has single seats, aisles, railings, boards,
+- **No more plain boxes:** the grandstand has single seats, aisles, railings, boards,
   steel and floodlights; the scrap heap is made of real wrecks, a fridge, a bathtub and drums; the magnet crane has tracks,
   a cab and a lattice boom; the hedge one drives through is a hedge and flies apart in leaves. New as well: the V8 on its
   pallet, the freight and the coffins on the apron, the petrol pump, the bus stop, the news-stand, the ticket booth, and in
@@ -87,13 +97,12 @@
 - **Weapons and pickups** with worked edges: guns with cooling jackets, rocket pods, mines, the coffin, spanners, crates.
 - **The champions' monsters modelled once more:** lamps behind covers, grilles, cabins with seats behind the glass, chains,
   hoses, tracks made of links.
-- **Faster again in spite of all that:** what lies outside the picture, or throws no shadow into it, is no longer drawn; the
-  spectators go to the graphics card in one go. On the Steam Deck a picture takes no longer than before, on most tracks
-  less.
+- **Fast in spite of all that:** what lies outside the picture, or throws no shadow into it, is not drawn, and the
+  spectators go to the graphics card in one go. The Steam Deck keeps its 60 pictures a second in the fine setting.
 - **Fixed:** wrecks were milky white instead of burnt black (the flash of the last hit never faded); flames no longer cut
   through the cars they burn on, and lost their square edges.
 
-Eight more ideas:
+### New places, new fights, a crew and a builder
 
 - **Three new places** with four tracks and an arena each. The *underground*: disused lines lit by little more than your
   headlights, and now and then the power fails. The *frozen lake*: the ice cracks where the field drives most, breaks,
@@ -131,7 +140,7 @@ Eight more ideas:
 - **Fixed:** what Lazarus, Dolores and the loan shark say when you come in was never shown; after a race in the rain the
   next one stayed wet.
 
-Eight ideas for more weight, more light and a track that does not stay the same:
+### More weight, more light, and a track that does not stay the same
 
 - **Lights throw shadows:** headlights, the news helicopter's searchlight, explosions and burning wrecks throw real
   shadows of cars, walls, trees and people at night. A new picture setting *Ultra* draws larger and gives every light
@@ -152,11 +161,10 @@ Eight ideas for more weight, more light and a track that does not stay the same:
   lamps and headlights flicker on, or you race out of the night into the sunrise.
 - **Music that follows:** alone on the road the drums stay back; a duel, a hit, nitro and the last lap bring them on,
   and after a kill they stop for a breath and come back full.
-- **Faster:** the ground's shader, the walls and the lamps cost much less. A picture on the Steam Deck takes about half
-  the time, so the Deck now starts in the fine setting at full resolution.
-- **Fixed:** rocks and harpoon ropes of the race before could still be there in the next one.
+- **The Steam Deck** now starts in the fine setting at full resolution: ground, walls and lamps cost much less to draw.
+- **Fixed:** rocks of the race before could still lie on the road in the next one.
 
-Ten ideas for the race itself: what the cars do to each other, what the roads look like, and two new ways to race.
+### The race itself
 
 - **Slipstream:** close behind another car the air tows you: up to a tenth more pull and top speed, wisps of wind
   over the bonnet and a word above the speed. It helps the ones behind to come back and works for everybody.

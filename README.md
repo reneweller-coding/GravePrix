@@ -14,7 +14,7 @@ the lowest of five leagues with a rusty car and little money. Race, shoot, mine,
 league, beat each league's champion in a showdown, and at the top race Graves himself in his armoured hearse.
 
 **Windows, Linux and the Steam Deck**, free and open source under the AGPL-3.0. Real-time 3D seen from above, six
-cars on closed circuits; wrecks stay on the track, burning.
+cars on closed circuits; wrecks stay on the track, burning. 72 tracks in 14 places, 21 cars, 46 rivals.
 
 ![The desert track](docs/shots/desert.jpg)
 
@@ -68,6 +68,10 @@ SmartScreen may warn once ("More info", "Run anyway").
   finish and it is yours, end as a wreck and it is gone.
 - **Rivals with a memory:** wreck one twice and you have a feud. Rivals who are wrecked may die; they get a stone in
   the Graveyard of Honour, with their last words, and a newcomer takes their seat.
+- **72 tracks, each with a face of its own:** 14 places from the scrapyard to the disused underground, each with its own
+  start arch; every race track has a landmark and a running gag that stand nowhere else (a submarine, a car in a juice
+  press, a skeleton skiing between the gravestones), every arena something odd to circle, and on two tracks the short cut
+  leads through a crypt.
 - **Tracks that fight back:** level crossings and trains that do not brake, drawbridges, falling rocks on the pass,
   weather that turns in the middle of a race, and once a race something big that gives way: a crane's load, a water
   tower, a Ferris wheel. Tyres dig tracks into snow and mud that stay. In the disused underground the power fails, on
