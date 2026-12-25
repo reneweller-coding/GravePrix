@@ -41,7 +41,7 @@ void World::tumble( int i, Vector2 push, float up, int by )
     c.m_tip = std::fabs( ahead ) > 1.4f * std::fabs( side ) && up > 6.4f ? 2 : 1;
     float way = c.m_tip == 2 ? ( ahead >= 0 ? 1.0f : -1.0f ) : ( side >= 0 ? 1.0f : -1.0f );
     // The hops: each less than half as long as the one before.
-    float first = 2.0f * up / TumbleFall;
+    float first = 2.0f * up / ( TumbleFall * m_rules.m_fall );
     c.m_tipFor = first * 1.62f;
     c.m_tipTime = 0;
     c.m_tipHop = first;
@@ -87,7 +87,7 @@ void World::tumbleLand( int i, float ground )
     {
         // Up again, less high; what touches the ground tears at it.
         c.m_tipHop = std::min( left, std::max( 0.14f, c.m_tipHop * 0.46f ) );
-        c.m_vy = 0.5f * TumbleFall * c.m_tipHop;
+        c.m_vy = 0.5f * TumbleFall * m_rules.m_fall * c.m_tipHop;
         c.m_vel = mul( c.m_vel, c.m_wrecked ? 0.8f : 0.86f );
         c.m_yaw += m_rng.range( -0.5f, 0.5f );
         event( EvE::TUMBLE, i, c.m_pos, hard, 1 );

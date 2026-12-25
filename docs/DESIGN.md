@@ -1123,6 +1123,19 @@ Measured over 72 tracks and four fields: it gets some 85 % of the way, arrives i
 two minutes (`--simall --mode cortege [--level SHARE]`). In the career one offer in nine is a procession; a side shares its
 places (1-3 or 4-6), prizes and points, wrecks bring half the bounty and nobody dies.
 
+## Race of the day (`src/Daily.cpp`)
+
+`dailyRace( YYYYMMDD )` turns the date into a place, a track (every third day one from the dice), a direction, a car, five
+rivals and one of eleven house rules (`TwistE`), so everybody gets the same without a net. The rules come round within
+eleven days and never twice in a row; a rule looks for a place it suits (rain where it is dry, half the gravity where
+there are ramps). What a rule changes for all cars stands in `World::m_rules` (`HouseRules`: grip, fall, damage, bumps,
+nitro, unarmed), the rest in the grid (`dailyField`) and the track's weather (`dailyWeather`).
+
+`records.txt` keeps today's best eight (`Records::addDay`) and the best of every older day, with place and difficulty; a
+slowed-down game does not count. The ghost is the whole last attempt that reached the finish, not a best lap
+(`ghosts/day.txt`: per step the place, the heading and the way covered); `ghostGap()` compares when both were at the same
+point. `--daily YYYYMMDD [--days N]` drives the coming days with a computer at the wheel and says what each one is.
+
 ## Upgrades on the car (`src/Kits.cpp`)
 
 `kitLook()` turns a `CarSetup` into three stages each for engine, tyres and armour (levels 1-2, 3-4, 5-6; plating counts

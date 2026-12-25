@@ -99,6 +99,18 @@ struct CarSetup
     std::string m_likes = "mine";
 };
 
+/** @brief What a day's rule changes for everybody (Daily.h); as made, nothing. */
+struct HouseRules
+{
+    float m_grip = 1.0f;       ///< the tyres' hold
+    float m_fall = 1.0f;       ///< the fall after a leap
+    float m_hurt = 1.0f;       ///< what every hit costs
+    float m_bump = 1.0f;       ///< what cars do to each other by driving into one another ...
+    float m_soft = 6.0f;       ///< ... from this closing speed on (m/s)
+    float m_nitro = 0.0f;      ///< seconds until everybody gets another canister (0 never)
+    bool  m_unarmed = false;   ///< no guns, and nothing to pick up for them
+};
+
 /** @brief What a computer driver keeps between steps. */
 struct AiState
 {
@@ -588,6 +600,7 @@ public:
     std::vector<Break>    m_breaks;              ///< the walls to drive through, one per Track::m_breaks
     std::vector<Ice>      m_ice;                 ///< the lake's thin places, one per Track::m_ice
     bool                  m_noPieces = false;    ///< nothing breaks (lessons)
+    HouseRules            m_rules;               ///< set before init(), which leaves them alone
     std::vector<Loose>    m_loose;               ///< the shoulders' small things
     std::vector<int>      m_moverCycle;          ///< each rockfall's last rock
     static constexpr int  RutLanes = 10;         ///< how many lanes across the road and its shoulders the ground remembers

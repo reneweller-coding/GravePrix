@@ -4,6 +4,7 @@
  *        wrecks, how often cars got stuck and where.
  * @author Rene Weller
  */
+#include "Daily.h"
 #include "Career.h"
 #include "Sim.h"
 #include "Tools.h"
@@ -238,6 +239,69 @@ SimResult runRace( const Track &t, int difficulty, uint32_t seed, int cars, bool
 }
 
 }   // namespace
+
+int toolDaily( const Options &opt )
+{
+    // --daily YYYYMMDD [--days N]: the races of the day from that date on, a computer at the player's wheel: what the
+    // dates stand for, whether every rule can be driven, how the player's car does.
+    uint32_t day = (uint32_t)std::strtoul( opt.value( "--daily", "20260101" ).c_str(), nullptr, 10 );
+    int      bad = 0;
+    for ( int n = 0; n < (int)opt.num( "--days", 11 ); ++n )
+    {
+        DailyRace       d = dailyRace( day );
+        const TrackDef *def = g_data.track( d.m_track );
+        std::vector<std::string> e, w;
+        Track                    t;
+        if ( !def || !t.build( *def, g_data.venue( def->m_venue ), d.m_reverse, false, e, w ) )
+        {
+            printf( "%u  no track (%s)  FAILED\n", day, d.m_track.c_str() );
+            ++bad;
+        }
+        else
+        {
+            t.m_laps = d.m_laps;
+            dailyWeather( d.m_twist, t );
+            CarSetup me;
+            me.m_driver = "player";
+            me.m_player = true;
+            me.m_skill = 0.7f;
+            World world;
+            world.m_rules = dailyRules( d.m_twist );
+            auto field = dailyField( d, me );
+            world.init( t, field, d.mode(), 2, d.m_seed );
+            std::vector<CarInput> none( field.size() );
+            int                   leaps = 0, rolled = 0;
+            float                 air = 0;
+            while ( world.m_phase != World::PhaseE::DONE && world.m_time < 900.0f )
+            {
+                world.step( none );
+                for ( const Event &ev : world.m_events )
+                {
+                    leaps += ev.m_type == EvE::JUMP && ev.m_kind == 0 ? 1 : 0;
+                    rolled += ev.m_type == EvE::TUMBLE ? 1 : 0;
+                }
+                for ( const Car &c : world.m_cars ) air = std::max( air, c.m_air ? c.m_airTime : 0.0f );
+            }
+            int        wrecks = 0, through = 0;
+            const Car &p = world.m_cars.back();
+            float lost = 0;
+            for ( const Car &c : world.m_cars ) wrecks += c.m_wrecked ? 1 : 0, through += c.m_finished ? 1 : 0, lost += c.m_damage / std::max( 1.0f, c.m_maxHp ) / world.m_cars.size();
+            bool fail = world.m_time >= 900.0f || through == 0;
+            printf( "%u  %-22s %-22s%s %d laps, %-14s %4.0f s, finished %d of %zu, wrecked %d, player %d%s, leaps %d (%.1f s), rolled %d, armour lost %.0f%%%s\n", day,
+                    twistName( d.m_twist ), d.m_track.c_str(), d.m_reverse ? " back" : "     ", d.m_laps, d.m_car.c_str(), world.m_time, through,
+                    world.m_cars.size(), wrecks, p.m_place, p.m_wrecked ? " (wreck)" : "", leaps, air, rolled, lost * 100, fail ? "  FAILED" : "" );
+            bad += fail ? 1 : 0;
+        }
+        // The next date of the calendar.
+        static const int lengths[] = { 31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31 };
+        uint32_t         y = day / 10000, m = day / 100 % 100, dd = day % 100 + 1;
+        int              most = lengths[( m - 1 ) % 12] + ( m == 2 && ( ( y % 4 == 0 && y % 100 != 0 ) || y % 400 == 0 ) ? 1 : 0 );
+        if ( (int)dd > most ) dd = 1, ++m;
+        if ( m > 12 ) m = 1, ++y;
+        day = y * 10000 + m * 100 + dd;
+    }
+    return bad ? 1 : 0;
+}
 
 int toolSim( const Options &opt )
 {

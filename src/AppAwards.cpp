@@ -122,7 +122,7 @@ void App::awardsRace()
     if ( me.m_wrecks >= 3 ) award( "wreck_3" );
     if ( m_world.m_bestLapCar == m_player && m_mode == ModeE::RACE ) award( "lap_record" );
     if ( me.m_finished && !me.m_wrecked && me.m_hp < me.m_maxHp * 0.05f ) award( "close_call" );
-    if ( !m_inCareer && m_qMode == 4 && me.m_finished ) award( "daily" );
+    if ( m_daily && me.m_finished ) award( "daily" );
     bool won = me.m_place == 1 && !me.m_wrecked && m_mode != ModeE::TRIAL && m_world.m_cars.size() > 1 && me.m_dist > -1e8f;
     if ( !won ) return;
     int n = countUp( "wins" );

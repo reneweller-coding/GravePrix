@@ -394,6 +394,11 @@ void App::testStep()
         if ( m_racing && m_player2 >= 0 ) m_world.m_cars[m_player2].m_setup.m_human = false;
         return;
     }
+    if ( w == "day" && m_testAt < m_testWords.size() )
+    {
+        m_testDay = (uint32_t)atoi( m_testWords[m_testAt++].c_str() );
+        return;
+    }
     if ( w == "hearse" )
     {
         // The procession's hearse is wrecked: on to the break (or to the end).
@@ -1187,11 +1192,18 @@ void App::story()
 
 // ---------------------------------------------------------------------------------------------------- quick race
 
-uint32_t App::dailySeed()
+uint32_t App::dailySeed() const
 {
+    if ( m_testDay ) return m_testDay;
     std::time_t now = std::time( nullptr );
     std::tm     tm = *std::localtime( &now );
     return (uint32_t)( ( tm.tm_year + 1900 ) * 10000 + ( tm.tm_mon + 1 ) * 100 + tm.tm_mday );
+}
+
+const DailyRace &App::dayRace( uint32_t day )
+{
+    if ( m_dayRace.m_day != day ) m_dayRace = dailyRace( day );
+    return m_dayRace;
 }
 
 std::vector<CarSetup> App::quickField( const VenueDef *vd, const std::string &car, int opponents, int level )
@@ -1320,22 +1332,15 @@ void App::quick()
         if ( g_data.m_cars.at( c ).m_class < 6 || m_rec.m_careersWon > 0 ) cars.push_back( c );
     if ( cars.empty() ) cars.push_back( "?" );
     m_qCar = std::clamp( m_qCar, 0, (int)cars.size() - 1 );
-    // The daily challenge: today's venue, track and car, the same for everyone.
-    uint32_t    day = dailySeed();
-    std::string dailyVenue = venues[( day * 2654435761u >> 7 ) % venues.size()];
-    std::string dailyCar;
-    {
-        std::vector<std::string> plain;
-        for ( const std::string &c : g_data.m_carOrder )
-            if ( g_data.m_cars.at( c ).m_class < 6 ) plain.push_back( c );
-        dailyCar = plain.empty() ? cars[0] : plain[( day * 40503u >> 5 ) % plain.size()];
-    }
-    std::string trackName = daily ? randomTrack( dailyVenue, day ) : random ? randomTrack( venues[m_qVenue], m_qSeed )
+    // The race of the day: the date's place, track, car and rule (Daily.cpp).
+    uint32_t         day = daily ? dailySeed() : 0;
+    const DailyRace *dr = daily ? &dayRace( day ) : nullptr;
+    std::string trackName = dr ? dr->m_track : random ? randomTrack( venues[m_qVenue], m_qSeed )
                           : tracks.empty() || tour ? "" : tracks[m_qTrack];
     const TrackDef *td = trackName.empty() ? nullptr : g_data.track( trackName );
-    const VenueDef *vd = g_data.venue( daily ? dailyVenue : own && td ? td->m_venue : venues[m_qVenue] );
-    const CarDef   *cd = g_data.car( daily ? dailyCar : cars[m_qCar] );
-    static const char *modes[] = { "Rennen", "Derby", "Zeitfahren", "Endlos-Turnier", "Tagesherausforderung", "Der Letzte wird abgeholt",
+    const VenueDef *vd = g_data.venue( dr ? dr->m_venue : own && td ? td->m_venue : venues[m_qVenue] );
+    const CarDef   *cd = g_data.car( dr ? dr->m_car : cars[m_qCar] );
+    static const char *modes[] = { "Rennen", "Derby", "Zeitfahren", "Endlos-Turnier", "Rennen des Tages", "Der Letzte wird abgeholt",
                                    "Überfall auf die Sterbekasse", "Trauerzug (drei gegen drei)" };
     std::string best;
     if ( td )
@@ -1347,7 +1352,7 @@ void App::quick()
     bool alone = m_qMode == 2 || m_qMode == 4;   // against the clock
     bool twoModes = m_qMode == 0 || m_qMode == 1 || m_qMode >= 5, twoPads = IsGamepadAvailable( 0 ) || m_testSplit;
     std::string trackLabel = tour    ? std::string( T( "jede Runde eine neue Zufallsstrecke" ) )
-                           : daily   ? tf( T( "Tagesstrecke vom %02u.%02u." ), day % 100, day / 100 % 100 ) + best
+                           : daily   ? ( td ? td->m_title.get() : "-" ) + ( td && td->m_name.rfind( "rnd_", 0 ) == 0 ? tf( " %02u.%02u.", day % 100, day / 100 % 100 ) : "" )
                            : random  ? tf( T( "Zufallsstrecke %u  (Eingabe: neu würfeln)" ), m_qSeed )
                            : td      ? td->m_title.get() + best
                                      : std::string( T( "keine" ) );
@@ -1355,15 +1360,15 @@ void App::quick()
         std::string( T( "Art: " ) ) + T( modes[m_qMode] ),
         std::string( T( "Schauplatz: " ) ) + ( tour ? std::string( T( "überall" ) ) : !vd ? venues[m_qVenue] : own ? std::string( T( "Eigenbau" ) ) + "  (" + vd->m_title.get() + ")" : vd->m_title.get() ),
         std::string( T( "Strecke: " ) ) + trackLabel,
-        std::string( T( "Richtung: " ) ) + ( tour || daily ? std::string( "-" ) : m_qReverse ? T( "rückwärts" ) : T( "vorwärts" ) ),
+        std::string( T( "Richtung: " ) ) + ( tour ? std::string( "-" ) : ( dr ? dr->m_reverse : m_qReverse ) ? T( "rückwärts" ) : T( "vorwärts" ) ),
         std::string( T( "Auto: " ) ) + ( cd ? cd->m_title.get() : cars[m_qCar] ) + ( daily ? T( "  (heute für alle)" ) : "" ),
         std::string( T( "Lackierung: " ) ) + ( m_qColor == 10 ? T( "eigene  (Eingabe: Werkstatt)" ) : T( SchemeNames[m_qColor] ) ),
-        T( "Gegner: " ) + ( m_qMode == 7 ? std::string( T( "drei, und zwei fahren mit dir" ) ) : std::to_string( m_qMode == 2 || daily ? 0 : m_qCars - 1 ) ),
-        std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour || daily ? std::string( "-" ) : m_qMode == 7 ? ( td ? tf( T( "%d je Halbzeit" ), processionLaps( *td ) ) : std::string( "-" ) ) : m_qMode == 5 ? std::to_string( m_qCars ) : std::to_string( m_qLaps ) ),
+        T( "Gegner: " ) + ( m_qMode == 7 ? std::string( T( "drei, und zwei fahren mit dir" ) ) : std::to_string( m_qMode == 2 || ( dr && dr->mode() == ModeE::TRIAL ) ? 0 : dr ? 5 : m_qCars - 1 ) ),
+        std::string( T( "Runden: " ) ) + ( m_qMode == 1 || tour ? std::string( "-" ) : dr ? std::to_string( dr->m_laps ) : m_qMode == 7 ? ( td ? tf( T( "%d je Halbzeit" ), processionLaps( *td ) ) : std::string( "-" ) ) : m_qMode == 5 ? std::to_string( m_qCars ) : std::to_string( m_qLaps ) ),
         std::string( T( "Licht: " ) ) + ( m_qMode == 2 || tour || daily ? std::string( "-" ) : !m_qDay ? std::string( T( "wie immer hier" ) )
                                               : vd && vd->dawns() ? std::string( T( "aus der Nacht in den Morgen" ) ) : std::string( T( "vom Abend in die Nacht" ) ) ),
         T( "Schwierigkeit: " ) + g_data.difficulty( m_qDiff ).m_title.get(),
-        std::string( T( "Spieler: " ) ) + ( m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
+        std::string( T( "Spieler: " ) ) + ( daily ? std::string( "1" ) : m_qPlayers == 2 && !twoModes ? std::string( T( "1  (zu zweit: Rennen und Derby)" ) )
                                            : m_qPlayers == 2 && !twoPads ? std::string( T( "2  (Spieler 2 braucht ein Pad)" ) )
                                            : m_qPlayers == 2             ? std::string( T( "2  (geteilter Bildschirm)" ) )
                                            : m_qPlayers == 3 && alone    ? std::string( T( "1  (zu zweit: nicht im Zeitfahren)" ) )
@@ -1414,13 +1419,19 @@ void App::quick()
                          : m_qMode == 5 ? std::string( T( modeRule( ModeE::LAST ) ) )
                          : m_qMode == 6 ? std::string( T( modeRule( ModeE::HEIST ) ) )
                          : m_qMode == 7 ? std::string( T( modeRule( ModeE::CORTEGE ) ) )
-                         : daily   ? std::string( T( "Heute für alle dieselbe Strecke und dasselbe Auto. Zeitfahren gegen deinen eigenen Geist." ) )
-                                   : cd->m_desc.get();
+                         : dr ? std::string( T( twistRule( dr->m_twist ) ) )
+                              : cd->m_desc.get();
+        if ( dr )
+        {
+            ui::text( T( twistName( dr->m_twist ) ), pic.x, y, 38, ui::Accent );
+            y += 48 * k;
+        }
         for ( const std::string &l : ui::wrap( desc, sw, 26 ) )
         {
             ui::text( l, pic.x, y, 26, ui::Ink );
             y += 32 * k;
         }
+        if ( dr ) dailyList( { pic.x, y + 14 * k, sw, GetScreenHeight() - 70 * k - ( y + 14 * k ) }, day, -1 );
     }
     hints( m_in.padUsed() ? T( "Links/Rechts ändern   ·   A Start   ·   B zurück" ) : T( "Links/Rechts ändern   ·   Eingabe Start   ·   Esc zurück" ) );
     if ( m_in.back() )
@@ -1457,12 +1468,22 @@ void App::quick()
     }
     if ( !td ) return;
     m_tour = 0;
-    int  opponents = m_qMode == 2 || daily ? 0 : m_qMode == 7 ? ( m_qPlayers == 2 ? 4 : 5 ) : m_qCars - 1;
+    if ( dr )
+    {
+        CarSetup me = quickField( vd, dr->m_car, 0, 3 ).back();
+        auto     grid = dailyField( *dr, me );
+        m_inCareer = false;
+        m_player2 = -1;
+        m_dailyNext = day;
+        startRace( dr->m_track, dr->m_reverse, grid, dr->mode(), dr->m_laps, (int)grid.size() - 1 );
+        return;
+    }
+    int  opponents = m_qMode == 2 ? 0 : m_qMode == 7 ? ( m_qPlayers == 2 ? 4 : 5 ) : m_qCars - 1;
     auto field = quickField( vd, cd ? cd->m_name : cars[m_qCar], opponents, 3 );
     m_inCareer = false;
-    ModeE mode = m_qMode == 1 ? ModeE::DERBY : m_qMode == 2 || daily ? ModeE::TRIAL : m_qMode == 5 ? ModeE::LAST : m_qMode == 6 ? ModeE::HEIST : m_qMode == 7 ? ModeE::CORTEGE : ModeE::RACE;
+    ModeE mode = m_qMode == 1 ? ModeE::DERBY : m_qMode == 2 ? ModeE::TRIAL : m_qMode == 5 ? ModeE::LAST : m_qMode == 6 ? ModeE::HEIST : m_qMode == 7 ? ModeE::CORTEGE : ModeE::RACE;
     m_player2 = -1;
-    if ( m_qPlayers == 2 && twoModes && !daily )
+    if ( m_qPlayers == 2 && twoModes )
     {
         if ( !twoPads )
         {
@@ -1488,8 +1509,8 @@ void App::quick()
         field = processionField( field, me, m_player2 );
         if ( m_player2 >= 0 ) ++m_player2;
     }
-    startRace( td->m_name, m_qReverse && !daily, field, mode, m_qMode == 1 ? 1 : daily ? 3 : mode == ModeE::CORTEGE ? processionLaps( *td ) : m_qLaps, (int)field.size() - 1,
-               m_qDay && !daily && mode != ModeE::TRIAL );
+    startRace( td->m_name, m_qReverse, field, mode, m_qMode == 1 ? 1 : mode == ModeE::CORTEGE ? processionLaps( *td ) : m_qLaps, (int)field.size() - 1,
+               m_qDay && mode != ModeE::TRIAL );
 }
 
 // ---------------------------------------------------------------------------------------------------- options

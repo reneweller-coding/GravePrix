@@ -57,6 +57,14 @@ struct Settings
     bool save( const std::string &path ) const;
 };
 
+/** @brief One finished race of the day. */
+struct DayRun
+{
+    uint32_t m_day = 0;     ///< YYYYMMDD
+    float    m_time = 0.0f;
+    int      m_place = 1, m_wrecks = 0, m_difficulty = 2;
+};
+
 /** @brief The records. */
 struct Records
 {
@@ -66,6 +74,10 @@ struct Records
     std::set<std::string>      m_awards;            ///< the epitaphs earned (data/awards.txt)
     std::map<std::string, int> m_count;             ///< what the epitaphs count over all races: wins, wrecks, mines ...
     std::set<std::string>      m_seen;              ///< venues ("v:name") and tracks ("t:name") raced on
+    std::vector<DayRun>        m_days;              ///< the races of the day: today's best eight, of every older day the best (newest day first)
+    static constexpr size_t    DayRuns = 8;
+    /** @brief Another race of the day. @return its rank among that day's (0 the best), -1 not among the kept ones */
+    int addDay( const DayRun &r );
     bool                       m_tutorial = false;  ///< the test drive passed
 
     void load( const std::string &path );

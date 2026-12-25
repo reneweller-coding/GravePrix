@@ -6,6 +6,7 @@
  */
 #pragma once
 
+#include "Daily.h"
 #include "Audio.h"
 #include "Blend.h"
 #include "Builder.h"
@@ -434,7 +435,19 @@ private:
     float       m_rumbleLow = 0.0f, m_rumbleHigh = 0.0f;
     std::vector<Vector3> m_ghostRec, m_ghost;   ///< x, z, heading per step: this lap, the best lap
     size_t               m_ghostAt = 0;
+    std::vector<float>   m_ghostWayRec, m_ghostWay;   ///< the race of the day: how far it had come, per step
+    uint32_t             m_daily = 0;            ///< the race of the day under way (YYYYMMDD, 0 none) ...
+    uint32_t             m_dailyNext = 0;        ///< ... or about to start
+    DailyRace            m_dayRace;              ///< .. and what that date stands for
+    int                  m_dayRank = -1;         ///< the last one's place among the day's best (-1 not kept)
+    uint32_t             m_testDay = 0;          ///< an app test's date
+    const DailyRace     &dayRace( uint32_t day );
+    /** @return seconds ahead of the ghost (below zero: behind it); the race of the day */
+    float                ghostGap() const;
+    void                 dailyPanel();                              ///< the rule, before the lights
+    void                 dailyList( Rectangle r, uint32_t day, int mark );   ///< the day's best and the days before
     float                m_ghostTime = 0.0f;
+    std::string ghostPath() const;
     void                 loadGhost();
     void                 saveGhost();
 
@@ -450,13 +463,13 @@ private:
     bool m_qReverse = false;
     bool m_qDay = false;      ///< quick race: the day passes
     bool m_dayRuns = false;   ///< it passes in this race (Renderer::passDay)
-    int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 daily challenge, 5 the last one goes, 6 the heist, 7 the procession
+    int  m_qMode = 0;   ///< 0 race, 1 derby, 2 trial, 3 endless tournament, 4 the race of the day, 5 the last one goes, 6 the heist, 7 the procession
     uint32_t m_qSeed = 1;           ///< the random track's number
     int      m_tour = 0;            ///< the endless tournament's round (0: none running)
     uint32_t m_tourSeed = 1;
     void     startTourRound();
     std::vector<CarSetup> quickField( const VenueDef *vd, const std::string &car, int opponents, int level );
-    static uint32_t dailySeed();
+    uint32_t dailySeed() const;
     std::string m_newName;
     int         m_newDiff = 2, m_newColor = 0;
     bool        m_naming = false;

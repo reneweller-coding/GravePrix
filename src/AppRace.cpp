@@ -144,6 +144,13 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     std::vector<std::string> e, w;
     if ( !m_track.build( *def, g_data.venue( def->m_venue ), reverse, false, e, w ) ) return;
     if ( mode != ModeE::DERBY ) m_track.m_laps = std::max( 1, laps );
+    // The race of the day: its rule on the road and in the sky (driven once more it stays what it was).
+    if ( !m_again ) m_daily = m_dailyNext;
+    m_dailyNext = 0;
+    m_dayRank = -1;
+    const DailyRace *dr = m_daily ? &dayRace( m_daily ) : nullptr;
+    m_world.m_rules = dr ? dailyRules( dr->m_twist ) : HouseRules();
+    if ( dr ) dailyWeather( dr->m_twist, m_track );
     m_trackName = track;
     m_saidTrain = m_saidBridge = m_saidOpen = false;
     m_trackReverse = reverse;
@@ -152,7 +159,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     for ( CarSetup &s : m_field )
         if ( s.m_human ) s.m_assist = m_set.m_assist;
     // Two in one car: the player drives, somebody else has the gun on the roof (not against the clock, not at school).
-    bool two = m_player2 < 0 && !m_schoolOn && !m_tutorialOn && mode != ModeE::TRIAL && ( m_inCareer ? m_set.m_gunner : m_qPlayers == 3 );
+    bool two = m_player2 < 0 && !m_schoolOn && !m_tutorialOn && !m_daily && mode != ModeE::TRIAL && ( m_inCareer ? m_set.m_gunner : m_qPlayers == 3 );
     if ( player >= 0 && player < (int)m_field.size() && m_field[(size_t)player].m_human ) m_field[(size_t)player].m_gunner = two ? 1 : m_field[(size_t)player].m_gunner;
     m_in.setGunner( two );
     // Colour vision: the rivals in the Okabe-Ito colours, which stay apart for red-green and blue-yellow eyes.
@@ -172,7 +179,7 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_mode = mode;
     m_player = player;
     int difficulty = m_inCareer ? m_career.m_difficulty : m_qDiff;
-    m_world.init( m_track, m_field, mode, difficulty, (uint32_t)( GetTime() * 1000 ) + 13 );
+    m_world.init( m_track, m_field, mode, difficulty, dr ? dr->m_seed : (uint32_t)( GetTime() * 1000 ) + 13 );
     m_world.m_noPieces = m_schoolOn || m_tutorialOn;
     m_hot = false;
     m_heat = m_heatHold = 0.0f;
@@ -290,7 +297,9 @@ void App::startRace( const std::string &track, bool reverse, const std::vector<C
     m_ghost.clear();
     m_ghostAt = 0;
     m_view.m_ghost.m_on = false;
-    if ( mode == ModeE::TRIAL && !m_tutorialOn ) loadGhost();
+    m_ghostWayRec.clear();
+    m_ghostWay.clear();
+    if ( ( mode == ModeE::TRIAL || m_daily ) && !m_tutorialOn ) loadGhost();
     const Car &me = m_world.m_cars[player];
     m_cam.m_focus = m_camCar = m_camAnchor = me.m_pos;
     m_camLead = { 0, 0 };
@@ -674,7 +683,26 @@ void App::raceStep()
             m_feed.push_back( { tf( T( "Graves & Sons holen %s ab" ), c.m_setup.m_driver.c_str() ), 4.0f } );
             if ( m_feed.size() > 5 ) m_feed.erase( m_feed.begin() );
         }
-    if ( m_mode == ModeE::TRIAL && m_world.m_phase != World::PhaseE::COUNTDOWN && !m_tutorialOn )
+    if ( m_daily && m_world.m_phase != World::PhaseE::COUNTDOWN )
+    {
+        // The race of the day: the whole last attempt drives along, from the lights to its end.
+        const Car &c = m_world.m_cars[m_player];
+        if ( c.racing() )
+        {
+            m_ghostRec.push_back( { c.m_pos.x, c.m_pos.y, c.m_head } );
+            m_ghostWayRec.push_back( c.m_dist );
+        }
+        m_view.m_ghost.m_on = m_ghostAt < m_ghost.size();
+        if ( m_view.m_ghost.m_on )
+        {
+            const Vector3 &g = m_ghost[m_ghostAt++];
+            m_view.m_ghost.m_pos = { g.x, g.y };
+            m_view.m_ghost.m_head = g.z;
+            m_view.m_ghost.m_model = c.m_def->m_model;
+            m_view.m_ghost.m_paint = c.m_setup.m_paint;
+        }
+    }
+    else if ( m_mode == ModeE::TRIAL && m_world.m_phase != World::PhaseE::COUNTDOWN && !m_tutorialOn )
     {
         // The ghost: this lap recorded, the best one played back from the lap's start.
         const Car &c = m_world.m_cars[m_player];
@@ -1704,6 +1732,7 @@ void App::raceHud()
     ui::setScale( m_set.m_hud );
     raceHudPanels();
     if ( m_mode == ModeE::CORTEGE ) processionPanel();
+    if ( m_daily ) dailyPanel();
     ui::setScale( 1.0f );
 }
 
@@ -1930,6 +1959,12 @@ void App::raceHudPanels()
             bool last = me.racing() && m_world.m_time > 6.0f && me.m_place == stillIn( m_world, n );
             ui::text( last ? T( "LETZTER! Überhole jemanden bis zur Linie" ) : T( "Der Letzte wird abgeholt" ), top.x + 20 * k, top.y + 104 * k, 22,
                       last ? Fade( ui::Warn, 0.65f + 0.35f * std::sin( m_time * 9.0f ) ) : ui::Dim );
+        }
+        else if ( m_daily )
+        {
+            float gap = ghostGap();
+            if ( m_ghost.empty() || m_ghostWayRec.empty() ) ui::text( T( twistName( dayRace( m_daily ).m_twist ) ), top.x + 20 * k, top.y + 104 * k, 26, ui::Dim );
+            else ui::text( tf( gap >= 0 ? T( "Geist: %.1f s hinter dir" ) : T( "Geist: %.1f s voraus" ), std::fabs( gap ) ), top.x + 20 * k, top.y + 104 * k, 26, gap >= 0 ? ui::Good : ui::Warn );
         }
         else
             ui::text( T( "Beste " ) + clock( me.m_bestLap ), top.x + 20 * k, top.y + 104 * k, 26, ui::Dim );
@@ -2430,15 +2465,30 @@ void App::racePause()
 
 // ---------------------------------------------------------------------------------------------------- the ghost
 
+std::string App::ghostPath() const
+{
+    return userDir() + "ghosts/" + ( m_daily ? std::string( "day" ) : m_trackName + ( m_trackReverse ? "_r" : "" ) ) + ".txt";
+}
+
 void App::loadGhost()
 {
-    std::string path = userDir() + "ghosts/" + m_trackName + ( m_trackReverse ? "_r" : "" ) + ".txt";
-    FILE       *f = fopen( path.c_str(), "r" );
+    FILE *f = fopen( ghostPath().c_str(), "r" );
     if ( !f ) return;
-    float t = 0;
-    if ( fscanf( f, "%f", &t ) == 1 ) m_ghostTime = t;
-    Vector3 v;
-    while ( fscanf( f, "%f %f %f", &v.x, &v.y, &v.z ) == 3 ) m_ghost.push_back( v );
+    float    t = 0;
+    unsigned day = 0;
+    bool     ok = fscanf( f, "%f", &t ) == 1;
+    if ( ok && m_daily ) ok = fscanf( f, "%u", &day ) == 1 && day == m_daily;   // yesterday's ghost drives on another track
+    if ( ok )
+    {
+        m_ghostTime = t;
+        Vector3 v;
+        float   way = 0;
+        while ( fscanf( f, "%f %f %f", &v.x, &v.y, &v.z ) == 3 && ( !m_daily || fscanf( f, "%f", &way ) == 1 ) )
+        {
+            m_ghost.push_back( v );
+            if ( m_daily ) m_ghostWay.push_back( way );
+        }
+    }
     fclose( f );
 }
 
@@ -2446,12 +2496,89 @@ void App::saveGhost()
 {
     std::error_code ec;
     std::filesystem::create_directories( userDir() + "ghosts", ec );
-    std::string path = userDir() + "ghosts/" + m_trackName + ( m_trackReverse ? "_r" : "" ) + ".txt";
+    std::string path = ghostPath();
     FILE       *f = beginWrite( path );
     if ( !f ) return;
     fprintf( f, "%.3f\n", m_ghostTime );
-    for ( const Vector3 &v : m_ghost ) fprintf( f, "%.2f %.2f %.4f\n", v.x, v.y, v.z );
+    if ( m_daily ) fprintf( f, "%u\n", m_daily );
+    for ( size_t i = 0; i < m_ghost.size(); ++i )
+    {
+        const Vector3 &v = m_ghost[i];
+        fprintf( f, "%.2f %.2f %.4f", v.x, v.y, v.z );
+        if ( m_daily ) fprintf( f, " %.1f", i < m_ghostWay.size() ? m_ghostWay[i] : 0.0f );
+        fputc( '\n', f );
+    }
     endWrite( f, path );
+}
+
+float App::ghostGap() const
+{
+    // When the ghost was here, against now.
+    if ( m_ghostWay.empty() || m_ghostWayRec.empty() ) return 0.0f;
+    float  way = m_ghostWayRec.back();
+    size_t now = m_ghostWayRec.size(), at = std::min( now, m_ghostWay.size() ) - 1;
+    if ( m_ghostWay[at] < way )
+        while ( at + 1 < m_ghostWay.size() && m_ghostWay[at] < way ) ++at;
+    else
+        while ( at > 0 && m_ghostWay[at - 1] >= way ) --at;
+    return ( (float)at - (float)( now - 1 ) ) * Dt;
+}
+
+void App::dailyPanel()
+{
+    if ( m_world.m_phase != World::PhaseE::COUNTDOWN || m_flight >= 0 ) return;
+    const DailyRace &d = dayRace( m_daily );
+    float            k = ui::k(), W = (float)GetScreenWidth(), wide = 960 * k;
+    auto             lines = ui::wrap( T( twistRule( d.m_twist ) ), wide - 60 * k, 28 );
+    Rectangle        r = { ( W - wide ) * 0.5f, GetScreenHeight() * 0.13f, wide, ( 116 + 34 * (float)lines.size() ) * k };
+    ui::panel( r, 0.78f );
+    ui::text( tf( T( "Rennen des Tages  ·  %02u.%02u." ), m_daily % 100, m_daily / 100 % 100 ), W * 0.5f, r.y + 12 * k, 24, ui::Dim, ui::AlignE::CENTER );
+    ui::text( T( twistName( d.m_twist ) ), W * 0.5f, r.y + 42 * k, 46, ui::Accent, ui::AlignE::CENTER );
+    float y = r.y + 100 * k;
+    for ( const std::string &l : lines )
+    {
+        ui::text( l, W * 0.5f, y, 28, ui::Ink, ui::AlignE::CENTER );
+        y += 34 * k;
+    }
+}
+
+void App::dailyList( Rectangle r, uint32_t day, int mark )
+{
+    float k = ui::k(), y = r.y;
+    int   n = 0;
+    auto  row = [&]( const std::string &left, const DayRun &d, Color c ) {
+        ui::text( left, r.x, y, 26, c );
+        ui::text( clock( d.m_time ), r.x + r.width * 0.34f, y, 26, c );
+        ui::text( tf( "Platz %d", d.m_place ), r.x + r.width * 0.56f, y, 26, c );
+        ui::text( g_data.difficulty( d.m_difficulty ).m_title.get(), r.x + r.width, y, 22, Fade( c, 0.75f ), ui::AlignE::RIGHT );
+        y += 34 * k;
+    };
+    ui::text( T( "Deine Bestenliste von heute" ), r.x, y, 26, ui::Gold );
+    y += 38 * k;
+    for ( const DayRun &d : m_rec.m_days )
+        if ( d.m_day == day && y + 30 * k < r.y + r.height )
+        {
+            row( tf( "%d.", n + 1 ), d, n == mark ? ui::Accent : ui::Ink );
+            ++n;
+        }
+    if ( n == 0 )
+    {
+        ui::text( T( "Noch nichts gefahren. Der Leichenschmaus wartet." ), r.x, y, 26, ui::Dim );
+        y += 34 * k;
+    }
+    y += 12 * k;
+    bool head = false;
+    for ( const DayRun &d : m_rec.m_days )
+        if ( d.m_day != day && y + ( head ? 30 : 68 ) * k < r.y + r.height )
+        {
+            if ( !head )
+            {
+                ui::text( T( "Frühere Tage" ), r.x, y, 26, ui::Gold );
+                y += 38 * k;
+                head = true;
+            }
+            row( tf( "%02u.%02u.%04u", d.m_day % 100, d.m_day / 100 % 100, d.m_day / 10000 ), d, ui::Dim );
+        }
 }
 
 // ---------------------------------------------------------------------------------------------------- the end
@@ -2473,6 +2600,19 @@ void App::endRace()
          ( m_rec.m_bestLap[key] <= 0 || me.m_bestLap < m_rec.m_bestLap[key] ) )
         m_rec.m_bestLap[key] = me.m_bestLap;
     awardsRace();
+    if ( m_daily && !m_ghostRec.empty() )
+    {
+        if ( me.m_finished && !me.m_wrecked && m_set.m_speed >= 0.999f )
+            m_dayRank = m_rec.addDay( { m_daily, me.m_finishTime, me.m_place, me.m_wrecks, m_qDiff } );
+        // The last attempt drives along in the next one (one given up only while there is no better).
+        if ( ( me.m_finished || m_ghost.empty() ) && m_set.m_speed >= 0.999f )
+        {
+            m_ghost = m_ghostRec;
+            m_ghostWay = m_ghostWayRec;
+            m_ghostTime = me.m_finished ? me.m_finishTime : 0.0f;
+            saveGhost();
+        }
+    }
     if ( m_inCareer && !m_tutorialOn )
     {
         m_report = m_career.finish( m_offer, m_world, m_player );
@@ -2806,6 +2946,15 @@ void App::results()
                 ui::text( l, m.x, cy, 23, n.m_bad ? ui::Warn : ui::Ink );
                 cy += 28 * k;
             }
+    }
+    if ( m_daily )
+    {
+        const DailyRace &d = dayRace( m_daily );
+        Rectangle        m = { r.x + r.width + 30 * k, r.y, GetScreenWidth() - r.x - r.width - 100 * k, 620 * k };
+        ui::panel( m );
+        ui::text( tf( T( "Rennen des Tages  ·  %02u.%02u." ), m_daily % 100, m_daily / 100 % 100 ), m.x + 24 * k, m.y + 18 * k, 26, ui::Dim );
+        ui::text( T( twistName( d.m_twist ) ), m.x + 24 * k, m.y + 50 * k, 38, ui::Accent );
+        dailyList( { m.x + 24 * k, m.y + 112 * k, m.width - 48 * k, m.height - 130 * k }, m_daily, m_dayRank );
     }
     hints( m_in.padUsed() ? T( "A weiter" ) : T( "Eingabe weiter" ) );
     if ( m_in.accept() || IsMouseButtonPressed( MOUSE_BUTTON_LEFT ) )

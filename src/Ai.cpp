@@ -368,7 +368,7 @@ CarInput World::ai( int i )
             }
             if ( !near ) a.m_rampFor = -1;
         }
-        if ( a.m_ram <= 0 && !calm && !c.m_setup.m_escort && m_rng.chance( temper * 0.05f ) )
+        if ( a.m_ram <= 0 && !calm && !c.m_setup.m_escort && m_rng.chance( temper * ( m_rules.m_unarmed ? 0.22f : 0.05f ) ) )
         {
             for ( size_t k = 0; k < m_cars.size(); ++k )
             {
@@ -377,8 +377,8 @@ CarInput World::ai( int i )
                 float ds = T.delta( c.m_s, o.m_s );
                 if ( ds < -4 || ds > 16 ) continue;
                 // A feud rams only the player; Graves' hearse is everyone's favourite.
-                if ( !o.m_setup.m_player && !o.m_setup.m_escort && ( c.m_setup.m_grudge > 0 || m_rng.chance( 0.6f ) ) ) continue;
-                a.m_ram = 1.5f;
+                if ( !o.m_setup.m_player && !o.m_setup.m_escort && ( c.m_setup.m_grudge > 0 || m_rng.chance( m_rules.m_unarmed ? 0.15f : 0.6f ) ) ) continue;
+                a.m_ram = m_rules.m_unarmed ? 2.5f : 1.5f;   // (nothing else to do them harm with)
                 a.m_target = (int)k;
                 break;
             }

@@ -242,7 +242,8 @@ void World::init( const Track &track, const std::vector<CarSetup> &cars, ModeE m
         for ( size_t i = 0; i < m_cars.size(); ++i ) m_cars[i] = prepare( cars[i], (int)i, grid[i].first, grid[i].second );
     }
     if ( m_boss >= 0 ) bossMatch();
-    for ( const PickupSpot &p : track.m_pickups ) m_pickups.push_back( { p.m_kind, p.m_pos, 0.0f, m_rng.range( 0, 6 ), p.m_air } );
+    for ( const PickupSpot &p : track.m_pickups )
+        if ( !m_rules.m_unarmed || p.m_kind == "cash" || p.m_kind == "wrench" || p.m_kind == "nitro" ) m_pickups.push_back( { p.m_kind, p.m_pos, 0.0f, m_rng.range( 0, 6 ), p.m_air } );
     for ( const HazardSpot &h : track.m_hazards )
     {
         if ( h.m_kind == "barrel" )
@@ -281,7 +282,7 @@ Car World::prepare( const CarSetup &setup, int i, Vector2 at, float head )
     CarStats st = carStats( c.m_setup );
     c.m_power = st.m_power;
     c.m_top = st.m_top;
-    c.m_grip = st.m_grip;
+    c.m_grip = st.m_grip * m_rules.m_grip;
     c.m_brakeF = st.m_brake;
     c.m_steerF = st.m_steer;
     c.m_offroad = st.m_offroad;
@@ -292,7 +293,7 @@ Car World::prepare( const CarSetup &setup, int i, Vector2 at, float head )
     // A car that comes unrepaired has lost its panels already.
     static const int gone[PanelCount] = { 0, 3, 2, 1, 4, 5 };
     while ( c.m_partsLost < PanelCount && c.m_hp < PanelOff[c.m_partsLost] * c.m_maxHp ) c.m_panels |= 1 << gone[c.m_partsLost++];
-    c.m_maxAmmo = c.m_ammo = st.m_ammo;
+    c.m_maxAmmo = c.m_ammo = m_rules.m_unarmed ? 0.0f : st.m_ammo;
     c.m_mass = st.m_mass > 0 ? st.m_mass : c.m_def->m_mass;
     c.m_slip = st.m_slip;
     c.m_len = c.m_def->m_length;
@@ -310,8 +311,9 @@ Car World::prepare( const CarSetup &setup, int i, Vector2 at, float head )
         c.m_power *= k;
         c.m_top *= 0.94f + 0.06f * k;
     }
+    c.m_dmgTaken *= m_rules.m_hurt;
     for ( int r = 0; r < (int)RearE::COUNT; ++r ) c.m_rear[r] = c.m_setup.m_rear[r];
-    c.m_rear[(int)RearE::MINE] += c.m_def->m_mines;
+    c.m_rear[(int)RearE::MINE] += m_rules.m_unarmed ? 0 : c.m_def->m_mines;
     for ( int f = 0; f < (int)FrontE::COUNT; ++f ) c.m_front[f] = c.m_setup.m_front[f];
     if ( s_without & NO_NEW_GEAR ) c.m_front[(int)FrontE::HARPOON] = c.m_front[(int)FrontE::WREATH] = c.m_rear[(int)RearE::COFFIN] = 0;
     c.m_nitro = c.m_setup.m_nitro + c.m_def->m_nitro;
@@ -366,6 +368,8 @@ void World::step( const std::vector<CarInput> &inputs )
     }
     m_time += Dt;
     if ( m_phase == PhaseE::DONE ) m_doneTime += Dt;
+    if ( m_rules.m_nitro > 0 && std::floor( m_time / m_rules.m_nitro ) > std::floor( ( m_time - Dt ) / m_rules.m_nitro ) )
+        for ( Car &c : m_cars ) c.m_nitro = std::max( c.m_nitro, std::min( c.m_nitro + 1, 6 ) );
     for ( size_t i = 0; i < m_cars.size(); ++i )
     {
         Car     &c = m_cars[i];
@@ -588,7 +592,7 @@ void World::vertical( int i )
         }
     }
     c.m_airTime += Dt;
-    c.m_vy -= LeapFall * Dt;
+    c.m_vy -= LeapFall * m_rules.m_fall * Dt;
     c.m_y += c.m_vy * Dt;
     // Down on another car's roof: bad for the roof.
     if ( c.m_vy < 0 && c.m_y > 0.4f && c.m_y < 1.7f && !c.m_tip )
@@ -1154,8 +1158,8 @@ void World::collide( int ia, int ib )
     B.m_vel = add( B.m_vel, mul( t, jt * imB ) );
     B.m_yaw += ctB * jt * iiB;
     float impact = -vrel;
-    if ( impact < 6.0f ) return;
-    float base = ( impact - 6.0f ) * 0.8f;
+    if ( impact < m_rules.m_soft ) return;
+    float base = ( impact - m_rules.m_soft ) * 0.8f * m_rules.m_bump;
     bool  frontA = dot( fa, n ) > 0.6f, frontB = dot( fb, mul( n, -1.0f ) ) > 0.6f;
     float ramMult = gearVal( GearE::RAM, []( const GearDef &g ) { return g.m_mult; }, 2.0f );
     float ramSelf = gearVal( GearE::RAM, []( const GearDef &g ) { return g.m_self; }, 0.5f );
@@ -1194,7 +1198,7 @@ void World::weapons( int i, const CarInput &in )
     if ( flame ) c.m_heat = std::max( 0.0f, c.m_heat - Dt * 0.35f );
     float t = c.m_def->m_upGun > 0 ? clampf( c.m_setup.m_gunLv / (float)c.m_def->m_upGun, 0, 1 ) : 0.0f;
     c.m_fireTimer = std::max( -0.05f, c.m_fireTimer - Dt );
-    bool canFire = flame ? c.m_heat < 1.0f && !( c.m_heat > 0.7f && !c.m_in.m_fire ) : c.m_ammo >= 1.0f;
+    bool canFire = m_rules.m_unarmed ? false : flame ? c.m_heat < 1.0f && !( c.m_heat > 0.7f && !c.m_in.m_fire ) : c.m_ammo >= 1.0f;
     if ( in.m_fire && canFire && m_phase != PhaseE::COUNTDOWN )
     {
         c.m_firing = true;

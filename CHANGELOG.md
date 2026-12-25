@@ -9,6 +9,9 @@
 - **Cars roll over:** a mine right under the sill, a ram into the side, a train, a jump landed across: over it goes, sparks
   and glass at every touch, and one sees axles, shaft and a rusty exhaust. Who still races comes down on its wheels and
   drives on (the stands love it); wrecks stay on their roof or their side until the airship fetches them.
+- **Race of the day:** the daily challenge is a real race now. The date picks the track, the car, five rivals and one of
+  eleven house rules (rams only, full crates, half the gravity, soft soap ...). It keeps your best eight of today and the
+  best of every day before, and your last attempt drives along as a ghost.
 - **Procession, three against three:** a new kind of race. Your side protects the hearse of Graves & Sons, the others stop
   it; at half time it is the other way round. Whose hearse gets further wins, there is no clock, and who is wrecked comes
   back from the airship behind the procession. In the career and in the quick race, also for two players.
