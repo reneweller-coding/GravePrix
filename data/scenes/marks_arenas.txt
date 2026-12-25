@@ -1,0 +1,112 @@
+# Landmarks and moving scenes (written by tools/props_marks.py from tools/marks/arenas.py; docs/DESIGN.md "Landmarks").
+
+scene arena_baggage
+  venue airport
+  mark 1
+  centre 1
+  box 29.9 19.55
+  near 3
+  tall 5.75
+  put arena_baggage x=0 z=0 scale=1.15
+
+scene arena_sunbath
+  venue desert
+  mark 1
+  centre 1
+  box 36 25.5
+  near 3
+  tall 12
+  put arena_sunbath x=0 z=0 scale=1.5
+
+scene arena_sharks
+  venue docks
+  mark 1
+  centre 1
+  box 22 18.6
+  near 3
+  tall 7
+  put arena_sharks x=0 z=0 scale=1
+
+scene arena_parking
+  venue downtown
+  mark 1
+  centre 1
+  box 25.2 19.2
+  near 3
+  tall 14.4
+  put arena_parking x=0 z=0 scale=1.2
+
+scene arena_wake
+  venue estate
+  mark 1
+  centre 1
+  box 36.45 23.49
+  near 3
+  tall 12.15
+  put arena_wake x=0 z=0 scale=1.35
+
+scene arena_dodgems
+  venue fairground
+  mark 1
+  centre 1
+  box 26.4 19.8
+  near 3
+  tall 7.7
+  put arena_dodgems x=0 z=0 scale=1.1
+
+scene arena_pike
+  venue lake
+  mark 1
+  centre 1
+  box 33 25.5
+  near 3
+  tall 9
+  put arena_pike x=0 z=0 scale=1.5
+  put penguin x=6.4 z=2.2 rot=20 scale=1.5
+  put penguin x=8.2 z=2.8 rot=-15 scale=1.5
+  put penguin x=-6.6 z=2.0 rot=30 scale=1.5
+
+scene arena_turntable
+  venue metro
+  mark 1
+  centre 1
+  box 24 17.4
+  near 3
+  tall 5
+  put arena_turntable x=0 z=0 scale=1
+
+scene arena_freezer
+  venue pass
+  mark 1
+  centre 1
+  box 30 22.5
+  near 3
+  tall 13.5
+  put arena_freezer x=0 z=0 scale=1.5
+
+scene arena_bomb
+  venue proving
+  mark 1
+  centre 1
+  box 21 16.6
+  near 3
+  tall 9
+  put arena_bomb x=0 z=0 scale=1
+
+scene arena_boiler
+  venue refinery
+  mark 1
+  centre 1
+  box 21 17
+  near 3
+  tall 9
+  put arena_boiler x=0 z=0 scale=1
+
+scene arena_mudbath
+  venue swamp
+  mark 1
+  centre 1
+  box 25.3 18.4
+  near 3
+  tall 6.9
+  put arena_mudbath x=0 z=0 scale=1.15

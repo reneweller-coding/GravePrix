@@ -8,6 +8,8 @@ track dock_overboard
   title "Über Bord" title_en "Man Overboard"
   venue docks
   landmark mark_dock_submarine
+  motif own_overboard
+  say "WALK THE PLANK"
   laps 3
   width 13
   shoulder 2.5
@@ -79,6 +81,8 @@ track dock_storage
   title "Endlager" title_en "Final Storage"
   venue docks
   landmark mark_dock_drums
+  motif own_storage
+  say "DO NOT OPEN"
   laps 3
   width 12
   shoulder 2
@@ -149,6 +153,8 @@ track dock_keelhaul
   title "Kielholen" title_en "Keelhauled"
   venue docks
   landmark mark_dock_drydock
+  motif own_keelhaul
+  say "ALL HANDS DOWN"
   laps 3
   width 13
   shoulder 2.5
@@ -213,6 +219,8 @@ track dock_sailorsgrave
   title "Seemannsgrab" title_en "Sailor's Grave"
   venue docks
   landmark mark_dock_lighthouse
+  motif own_sailors
+  say "SIX FATHOMS DOWN"
   laps 4
   width 13
   shoulder 2.5
@@ -269,6 +277,7 @@ track dock_sailorsgrave
 track dock_fishfood
   title "Fischfutter" title_en "Fish Food"
   venue docks
+  landmark arena_sharks
   arena 1
   laps 1
   width 17

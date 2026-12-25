@@ -3169,26 +3169,56 @@ void Renderer::ageShells( float dt )
                     m_shells.end() );
 }
 
+/** @return a track's name in capitals in the chosen language, GRAVE PRIX without one @param[in] t the track */
+static std::string titleOf( const Track *t )
+{
+    if ( !t || !t->m_def || t->m_def->m_title.empty() ) return "GRAVE PRIX";
+    // In capitals, the umlauts too (UTF-8: C3 A0..BE, a sharp s as SS).
+    std::string out;
+    for ( const std::string &s = t->m_def->m_title.get(); unsigned char c : s )
+    {
+        const bool after = !out.empty() && (unsigned char)out.back() == 0xC3;
+        if ( after && c == 0x9F ) out.replace( out.size() - 1, 1, "SS" );
+        else out += (char)( after && c >= 0xA0 && c != 0xB7 ? c - 0x20 : c < 0x80 ? std::toupper( c ) : c );
+    }
+    return out;
+}
+
+/** @return what the place has to say, painted on the road: the track's own words, else its venue's @param[in] t the track @param[in] v its venue */
+static std::string sayOf( const Track *t, const VenueDef *v )
+{
+    static const std::map<std::string, const char *> local = {
+        { "junkyard", "SCRAP HAPPENS" }, { "cemetery", "ONE WAY" },      { "docks", "LOADING ZONE" },     { "desert", "LAST GAS" },
+        { "refinery", "NO SMOKING" },    { "swamp", "SINKING FAST" },    { "downtown", "NO MERCY" },      { "pass", "NO BRAKES" },
+        { "fairground", "LAST RIDE" },   { "proving", "IMPACT ZONE" },   { "estate", "NOT AT HOME" },     { "metro", "MIND THE GAP" },
+        { "lake", "THIN ICE" },          { "airport", "DEPARTURES" } };
+    if ( t && t->m_def && !t->m_def->m_say.empty() ) return t->m_def->m_say;
+    auto at = v ? local.find( v->m_name ) : local.end();
+    return at != local.end() ? at->second : "R.I.P.";
+}
+
 void Renderer::buildBanners()
 {
-    // Two rows of 1024 x 128: the player's sponsor (or Graves & Sons when there is none), Graves & Sons' slogan.
+    // Rows of 1024 x 128: the player's sponsor (or Graves & Sons when there is none), Graves & Sons' slogan, the track's
+    // name for the arch over the line, what the place says.
     m_bannerDirty = false;
     if ( m_bannerTex.id ) UnloadRenderTexture( m_bannerTex );
-    m_bannerTex = LoadRenderTexture( 1024, 256 );
+    m_bannerTex = LoadRenderTexture( 1024, 512 );
     bool        sponsor = !m_sticker.empty();
-    std::string texts[2] = { sponsor ? m_sticker : "GRAVES & SONS", m_slogan.empty() ? "GRAVES & SONS" : m_slogan };
-    Color       backs[2] = { sponsor ? m_stickerBack : Color{ 18, 18, 20, 255 }, { 230, 222, 200, 255 } };
-    Color       inks[2] = { sponsor ? m_stickerInk : Color{ 216, 176, 64, 255 }, { 24, 20, 22, 255 } };
+    const Color plain = { 230, 222, 200, 255 }, black = { 24, 20, 22, 255 };
+    std::string texts[4] = { sponsor ? m_sticker : "GRAVES & SONS", m_slogan.empty() ? "GRAVES & SONS" : m_slogan, titleOf( m_track ), sayOf( m_track, m_venue ) };
+    Color       backs[4] = { sponsor ? m_stickerBack : Color{ 18, 18, 20, 255 }, plain, m_venue ? m_venue->m_gantryBack : plain, plain };
+    Color       inks[4] = { sponsor ? m_stickerInk : Color{ 216, 176, 64, 255 }, black, m_venue ? m_venue->m_gantryInk : black, black };
     BeginTextureMode( m_bannerTex );
     ClearBackground( BLACK );
     Font f = ui::font();
     if ( !f.texture.id ) f = GetFontDefault();   // the tools (--shot, --deckcheck) load no interface font
-    for ( int k = 0; k < 2; ++k )
+    for ( int k = 0; k < 4; ++k )
     {
         float y0 = k * 128.0f;
         DrawRectangle( 0, (int)y0, 1024, 128, backs[k] );
         DrawRectangleLinesEx( { 10, y0 + 10, 1004, 108 }, 6, inks[k] );
-        float   size = 84;
+        float   size = k == 2 ? 108.0f : 84.0f;   // the name on the arch as large as it goes
         Vector2 m = MeasureTextEx( f, texts[k].c_str(), size, 0 );
         while ( m.x > 950 && size > 20 )
         {
@@ -3231,7 +3261,7 @@ void Renderer::drawBanners()
         for ( const auto &[b, fog] : near )
         {
             // A render texture stands on its head: the drawn row's top is the larger v.
-            float   top = b->m_ad == 0 ? 0.995f : 0.495f, bottom = top - 0.49f;
+            float   top = 0.9975f - 0.25f * b->m_ad, bottom = top - 0.245f;
             bool    turn = b->m_c[3].z - b->m_c[0].z > 0.0f;   // the text's top points down the screen
             Vector2 uv[4] = { { 0, bottom }, { 1, bottom }, { 1, top }, { 0, top } };
             if ( pass == 0 )
@@ -3730,7 +3760,8 @@ void Renderer::drawLife( bool shadow )
         if ( fl.m_t > 14.0f ) continue;   // out of sight
         for ( const Bird &b : fl.m_birds )
         {
-            Matrix at = MatrixMultiply( MatrixMultiply( MatrixScale( m_birdSize, m_birdSize, m_birdSize ), MatrixRotateY( -b.m_head ) ),
+            const float size = m_birdSize * fl.m_size;
+            Matrix at = MatrixMultiply( MatrixMultiply( MatrixScale( size, size, size ), MatrixRotateY( -b.m_head ) ),
                                         MatrixTranslate( b.m_pos.x, b.m_pos.y + ( fl.m_t < 0 ? std::max( 0.0f, std::sin( b.m_phase ) ) * 0.04f : 0.0f ),
                                                          b.m_pos.z ) );
             if ( body.m_hasBase ) drawMesh( body.m_base, lit, at );
@@ -3781,6 +3812,7 @@ void Renderer::buildProps()
     crowd().use( this );
     crowd().clear();
     m_banners.clear();
+    m_bannerDirty = true;   // the arch carries this track's name
     for ( const PropSpot &p : t.m_props )
     {
         // People near the road are drawn apart: they throw themselves aside when a car comes.
@@ -5268,16 +5300,19 @@ void Renderer::paintUniforms()
 void Renderer::placeRoadAds()
 {
     // Up to four painted words on the lap's straights, each lying so that it reads upright on the screen: along an
-    // east-west road, across a north-south one.
+    // east-west road, across a north-south one. The first is the track's name, behind the line.
     m_roadAds.clear();
     if ( !m_track || m_track->m_arena ) return;
     const Track &t = *m_track;
     int          n = (int)t.m_s.size(), wins = (int)( 34.0f / t.m_step );
     float        last = -1e9f, apart = std::max( 120.0f, t.m_length / 4.6f );
-    for ( int i = (int)( 50.0f / t.m_step ); i + wins < n - (int)( 60.0f / t.m_step ) && m_roadAds.size() < 4; ++i )
+    int          row = 0;
+    for ( int i = (int)( 9.0f / t.m_step ); i + wins < n - (int)( 60.0f / t.m_step ) && m_roadAds.size() < 4; ++i )
     {
         const TrackSample &a = t.m_s[(size_t)i], &m = t.m_s[(size_t)( i + wins / 2 )];
         if ( a.m_s - last < apart ) continue;
+        if ( a.m_s > 24.0f && row == 0 ) row = 1;   // no room behind the line: no name
+        if ( a.m_s > 24.0f && a.m_s < 50.0f ) continue;
         bool ok = (int)a.m_surface <= 2 && !a.m_bridge;
         for ( int k = 0; k <= wins && ok; k += 2 )
         {
@@ -5289,7 +5324,8 @@ void Renderer::placeRoadAds()
         if ( !ok ) continue;
         Vector2 d = m.m_dir;
         RoadAd  ad;
-        ad.m_row = (int)m_roadAds.size() % 4;
+        ad.m_row = row;
+        row = row == 3 ? 1 : row + 1;
         if ( std::fabs( d.x ) > std::fabs( d.y ) )
         {
             ad.m_up = d.x > 0 ? 0 : 1;
@@ -5314,19 +5350,9 @@ void Renderer::buildPaint()
     // Four rows of 1280 x 256, white on black: what is painted on the road.
     if ( m_paintTex.id ) UnloadRenderTexture( m_paintTex );
     m_paintTex = LoadRenderTexture( 1280, 1024 );
-    // Two of the house, the player's own, and one the place would paint; which comes first depends on the track.
-    static const std::map<std::string, const char *> local = {
-        { "junkyard", "SCRAP HAPPENS" }, { "cemetery", "ONE WAY" },      { "docks", "LOADING ZONE" },     { "desert", "LAST GAS" },
-        { "refinery", "NO SMOKING" },    { "swamp", "SINKING FAST" },    { "downtown", "NO MERCY" },      { "pass", "NO BRAKES" },
-        { "fairground", "LAST RIDE" },   { "proving", "IMPACT ZONE" },   { "estate", "NOT AT HOME" },     { "metro", "MIND THE GAP" },
-        { "lake", "THIN ICE" },          { "airport", "DEPARTURES" } };
-    auto        at = m_venue ? local.find( m_venue->m_name ) : local.end();
+    // The track's name (behind the line), what the place says, the player's own, one of the house.
     std::string own = !m_sticker.empty() ? m_sticker : !m_slogan.empty() ? m_slogan : "REST IN SPEED";
-    std::string all[4] = { "GRAVES & SONS", at != local.end() ? at->second : "R.I.P.", own, "GRAVE PRIX" }, rows[4];
-    int         first = 0;
-    if ( m_track )
-        for ( char c : m_track->m_name ) first = ( first * 31 + (unsigned char)c ) % 8191;
-    for ( int k = 0; k < 4; ++k ) rows[k] = all[( k + first ) % 4];
+    std::string rows[4] = { titleOf( m_track ), sayOf( m_track, m_venue ), own, "GRAVES & SONS" };
     BeginTextureMode( m_paintTex );
     ClearBackground( BLACK );
     Font f = ui::font();

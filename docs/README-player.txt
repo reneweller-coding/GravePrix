@@ -148,8 +148,8 @@ Patterns, a starting number, an emblem, a finish and three colours. The strokes 
 
 Walls, ice and planes
 ---------------------
-Gates, sheds, barns, greenhouses, tents and hoardings burst when you hit them fast; slowly they only cost paint. The
-hole stays and is a shortcut for everybody. On the frozen lake the ice cracks where the field drives most: dark cracks
+Gates, sheds, barns, greenhouses, tents, crypts and hoardings burst when you hit them fast; slowly they only cost
+paint. The hole stays and is a shortcut for everybody. On the frozen lake the ice cracks where the field drives most: dark cracks
 mean the next one falls in. In the underground the lights fail now and then. At the airport a bell rings before a
 plane rolls across; low cars fit under the belly, not under the engines.
 After a shower the road dries first where the cars drive.
@@ -202,6 +202,8 @@ Tips
 - Bins, cones, crates, grave crosses and snowmen stand on the shoulders. Knock them flying; a hydrant spouts.
 - Market stalls, portable lavatories, trolleys, ice cream carts, washing lines and bee hives are worth applause. The
   sheet comes off your bonnet by itself. The bees lose interest after a while.
+- Every venue has its own arch over the start with the track's name on it, every track its own oddity beside the road
+  and every arena something in the middle one should not drive into. The road has things to say, too.
 - Every track has a landmark of its own, and on the cemetery a funeral is on its way. Do try not to disturb it.
 - The dead do not always rest: on the cemetery's tracks and at the final, the last rivals to die race along as
   ghosts. They cannot hurt you. They still talk.

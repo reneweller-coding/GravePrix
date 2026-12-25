@@ -5,12 +5,23 @@
 - **A landmark for every track:** each of the 55 race tracks has one large thing that stands nowhere else: a submarine in
   the harbour, a robot of old cars that waves, an airship at its mast, a whale's bones in the ice, a station clock with a
   reaper for a cuckoo, a chessboard of heirs and hearses at Graves' house. You know where you are.
+- **Every track has a face of its own:**
+  - *Start arches:* each of the 14 venues has its own over the line (two cranes with a container, clown heads holding a
+    helter-skelter, a hangar door, mammoth tusks ...), and the track's name stands on it in lights.
+  - *A running gag for each of the 55 tracks*, all round the lap: a car in a juice press, a skeleton ski racer between the
+    gravestones, a cannon that salutes, a melting snowman with a hairdryer, a tortoise that fires.
+  - *Something to circle in the twelve arenas:* sharks at feeding time, a bomb in a party hat, a mammoth in the deep
+    freeze, a crocodile's mud bath, dodgems before the last judge, a car park that never gives one back.
+  - *Words on the road:* the track's name behind the start and, now and then, what it has to say to you.
 - **Things that move beside the road:** the harbour crane swings its containers, the magnet drops a car into the press,
   cable cars cross the pass, pump jacks nod, windmills turn, the Reaper mows with a combine. On the cemetery a funeral
   walks along the wall by torchlight. When you come past they drop the coffin and run, and somebody sits up.
 - **Small things to run over:** market stalls, portable lavatories, shopping trolleys, ice cream carts, round bales, washing
   lines and bee hives stand on the shoulders. Each goes to pieces in its own way and the stands love it: melons roll
   across the road, a sheet stays on your bonnet, the bees come after you.
+- **A crypt to drive through:** on Double Plot and at the Vault with a View a family crypt stands over the side way, with a
+  copper dome, fire bowls and a sign: DEAD END. It is not. Aim for the rotten door, not for the stone beside it. The bats
+  leave, four stone coffins stay (or not), and the one on the trolley comes along, sitting up.
 - **Sound as big as the picture:** engines cut out for a moment as the next gear goes in and bang as they take hold again,
   a tuned one breathes more freely, pops on the overrun and from its third level on whistles through a turbo. The
   underground rings, the houses downtown throw every shot back, the pass and the frozen lake answer late and softly.

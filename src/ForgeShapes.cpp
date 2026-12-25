@@ -340,7 +340,10 @@ void tube( const Skin &s, const Line &p, const std::vector<Vector3> &way, float 
     for ( size_t k = 0; k < n; ++k )
     {
         Vector3 d = Vector3Normalize( Vector3Subtract( way[std::min( k + 1, n - 1 )], way[k > 0 ? k - 1 : 0] ) );
-        u = Vector3Normalize( Vector3Subtract( u, Vector3Scale( d, Vector3DotProduct( u, d ) ) ) );   // carried along, never twisting
+        // Carried along, never twisting; round a corner that turns it into the way itself (an N lying down) its neighbour.
+        Vector3 v = Vector3Subtract( u, Vector3Scale( d, Vector3DotProduct( u, d ) ) );
+        if ( Vector3Length( v ) < 0.05f && !rings.empty() ) v = Vector3Subtract( rings.back().m_w, Vector3Scale( d, Vector3DotProduct( rings.back().m_w, d ) ) );
+        u = Vector3Normalize( v );
         if ( k > 0 ) far += Vector3Distance( way[k - 1], way[k] );
         rings.push_back( { way[k], u, Vector3CrossProduct( d, u ), d, r0 + ( r1 - r0 ) * far / std::max( 1e-4f, whole ), 0.0f } );
     }

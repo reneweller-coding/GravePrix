@@ -1073,6 +1073,7 @@ void World::looseThings()
             continue;
         }
         l.m_pos = add( l.m_pos, mul( l.m_vel, Dt ) );
+        if ( sp.m_kind == 5 ) rollThrough( l );
         l.m_rot += l.m_spin * Dt;
         l.m_roll += std::sqrt( sp2 ) * Dt / std::max( 0.2f, sp.m_r );
         if ( l.m_y <= 0 )

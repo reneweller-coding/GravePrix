@@ -212,14 +212,21 @@ void Renderer::breakEvent( const Event &e, const World &w )
     Bits b = bits[(int)p.m_mat];
     if ( p.m_model.find( "stone" ) != std::string::npos || p.m_model.find( "tile" ) != std::string::npos ) b.m_a = "chk_stone";
     if ( p.m_model.find( "dark" ) != std::string::npos || p.m_model.find( "mourn" ) != std::string::npos ) b.m_a = b.m_b = "chk_cloth_dark";
+    const bool crypt = p.m_model.find( "crypt" ) != std::string::npos;
+    if ( crypt )
+    {
+        b.m_a = p.m_mat == BreakSpot::WOOD ? "chk_crypt_door" : "chk_crypt_stone";
+        b.m_b = p.m_mat == BreakSpot::WOOD ? "chk_crypt_door" : p.m_roof ? "chk_roof_grey" : "chk_crypt_slab";
+        b.m_dust = { 176, 172, 160, (unsigned char)( p.m_roof ? 90 : 150 ) };
+    }
     float reach = 0.5f, high = 1.4f;
     if ( p.m_roof )
     {
         // The whole roof: beams and slabs, thrown up and forwards.
         bool light = p.m_mat == BreakSpot::CLOTH;
         bool grey = p.m_mat == BreakSpot::METAL || p.m_mat == BreakSpot::BRICK;
-        if ( !light ) b.m_a = "chk_beam";
-        if ( !light && p.m_mat != BreakSpot::GLASS ) b.m_b = grey ? "chk_roof_grey" : "chk_roof";
+        if ( !light && !crypt ) b.m_a = "chk_beam";
+        if ( !light && !crypt && p.m_mat != BreakSpot::GLASS ) b.m_b = grey ? "chk_roof_grey" : "chk_roof";
         b.m_n = light ? 12 : 16;
         reach = 4.0f;
         high = 3.2f;
@@ -231,6 +238,7 @@ void Renderer::breakEvent( const Event &e, const World &w )
     {
         Debris d;
         d.m_model = k % 2 ? b.m_b : b.m_a;
+        if ( crypt && p.m_roof && k % 4 == 0 ) d.m_model = k % 8 ? "chk_bone" : "chk_crypt_dome";
         float x = m_rng.range( -1.0f, 1.0f ) * ( p.m_roof ? 4.8f : p.m_w * 0.45f ), z = m_rng.range( -reach, reach ) * ( p.m_roof ? 0.9f : 0.3f );
         d.m_pos = { p.m_pos.x + across.x * x + p.m_dir.x * z, m_rng.range( 0.5f, 1.0f ) * high, p.m_pos.y + across.y * x + p.m_dir.y * z };
         float push = m_rng.range( 0.15f, 0.75f ), up = m_rng.range( 2.0f, 5.5f ) * ( p.m_roof ? 1.25f : 1.0f );
@@ -247,10 +255,44 @@ void Renderer::breakEvent( const Event &e, const World &w )
     }
     Color   clear = { b.m_dust.r, b.m_dust.g, b.m_dust.b, 0 };
     Vector3 c = { p.m_pos.x + v.x * 0.04f, 0.9f, p.m_pos.y + v.y * 0.04f };
-    puff( c, p.m_roof ? 22 : 6, p.m_roof ? 6.0f : 3.0f + sp * 0.06f, p.m_roof ? 2.0f : 1.2f, b.m_dust, clear, 1.5f, TexSmoke, false );
+    puff( c, p.m_roof ? ( crypt ? 11 : 22 ) : 6, p.m_roof ? 6.0f : 3.0f + sp * 0.06f, p.m_roof ? 2.0f : 1.2f, b.m_dust, clear, 1.5f, TexSmoke, false );
     Color chips = { b.m_dust.r, b.m_dust.g, b.m_dust.b, 235 };
     puff( c, p.m_roof ? 26 : 12, 5.0f + sp * 0.12f, 0.16f, chips, clear, 0.8f, TexChip, false );
     if ( p.m_mat == BreakSpot::BRICK && !p.m_roof ) m_waves.push_back( { { c.x, 0.5f, c.z }, 2.5f, 0.0f, 0.3f } );
+    if ( !crypt || !p.m_roof ) return;
+    // A hundred years of quiet are over: what hung under the ceiling leaves, and so does somebody's soul or two.
+    Flock f;
+    f.m_home = p.m_pos;
+    f.m_t = 0.0f;
+    f.m_size = 0.72f;
+    for ( int k = m_quality == 0 ? 12 : 22; k > 0; --k )
+    {
+        Bird    q;
+        float   a = m_rng.range( 0.0f, 2 * PI ), s = m_rng.range( 4.0f, 10.0f );
+        Vector2 way = add( { std::cos( a ) * s, std::sin( a ) * s }, mul( v, 0.15f ) );
+        q.m_pos = { p.m_pos.x + std::cos( a ) * m_rng.range( 0.5f, 4.0f ), m_rng.range( 1.6f, 3.2f ), p.m_pos.y + std::sin( a ) * m_rng.range( 0.5f, 3.2f ) };
+        q.m_vel = { way.x, m_rng.range( 2.5f, 5.5f ), way.y };
+        q.m_head = headingOf( way );
+        q.m_phase = m_rng.range( 0.0f, 6.0f );
+        f.m_birds.push_back( q );
+    }
+    m_flocks.push_back( f );
+    m_cues.push_back( { 0, f.m_home } );
+    m_glows.push_back( { { c.x, 2.6f, c.z }, { 130, 255, 190, 255 }, 15.0f, 0.8f, 0, 1.6f } );
+    for ( int k = 0; k < 7; ++k )
+    {
+        Particle q;
+        q.m_pos = { p.m_pos.x + m_rng.range( -4.0f, 4.0f ), m_rng.range( 0.6f, 1.6f ), p.m_pos.y + m_rng.range( -3.0f, 3.0f ) };
+        q.m_vel = { m_rng.range( -0.8f, 0.8f ), m_rng.range( 1.6f, 3.4f ), m_rng.range( -0.8f, 0.8f ) };
+        q.m_size0 = m_rng.range( 0.5f, 0.9f );
+        q.m_size1 = q.m_size0 * 2.6f;
+        q.m_c0 = { 120, 235, 180, 95 };
+        q.m_c1 = { 120, 220, 255, 0 };
+        q.m_life = m_rng.range( 1.6f, 2.8f );
+        q.m_tex = TexSoft;
+        q.m_add = true;
+        spawn( q );
+    }
 }
 
 void Renderer::stageEvent( const Event &e, const World &w )

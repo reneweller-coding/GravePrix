@@ -111,7 +111,7 @@ bool Track::build( const TrackDef &def, const VenueDef *venue, bool reverse, boo
     clearMovers();
     findPiece( g_data );
     findIce();
-    findBreaks();
+    findBreaks( g_data );
     marks( g_data );
     mourners( g_data );
     ponds( g_data );   // a landmark may bring its own water

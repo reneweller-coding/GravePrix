@@ -305,6 +305,8 @@ int toolShot( const Options &opt )
                     c.m_hint = t.locate( c.m_pos, -1 ).m_i;
                     break;
                 }
+        if ( opt.has( "--bust" ) && k > (int)( ( seconds - opt.num( "--bust", 1.0f ) ) * 60 ) && k % 6 == 0 )
+            printf( "bust %5.2f s: %5.1f m/s\n", k / 60.0f - seconds + opt.num( "--bust", 1.0f ), len( world.m_cars[0].m_vel ) );
         if ( opt.has( "--fall" ) && world.m_boss >= 0 && k == (int)( ( seconds - opt.num( "--fall", 0.5f ) ) * 60 ) )
         {
             Car &c = world.m_cars[(size_t)world.m_boss];
@@ -474,10 +476,15 @@ int toolShot( const Options &opt )
     if ( world.m_boss >= 0 ) v.m_focus = world.m_cars[(size_t)world.m_boss].m_pos;
     if ( opt.has( "--on" ) ) v.m_focus = world.m_cars[(size_t)std::clamp( (int)opt.num( "--on", 0 ), 0, (int)world.m_cars.size() - 1 )].m_pos;   // a car
     v.m_height = opt.num( "--height", 80.0f );
-    // --mark [N]: the N-th landmark or moving scene, from the road beside it (as the race sees it).
+    // --mark [N], --mark NAME [N]: the N-th landmark or moving scene (of that name), from the road beside it (as the race
+    // sees it).
     if ( opt.has( "--mark" ) && !t.m_marks.empty() )
     {
-        const MarkSpot &m = t.m_marks[(size_t)std::clamp( (int)opt.num( "--mark", 0 ), 0, (int)t.m_marks.size() - 1 )];
+        size_t which = (size_t)std::clamp( (int)opt.num( "--mark", 0 ), 0, (int)t.m_marks.size() - 1 );
+        int    skip = (int)std::atof( opt.value2( "--mark", "0" ).c_str() );
+        for ( size_t i = 0; i < t.m_marks.size(); ++i )
+            if ( t.m_marks[i].m_name == opt.value( "--mark" ) && skip-- >= 0 ) which = i;
+        const MarkSpot &m = t.m_marks[which];
         v.m_focus = add( mul( t.pointAt( m.m_s, 0 ), 0.45f ), mul( m.m_pos, 0.55f ) );
         printf( "%s at s %.0f\n", m.m_name.c_str(), m.m_s );
     }

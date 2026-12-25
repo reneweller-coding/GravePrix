@@ -1,7 +1,8 @@
 /**
  * @file Marks.cpp
- * @brief Landmarks and moving scenes (docs/DESIGN.md "Landmarks"): each track has one large thing no other has, and each
- *        venue a few that move. They are placed last, after everything the race knows of, where they are seen best.
+ * @brief Landmarks and moving scenes (docs/DESIGN.md "Landmarks"): each track has one large thing no other has and a
+ *        small one that comes again all round the lap, each arena one in its middle, each venue a few that move. They are
+ *        placed last, after everything the race knows of, where they are seen best.
  * @author Rene Weller
  */
 #include "Forge.h"
@@ -52,6 +53,9 @@ std::pair<Vector2, Vector2> boxOf( const Catalog &cat, const std::string &name )
     return cache[name] = { { ( hi.x - lo.x ) * 0.5f * s, ( hi.y - lo.y ) * 0.5f * s }, { ( hi.x + lo.x ) * 0.5f * s, ( hi.y + lo.y ) * 0.5f * s } };
 }
 
+/** @return whether it is the arch over a start line @param[in] model the prop's model */
+bool isGantry( const std::string &model ) { return model == "start_gantry" || model.rfind( "gantry_", 0 ) == 0; }
+
 /** @brief A box on the ground: its middle, which way its front looks, half its width and depth. */
 struct Lot
 {
@@ -79,14 +83,57 @@ void Track::marks( const Catalog &cat )
     for ( char c : m_name ) h = ( h ^ (unsigned char)c ) * 16777619u;
     std::vector<const SceneDef *> want, any;
     for ( const auto &[n, s] : cat.m_scenes )
-        if ( s.m_mark && s.m_venue == m_venue->m_name ) any.push_back( &s );
+        if ( s.m_mark && s.m_venue == m_venue->m_name && s.m_centre == m_arena ) any.push_back( &s );
     for ( const std::string &n : m_def->m_marks )
         if ( auto it = cat.m_scenes.find( n ); it != cat.m_scenes.end() ) want.push_back( &it->second );
     if ( want.empty() && !any.empty() && m_name.rfind( "test_", 0 ) != 0 ) want.push_back( any[h % any.size()] );
     const size_t named = want.size();
+    // The arch's feet stand free.
+    for ( size_t k = 0; k < m_props.size(); ++k )
+    {
+        if ( !isGantry( m_props[k].m_model ) ) continue;
+        const Vector2 at = m_props[k].m_pos, along = { std::cos( m_props[k].m_rot * Deg ), std::sin( m_props[k].m_rot * Deg ) };
+        m_props.erase( std::remove_if( m_props.begin(), m_props.end(),
+                                       [&]( const PropSpot &p ) {
+                                           if ( isGantry( p.m_model ) || p.m_model == "grandstand" ) return false;
+                                           const float foot = 2.0f + 0.85f * footOf( cat, p.m_model ) * p.m_scale;
+                                           return dist2( p.m_pos, add( at, mul( along, 14.4f ) ) ) < foot * foot || dist2( p.m_pos, sub( at, mul( along, 14.4f ) ) ) < foot * foot;
+                                       } ),
+                       m_props.end() );
+        break;
+    }
     for ( const auto &[n, s] : cat.m_scenes )
         if ( s.m_extra > 0 && s.m_venue == m_venue->m_name && m_name.rfind( "test_", 0 ) != 0 )
             for ( int k = 0; k < s.m_extra; ++k ) want.push_back( &s );
+    // The track's own small thing (a random or built track borrows one of the venue's), every hundred metres or so.
+    SceneDef    motif;
+    std::string own = m_def->m_motif;
+    if ( own.empty() && !m_arena && m_name.rfind( "test_", 0 ) != 0 )
+    {
+        std::vector<std::string> all;
+        for ( const auto &[n, t] : cat.m_tracks )
+            if ( t.m_venue == m_venue->m_name && !t.m_motif.empty() ) all.push_back( t.m_motif );
+        if ( !all.empty() ) own = all[( h >> 7 ) % all.size()];
+    }
+    if ( cat.model( own ) )
+    {
+        auto [half, mid] = boxOf( cat, own );
+        // Larger than life, or nobody sees it from the race's height; behind a wall of containers more so.
+        const bool  high = m_venue->m_wall == "containers";
+        const float s = high ? 2.0f : 1.6f;
+        motif.m_name = own;
+        motif.m_wide = 2.0f * half.x * s + 1.0f;
+        motif.m_deep = 2.0f * half.y * s + 1.0f;
+        motif.m_near = high ? 3.0f : 1.4f;
+        motif.m_tall = 4.0f * s;
+        ScenePiece pc;
+        pc.m_what = own;
+        pc.m_x = -mid.x * s;
+        pc.m_z = ( half.y + mid.y ) * s + 0.5f;
+        pc.m_scale = s;
+        motif.m_pieces.push_back( pc );
+        for ( int k = std::clamp( (int)( m_length / 105.0f ), 5, 14 ); k > 0; --k ) want.push_back( &motif );
+    }
     Rng rng;
     rng.seed( h ^ 0x6d2b79f5u );
     std::vector<std::pair<Vector2, float>> done;
@@ -95,7 +142,38 @@ void Track::marks( const Catalog &cat )
         const SceneDef &sc = *want[w];
         Lot             best;
         float           bestScore = w < named ? -1e8f : -2.0f, bestS = -1;
-        for ( float s = 0; s < m_length; s += 4.0f )
+        if ( sc.m_centre )
+        {
+            // Inside the lap with some air round it, its front to the camera; in a large field at the southern road, where
+            // those who drive there have it before their eyes and nothing is hidden behind it.
+            Lot lot;
+            lot.m_w = sc.m_wide * 0.5f;
+            lot.m_d = sc.m_deep * 0.5f;
+            for ( float x = m_bounds.x; x < m_bounds.x + m_bounds.width; x += 2.0f )
+                for ( float y = m_bounds.y; y < m_bounds.y + m_bounds.height; y += 2.0f )
+                {
+                    lot.m_mid = { x, y };
+                    Vector2 push;
+                    if ( outside( lot.m_mid, push ) < std::min( lot.m_w, lot.m_d ) ) continue;
+                    float turns = 0;
+                    for ( size_t k = 0; k < m_s.size(); k += 8 )
+                    {
+                        Vector2 a = sub( m_s[k].m_pos, lot.m_mid ), b = sub( m_s[( k + 8 ) % m_s.size()].m_pos, lot.m_mid );
+                        turns += std::atan2( cross( a, b ), dot( a, b ) );
+                    }
+                    if ( std::fabs( turns ) < 3.0f ) continue;
+                    float air = 5.0f;
+                    for ( int a = -4; a <= 4; ++a )
+                        for ( int b = -4; b <= 4; ++b )
+                            if ( std::abs( a ) == 4 || std::abs( b ) == 4 ) air = std::min( air, outside( lot.at( lot.m_w * a / 4.0f, lot.m_d * b / 4.0f ), push ) );
+                    const float score = air + 0.03f * ( y - m_bounds.y ) - 0.01f * std::fabs( x - m_bounds.x - 0.5f * m_bounds.width );
+                    if ( air < 0.5f || score <= bestScore ) continue;
+                    bestScore = score;
+                    best = lot;
+                    bestS = locate( lot.m_mid, -1 ).m_s;
+                }
+        }
+        for ( float s = 0; s < m_length && !sc.m_centre; s += 4.0f )
         {
             const TrackSample &ts = sampleAt( s );
             const float        edge = ts.m_half + ts.m_shoulder, jitter = rng.range( 0.0f, 0.5f );
@@ -175,7 +253,7 @@ void Track::marks( const Catalog &cat )
                 for ( const PropSpot &p : m_props )
                 {
                     if ( !lot.has( p.m_pos, 2.0f ) ) continue;
-                    bool stand = p.m_model == "grandstand" || p.m_model == "start_gantry" || p.m_model.rfind( "crowd_block", 0 ) == 0;
+                    bool stand = p.m_model == "grandstand" || isGantry( p.m_model ) || p.m_model.rfind( "crowd_block", 0 ) == 0;
                     if ( stand ) score -= 5.0f;
                     else if ( footOf( cat, p.m_model ) > 4.0f ) score -= 0.8f;
                 }
@@ -203,7 +281,7 @@ void Track::marks( const Catalog &cat )
                                            if ( !inWay( p ) ) return false;
                                            if ( !sc.m_over ) return true;
                                            // Over the road only what stands under it: near its line, or in its feet's way.
-                                           return !p.m_model.empty() && p.m_model != "start_gantry";
+                                           return !p.m_model.empty() && !isGantry( p.m_model );
                                        } ),
                        m_props.end() );
         for ( const ScenePiece &pc : sc.m_pieces )

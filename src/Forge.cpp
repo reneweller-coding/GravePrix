@@ -419,7 +419,8 @@ void buildPart( MeshB &mb, const Line &p, const Xf &xf, ModelMesh &out, float sc
         b.m_c[1] = xf( { w, 0, h } );
         b.m_c[2] = xf( { w, 0, -h } );
         b.m_c[3] = xf( { -w, 0, -h } );
-        b.m_ad = p.str( "ad", "sponsor" ) == "slogan" ? 1 : 0;
+        const std::string ad = p.str( "ad", "sponsor" );
+        b.m_ad = ad == "slogan" ? 1 : ad == "title" ? 2 : ad == "say" ? 3 : 0;
         out.m_banners.push_back( b );
         return;
     }

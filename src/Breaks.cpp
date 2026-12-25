@@ -45,7 +45,8 @@ struct Look
 constexpr Look Planks = { "brk_planks", BreakSpot::WOOD }, Fair = { "brk_fair", BreakSpot::WOOD }, Brick = { "brk_brick", BreakSpot::BRICK },
                Stone = { "brk_stone", BreakSpot::BRICK }, Tile = { "brk_tile", BreakSpot::BRICK }, Sheet = { "brk_sheet", BreakSpot::METAL },
                Wire = { "brk_wire", BreakSpot::METAL }, Cloth = { "brk_cloth", BreakSpot::CLOTH }, Mourn = { "brk_cloth_dark", BreakSpot::CLOTH },
-               Glass = { "brk_glass", BreakSpot::GLASS }, Ice = { "brk_ice", BreakSpot::ICE }, Hedge = { "brk_hedge", BreakSpot::HEDGE };
+               Glass = { "brk_glass", BreakSpot::GLASS }, Ice = { "brk_ice", BreakSpot::ICE }, Hedge = { "brk_hedge", BreakSpot::HEDGE },
+               Crypt = { "brk_crypt", BreakSpot::BRICK }, CryptDoor = { "brk_crypt_door", BreakSpot::WOOD };
 
 /** @brief What a venue shuts its side ways with, what stands over them, what is put across its road. */
 struct Kind
@@ -58,7 +59,7 @@ struct Kind
 
 const Kind Kinds[] = {
     { "junkyard", { Sheet, Planks }, { Sheet, Planks }, { "brk_roof_sheet", "brk_roof_barn" }, Sheet },
-    { "cemetery", { Stone, Planks }, { Mourn, Glass }, { "brk_roof_mourn", "brk_roof_glass" }, Mourn },
+    { "cemetery", { Stone, Planks }, { Mourn, Crypt }, { "brk_roof_mourn", "brk_roof_crypt" }, Mourn },
     { "docks", { Wire, Planks }, { Sheet, Brick }, { "brk_roof_sheet", "brk_roof_sheet" }, Planks },
     { "desert", { Planks, Brick }, { Planks, Cloth }, { "brk_roof_barn", "brk_roof_tent" }, Planks },
     { "refinery", { Wire, Brick }, { Sheet, Brick }, { "brk_roof_sheet", "brk_roof_sheet" }, Wire },
@@ -77,7 +78,7 @@ constexpr float PanelW = 2.6f, HouseD = 8.0f;
 
 }   // namespace
 
-void Track::findBreaks()
+void Track::findBreaks( const Catalog &cat )
 {
     m_breaks.clear();
     if ( m_arena || !m_venue || !m_def || m_def->m_medals[0] > 0 || !m_def->m_shortcuts ) return;
@@ -156,16 +157,28 @@ void Track::findBreaks()
         if ( at > 0 && rng.chance( 0.85f ) )
         {
             int         pick = rng.chance( 0.5f ) ? 1 : 0;
-            const Look &look = kind->m_house[pick];
+            const bool  crypt = m_def->m_house == "crypt" || kind->m_house[pick].m_model == Crypt.m_model;
+            const Look &look = crypt ? Crypt : kind->m_house[pick];
+            const char *roof = crypt ? "brk_roof_crypt" : kind->m_roof[pick];
             Vector2     p = cutPoint( (int)c, at ), d = dirAt( at ), a = perp( d );
-            row( add( p, mul( d, -HouseD * 0.5f ) ), d, half, look, (int)c, cut.m_s0, houses );
+            const size_t first = m_breaks.size();
+            // (A crypt's walls have an outside, -z of their model.)
+            row( add( p, mul( d, -HouseD * 0.5f ) ), mul( d, crypt ? -1.0f : 1.0f ), half, look, (int)c, cut.m_s0, houses );
             row( add( p, mul( d, HouseD * 0.5f ) ), d, half, look, (int)c, cut.m_s0, houses );
-            for ( float side : { -1.0f, 1.0f } ) row( add( p, mul( a, side * ( half + 0.1f ) ) ), a, HouseD * 0.5f, look, -1, cut.m_s0, houses );
-            if ( kind->m_roof[pick][0] )
+            // Its door is in the middle, in front and behind: who aims well drives through rotten oak, who does not through stone.
+            for ( size_t k = first; k < m_breaks.size() && crypt; ++k )
+                if ( BreakSpot &b = m_breaks[k]; std::fabs( b.m_lat ) < b.m_w * 0.75f )
+                {
+                    b.m_mat = CryptDoor.m_mat;
+                    b.m_model = CryptDoor.m_model;
+                    b.m_rest = b.m_model + "_rest";
+                }
+            for ( float side : { -1.0f, 1.0f } ) row( add( p, mul( a, side * ( half + 0.1f ) ) ), mul( a, crypt ? side : 1.0f ), HouseD * 0.5f, look, -1, cut.m_s0, houses );
+            if ( roof[0] )
             {
                 BreakSpot b;
                 b.m_mat = look.m_mat;
-                b.m_model = kind->m_roof[pick];
+                b.m_model = roof;
                 b.m_pos = p;
                 b.m_dir = d;
                 b.m_roof = true;
@@ -181,6 +194,34 @@ void Track::findBreaks()
             };
             m_props.erase( std::remove_if( m_props.begin(), m_props.end(), [&]( const PropSpot &q ) { return inside( q.m_pos, 1.2f ); } ), m_props.end() );
             m_loose.erase( std::remove_if( m_loose.begin(), m_loose.end(), [&]( const LooseSpot &q ) { return inside( q.m_pos, 0.3f ); } ), m_loose.end() );
+            if ( crypt )
+            {
+                // Who lies in there: stone coffins along the walls, candles, and one on wheels between the doors.
+                auto put = [&]( const char *model, float x, float z, float turn, float r, float h ) {
+                    const ModelDef *md = cat.model( model );
+                    if ( !md ) return;
+                    LooseSpot l;
+                    l.m_model = model;
+                    l.m_pos = add( p, add( mul( a, x ), mul( d, z ) ) );
+                    l.m_rot = headingOf( d ) / Deg + turn;
+                    l.m_r = r;
+                    l.m_h = h;
+                    if ( md->m_smash.m_on )
+                    {
+                        l.m_smash = &md->m_smash;
+                        l.m_kind = md->m_smash.m_kind;
+                        l.m_r = md->m_smash.m_r;
+                        l.m_h = md->m_smash.m_h;
+                    }
+                    m_loose.push_back( l );
+                };
+                for ( float x : { -1.0f, 1.0f } )
+                {
+                    for ( float z : { -1.0f, 1.0f } ) put( "crypt_sarcophagus", x * 4.1f, z * 1.75f, z < 0 ? 180.0f : 0.0f, 0, 0 );
+                    put( "crypt_candles", x * 3.0f, 0.0f, 90.0f, 0.4f, 1.6f );
+                }
+                put( "crypt_bier", 0.0f, 0.6f, 0.0f, 0, 0 );
+            }
             ++houses;
         }
         if ( out - in > 16.0f ) row( cutPoint( (int)c, out ), dirAt( out ), half, gate, (int)c, cut.m_s1, -1 );
@@ -254,8 +295,24 @@ void World::burst( int k, int by, Vector2 vel )
                 m_breaks[q].m_at = m_time;
                 m_breaks[q].m_vel = vel;
                 event( EvE::BREAK, by, m_track->m_breaks[q].m_pos, 2.0f, (int)m_track->m_breaks[q].m_mat, (int)q );
+                // A crypt opened: the stands have a word for it.
+                if ( const ModelDef *md = g_data.model( m_track->m_breaks[q].m_model ); md && md->m_smash.m_points > 0 && by >= 0 )
+                    applaud( by, StyleE::SMASHED, md->m_smash.m_points, md->m_name );
             }
     if ( first && by >= 0 && p.m_house < 0 ) applaud( by, StyleE::THROUGH, p.m_mat == BreakSpot::BRICK ? 160.0f : 100.0f );
+}
+
+void World::rollThrough( const Loose &l )
+{
+    // What rolls on wheels does not stop at a door.
+    if ( m_breaks.empty() || dot( l.m_vel, l.m_vel ) < 36.0f ) return;
+    for ( size_t k = 0; k < m_breaks.size(); ++k )
+    {
+        const BreakSpot &p = m_track->m_breaks[k];
+        if ( m_breaks[k].m_gone || p.m_roof ) continue;
+        Vector2 e = sub( l.m_pos, p.m_pos );
+        if ( std::fabs( dot( e, p.m_dir ) ) < 1.3f && std::fabs( dot( e, perp( p.m_dir ) ) ) < p.m_w * 0.5f + 0.4f ) burst( (int)k, -1, l.m_vel );
+    }
 }
 
 void World::breakThrough( Car &c, int i )

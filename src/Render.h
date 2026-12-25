@@ -610,6 +610,7 @@ private:
     {
         Vector2           m_home = { 0, 0 };
         float             m_t = -1.0f;   ///< seconds since it flew up (< 0 sitting)
+        float             m_size = 1.0f; ///< against the venue's birds
         std::vector<Bird> m_birds;
     };
     std::vector<Flock> m_flocks;

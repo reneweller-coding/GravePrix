@@ -8,6 +8,7 @@
 #include "Data.h"
 #include "Track.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <cstdlib>
 #include <filesystem>
@@ -74,6 +75,11 @@ int toolValidate( const Options &opt )
         {
             ++built;
             total += t.m_length;
+            auto stands = [&]( const std::string &m ) { return std::count_if( t.m_marks.begin(), t.m_marks.end(), [&]( const MarkSpot &s ) { return s.m_name == m; } ); };
+            if ( !def.m_motif.empty() && stands( def.m_motif ) < 3 )
+                warnings.push_back( n + ": room for only " + std::to_string( stands( def.m_motif ) ) + " of its motif " + def.m_motif );
+            for ( const std::string &m : def.m_marks )
+                if ( !stands( m ) ) warnings.push_back( n + ": no room for its landmark " + m );
             if ( def.m_reverse )
             {
                 Track r;

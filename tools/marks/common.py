@@ -38,6 +38,7 @@ WARM, COLD = "#ffd89a", "#dfe8ff"
 FILES = {}    # venue: [functions]
 SCENES = {}   # venue: [lines]
 TRACKS = {}   # track: [landmarks]
+OWN = {}      # track: (its motif's model or None, what it has painted on the road)
 
 
 def v(p):
@@ -267,6 +268,64 @@ class K(M):
                 self.bar((0.36 * s, 0.88 * s, -0.26 * s), (0.42 * s, 0, -0.34 * s), 0.03 * s, dark, mat=mat)
                 self.ball(0.05 * s, 0.36 * s, 0.9 * s, -0.26 * s, color=tint(color, 1.2), seg=8, mat=mat)
 
+    def limb(self, a, b, c, s=1.0, color=BONE, foot=False, r=0.034):
+        """An arm or a leg of bones: from a over the joint b to c, a hand (or a foot) at its end."""
+        for p, q in ((a, b), (b, c)):
+            self.bar(p, q, r * s, color, seg=6)
+        self.ball(r * 1.55 * s, *b, color=color, seg=7)
+        if foot:
+            self.part("sphere", c[0], c[1] + 0.02 * s, c[2] - 0.07 * s, r=0.06 * s, rx=0.055 * s, ry=0.045 * s, rz=0.14 * s, seg=7, color=color)
+        else:
+            self.part("sphere", *c, r=0.06 * s, rx=0.06 * s, ry=0.07 * s, rz=0.05 * s, seg=7, color=color)
+
+    def skull(self, x=0.0, y=0.0, z=0.0, s=1.0, rot=0.0, pitch=0.0, roll=0.0, color=BONE, eyes=None, jaw=0.0):
+        """A skull, 0.3 m high at s = 1, looking to -z; jaw: how far it drops (metres at s = 1)."""
+        with self.at(x, y, z, rot, pitch, roll):
+            self.part("sphere", 0, 0.03 * s, 0.02 * s, r=0.14 * s, rx=0.125 * s, ry=0.13 * s, rz=0.15 * s, seg=14, color=color)
+            self.part("loft", 0, -0.1 * s, -0.045 * s, pts=rect(0.15 * s, 0.13 * s), prof=[(0.015 * s, 0), (0, 0.03 * s), (0.0, 0.1 * s)], corner=0.03 * s, color=tint(color, 0.95))
+            self.part("loft", 0, (-0.155 - jaw) * s, -0.04 * s, pts=rect(0.13 * s, 0.13 * s), prof=[(0.02 * s, 0), (0, 0.02 * s), (0, 0.05 * s)], corner=0.03 * s, color=tint(color, 0.88))
+            for k in range(-2, 3):
+                self.slab(0.018 * s, 0.05 * s, 0.012 * s, x=0.026 * k * s, y=-0.1 * s, z=-0.112 * s, color="#f2ecd8")
+            for q in (-1, 1):
+                self.part("sphere", 0.05 * q * s, 0.02 * s, -0.112 * s, r=0.036 * s, rx=0.036 * s, ry=0.04 * s, rz=0.022 * s, seg=8, color=eyes or "#14100e", emit=0.95 if eyes else None)
+            self.part("cone", 0, -0.03 * s, -0.112 * s, r=0.018 * s, len=0.02 * s, seg=3, color="#14100e")
+
+    def skeleton(self, x=0.0, y=0.0, z=0.0, s=1.0, rot=0.0, hip=(0, 0.92, 0), neck=(0, 1.44, 0), arms=(None, None), legs=(None, None), look=(0, 0, 0), color=BONE, eyes=None, head=True, jaw=0.0):
+        """A skeleton, 1.8 m tall at s = 1, looking to -z. arms, legs: for the left (-x) and the right (+x) the joint and
+        the end, points at s = 1; None: hanging, standing; False: none (it moves: limb() in a group). look: rot, pitch, roll."""
+        def p(q):
+            return tuple(c * s for c in q)
+        with self.at(x, y, z, rot):
+            self.part("sphere", *p(hip), r=0.15 * s, rx=0.165 * s, ry=0.085 * s, rz=0.1 * s, seg=10, color=color)
+            self.bar(p(hip), p((neck[0], neck[1] + 0.06, neck[2])), 0.034 * s, color, seg=6)
+            d = [neck[i] - hip[i] for i in range(3)]
+            lean, side = math.atan2(-d[2], d[1]) * 180 / math.pi, math.atan2(-d[0], d[1]) * 180 / math.pi
+            for t, r in ((0.42, 0.125), (0.56, 0.155), (0.7, 0.165), (0.84, 0.14)):
+                with self.at(*p([hip[i] + d[i] * t for i in range(3)]), pitch=-lean, roll=side):
+                    self.part("ring", r=r * s, thick=0.02 * s, seg=12, color=color)
+            for q, arm, leg in zip((-1, 1), arms, legs):
+                a = (neck[0] + 0.2 * q, neck[1] - 0.06, neck[2])
+                self.bar(p((neck[0], neck[1] - 0.03, neck[2])), p(a), 0.026 * s, color, seg=5)
+                if arm is not False:
+                    e, h = arm or ((a[0] + 0.06 * q, a[1] - 0.3, a[2] + 0.02), (a[0] + 0.07 * q, a[1] - 0.58, a[2] - 0.06))
+                    self.limb(p(a), p(e), p(h), s, color)
+                b = (hip[0] + 0.09 * q, hip[1] - 0.04, hip[2])
+                if leg is not False:
+                    e, h = leg or ((b[0] + 0.02 * q, hip[1] * 0.5, b[2] - 0.03), (b[0] + 0.03 * q, 0.03, b[2]))
+                    self.limb(p(b), p(e), p(h), s, color, foot=True, r=0.04)
+            if head:
+                self.skull(*p((neck[0], neck[1] + 0.21, neck[2] - 0.02)), s, look[0], look[1], look[2], color, eyes, jaw)
+
+    def coat(self, x, y, z, s=1.0, color="#1c1c20", trim="#8a1a22", low=0.42):
+        """A tail coat round a standing skeleton."""
+        self.turned([(0.27 * s, low * s), (0.24 * s, 0.72 * s), (0.19 * s, 0.98 * s), (0.22 * s, 1.24 * s), (0.19 * s, 1.4 * s), (0.07 * s, 1.48 * s)], x, y, z, color=color, seg=14)
+        self.slab(0.09 * s, 0.34 * s, 0.04 * s, x=x, y=y + 1.24 * s, z=z - 0.2 * s, pitch=6, color="#e8e2d4")
+        self.slab(0.12 * s, 0.05 * s, 0.05 * s, x=x, y=y + 1.42 * s, z=z - 0.19 * s, color=trim)
+
+    def mound(self, r, h, x=0.0, z=0.0, color="#4a3a2a", col2=None, seed=1, rough=0.3):
+        """A heap of earth, sand, snow."""
+        self.part("rock", x, 0, z, rx=r, ry=h, rz=r * 0.9, rough=rough, cuts=0, freq=3.0, split=3, seed=seed, color=color, col2=col2 or tint(color, 1.2))
+
     def text_block(self):
         return ["# " + n for n in self.note.split("\n")] + ["model " + self.name + (" " + self.head if self.head else "")] + self.lines
 
@@ -284,9 +343,14 @@ def model(venue, note, head=""):
     return wrap
 
 
-def scene(venue, name, *lines, track=None):
-    """A scene of a venue; track: whose landmark it is."""
-    SCENES.setdefault(venue, []).append(["scene " + name, "  venue " + venue] + ["  " + q for q in lines])
+def own(track, say, model=None):
+    """What a track has painted on its road, and its motif."""
+    OWN[track] = (model, say)
+
+
+def scene(venue, name, *lines, track=None, file=None):
+    """A scene of a venue; track: whose landmark it is; file: the makers' file when it is not the venue's."""
+    SCENES.setdefault(file or venue, []).append(["scene " + name, "  venue " + venue] + ["  " + q for q in lines])
     if track:
         TRACKS.setdefault(track, []).append(name)
 
