@@ -9,6 +9,10 @@
 - **What is behind the panels:** a lost bonnet shows the engine, a lost boot its luggage, a lost door the cabin; the
   ambulance carries a stretcher, the cash van gold, the ice cream van its freezers. Panels come off along the car's own
   shut lines and lie on the road as they were painted.
+- **Real people on the stands:** every spectator has a body, a face and clothes of their own: T-shirts and leather
+  jackets, checked shirts, shorts, caps and sun hats, ear defenders, drivers' numbers on their backs. They sit and chat,
+  jump up when the field comes past, clap, cheer, film, wave flags and foam fingers, hold up banners, and now and then a
+  wave runs along the stand. The mourners come in black, with top hats, veils and umbrellas, and stay calm.
 - **Fixed:** wrecks were milky white instead of burnt black (the flash of the last hit never faded).
 
 Eight more ideas:

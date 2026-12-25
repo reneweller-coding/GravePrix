@@ -104,23 +104,6 @@ std::vector<Outfit> outfits()
         o.m_hand = "_p3_umbrella";
         o.m_excited = PersonAct::IDLE;
     }
-    const Color teams[] = { rgb( 200, 34, 30 ), rgb( 40, 90, 200 ), rgb( 60, 160, 70 ), rgb( 230, 190, 40 ) };
-    const char *names[] = { "fan_red", "fan_blue", "fan_green", "fan_gold" };
-    for ( int i = 0; i < 4; ++i )
-    {
-        bool    female = i % 2 == 1;
-        Outfit &o = add( names[i], female ? "fan_female" : "fan_male", female );
-        o.m_other = female ? "fan_male" : "fan_female";
-        o.m_top = teams[i];
-        o.m_tintTop = true;
-        if ( i == 2 )
-        {
-            o.m_skin = rgb( 150, 100, 70 );
-            o.m_tintSkin = true;
-        }
-        o.m_hair = i == 3 ? rgb( 180, 140, 70 ) : rgb( 40, 28, 20 );
-        o.m_excited = PersonAct::CHEER;
-    }
     return v;
 }
 
@@ -261,39 +244,6 @@ int People::outfit( const std::string &name ) const
     for ( size_t i = 0; i < m_outfits.size(); ++i )
         if ( m_outfits[i].m_name == name ) return (int)i;
     return -1;
-}
-
-int People::outfitLike( int base, Color top, Color legs, bool female, bool umbrella )
-{
-    if ( !ready() || base < 0 || base >= (int)m_outfits.size() ) return -1;
-    char key[96];
-    snprintf( key, sizeof key, "%s/%02x%02x%02x/%02x%02x%02x/%d%d", m_outfits[(size_t)base].m_name.c_str(), top.r, top.g,
-              top.b, legs.r, legs.g, legs.b, female ? 1 : 0, umbrella ? 1 : 0 );
-    int o = outfit( key );
-    if ( o >= 0 ) return o;
-    Outfit n = m_outfits[(size_t)base];
-    n.m_name = key;
-    n.m_top = top;
-    n.m_legs = legs;
-    n.m_tintTop = n.m_tintLegs = true;
-    if ( n.m_female != female && !n.m_other.empty() )
-    {
-        n.m_female = female;
-        std::swap( n.m_body, n.m_other );
-        if ( !female && n.m_hat == "_p3_widowhat" ) n.m_hat = "_p3_tophat";
-        if ( female && n.m_hat == "_p3_tophat" ) n.m_hat = "_p3_widowhat";
-    }
-    // A crowd of one face otherwise: the skin and the hair by the colours.
-    const Color skins[4] = { rgb( 232, 196, 170 ), rgb( 214, 168, 130 ), rgb( 160, 110, 78 ), rgb( 104, 70, 50 ) };
-    const Color hairs[4] = { rgb( 40, 28, 20 ), rgb( 96, 64, 36 ), rgb( 20, 18, 18 ), rgb( 170, 132, 72 ) };
-    unsigned h = top.r * 7u + top.g * 3u + legs.b * 13u + legs.r * 5u;
-    n.m_skin = skins[h % 4];
-    n.m_tintSkin = h % 4 != 0;
-    n.m_hair = hairs[( h / 4 ) % 4];
-    if ( umbrella ) n.m_hand = "_p3_umbrella";
-    else if ( n.m_hand == "_p3_umbrella" ) n.m_hand.clear();
-    m_outfits.push_back( n );
-    return (int)m_outfits.size() - 1;
 }
 
 void People::colour( const Body &b, const Outfit &o, unsigned char *out ) const

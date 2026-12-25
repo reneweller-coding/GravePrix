@@ -402,6 +402,7 @@ private:
         Vector2     m_pos = { 0, 0 }, m_away = { 1, 0 };   ///< where, and the way from the road
         float       m_rot = 0.0f, m_scale = 1.0f;          ///< radians
         bool        m_crowd = false;                       ///< a group (they hop back) or one (dives flat)
+        int         m_group = -1;                          ///< the group's number in the crowd (Crowd::setGroup)
         float       m_t = -1.0f;                           ///< seconds into the fright (< 0 calm)
         float       m_cheer = 0.0f;                        ///< seconds of cheering left (a car passing near)
     };
@@ -427,8 +428,8 @@ private:
         Color   m_tint = WHITE;
     };
     std::vector<Dog> m_dogs;
-    // The stands (docs/DESIGN.md "Life on the stands, wind"): the crowd moves in the shader; here only what the CPU
-    // must do: camera flashes at night, confetti and fireworks at a finish, the banners, the wind.
+    // The stands (docs/DESIGN.md "The crowd"): their people are the crowd's (Crowd.h); here the camera flashes at
+    // night, confetti and fireworks at a finish, the banners, the wind.
     struct Stand
     {
         Vector2              m_at = { 0, 0 };
@@ -450,7 +451,8 @@ private:
     float              m_joy = 0.0f;              ///< 1 after a finish, fading: every fan cheers
     float              m_windBase = 0.3f;         ///< the venue's wind (0 calm .. 1 storm)
     float              m_podiumTime = 0.0f;
-    void setAnimUniforms( const World *w, float joy );
+    void setAnimUniforms();
+    void drawCrowd( bool shadow, Vector2 focus, float reach );   ///< the spectators (Crowd.h)
     void setAnimOn( bool shadow, bool on );
     void crowdLife( const World &w, float dt );
     void celebrate();

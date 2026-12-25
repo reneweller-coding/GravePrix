@@ -6,6 +6,7 @@
 #include "Gpu.h"
 #include "Render.h"
 
+#include "Crowd.h"
 #include "People.h"
 #include "Ui.h"
 
@@ -39,9 +40,6 @@ in vec2 vertexTexCoord2;
 uniform float anim;          // 1: this mesh carries marks
 uniform float animTime;
 uniform vec4 wind;           // xy: where it blows to (x, z), z: how strong (0 calm .. 1 storm)
-uniform vec4 crowdCars[8];   // the cars: x, z, speed
-uniform int crowdCarCount;
-uniform float crowdJoy;      // 0..1: every fan cheers (a finish, the podium)
 float animHash( vec2 p )
 {
     vec3 p3 = fract( vec3( p.xyx ) * 0.1031 );
@@ -52,7 +50,7 @@ void animate( inout vec3 p, inout vec3 n )
 {
     if ( anim < 0.5 ) return;
     float kind = floor( vertexTexCoord.x + 0.0001 );
-    if ( kind < 0.5 || kind > 11.5 ) return;
+    if ( kind < 0.5 || kind > 2.5 ) return;
     float share = vertexTexCoord.x - kind;
     vec2  at = vertexTexCoord2;
     float r = animHash( at * 3.7 + 0.31 );
@@ -66,55 +64,13 @@ void animate( inout vec3 p, inout vec3 n )
         p.xz += off * k * k * sqrt( H ) * ( 0.04 + 0.2 * share );
         return;
     }
-    if ( kind > 4.5 && kind < 5.5 )   // a flag: waves run out from the pole, wider at the loose end
-    {
-        float L = max( vertexTexCoord.y, 0.2 );
-        vec2  rel = p.xz - at;
-        float d = length( rel );
-        vec2  across = d > 0.01 ? vec2( -rel.y, rel.x ) / d : vec2( 0.0 );
-        float wave = sin( d * 4.5 - animTime * ( 6.0 + 4.0 * wind.z ) + r * 6.28 );
-        p.xz += across * wave * ( d / L ) * L * ( 0.05 + 0.15 * share ) * ( 0.3 + wind.z );
-        return;
-    }
-    // The crowd. How excited: a fast car near, a finish; the eager ones first.
-    float along = vertexTexCoord.y;
-    float stand = floor( ( along + 500.0 ) / 1000.0 );
-    along -= stand * 1000.0;
-    float ex = crowdJoy;
-    for ( int i = 0; i < crowdCarCount; ++i )
-        ex = max( ex, ( 1.0 - smoothstep( 14.0, 46.0, length( crowdCars[i].xy - at ) ) ) * smoothstep( 6.0, 24.0, crowdCars[i].z ) );
-    // Now and then a wave (la ola) runs along a stand, each stand its own.
-    float period = 24.0, tw = animTime + animHash( vec2( stand, 7.1 ) ) * period;
-    float cycle = floor( tw / period ), front = -32.0 + ( tw - cycle * period ) * 11.0;
-    float ola = step( 0.45, animHash( vec2( stand, cycle ) ) ) * exp( -( along - front ) * ( along - front ) * 0.12 );
-    bool  calm = kind > 3.5 && kind < 4.5;
-    bool  arm = kind > 2.5 && kind < 3.5 || kind > 6.5 && kind < 7.5;   // the boxes' arms (mirrored)
-    bool  armDown = kind > 7.5 && kind < 9.5, armUp = kind > 9.5;       // the bodies' hanging and raised arms
-    bool  seated = kind < 4.5 || kind > 7.5 && kind < 8.5 || kind > 9.5 && kind < 10.5;
-    float cheer = calm ? 0.0 : clamp( ex * ( 1.5 - 0.9 * r ), 0.0, 1.0 );
-    if ( calm ) ola = 0.0;
-    float hop = abs( sin( animTime * ( 6.0 + 4.0 * r ) + r * 50.0 ) );
-    float w = arm ? 1.0 : ( kind > 5.5 ? 1.0 : share );
-    float lift = seated ? w * ( max( cheer, ola ) * 0.4 + cheer * hop * 0.1 ) : cheer * hop * 0.24 + ola * 0.3;
-    // Idle: the weight shifts from foot to foot, a breath; mourners sway a little more, slowly.
-    float idle = sin( animTime * ( 0.8 + 0.6 * r ) + r * 30.0 );
-    p.x += idle * ( calm ? 0.05 : 0.03 ) * w;
-    p.y += lift + w * 0.012 * sin( animTime * 1.7 + r * 12.0 );
-    // Arms up (some keep them down): a body's hanging arm is drawn into its chest and its raised copy out of it.
-    // One after the other and quickly: with both half way a fan has four thorns.
-    float want = max( cheer * step( 0.25, r + ex * 0.3 ), ola ), up = want * ( 0.85 + 0.15 * hop );
-    if ( armDown ) p = mix( p, vec3( at.x, p.y + share, at.y ), smoothstep( 0.22, 0.36, want ) );
-    if ( armUp ) p = mix( vec3( at.x, p.y - share, at.y ), p, smoothstep( 0.34, 0.48, want ) * ( 0.92 + 0.08 * hop ) );
-    if ( arm )
-    {
-        // The boxes' arms mirror above the shoulder and open a little (a V).
-        float d = share;
-        vec2  side = p.xz - at;
-        float sl = length( side );
-        p.y += 2.0 * d * up;
-        if ( sl > 0.01 ) p.xz += side / sl * d * 0.5 * up;
-        n.y *= 1.0 - 2.0 * up;
-    }
+    // A flag: waves run out from the pole, wider at the loose end.
+    float L = max( vertexTexCoord.y, 0.2 );
+    vec2  rel = p.xz - at;
+    float d = length( rel );
+    vec2  across = d > 0.01 ? vec2( -rel.y, rel.x ) / d : vec2( 0.0 );
+    float wave = sin( d * 4.5 - animTime * ( 6.0 + 4.0 * wind.z ) + r * 6.28 );
+    p.xz += across * wave * ( d / L ) * L * ( 0.05 + 0.15 * share ) * ( 0.3 + wind.z );
 }
 )";
 
@@ -1286,14 +1242,14 @@ enum TexE : int
 /** @brief Where the animation's uniforms sit in a shader (the lit one and the shadow's). */
 struct AnimLoc
 {
-    int m_on = -1, m_time = -1, m_wind = -1, m_cars = -1, m_count = -1, m_joy = -1;
+    int m_on = -1, m_time = -1, m_wind = -1;
 };
 
 struct Shared
 {
     AnimLoc   m_anim[2];   ///< the lit shader's, the depth shader's
     int       m_users = 0;
-    Shader    m_lit = {}, m_surface = {}, m_depth = {}, m_sprite = {}, m_smoke = {}, m_prefilter = {}, m_down = {}, m_up = {}, m_final = {};
+    Shader    m_lit = {}, m_surface = {}, m_depth = {}, m_sprite = {}, m_smoke = {}, m_prefilter = {}, m_down = {}, m_up = {}, m_final = {}, m_crowd = {}, m_crowdDepth = {};   ///< (the last two: the spectators, Crowd.h)
     Material  m_litMat = {}, m_surfMat = {}, m_depthMat = {};
     Texture2D m_tex[T_COUNT] = {};
     Texture2D       m_noise = {};   ///< the ground shader's random values
@@ -1401,6 +1357,8 @@ void makeShared()
     g.m_surface = loadLit( SurfaceFsBody );
     std::string depthVs = std::string( DepthVsHead ) + AnimGlsl + DepthVsMain;
     g.m_depth = LoadShaderFromMemory( depthVs.c_str(), DepthFs );
+    g.m_crowd = LoadShaderFromMemory( CrowdVs, ( std::string( "#version 330\n" ) + LightGlsl + CrowdFsBody ).c_str() );
+    g.m_crowdDepth = LoadShaderFromMemory( CrowdVs, DepthFs );
     for ( int k = 0; k < 2; ++k )
     {
         Shader   s = k == 0 ? g.m_lit : g.m_depth;
@@ -1408,9 +1366,6 @@ void makeShared()
         l.m_on = GetShaderLocation( s, "anim" );
         l.m_time = GetShaderLocation( s, "animTime" );
         l.m_wind = GetShaderLocation( s, "wind" );
-        l.m_cars = GetShaderLocation( s, "crowdCars" );
-        l.m_count = GetShaderLocation( s, "crowdCarCount" );
-        l.m_joy = GetShaderLocation( s, "crowdJoy" );
     }
     g.m_sprite = LoadShaderFromMemory( nullptr, SpriteFs );
     g.m_smoke = LoadShaderFromMemory( ( std::string( "#version 330\n" ) + LightGlsl + SmokeVs ).c_str(), SmokeFs );
@@ -1442,7 +1397,7 @@ void makeShared()
         rlEnableColorBlend();
         EndTextureMode();
         UnloadShader( s );
-        for ( Shader q : { g.m_lit, g.m_surface, g.m_smoke } ) {
+        for ( Shader q : { g.m_lit, g.m_surface, g.m_smoke, g.m_crowd } ) {
             setInt( q, "shadowMap", 10 );
             setInt( q, "lampMap", 9 );
             setInt( q, "rutMap", 8 );
@@ -1639,51 +1594,6 @@ bool drawPerson( int slot, const std::string &outfit, PersonAct act, float t, fl
     return people().ready() && drawPersonAt( slot, people().outfit( outfit ), act, t, seed, xf, mat );
 }
 
-/** @brief One of a Forge crowd model's people: where it stands in the model, its turn, its colours. */
-struct CrowdMember
-{
-    float m_x = 0, m_z = 0, m_rot = 0;
-    Color m_top = WHITE, m_legs = WHITE;
-    bool  m_umbrella = false;   ///< an umbrella's pole beside the head
-};
-
-/** @return the people of a crowd model (their heads, the torso and the legs nearest to each), read once */
-const std::vector<CrowdMember> &crowdMembers( const std::string &model )
-{
-    static std::map<std::string, std::vector<CrowdMember>> cache;
-    auto it = cache.find( model );
-    if ( it != cache.end() ) return it->second;
-    std::vector<CrowdMember> &out = cache[model];
-    const ModelDef           *d = g_data.model( model );
-    if ( !d ) return out;
-    auto nearest = [&]( float x, float z, float y, const Line **best ) {
-        float bd = 1e9f;
-        for ( const Line &q : d->m_parts )
-        {
-            if ( q.m_key != "box" || std::fabs( q.num( "y" ) - y ) > 0.06f ) continue;
-            float dd = ( q.num( "x" ) - x ) * ( q.num( "x" ) - x ) + ( q.num( "z" ) - z ) * ( q.num( "z" ) - z );
-            if ( dd < bd ) bd = dd, *best = &q;
-        }
-    };
-    for ( const Line &p : d->m_parts )
-    {
-        if ( p.m_key != "sphere" || p.num( "y" ) < 1.4f || p.num( "y" ) > 1.8f || p.num( "r" ) < 0.1f ) continue;
-        CrowdMember m;
-        m.m_x = p.num( "x" ), m.m_z = p.num( "z" );
-        const Line *torso = nullptr, *legs = nullptr;
-        nearest( m.m_x, m.m_z, 1.17f, &torso );
-        nearest( m.m_x, m.m_z, 0.43f, &legs );
-        if ( torso ) m.m_top = torso->color( "color", WHITE ), m.m_rot = torso->num( "rot" ) * Deg;
-        if ( legs ) m.m_legs = legs->color( "color", WHITE );
-        for ( const Line &q : d->m_parts )
-            if ( q.m_key == "box" && q.num( "h" ) > 0.6f && q.num( "w" ) < 0.05f && q.num( "y" ) > 1.4f &&
-                 std::fabs( q.num( "x" ) - m.m_x ) + std::fabs( q.num( "z" ) - m.m_z ) < 0.3f )
-                m.m_umbrella = true;
-        out.push_back( m );
-    }
-    return out;
-}
-
 /** @return a ground matrix: at (x, z), turned by heading (radians), raised by y */
 Matrix place( Vector2 p, float head, float y = 0.0f, float scale = 1.0f )
 {
@@ -1758,6 +1668,8 @@ void Renderer::init( int w, int h, int quality )
 
 void Renderer::shutdown()
 {
+    crowd().forget( this );
+    crowd().forget( &m_podiumTime );
     if ( m_decals.id ) UnloadRenderTexture( m_decals );
     if ( m_emblems.id ) UnloadTexture( m_emblems );
     m_decals = {};
@@ -1795,7 +1707,8 @@ void Renderer::shutdown()
     {
         g.m_forge.clear();
         people().unload();
-        for ( Shader s : { g.m_lit, g.m_surface, g.m_depth, g.m_sprite, g.m_smoke, g.m_prefilter, g.m_down, g.m_up, g.m_final } ) UnloadShader( s );
+        crowd().unload();
+        for ( Shader s : { g.m_lit, g.m_surface, g.m_depth, g.m_sprite, g.m_smoke, g.m_prefilter, g.m_down, g.m_up, g.m_final, g.m_crowd, g.m_crowdDepth } ) UnloadShader( s );
         for ( Texture2D &t : g.m_tex ) UnloadTexture( t );
         UnloadTexture( g.m_noise );
         UnloadRenderTexture( g.m_fbm );
@@ -2500,17 +2413,12 @@ void Renderer::setSlogan( const std::string &text )
     m_bannerDirty = true;
 }
 
-void Renderer::setAnimUniforms( const World *w, float joy )
+void Renderer::setAnimUniforms()
 {
     // The venue's wind, stronger when rain came during the race; it blows the way the rain falls.
     float   strength = clampf( m_windBase + m_rainRace * 0.35f, 0.0f, 1.0f );
     Vector4 wind = { 0.447f, 0.894f, strength, 0.0f };
-    Vector4 cars[8] = {};
-    int     n = 0;
-    if ( w )
-        for ( const Car &c : w->m_cars )
-            if ( !c.m_wrecked && n < 8 ) cars[n++] = { c.m_pos.x, c.m_pos.y, len( c.m_vel ), 0.0f };
-    float off = 0.0f, j = clampf( joy, 0.0f, 1.0f );
+    float   off = 0.0f;
     for ( int k = 0; k < 2; ++k )
     {
         Shader         s = k == 0 ? g.m_lit : g.m_depth;
@@ -2518,10 +2426,14 @@ void Renderer::setAnimUniforms( const World *w, float joy )
         SetShaderValue( s, l.m_on, &off, SHADER_UNIFORM_FLOAT );
         SetShaderValue( s, l.m_time, &m_time, SHADER_UNIFORM_FLOAT );
         SetShaderValue( s, l.m_wind, &wind, SHADER_UNIFORM_VEC4 );
-        if ( n ) SetShaderValueV( s, l.m_cars, cars, SHADER_UNIFORM_VEC4, n );
-        SetShaderValue( s, l.m_count, &n, SHADER_UNIFORM_INT );
-        SetShaderValue( s, l.m_joy, &j, SHADER_UNIFORM_FLOAT );
+        setFloat( k == 0 ? g.m_crowd : g.m_crowdDepth, "crowdWind", strength );
     }
+}
+
+void Renderer::drawCrowd( bool shadow, Vector2 focus, float reach )
+{
+    crowd().use( this );
+    crowd().draw( shadow ? g.m_crowdDepth : g.m_crowd, shadow, m_cam.position, m_hdr.texture.height / ( 2.0f * std::tan( m_cam.fovy * 0.5f * Deg ) ), focus, reach );
 }
 
 void Renderer::setAnimOn( bool shadow, bool on )
@@ -2533,6 +2445,8 @@ void Renderer::setAnimOn( bool shadow, bool on )
 void Renderer::crowdLife( const World &w, float dt )
 {
     m_joy = std::max( 0.0f, m_joy - dt / 8.0f );
+    crowd().use( this );
+    crowd().update( &w, std::min( 1.0f, m_joy * 1.5f ), dt, m_view.m_focus, m_view.m_height * 1.4f + 30.0f );
     ageShells( dt );
     if ( !m_dark ) return;
     // At night the fans take pictures: now and then anywhere, a storm of flashes where a fast car comes by. A few
@@ -2849,7 +2763,7 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
     rlSetClipPlanes( 0.5, 300.0 );
     BeginMode3D( m_cam );
     setLookUniforms();
-    for ( Shader s : { g.m_lit, g.m_surface } )
+    for ( Shader s : { g.m_lit, g.m_surface, g.m_crowd } )
     {
         setFloat( s, "shadowOn", 0.0f );
         setFloat( s, "fogDensity", 0.012f );
@@ -2857,7 +2771,7 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
         setVec3( s, "ambient", { 0.22f, 0.22f, 0.3f } );
         setVec3( s, "sunColor", { 0.5f, 0.48f, 0.55f } );
     }
-    setAnimUniforms( nullptr, 1.0f );
+    setAnimUniforms();
     rlDisableBackfaceCulling();
     // The floor: a pool of light on the dark.
     rlDrawRenderBatchActive();
@@ -2924,12 +2838,15 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
     setVec4( g.m_lit, "tint", { 1, 1, 1, 0 } );
     setFloat( g.m_lit, "specular", 0.25f );
     // The crowd behind, all cheering; Graves beside his winner, Ricky Rattle at the microphone.
-    const ModelMesh &crowd = modelOf( "podium_crowd" );
-    if ( crowd.m_hasBase )
+    const ModelMesh &steps = modelOf( "podium_crowd" );
+    if ( steps.m_hasBase ) DrawMesh( steps.m_base, g.m_litMat, MatrixIdentity() );
+    if ( crowd().ready() )
     {
-        setAnimOn( false, true );
-        DrawMesh( crowd.m_base, g.m_litMat, MatrixIdentity() );
-        setAnimOn( false, false );
+        crowd().use( &m_podiumTime );
+        if ( crowd().count() == 0 ) crowd().add( steps.m_crowd, MatrixIdentity(), false );
+        crowd().update( nullptr, 1.0f, dt, { 0, 0 }, 60.0f );
+        crowd().draw( g.m_crowd, false, m_cam.position, m_hdr.texture.height / ( 2.0f * std::tan( m_cam.fovy * 0.5f * Deg ) ), { 0, 0 }, 60.0f );
+        rlDisableBackfaceCulling();
     }
     const ModelMesh &graves = modelOf( "fig_graves" ), &ricky = modelOf( "fig_ricky" );
     const Matrix     gx = MatrixMultiply( MatrixRotateY( Pi - 0.5f ), MatrixTranslate( -2.2f, 0, 2.2f ) );
@@ -2951,24 +2868,13 @@ void Renderer::podium( const std::vector<PodiumCar> &cars, float dt )
         const Show shows[] = { { "marshal", PersonAct::FLAG, m_podiumTime },    { "mechanic", PersonAct::CHEER, m_podiumTime },
                                { "worker", PersonAct::CLAP, m_podiumTime },     { "undertaker", PersonAct::IDLE, m_podiumTime },
                                { "tramp", PersonAct::WAVE, m_podiumTime },      { "widow", PersonAct::IDLE, m_podiumTime },
-                               { "fan_blue", PersonAct::DIVE, 0.3f },           { "fan_red", PersonAct::DIVE, 1.2f },
-                               { "fan_gold", PersonAct::DIVE, 2.2f },           { "ricky", PersonAct::TALK, m_podiumTime } };
+                               { "marshal", PersonAct::DIVE, 0.3f },            { "mechanic", PersonAct::DIVE, 1.2f },
+                               { "worker", PersonAct::DIVE, 2.2f },             { "ricky", PersonAct::TALK, m_podiumTime } };
         for ( int i = 0; i < 10; ++i )
         {
             // Raised off the floor, so that the camera sees the feet and the ones lying down.
             Matrix fx = MatrixMultiply( MatrixRotateY( Pi + 0.25f ), MatrixTranslate( -4.6f + i * 1.3f, 0.9f, 3.0f ) );
             drawPerson( 2100 + i, shows[i].m_outfit, shows[i].m_act, shows[i].m_t, 0.2f, fx, g.m_litMat );
-        }
-    }
-    // Fans in the colours of the first three in front of the stand, cheering.
-    else if ( people().ready() )
-    {
-        const char *fans[] = { "fan_red", "fan_blue", "fan_gold", "fan_green", "fan_red", "fan_blue" };
-        const float fanX[] = { -8.6f, -6.9f, -5.3f, 6.1f, 8.9f, 10.4f };
-        for ( int i = 0; i < 6; ++i )
-        {
-            Matrix fx = MatrixMultiply( MatrixRotateY( Pi + ( fanX[i] < 0 ? -0.35f : 0.45f ) ), MatrixTranslate( fanX[i], 0, -2.6f - ( i % 2 ) * 0.9f ) );
-            drawPerson( 2010 + i, fans[i], i % 3 == 1 ? PersonAct::WAVE : PersonAct::CHEER, m_podiumTime, 0.13f * i + 0.05f, fx, g.m_litMat );
         }
     }
     drawParticles();
@@ -3064,6 +2970,7 @@ void Renderer::life( const World &w, float dt )
         return best;
     };
     // People: a car close and fast, and they throw themselves aside (or the crowd steps back); then up again.
+    crowd().use( this );
     for ( Person &p : m_people )
     {
         p.m_cheer = std::max( 0.0f, p.m_cheer - dt );
@@ -3077,6 +2984,12 @@ void Renderer::life( const World &w, float dt )
         {
             p.m_t += dt;
             if ( p.m_t > ( p.m_crowd ? 1.4f : 2.6f ) ) p.m_t = -1.0f;
+            if ( p.m_crowd )
+            {
+                // A step back all together, and forward again.
+                float back = p.m_t < 0 ? 0.0f : std::sin( std::min( 1.0f, p.m_t / 1.4f ) * Pi ) * 1.1f;
+                crowd().setGroup( p.m_group, { p.m_away.x * back, 0.0f, p.m_away.y * back }, p.m_t >= 0 );
+            }
             continue;
         }
         float   sp = 0;
@@ -3174,41 +3087,8 @@ void Renderer::drawLife( bool shadow )
     {
         const Person &p = m_people[pi];
         if ( dist2( p.m_pos, f ) > near * near ) continue;
-        if ( p.m_crowd && people().ready() && dist2( p.m_pos, f ) < 50.0f * 50.0f )
-        {
-            const std::vector<CrowdMember> &ms = crowdMembers( p.m_model );
-            if ( !ms.empty() && skinned + (int)ms.size() <= 24 )
-            {
-                bool  mourners = p.m_model == "crowd_mourners";
-                float back = 0, hop = 0;
-                if ( p.m_t >= 0 )
-                {
-                    back = std::sin( std::min( 1.0f, p.m_t / 1.4f ) * Pi ) * 1.1f;
-                    hop = std::fabs( std::sin( p.m_t * 7.0f ) ) * 0.2f * ( 1.0f - p.m_t / 1.4f );
-                }
-                Vector2 at = add( p.m_pos, mul( p.m_away, back ) );
-                Matrix  group = MatrixMultiply( MatrixMultiply( MatrixScale( p.m_scale, p.m_scale, p.m_scale ), MatrixRotateY( -p.m_rot ) ),
-                                                MatrixTranslate( at.x, hop, at.y ) );
-                int baseFan = people().outfit( "fan_red" ), baseWidow = people().outfit( "widow" ),
-                    baseUnder = people().outfit( "undertaker" );
-                for ( size_t k = 0; k < ms.size(); ++k )
-                {
-                    const CrowdMember &cm = ms[k];
-                    float seed = std::fmod( std::fabs( p.m_pos.x * 0.173f + p.m_pos.y * 0.311f + k * 0.377f ), 1.0f );
-                    bool  female = cm.m_umbrella || ( (int)( seed * 100 ) & 1 ) != 0;
-                    int   base = cm.m_umbrella ? baseWidow : mourners ? ( female ? baseWidow : baseUnder ) : baseFan;
-                    int   o = people().outfitLike( base, cm.m_top, cm.m_legs, female, cm.m_umbrella );
-                    PersonAct act = mourners ? PersonAct::IDLE
-                                    : ( p.m_t >= 0 || p.m_cheer > 0 ) ? ( seed < 0.3f ? PersonAct::WAVE : seed < 0.45f ? PersonAct::CLAP : PersonAct::CHEER )
-                                                                      : PersonAct::IDLE;
-                    Matrix xf = MatrixMultiply( MatrixMultiply( MatrixRotateY( -cm.m_rot ), MatrixTranslate( cm.m_x, 0, cm.m_z ) ), group );
-                    drawPersonAt( 5000 + (int)pi * 24 + (int)k, o, act, tick30( m_time, seed ), seed, xf, lit );
-                }
-                skinned += (int)ms.size();
-                continue;
-            }
-        }
-        std::string outfit = p.m_crowd ? std::string() : outfitFor( p.m_model );
+        if ( p.m_crowd ) continue;   // a group: the crowd draws it (Crowd.h)
+        std::string outfit = outfitFor( p.m_model );
         if ( !outfit.empty() && people().ready() )
         {
             float     seed = std::fmod( std::fabs( p.m_pos.x * 0.137f + p.m_pos.y * 0.291f ), 1.0f );
@@ -3240,19 +3120,11 @@ void Renderer::drawLife( bool shadow )
         float tilt = 0, shift = 0, hop = 0;
         if ( p.m_t >= 0 )
         {
-            if ( p.m_crowd )
-            {
-                shift = std::sin( std::min( 1.0f, p.m_t / 1.4f ) * Pi ) * 1.1f;
-                hop = std::fabs( std::sin( p.m_t * 7.0f ) ) * 0.35f * ( 1.0f - p.m_t / 1.4f );
-            }
-            else
-            {
-                // Down in a quarter second, a second and a half flat on the ground, then up again.
-                float down = p.m_t < 0.25f ? p.m_t / 0.25f : p.m_t < 1.8f ? 1.0f : std::max( 0.0f, 1.0f - ( p.m_t - 1.8f ) / 0.8f );
-                tilt = down * 1.45f;
-                shift = std::min( 1.0f, p.m_t / 0.25f ) * 1.4f;
-                hop = p.m_t < 0.25f ? std::sin( p.m_t / 0.25f * Pi ) * 0.4f : 0.0f;
-            }
+            // Down in a quarter second, a second and a half flat on the ground, then up again.
+            float down = p.m_t < 0.25f ? p.m_t / 0.25f : p.m_t < 1.8f ? 1.0f : std::max( 0.0f, 1.0f - ( p.m_t - 1.8f ) / 0.8f );
+            tilt = down * 1.45f;
+            shift = std::min( 1.0f, p.m_t / 0.25f ) * 1.4f;
+            hop = p.m_t < 0.25f ? std::sin( p.m_t / 0.25f * Pi ) * 0.4f : 0.0f;
         }
         Vector3 axis = { p.m_away.y, 0, -p.m_away.x };
         Matrix  xf = MatrixMultiply( MatrixMultiply( MatrixScale( p.m_scale, p.m_scale, p.m_scale ), MatrixRotateY( -p.m_rot ) ),
@@ -3313,6 +3185,9 @@ void Renderer::buildProps()
     std::map<std::string, ModelMesh>           cpu;
     m_people.clear();
     m_stands.clear();
+    crowd().ready();
+    crowd().use( this );
+    crowd().clear();
     m_banners.clear();
     for ( const PropSpot &p : t.m_props )
     {
@@ -3330,6 +3205,9 @@ void Renderer::buildProps()
                 pe.m_scale = p.m_scale;
                 pe.m_away = mul( ts.m_right, tp.m_lat >= 0 ? 1.0f : -1.0f );
                 pe.m_crowd = p.m_model.rfind( "crowd_", 0 ) == 0;
+                if ( pe.m_crowd )
+                    if ( const ModelDef *d = g_data.model( p.m_model ) )
+                        pe.m_group = crowd().add( Forge::build( *d, false ).m_crowd, place( p.m_pos, p.m_rot * Deg, 0, p.m_scale ), true );
                 m_people.push_back( pe );
                 continue;
             }
@@ -3388,16 +3266,14 @@ void Renderer::buildProps()
         MeshBuilder &mb = cells[key];
         mb.m_noise = 0;
         mb.m_withUv = true;   // the marks of crowds, trees and flags (dropped below for chunks without any)
-        // A stand: where its fans' heads are (camera flashes), its own wave (the shift along it), its banners.
-        mb.m_markShift = 0.0f;
+        // A stand: its people (the crowd's), where their heads are (camera flashes), its banners.
         if ( !m.m_crowd.empty() )
         {
             Stand st;
-            for ( const Vector3 &h : m.m_crowd ) st.m_heads.push_back( Vector3Transform( h, xf ) );
+            crowd().heads( crowd().add( m.m_crowd, xf, false ), st.m_heads );
             st.m_at = p.m_pos;
             st.m_r = m.m_radius * p.m_scale;
             m_stands.push_back( st );
-            mb.m_markShift = 1000.0f * (float)m_stands.size();
         }
         for ( const BannerSpot &b : m.m_banners )
         {
@@ -4595,7 +4471,7 @@ void Renderer::setLookUniforms()
     float ambP = ( v ? v->m_ambientPower : 0.6f ) * ( 1.0f - 0.6f * m_lightsOut );
     Color fog = v ? v->m_fog : Color{ 120, 130, 140, 255 };
     float fogD = v ? v->m_fogDensity : 0.004f;
-    for ( Shader s : { g.m_lit, g.m_surface, g.m_smoke } )
+    for ( Shader s : { g.m_lit, g.m_surface, g.m_smoke, g.m_crowd } )
     {
         setVec3( s, "sunDir", m_sunDir );
         setVec3( s, "sunColor", v3( sun, sunP * 1.6f ) );
@@ -4950,6 +4826,7 @@ void Renderer::lampShadows( const World &w )
             }
         for ( size_t i = 0; i < w.m_cars.size(); ++i )
             if ( (int)i != skip && !w.m_cars[i].m_gone && seen( w.m_cars[i].m_pos, 3.0f ) ) drawCar( w, (int)i, true );
+        drawCrowd( true, a, reach );
         rlDrawRenderBatchActive();
         // From the world into this tile of the picture (0 .. 1), so the shader needs one product.
         float  sx = 0.5f * m_lampTile / width, sy = 0.5f * m_lampTile / height;
@@ -5322,6 +5199,7 @@ void Renderer::drawScene( const World &w, bool shadow )
             if ( m.m_hasBase ) DrawMesh( m.m_base, lit, place( o.m_pos, o.m_rot * Deg ) );
         }
     drawLife( shadow );
+    drawCrowd( shadow, f, shadow ? m_view.m_height * 1.1f + 30.0f : reach );
     // The shoulders' small things: standing, tipping over, rolling, lying where they came to rest.
     {
         float near = m_view.m_height * 1.3f + 30.0f;
@@ -5866,7 +5744,7 @@ void Renderer::render( const World &w, const View &v )
     }
     if ( ( m_bannerDirty || !m_paintTex.id ) && !m_roadAds.empty() ) buildPaint();
     if ( m_bannerDirty && !m_banners.empty() ) buildBanners();
-    setAnimUniforms( &w, m_joy * 1.5f );
+    setAnimUniforms();
     gpuClock().mark( "ruts" );
     digRuts();
     gpuClock().mark( "shadow" );

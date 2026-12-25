@@ -65,9 +65,24 @@ LOOKS = {
     "widow": look(0.0, 0.72, "old_caucasian_female", "bob02",
                   ["female_elegantsuit01", "shoes03"], weight=0.4, height=0.45),
     # The fans: a T-shirt and jeans (the game gives the shirt the team's colour).
-    "fan_male": look(1.0, 0.45, "young_caucasian_male", "short03", ["male_casualsuit06", "shoes05"], weight=0.55),
-    "fan_female": look(0.0, 0.42, "young_caucasian_female", "ponytail01", ["female_casualsuit01", "shoes06"],
-                       weight=0.45),
+    "crowd_tee": look(1.0, 0.45, "young_caucasian_male", "short03", ["male_casualsuit06", "shoes05"], tris=2600,
+                      weight=0.55),
+    "crowd_sweat": look(1.0, 0.5, "young_caucasian_male2", "short04", ["male_casualsuit02", "shoes06"], tris=2600,
+                        weight=0.7, height=0.6),
+    "crowd_check": look(1.0, 0.65, "middleage_caucasian_male", "", ["male_casualsuit03", "shoes01"], tris=2600,
+                        weight=0.95, height=0.5, muscle=0.4),
+    "crowd_jacket": look(1.0, 0.55, "middleage_caucasian_male", "short02", ["male_casualsuit05", "shoes02"], tris=2600,
+                         weight=0.6, height=0.62),
+    "crowd_work": look(1.0, 0.8, "old_caucasian_male", "short01", ["male_casualsuit01", "shoes03"], tris=2600,
+                       weight=0.5, height=0.45),
+    "crowd_ftee": look(0.0, 0.42, "young_caucasian_female", "ponytail01", ["female_casualsuit01", "shoes06"],
+                       tris=2600, weight=0.45),
+    "crowd_fshorts": look(0.0, 0.45, "young_caucasian_female2", "long01", ["female_casualsuit02", "shoes05"],
+                          tris=2600, weight=0.5, height=0.55),
+    "crowd_fsweat": look(0.0, 0.6, "middleage_caucasian_female", "bob01", ["male_casualsuit02", "shoes06"], tris=2600,
+                         weight=0.7, height=0.45),
+    "crowd_fjacket": look(0.0, 0.5, "young_caucasian_female", "braid01", ["male_casualsuit05", "shoes03"], tris=2600,
+                          weight=0.5, height=0.5),
 }
 
 # Each bone of the rig and the joint it points at, as in the animation library.
@@ -586,7 +601,7 @@ def main():
     ap.add_argument("names", nargs="*")
     ap.add_argument("--preview", default="")
     a = ap.parse_args(argv)
-    for name in a.names or sorted(LOOKS):
+    for name in a.names or sorted(n for n in LOOKS if not n.startswith("crowd_")):
         make(name, os.path.abspath(a.out), os.path.abspath(a.preview) if a.preview else "")
 
 

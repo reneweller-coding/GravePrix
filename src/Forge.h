@@ -31,25 +31,8 @@ enum MarkE : int
 {
     MARK_NONE = 0,
     MARK_WIND = 1,        ///< bends with the wind, the top most: share = how pliant, uv.y = its height
-    MARK_SEATED = 2,      ///< a seated fan's body: share = how much of the rising it takes (feet 0 .. hips 1)
-    MARK_SEATED_ARM = 3,  ///< a seated fan's arm: share = metres below the shoulder (raised it mirrors)
-    MARK_CALM = 4,        ///< a mourner (or anyone under an umbrella): only sways; share as MARK_SEATED
-    MARK_FLAG = 5,        ///< cloth that flutters: share = how loose, uv.y = its length from the pole
-    MARK_STANDING = 6,    ///< a standing fan's body: hops
-    MARK_STANDING_ARM = 7, ///< a standing fan's arm (as MARK_SEATED_ARM)
-    MARK_SEATED_ARM_DOWN = 8,   ///< a seated body's hanging arm: share = metres below the shoulder; drawn into the
-                                ///< chest as its raised copy comes out
-    MARK_STANDING_ARM_DOWN = 9, ///< the same, standing
-    MARK_SEATED_ARM_UP = 10,    ///< the raised copy of a seated body's arm: share = metres above the shoulder; drawn
-                                ///< out of the chest as the fan cheers
-    MARK_STANDING_ARM_UP = 11   ///< the same, standing
+    MARK_FLAG = 2,        ///< cloth that flutters: share = how loose, uv.y = its length from the pole
 };
-
-/** @return whether a mark's share is a length (scaled with the model) */
-inline bool markIsArm( int kind )
-{
-    return kind == MARK_SEATED_ARM || kind == MARK_STANDING_ARM || ( kind >= MARK_SEATED_ARM_DOWN && kind <= MARK_STANDING_ARM_UP );
-}
 
 /** @brief Gathers flat-shaded triangles into a mesh (the Forge's parts, walls, batched props). */
 struct MeshBuilder
@@ -60,7 +43,6 @@ struct MeshBuilder
     float                      m_noise = 0.06f;   ///< brightness noise per face
     bool                       m_withUv = false;  ///< keep texture coordinates (vert's uv, uv2)
     Vector2                    m_mark = { 0, 0 }, m_mark2 = { 0, 0 };   ///< the uv, uv2 tri() and quad() give
-    float                      m_markShift = 0.0f;   ///< added to the crowd's position along its stand (append)
 
     /** @brief A triangle whose normal points away from 'inside'. */
     void tri( Vector3 a, Vector3 b, Vector3 c, Color col, Vector3 inside );
@@ -112,6 +94,17 @@ struct BannerSpot
     int     m_ad = 0;   ///< 0 the player's sponsor (or Graves & Sons), 1 Graves & Sons' slogan
 };
 
+/** @brief Where a spectator sits or stands on a model (part crowd) and what they are like. */
+struct CrowdSeatSpot
+{
+    Vector3  m_at = { 0, 0, 0 };   ///< the floor under the feet
+    float    m_yaw = 0.0f;         ///< facing: radians, clockwise from above, 0 along -z
+    uint32_t m_seed = 1;           ///< who it is
+    bool     m_seated = false, m_mourner = false, m_umbrella = false, m_flag = false;
+    Color    m_team[4] = {};       ///< the colours they cheer for
+    int      m_teams = 0;
+};
+
 /** @brief A built model. */
 struct ModelMesh
 {
@@ -134,7 +127,7 @@ struct ModelMesh
     std::vector<Color>     m_engineColors;
     std::vector<WheelSpot> m_wheels;
     std::vector<LightSpot> m_lights;
-    std::vector<Vector3>   m_crowd;                 ///< the heads of the lively fans (camera flashes at night)
+    std::vector<CrowdSeatSpot> m_crowd;             ///< the spectators on it (part crowd; Crowd.h draws them)
     std::vector<BannerSpot> m_banners;
 };
 
@@ -184,11 +177,12 @@ public:
     static const std::string &assetDir();
 
     /**
-     * @brief Where the stands' spectators' bodies are (assets/models/people3d/crowd_*.txt, tools/crowd_templates.py):
-     *        the part crowd builds real bodies from them; without them (or "") its people are boxes.
-     * @param[in] dir  the folder
+     * @brief Where the people are (assets/models/people3d: the crowd's crowd.bin, Crowd.h).
+     * @param[in] dir  the folder ("" none: empty stands)
      */
     static void setPeopleDir( const std::string &dir );
+    /** @return the folder of the people ("" none) */
+    static const std::string &peopleDir();
 
     /** @brief A modelled car's triangles as read (smooth normals as exported), coloured per material. */
     struct Glb

@@ -28,8 +28,8 @@ namespace
 struct Tri
 {
     Vector3 m_p[3];
-    Vector3 m_n;
-    Color   m_c;
+    Vector3 m_n[3];
+    Color   m_c[3];
     float   m_emit;
 };
 
@@ -37,18 +37,22 @@ void gather( const Mesh &m, Matrix xf, Color tint, bool hubTint, std::vector<Tri
 {
     if ( !m.vertices ) return;
     Matrix nm = MatrixTranspose( MatrixInvert( xf ) );
-    for ( int i = 0; i + 2 < m.vertexCount; i += 3 )
+    for ( int i = 0; i + 2 < m.vertexCount; i += 3 )   // (nothing here is indexed)
     {
         Tri t;
         for ( int k = 0; k < 3; ++k )
             t.m_p[k] = Vector3Transform( { m.vertices[( i + k ) * 3], m.vertices[( i + k ) * 3 + 1], m.vertices[( i + k ) * 3 + 2] }, xf );
-        Vector3 n = { m.normals[i * 3], m.normals[i * 3 + 1], m.normals[i * 3 + 2] };
-        t.m_n = Vector3Normalize( { nm.m0 * n.x + nm.m4 * n.y + nm.m8 * n.z, nm.m1 * n.x + nm.m5 * n.y + nm.m9 * n.z,
-                                    nm.m2 * n.x + nm.m6 * n.y + nm.m10 * n.z } );
-        unsigned char *c = m.colors + i * 4;
-        t.m_c = { c[0], c[1], c[2], 255 };
-        if ( hubTint && c[0] > 120 ) t.m_c = { (unsigned char)( c[0] * tint.r / 255 ), (unsigned char)( c[1] * tint.g / 255 ), (unsigned char)( c[2] * tint.b / 255 ), 255 };
-        t.m_emit = c[3] / 255.0f;
+        for ( int k = 0; k < 3; ++k )
+        {
+            int     v = i + k;
+            Vector3 n = { m.normals[v * 3], m.normals[v * 3 + 1], m.normals[v * 3 + 2] };
+            t.m_n[k] = Vector3Normalize( { nm.m0 * n.x + nm.m4 * n.y + nm.m8 * n.z, nm.m1 * n.x + nm.m5 * n.y + nm.m9 * n.z,
+                                           nm.m2 * n.x + nm.m6 * n.y + nm.m10 * n.z } );
+            const unsigned char *c = m.colors + v * 4;
+            t.m_c[k] = { c[0], c[1], c[2], 255 };
+            if ( hubTint && c[0] > 120 ) t.m_c[k] = { (unsigned char)( c[0] * tint.r / 255 ), (unsigned char)( c[1] * tint.g / 255 ), (unsigned char)( c[2] * tint.b / 255 ), 255 };
+        }
+        t.m_emit = m.colors[i * 4 + 3] / 255.0f;
         out.push_back( t );
     }
 }
@@ -83,7 +87,7 @@ void raster( std::vector<Tri> &tris, Image &img, float yaw )
             lo = Vector3Min( lo, p );
             hi = Vector3Max( hi, p );
         }
-        t.m_n = Vector3Transform( t.m_n, rot );
+        for ( Vector3 &n : t.m_n ) n = Vector3Transform( n, rot );
     }
     Vector3 mid = Vector3Scale( Vector3Add( lo, hi ), 0.5f );
     for ( const Tri &t : tris )
@@ -106,16 +110,17 @@ void raster( std::vector<Tri> &tris, Image &img, float yaw )
         }
         float area = ( s[1].x - s[0].x ) * ( s[2].y - s[0].y ) - ( s[2].x - s[0].x ) * ( s[1].y - s[0].y );
         if ( std::fabs( area ) < 1e-6f ) continue;
+        const float e = t.m_emit > 0.2f ? t.m_emit * 1.4f : 0.0f;   // (small values are what it is made of)
         // Both sides drawn; the normal faces the viewer.
-        Vector3 n = t.m_n;
-        if ( Vector3DotProduct( n, eye ) < 0 ) n = Vector3Negate( n );
-        float diff = std::max( 0.0f, Vector3DotProduct( n, sun ) );
-        float sky = 0.5f + 0.5f * n.y;
-        float rim = std::pow( 1.0f - std::max( 0.0f, Vector3DotProduct( n, eye ) ), 3.0f ) * 0.25f;
-        float k = 0.28f + 0.3f * sky + 0.75f * diff + rim;
-        float e = t.m_emit * 1.4f;
-        Color c = { (unsigned char)clampf( t.m_c.r * ( k + e ), 0, 255 ), (unsigned char)clampf( t.m_c.g * ( k + e ), 0, 255 ),
-                    (unsigned char)clampf( t.m_c.b * ( k + e ), 0, 255 ), 255 };
+        auto light = [&]( Vector3 n, Color c ) {
+            n = Vector3Normalize( n );
+            if ( Vector3DotProduct( n, eye ) < 0 ) n = Vector3Negate( n );
+            float diff = std::max( 0.0f, Vector3DotProduct( n, sun ) ), sky = 0.5f + 0.5f * n.y;
+            float rim = std::pow( 1.0f - std::max( 0.0f, Vector3DotProduct( n, eye ) ), 3.0f ) * 0.25f;
+            float gleam = 34.0f * std::pow( std::max( 0.0f, Vector3DotProduct( n, Vector3Normalize( Vector3Add( sun, eye ) ) ) ), 30.0f );
+            float k = 0.28f + 0.3f * sky + 0.75f * diff + rim + e;
+            return Color{ (unsigned char)clampf( c.r * k + gleam, 0, 255 ), (unsigned char)clampf( c.g * k + gleam, 0, 255 ), (unsigned char)clampf( c.b * k + gleam, 0, 255 ), 255 };
+        };
         int x0 = std::max( 0, (int)std::floor( std::min( { s[0].x, s[1].x, s[2].x } ) ) );
         int x1 = std::min( W - 1, (int)std::ceil( std::max( { s[0].x, s[1].x, s[2].x } ) ) );
         int y0 = std::max( 0, (int)std::floor( std::min( { s[0].y, s[1].y, s[2].y } ) ) );
@@ -132,7 +137,9 @@ void raster( std::vector<Tri> &tris, Image &img, float yaw )
                 size_t i = (size_t)y * W + x;
                 if ( zz >= depth[i] ) continue;
                 depth[i] = zz;
-                px[i] = c;
+                auto mix = [&]( unsigned char a, unsigned char b, unsigned char c ) { return (unsigned char)clampf( a * w0 + b * w1 + c * w2, 0, 255 ); };
+                px[i] = light( Vector3Add( Vector3Add( Vector3Scale( t.m_n[0], w0 ), Vector3Scale( t.m_n[1], w1 ) ), Vector3Scale( t.m_n[2], w2 ) ),
+                               { mix( t.m_c[0].r, t.m_c[1].r, t.m_c[2].r ), mix( t.m_c[0].g, t.m_c[1].g, t.m_c[2].g ), mix( t.m_c[0].b, t.m_c[1].b, t.m_c[2].b ), 255 } );
             }
     }
 }
@@ -224,6 +231,7 @@ int toolGallery( const Options &opt )
         ModelMesh        m = Forge::build( g_data.m_models.at( names[i] ), false, paintOf( (int)i ) );
         // A modelled car (assets/cars/<model>.glb): its body from there, as in the game (not with --forge-cars).
         std::string glb = opt.m_root + "/assets/cars/" + names[i] + ".glb";
+        if ( !FileExists( glb.c_str() ) ) glb = opt.m_root + "/assets/props/" + names[i] + ".glb";
         Forge::Glb  g;
         std::error_code gec;
         if ( !opt.has( "--forge-cars" ) && fs::exists( glb, gec ) && Forge::readGlb( glb, g ) )

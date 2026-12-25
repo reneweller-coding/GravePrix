@@ -527,7 +527,7 @@ it is quiet; a dog at each kennel (and a black one at the estate's gates) runs a
 chain lets it, barking. `Renderer::m_cues` asks the race for the sounds (`SfxE::BIRDS_UP`, `SfxE::DOG_BARK`).
 
 The people themselves are skinned figures (`src/People.cpp`, `src/Skin.cpp` from DARK CONCORDANCE) in real clothes:
-eight looks built by `tools/make_people_mpfb.py` in Blender with MPFB (MakeHuman, CC0): Graves' black suit with
+six looks built by `tools/make_people_mpfb.py` in Blender with MPFB (MakeHuman, CC0): Graves' black suit with
 gloves, Ricky's jacket over jeans, overalls over a T-shirt (marshals, mechanics, workers), a suit (undertakers,
 mourners), a tramp's jacket, a widow's blouse and skirt, fans' T-shirts and jeans. The textures are baked into the
 vertex colours (the brows and the hair laid onto the skin under them), the vertex alpha says what each part is (kept,
@@ -535,8 +535,7 @@ top, legs, hair, skin, reflective tape cut in as its own band); one mesh per loo
 (14,000 for Graves and Ricky), on MPFB's game engine rig with an `A_TPose` clip the retargeting measures from. The
 animation libraries are cut to the clips played by `tools/make_people3d.py` (`assets/models/people3d`). An outfit
 names its look and tints its top, legs, hair and skin keeping the texture's folds (the brightness against the part's
-mean); crowd members get one of four skin tones and hair colours by their clothes' colours, and a look of the other
-sex where there is one (fans, undertaker and widow). Hats and held things are Forge models on the head bone and in the fist
+mean). Hats and held things are Forge models on the head bone and in the fist
 (top hats, caps, a hard hat, the yellow flag, Ricky's microphone, the widow's umbrella). The library's idles stand
 like a fighter (the feet three hip-widths apart, the knees bent, the elbows out, fists), so `People::stand` draws the
 feet in under the hips by IK and raises the body until the knees are nearly straight (the feet flat as the clip had
@@ -544,10 +543,10 @@ them), the free arms hang loosely (`relaxArm`) and the fingers are half way back
 acts are the library's clips with the arms set by IK on top: idle (some fold their arms), cheer, clap, wave, the flag swung overhead, a
 microphone at the mouth, and the dive aside (Death01, then LayToIdle). Skinned on the CPU into a mesh per figure (once
 a frame, the shadow pass reuses it), so the lit and the depth shaders, the contact shadows and the fog need nothing
-new. `fig_*` become an outfit each; the `crowd_*` groups are read for their people (head, torso and legs: where, which
-colours) and drawn as fans or mourners within 50 m of the view, at most 24 skinned figures a picture (the rest stay the
-Forge's); their clock ticks 30 times a second, each figure on its own beat, so each is skinned every other picture. The podium has Graves clapping, Ricky waving with the microphone and talking into it, and six fans; the
-marshals beside a wreck swing the yellow flag. `--oldpeople` draws the Forge's figures instead (for comparisons),
+new. `fig_*` become an outfit each, skinned within 50 m of the view, at most 24 a picture; their clock ticks 30 times a
+second, each figure on its own beat, so each is skinned every other picture. The podium has Graves clapping and Ricky
+waving with the microphone and talking into it; the marshals beside a wreck swing the yellow flag. `--oldpeople` draws
+the Forge's figures instead and leaves the stands empty (for comparisons),
 `--podium FILE` pictures the podium, `--shot ... --near MODEL [N]` looks at a prop by the road.
 
 ## The walls, and how they give
@@ -827,22 +826,14 @@ frequent lines.
 
 ## Life on the stands, wind
 
-The crowds of the stands and the wind move in the vertex shaders (the lit one and the shadow's: `AnimGlsl` in
-Render.cpp), never per figure on the CPU and never with a draw call of their own. The Forge marks the vertices in their
-texture coordinates (`MarkE` in Forge.h): uv.x = the kind + a share, uv.y = a length, uv2 = the anchor on the ground
-(x, z) the vertex belongs to (a person, a tree, a flag's pole). The marks ride into the baked prop chunks
-(`MeshBuilder::append` moves the anchors with the prop, scales the lengths and gives each stand its own number);
-`Chunk::m_anim` turns the shader's `anim` on for chunks that carry marks (a mesh without texture coordinates reads
-garbage there, so it stays off for everything else). Models without marks keep no texture coordinates.
+The wind moves things in the vertex shaders (the lit one and the shadow's: `AnimGlsl` in Render.cpp), never on the CPU.
+The Forge marks the vertices in their texture coordinates (`MarkE` in Forge.h): uv.x = the kind + a share, uv.y = a
+length, uv2 = the anchor on the ground (x, z) the vertex belongs to (a tree, a flag's pole). The marks ride into the
+baked prop chunks (`MeshBuilder::append` moves the anchors with the prop and scales the lengths); `Chunk::m_anim` turns
+the shader's `anim` on for chunks that carry marks (a mesh without texture coordinates reads garbage there, so it stays
+off for everything else). Models without marks keep no texture coordinates.
 
-- **The crowd** (`part crowd`): the fans sway and breathe; a fast car within ~45 m and they cheer (the eager ones
-  first): the seated stand up, the standing hop, arms go up in a V. The stands' bodies carry each arm twice: hanging
-  (`MARK_*_ARM_DOWN`, share = metres below the shoulder) and built raised, turned up and out about the shoulder joint
-  and a third thicker (`MARK_*_ARM_UP`, share = metres above it); cheering, the shader draws the hanging arm into the
-  chest and the raised one out of it (mirroring the hanging arm above the shoulder made thorns of them; the boxes'
-  figures of `--oldpeople` still mirror). Now and then a wave (la ola) runs along a stand at 11 m/s, each stand on its own clock;
-  mourners and people under umbrellas only sway. `crowdJoy` makes everyone cheer: after a finish (`Renderer::m_joy`,
-  fading over eight seconds) and on the podium. Uniforms: `animTime`, `crowdCars[8]` (x, z, speed), `crowdJoy`, `wind`.
+- **The people** on the stands and in the groups by the road: see "The crowd" below.
 - **Night**: camera flashes from the stands (`Renderer::crowdLife`: a few sprites a second per stand at random fans'
   heads, sixteen a second while a fast car passes).
 - **The finish**: when the winner or the player crosses the line, confetti cannons on both sides of it and eight
@@ -861,8 +852,38 @@ garbage there, so it stays off for everything else). Models without marks keep n
   (`fig_ricky`) at the microphone, confetti and fireworks; its own renderer (`App::m_podium`, 1280 x 256). Not after
   the test drive or a time trial.
 
-The grandstand (`data/models/props_common.txt`): seven steps with benches and a crowd row each (about 22,400
-triangles, 280 people), a canopy over the two back rows carrying the banner, four flags. Its old crowd was 448 boxes.
+The grandstand (`data/models/props_common.txt`): seven steps with benches and a crowd row each (about 290 people), a
+canopy over the two back rows carrying the banner, four flags.
+
+### The crowd
+
+Everybody on the stands, on the podium's steps and in the `crowd_*` groups by the road is a body of their own
+(`Crowd.h`), drawn with GPU instancing; the technique is that of our winter sports game Cold Gold. A model's `part crowd`
+only says where somebody sits or stands and what they are like (`CrowdSeatSpot`): `Crowd::add` seats them when the
+track's props are baked and dresses them by their own seed, so every place has other people.
+
+- **Bodies**: eleven looks (`tools/make_people_mpfb.py`, names `crowd_*`, plus the shipped `suit` and `widow` for the
+  mourners): T-shirt, sweater, checked shirt, leather jacket, overalls; women in T-shirts, shorts, a sweater, a jacket.
+  Each about 2,600 triangles near (taller than 190 pixels), 900 from 62 pixels on and 320 beyond and in the shadows
+  (`Simplify.cpp`, quadric edge collapse over the same vertices). The vertices know what they are (`CrowdRoleE`: shirt,
+  trousers, hair, skin, own colour), the instance brings the colours, a girth and the shirt's pattern: plain, chest band,
+  sleeves, yoke, racing stripes, chequers, hoops, a driver's number, checks, an open jacket (`CrowdFsBody`).
+- **Never** put a number of angular bars into a disc on a shirt or a flag: two of them look like a swastika from afar.
+  The numbers are the game's font, without a disc.
+- **Clips**: 24 of them (`CrowdClip`) as bone matrices in a texture, 72 texels x 740 rows a body at 12 frames a second,
+  the shader blends between the rows and between two clips. Sitting, standing, talking and phoning come from the CC0
+  library, the arms (clapping, cheering, filming, pointing, flags, banners, mourning) are set by IK when they are baked:
+  `GravePrix --bake-crowd assets/models/people3d/crowd.bin LOOKS_DIR --lib LIBRARY_DIR` (`CrowdBake.cpp`; the looks and
+  the whole libraries are not in the repository).
+- **Things**: caps (some back to front), sun hats, beanies, ear defenders, sunglasses, scarves, phones, cameras,
+  binoculars, cups, flags, banners, foam fingers, umbrellas, top hats and veils: meshes of their own (`buildThing`) on
+  four more bones (the crown, the fist along the forearm, the fist upright, the neck). A hat presses the hair flat.
+- **What they do** (`Crowd::update`): sit, chat, lean on their knees; a fast car within some thirty metres and the eager
+  ones are up first, clapping, cheering, filming, waving flags; after a finish and on the podium everybody
+  (`Renderer::m_joy`, fading over eight seconds). Every half a minute or so a wave (la ola) runs along a stand at 11 m/s,
+  each on its own clock. Mourners stay as they are. A group by the road steps back when a car comes close
+  (`Crowd::setGroup`).
+- **Cost**: people outside the picture are left out one by one, a stand is some thirty draw calls whatever its size.
 
 ## Turning props and the ground
 
